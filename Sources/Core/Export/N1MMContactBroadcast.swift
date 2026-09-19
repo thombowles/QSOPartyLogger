@@ -203,7 +203,10 @@ enum N1MMContactBroadcast {
     /// N1MM's band token: the band's lower edge in MHz — "3.5" for 80 m,
     /// "1.8" for 160 m (N1MM's page), "24" for 12 m (RUMlogNG's own packet)
     /// — one decimal below 7 MHz, whole megahertz above. Always a period:
-    /// the comma on N1MM's page is a Windows locale, not a rule.
+    /// the comma on N1MM's page is a Windows locale, not a rule. Those three
+    /// values are every band either source shows; at VHF and up — "50", "144",
+    /// "222", "420", "902", "1240" — the token is this rule applied and not a
+    /// value observed anywhere banked.
     static func bandToken(_ band: Band) -> String {
         let mhz = Double(band.rangeKHz.lowerBound) / 1000
         if mhz >= 7 { return String(Int(mhz)) }

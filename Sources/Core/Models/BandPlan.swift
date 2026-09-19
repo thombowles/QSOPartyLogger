@@ -41,6 +41,8 @@ enum BandPlan {
     /// - **1.25 m, 70 cm** — all-mode allocations whose plans are organised by
     ///   activity (EME, beacons, repeater pairs, FM simplex), not by a single
     ///   CW→phone split.
+    /// - **33 cm, 23 cm** — plans that interleave weak-signal, ATV, digital and
+    ///   FM segments all the way up. No single split, so no opinion.
     private static let plan: [Band: PhoneEdge] = [
         .m160: .from(1843),   // ARRL band plan; §97.305(c) permits phone band-wide
         .m80: .from(3600),    // §97.301(a): 80 m 3.500–3.600, 75 m 3.600–4.000 (Region 2)

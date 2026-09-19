@@ -58,6 +58,8 @@ final class ModelTests: XCTestCase {
         for band in Band.allCases {
             XCTAssertEqual(band.cabrilloDesignator, expected[band], band.rawValue)
         }
+        XCTAssertEqual(Band.allCases.compactMap(\.cabrilloDesignator).count, 6,
+                       "six bands at 50 MHz and up have a designator; a new band must choose, not inherit nil by accident")
     }
 
     func testBandDefaultFrequenciesLandInBand() {

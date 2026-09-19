@@ -14,9 +14,12 @@ enum EntryCommand: Equatable {
 
     /// Spoken band names that are not the ADIF band string. 1.25 m, 33 cm and
     /// 23 cm need one: nobody says "one point two five meters" or "thirty-three
-    /// centimeters" on the air, and "222" / "902" / "1296" are otherwise read
-    /// as kHz and rejected. Bare band numbers deliberately do not work for the
-    /// other bands — "160" stays an unparsed token, exactly as before.
+    /// centimeters" on the air. They say "two twenty-two", "nine oh two" and
+    /// "twelve ninety-six" — the numbers the activity sits on, which is why
+    /// 23 cm's alias is its calling frequency's megahertz and not its 1240 lower
+    /// edge. Typed bare, all three would otherwise be read as kHz and rejected.
+    /// Bare band numbers deliberately do not work for the other bands — "160"
+    /// stays an unparsed token, exactly as before.
     static let bandAliases: [String: Band] = ["222": .cm125, "902": .cm33, "1296": .cm23]
 
     static func parse(_ text: String) -> EntryCommand? {

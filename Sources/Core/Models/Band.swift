@@ -86,8 +86,10 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
     /// The Cabrillo `freq` column at 50 MHz and up, where the specification
     /// gives a band designator and not kilohertz — "freq is frequency or band:
     /// … 50, 70, 144, 222, 432, 902, 1.2G …"
-    /// (`docs/research/cabrillo_qso_templates.txt`). New York's own sample log
-    /// carries rows on all six. `nil` below 50 MHz, where the column is kHz.
+    /// (`docs/research/cabrillo_qso_templates.txt`). The New York QSO Party's
+    /// own sample log (`docs/research/nyqp_rules_2025.txt`, N2ZN) carries rows
+    /// on all six — a sponsor confirming the specification. `nil` below 50 MHz,
+    /// where the column is kHz.
     var cabrilloDesignator: String? {
         switch self {
         case .m160, .m80, .m60, .m40, .m30, .m20, .m17, .m15, .m12, .m10: nil
