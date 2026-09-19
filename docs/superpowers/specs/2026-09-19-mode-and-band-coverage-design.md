@@ -358,9 +358,17 @@ sits *below* "903.100 … Weak signal calling"; 23 cm's FM simplex at 1294.500 i
 below its weak-signal segment at 1296.100).
 
 1.25 m and 70 cm keep having no CW/phone edge, as `band_plan_sources.md` already
-argues. So 432.100 still has no opinion: a QSY there from FM leaves the radio in
-FM, and the operator types `SSB`. Deliberate — the prior decision stands, and the
-FM edge is a separate fact.
+argues, so below their FM edge the plan has no opinion — **with one exception:
+FM is taken back to SSB there** (corrected in review of the first
+implementation, `4580cd5`). This spec first said a QSY from 446.000 FM to 432.100
+"leaves the radio in FM, and the operator types `SSB`". That was sound only while
+the app never touched the mode on those bands. Once the app itself selects FM at
+446.000, declining to take it back out is a state this design creates: Iowa's and
+South Dakota's own frequency tables read `432.105 / 432.150 / 446.550`, and the
+typed `70CM` command lands on 432.100, the weak-signal calling frequency itself.
+The exception is as narrow as the reason for it — current mode exactly `FM`, a
+band that has an FM edge, a frequency strictly below it, and no other opinion
+from the plan — and verified exhaustively to fire nowhere else.
 
 API: the class-level functions stay exactly as they are, reading both tables, so
 `NeededMult.workedModeClass` and the tune path cannot disagree —
@@ -382,10 +390,17 @@ static func rawModeChange(toKHz: Double, currentRawMode: String) -> String?
 | CW | CW | leave |
 | CW | digital | leave — the existing N1MM-anchored rule |
 | CW | any phone mode, FM included | `CW` |
-| no opinion | any | leave |
+| no opinion, below the band's FM edge (1.25 m, 70 cm) | `FM` | `SSB` — the plan put it in FM; the plan takes it back |
+| no opinion | anything else | leave |
 
-`MainView.applyBandPlanMode` calls it, still gated on **Follow band plan on QSY**
-and on the contest allowing the target's class. The N1MM behaviour reference in
+Inside, a private `PlanMode` enum makes that switch exhaustive — in a file whose
+header says it "must not be wrong", a `default:` that silently meant CW was the
+wrong shape — while the public functions still speak raw mode strings.
+
+`MainView.applyBandPlanMode` calls `BandPlan.rawModeToCommand(toKHz:currentRawMode:followBandPlan:allowedClasses:)`,
+which holds the tune path's three gates — **Follow band plan on QSY**, the plan,
+and the contest allowing the target's class — in one tested place rather than
+inline in the view. The N1MM behaviour reference in
 `band_plan_sources.md` is unchanged in substance: the plan still never selects a
 digital mode.
 

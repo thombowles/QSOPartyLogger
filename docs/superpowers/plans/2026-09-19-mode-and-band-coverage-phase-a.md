@@ -61,9 +61,12 @@ completed task's text and the code disagree, **the code and this list win.**
 | 5 | Comments cite where their claims come from; Source 5 sits beside Source 4; two assertions harden tests (`d23c711`) | The Cabrillo designator comment cited the specification's sample beside a claim about the New York QSO Party's own (both exist — `nyqp_rules_2025.txt` carries N2ZN's log with FM rows on `902` and `1.2G`). No VHF band token is observed anywhere in the banked N1MM material, so `bandToken`'s comment now says those are the rule applied |
 | 6 | Fixture 12's comment says which bytes it vouches for; its station moves from Amarillo to Albany and it is re-recorded; "no submode" is an `if let`; the ADIF note says it is a transcription (`7faf579`) | The first NYQP export fixture pinned `LOCATION: NY`, where the sponsor says an in-state station's LOCATION is its county and both of its samples read `MON`. Pre-existing cross-party convention (`PartyLowering`), now recorded in the spec's §9 for New York's own commit — and asked of every party with a home region |
 | 6 | **Not** changed: `CATEGORY-MODE` stays `SSB` for an all-FM log; mode tables stay in their exporters | Both decided in review and written into the spec (Out of scope; §1) |
+| 7 | **FM below a band's FM edge goes back to SSB** where the plan has no other opinion — 1.25 m and 70 cm (`4580cd5`) | The spec called "stays FM until the operator types SSB" a known limit. It stopped being one the moment the app itself selects FM at 446.000: IAQP's and SDQP's own tables read 432.105 / 432.150 / 446.550, and the typed `70CM` lands on 432.100. Verified exhaustively to fire only for `FM`, only on those two bands, only strictly below the edge |
+| 7 | Private `PlanMode` enum, exhaustive switch; `rawModeToCommand(…)` holds the tune path's three gates (`4580cd5`) | A `default:` that meant CW; three conditions inline in the view with no test |
+| 7 | Five comments, the toggle's tooltip and the setting's doc say what the code now does (`4580cd5`, `8d711e9`) | They still described a plan that only chose between CW and SSB |
 | 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
 
-Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's).
+Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's), +2 (Task 7's).
 
 **Found in passing, not fixed here (one concern per commit):** the same unguarded
 `Band.from(freqKHz: Int(x.rounded()))` appears seven times across
@@ -2332,11 +2335,11 @@ says "SSB" where another sponsor says "phone".
 
 ```
 
-Set the test count to **3460** (+6).
+Set the test count to **3462** (+6).
 
 - [ ] **Step 9: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3460 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3462 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Parties/PartyDefinition.swift Sources/Core/Contests/ContestDefinition.swift Sources/Core/Contests/PartyLowering.swift "Sources/Core/Engine/ScoreEngine+Contest.swift" Sources/Core/Models/ModeCatalog.swift Sources/UI/MainView.swift Sources/UI/RadioBar.swift Tests/Core/ModeCatalogTests.swift Tests/Core/ContestScoreEngineTests.swift Tests/Core/PartyLoweringTests.swift Tests/Core/ContestDefinitionTests.swift Tests/Core/PotaModeContestTests.swift README.md
@@ -2398,7 +2401,7 @@ Incremental logs omit warnings for files they did not recompile. Gate, then:
 ```bash
 set -o pipefail; xcodebuild clean test -project /Users/tom/AppDev/Apple/QSOPartyLogger/.claude/worktrees/fm-vhf-mode-band-coverage/QSOPartyLogger.xcodeproj -scheme QSOPartyLogger -destination 'platform=macOS' 2>&1 | tee build-logs/phase-a-final.log | grep -E "warning:|error:|Test Case .* failed|Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED) \*\*"
 ```
-Expected: `Executed 3460 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
+Expected: `Executed 3462 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
 
 - [ ] **Step 4: Report, with what only Tom's eyes can check**
 
