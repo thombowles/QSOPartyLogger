@@ -34,7 +34,7 @@ enum ModeCatalog {
     /// none (POTA, a general contest). The one place a party's mode rules
     /// reach a picker.
     static func offered(for party: PartyDefinition?) -> [String] {
-        offered(classes: party?.allowedModeClasses ?? ModeClass.allCases, excluding: [])
+        offered(classes: party?.allowedModeClasses ?? ModeClass.allCases, excluding: party?.excludedRawModes ?? [])
     }
 
     /// Any raw mode → the picker entry that stands for it. USB and LSB are
@@ -105,5 +105,22 @@ enum ModeCatalog {
     static func loggedMode(forTyped typed: String, digitalInForce: String) -> String {
         let mode = typed.uppercased()
         return mode == dataModeToken ? digitalInForce : mode
+    }
+
+    // MARK: A typed mode the contest does not offer
+
+    /// Whether a typed mode is one the contest's pickers would offer: its class
+    /// is run and its sponsor does not bar it. One rule for both, because the
+    /// operator's question is the same — "can I log this here?" — and because a
+    /// party that bars a whole class (Colorado: "Digital modes are not
+    /// permitted") names no mode to exclude. USB and LSB stand or fall with SSB.
+    static func isOffered(_ rawMode: String, for party: PartyDefinition?) -> Bool {
+        offered(for: party).contains(pickerToken(for: rawMode))
+    }
+
+    /// What the radio bar says when a typed mode is refused — the same words,
+    /// in the same place, as its "not valid" note for a band.
+    static func refusal(of rawMode: String, contestName: String) -> String {
+        "\(rawMode.uppercased()) not valid for \(contestName)"
     }
 }

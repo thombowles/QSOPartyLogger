@@ -302,6 +302,16 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   `144`, `222`, `432`, `902`, `1.2G` — which is the Cabrillo specification's rule
   and what New York's sample log shows. ADIF writes FT4 and PSK31 the way ADIF
   3.1.4 defines them, as submodes of MFSK and PSK.
+- **A mode the sponsor bars is not offered, and earns nothing.** A party file can
+  name the raw modes its rules rule out — `"excludedModes": ["FT8", "FT4"]` for
+  a sponsor that says "no FT8 or FT4". The pickers leave them out, a typed `FT8`
+  is refused with a note by the Mode control, and a row in a barred mode is an
+  invalid-mode row — no points, no multipliers — exactly like a row in a mode
+  class the contest does not run. The typed path follows one rule for both: a
+  mode is accepted exactly when the Mode picker would offer it, so `RTTY` in a
+  party with no digital class is refused with the same note, where it used to
+  be applied and logged as rows worth nothing. The radio's own mode knob is
+  still there for operating outside the contest on purpose.
 
 ## Scoring
 
@@ -1292,6 +1302,13 @@ Only the first two interrupt you. Warnings and notes are drawn as separate
 headed groups — an orange ⚠︎ over the warnings, a grey ⓘ over the notes — so the
 icon says which is which without relying on colour.
 
+`excludedModes` names raw modes the sponsor bars *in so many words* while
+admitting their class — `"excludedModes": ["FT8", "FT4"]` where the rules say
+"no FT8 or FT4". Rows in them score nothing and the pickers do not offer them.
+Leave it out unless a sentence bars the mode: a condition such as "digital modes
+must carry the full exchange" bars nothing, and neither does a list that merely
+says "SSB" where another sponsor says "phone".
+
 One field is worth calling out because **every part of it is required, on
 purpose**. Five sponsors give an in-state station a multiplier for each county
 it *operates from*, on top of the ones it works, and no two of them agree on
@@ -1335,7 +1352,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3456 unit tests**, none of which need hardware, a network or a microphone —
+**3462 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

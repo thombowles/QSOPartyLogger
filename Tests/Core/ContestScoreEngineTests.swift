@@ -51,9 +51,11 @@ final class ContestScoreEngineTests: XCTestCase {
                  dupe: DupeRule = DupeRule(scope: .band), pairing: [String: [String]]? = nil,
                  sideRules: [String: SideRules] = [:], bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil,
                  operatingTime: OperatingTimeRule? = nil, modeClasses: [ModeClass] = [.cw],
-                 allowedRawModes: [String]? = nil, tokenSets: [TokenSet] = []) throws -> ContestDefinition {
+                 allowedRawModes: [String]? = nil, excludedRawModes: [String] = [],
+                 tokenSets: [TokenSet] = []) throws -> ContestDefinition {
         let c = ContestDefinition(
             id: "t", name: "T", family: .dx, bands: [.m20, .m40], modeClasses: modeClasses, allowedRawModes: allowedRawModes,
+            excludedRawModes: excludedRawModes,
             tokenSets: tokenSets, sides: sides, exchange: exchange, multipliers: multipliers, points: points, dupe: dupe,
             pairing: pairing, sideRules: sideRules, bonuses: bonuses, scoreFactors: scoreFactors, operatingTime: operatingTime,
             cabrillo: CabrilloSpec(contest: "T", location: .state))
@@ -141,6 +143,24 @@ final class ContestScoreEngineTests: XCTestCase {
         let c = try contest(modeClasses: [.digital], allowedRawModes: ["RTTY"])
         let s = ScoreEngine.score(log: log(c, rows: [row("W1AW", mode: .digital, raw: "RTTY"), row("W2AA", mode: .digital, raw: "FT8")]), contest: c)
         XCTAssertEqual(s.validQSOs, 1); XCTAssertEqual(s.invalidModeCount, 1)
+    }
+
+    /// The mirror of `allowedRawModes`: a sponsor's "no FT8" is a deny-list, and
+    /// a barred row is an invalid-mode row like any other — ILQP, "FT4 and FT8
+    /// contacts will receive no contact credit."
+    func testABarredRawModeIsAnInvalidModeRow() throws {
+        let c = try contest(modeClasses: [.digital], excludedRawModes: ["FT8", "FT4"])
+        let s = ScoreEngine.score(log: log(c, rows: [
+            row("W1AW", mode: .digital, raw: "RTTY"), row("W2AA", mode: .digital, raw: "ft8"), row("W3AA", mode: .digital, raw: "FT4"),
+        ]), contest: c)
+        XCTAssertEqual(s.validQSOs, 1); XCTAssertEqual(s.invalidModeCount, 2)
+    }
+
+    func testAnEmptyDenyListVoidsNothing() throws {
+        let c = try contest(modeClasses: [.digital])
+        XCTAssertEqual(c.excludedRawModes, [])
+        let s = ScoreEngine.score(log: log(c, rows: [row("W1AW", mode: .digital, raw: "FT8")]), contest: c)
+        XCTAssertEqual(s.validQSOs, 1); XCTAssertEqual(s.invalidModeCount, 0)
     }
 
     func testPairingByCallsignSides() throws {

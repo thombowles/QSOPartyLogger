@@ -18,6 +18,12 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// Concrete modes that count when a class is too coarse (a RTTY-only
     /// contest); nil = every raw mode of an allowed class.
     let allowedRawModes: [String]?
+    /// The mirror image: concrete modes that do **not** count though their
+    /// class does — a sponsor's "no FT8". A deny-list because that is the shape
+    /// of the sponsors' sentences, and because an allow-list would have to name
+    /// every raw word a log can hold (`USB`, `LSB`, `PH`…) and would silently
+    /// void the ones it forgot. Empty = nothing barred.
+    let excludedRawModes: [String]
     let tokenSets: [TokenSet]
     let sides: [Side]
     let exchange: [ExchangeElement]
@@ -48,7 +54,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
 
     init(schemaVersion: Int = 2, id: String, name: String, family: ContestFamily, sponsor: String? = nil,
          notes: String? = nil, caveats: [PartyDefinition.Caveat] = [], schedule: [PartyDefinition.ScheduleWindow]? = nil,
-         bands: [Band], modeClasses: [ModeClass], allowedRawModes: [String]? = nil, tokenSets: [TokenSet] = [],
+         bands: [Band], modeClasses: [ModeClass], allowedRawModes: [String]? = nil, excludedRawModes: [String] = [], tokenSets: [TokenSet] = [],
          sides: [Side], exchange: [ExchangeElement], multipliers: [MultiplierClass], points: [PointRule],
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
          bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil,
@@ -65,6 +71,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.bands = bands
         self.modeClasses = modeClasses
         self.allowedRawModes = allowedRawModes
+        self.excludedRawModes = excludedRawModes
         self.tokenSets = tokenSets
         self.sides = sides
         self.exchange = exchange
@@ -85,7 +92,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, bands, modeClasses, allowedRawModes
+        case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, bands, modeClasses, allowedRawModes, excludedRawModes
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
         case operatingTime, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
@@ -105,6 +112,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             bands: try c.decode([Band].self, forKey: .bands),
             modeClasses: try c.decodeIfPresent([ModeClass].self, forKey: .modeClasses) ?? ModeClass.allCases,
             allowedRawModes: try c.decodeIfPresent([String].self, forKey: .allowedRawModes),
+            excludedRawModes: try c.decodeIfPresent([String].self, forKey: .excludedRawModes) ?? [],
             tokenSets: try c.decodeIfPresent([TokenSet].self, forKey: .tokenSets) ?? [],
             sides: try c.decode([Side].self, forKey: .sides),
             exchange: try c.decode([ExchangeElement].self, forKey: .exchange),

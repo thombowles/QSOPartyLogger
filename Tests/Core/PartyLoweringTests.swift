@@ -366,4 +366,14 @@ final class PartyLoweringTests: XCTestCase {
         XCTAssertEqual(PartyLowering.lowered(renamed).name, "Kansas, renamed")
         XCTAssertEqual(PartyLowering.lowered(p).name, p.name)
     }
+
+    /// No bundled party bars a raw mode yet — each one that does gets its own
+    /// commit with its sponsor's sentence — so lowering carries an empty list
+    /// for all of them, and the golden corpus cannot notice the field.
+    func testNoBundledPartyBarsARawModeYet() throws {
+        for p in PartyCatalog.loadBundled() {
+            XCTAssertEqual(p.excludedRawModes, [], p.id)
+            XCTAssertEqual(try PartyLowering.lower(p).excludedRawModes, [], p.id)
+        }
+    }
 }

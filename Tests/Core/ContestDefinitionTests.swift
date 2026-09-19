@@ -172,7 +172,7 @@ final class ContestDefinitionTests: XCTestCase {
         let c = ContestDefinition(
             schemaVersion: f.schemaVersion, id: f.id, name: f.name, family: f.family, sponsor: f.sponsor,
             notes: f.notes, caveats: f.caveats, schedule: f.schedule, bands: f.bands, modeClasses: f.modeClasses,
-            allowedRawModes: f.allowedRawModes,
+            allowedRawModes: f.allowedRawModes, excludedRawModes: f.excludedRawModes,
             tokenSets: [TokenSet(id: "cqZones", term: "zone", termPlural: "zones", tokens: [.init(abbr: "5")])],
             sides: f.sides, exchange: f.exchange, multipliers: f.multipliers, points: f.points, dupe: f.dupe,
             pairing: f.pairing, sideRules: f.sideRules, bonuses: f.bonuses, scoreFactors: f.scoreFactors,
@@ -330,7 +330,7 @@ final class ContestDefinitionTests: XCTestCase {
         let bad = ContestDefinition(
             schemaVersion: tn.schemaVersion, id: tn.id, name: tn.name, family: tn.family, sponsor: tn.sponsor,
             notes: tn.notes, caveats: tn.caveats, schedule: tn.schedule, bands: tn.bands, modeClasses: tn.modeClasses,
-            allowedRawModes: tn.allowedRawModes, tokenSets: tn.tokenSets, sides: tn.sides, exchange: tn.exchange,
+            allowedRawModes: tn.allowedRawModes, excludedRawModes: tn.excludedRawModes, tokenSets: tn.tokenSets, sides: tn.sides, exchange: tn.exchange,
             multipliers: tn.multipliers.map { $0.id == "county" ? rosterless : $0 }, points: tn.points, dupe: tn.dupe,
             pairing: tn.pairing, sideRules: tn.sideRules, bonuses: [], scoreFactors: tn.scoreFactors,
             operatingTime: tn.operatingTime, categories: tn.categories, cabrillo: tn.cabrillo, sources: tn.sources

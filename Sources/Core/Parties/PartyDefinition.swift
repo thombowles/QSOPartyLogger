@@ -48,6 +48,15 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var allowedModeClasses: [ModeClass] { allowedModeClassesRaw ?? ModeClass.allCases }
     private let allowedModeClassesRaw: [ModeClass]?
 
+    /// Raw modes the sponsor bars in so many words while admitting their class
+    /// — OKQP, "Just to be clear, no FT8 or FT4"; ILQP, "FT4 and FT8 contacts
+    /// will receive no contact credit." Rows in them are invalid, exactly like
+    /// rows in a class the party does not run, and the pickers do not offer
+    /// them. Only a sentence that bars a mode belongs here: a condition ("must
+    /// carry the full exchange") bars nothing. Absent = nothing barred.
+    var excludedRawModes: [String] { excludedRawModesRaw ?? [] }
+    private let excludedRawModesRaw: [String]?
+
     /// Max counties one station may claim simultaneously (county lines).
     /// ALQP forbids line sitting (1); TnQP/WA/COQP allow 2; IAQP junctions 4.
     var maxSimultaneousCounties: Int { maxSimultaneousCountiesRaw ?? 4 }
@@ -949,6 +958,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case acceptsDXTokenRaw = "acceptsDXToken"
         case dxTokenAliasesRaw = "dxTokenAliases"
         case allowedModeClassesRaw = "allowedModes"
+        case excludedRawModesRaw = "excludedModes"
         case maxSimultaneousCountiesRaw = "maxSimultaneousCounties"
         case stateAliasesRaw = "stateAliases"
         case excludedStateTokensRaw = "excludedStateTokens"

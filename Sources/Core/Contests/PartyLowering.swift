@@ -21,6 +21,7 @@ enum PartyLowering {
             // TODO(spec §1.3): read PartyDefinition.family once the four non-state parties carry it.
             id: p.id, name: p.name, family: .stateQSOParty, notes: p.notes, caveats: p.caveats,
             schedule: p.schedule, bands: p.validBands, modeClasses: p.allowedModeClasses,
+            excludedRawModes: p.excludedRawModes,
             tokenSets: sets, sides: sides, exchange: exchange(for: p, sideIDs: sideIDs),
             multipliers: multipliers(for: p, sideIDs: sideIDs), points: points, dupe: dupe,
             // No bundled party combines `outStateWorksHomeStationsOnly` with

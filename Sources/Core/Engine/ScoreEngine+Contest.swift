@@ -38,8 +38,13 @@ extension ScoreEngine {
         // accept" digital) — they never enter dupe/point/mult accounting.
         let allowedModes = Set(contest.modeClasses)
         let rawModes = contest.allowedRawModes.map { Set($0.map { $0.uppercased() }) }
+        // …and neither is a raw mode the sponsor bars inside a class it runs
+        // (ILQP: "FT4 and FT8 contacts will receive no contact credit").
+        let barredModes = Set(contest.excludedRawModes.map { $0.uppercased() })
         let inAllowedMode = rows.filter {
-            allowedModes.contains($0.modeClass) && (rawModes?.contains($0.rawMode.uppercased()) ?? true)
+            allowedModes.contains($0.modeClass)
+                && (rawModes?.contains($0.rawMode.uppercased()) ?? true)
+                && !barredModes.contains($0.rawMode.uppercased())
         }
         let invalid = Set(rows.map(\.id)).subtracting(inAllowedMode.map(\.id))
         // Neither are contacts the rules give this entrant no credit for (MDC

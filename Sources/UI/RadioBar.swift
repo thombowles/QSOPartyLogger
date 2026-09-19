@@ -16,6 +16,9 @@ struct RadioBar: View {
     /// (`ModeCatalog.loggedRawMode`). Decided by the caller: the bar never
     /// inspects the radio or the party to work it out.
     let loggedRawMode: String
+    /// A refused typed mode, in words — shown beside the Mode control. Inline,
+    /// never a modal.
+    let modeNotice: String?
 
     private var descriptor: RadioDescriptor? {
         RadioRegistry.descriptor(id: settings.radioID)
@@ -49,6 +52,12 @@ struct RadioBar: View {
             if radio.radioState == nil {
                 bandGroup
                 modeGroup
+            }
+            if let modeNotice {
+                Label(modeNotice, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize()
             }
             wpmStepper
             if let sending = radio.nowSending {

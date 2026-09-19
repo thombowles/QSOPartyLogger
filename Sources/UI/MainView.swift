@@ -34,6 +34,9 @@ struct MainView: View {
 
     @State private var manualBand: Band = .m20
     @State private var manualRawMode = "CW"
+    /// A typed mode this contest does not offer, refused — named inline by the
+    /// Mode control until the next typed command.
+    @State private var refusedMode: String?
 
     @State private var showSetup = false
     @State private var showMessagesEditor = false
@@ -434,7 +437,8 @@ struct MainView: View {
             party: party,
             manualBand: $manualBand,
             manualRawMode: $manualRawMode,
-            loggedRawMode: currentRawMode
+            loggedRawMode: currentRawMode,
+            modeNotice: refusedMode.map { ModeCatalog.refusal(of: $0, contestName: party?.name ?? "this contest") }
         )
         .onChange(of: radio.radioState?.band) { revalidate() }
         .onChange(of: radio.radioState?.rawMode) { modeChanged() }
@@ -1586,6 +1590,7 @@ struct MainView: View {
     // MARK: Typed QSY commands + spot tuning
 
     private func execute(_ command: EntryCommand) {
+        refusedMode = nil
         switch command {
         case .frequency(let kHz):
             qsyTo(kHz: kHz)
@@ -1593,6 +1598,13 @@ struct MainView: View {
             qsyTo(kHz: Double(band.defaultFreqKHz))
         case .mode(let mode):
             let logged = ModeCatalog.loggedMode(forTyped: mode, digitalInForce: digitalModeInForce)
+            // Accepted exactly when the Mode picker would offer it: the contest
+            // runs its class and its sponsor does not bar it. The radio's own
+            // knob is still there for operating outside the contest on purpose.
+            guard ModeCatalog.isOffered(logged, for: party) else {
+                refusedMode = logged
+                return
+            }
             if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
             if radio.isConnected {
                 radio.setMode(rawMode: mode)

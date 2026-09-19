@@ -125,4 +125,55 @@ final class ModeCatalogTests: XCTestCase {
         XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "FT4", digitalInForce: "FT8"), "FT4")
         XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "ssb", digitalInForce: "FT8"), "SSB")
     }
+
+    // MARK: A sponsor's barred modes
+
+    private func party(excludedModes: String?) throws -> PartyDefinition {
+        let key = excludedModes.map { ",\"excludedModes\":\($0)" } ?? ""
+        let json = """
+        {"schemaVersion":1,"id":"xmt","name":"Excluded Modes Test","cabrilloContest":"XMT",
+        "homeState":"KS","countyAbbrLength":3,
+        "validBands":["40m","20m"],
+        "points":{"phone":1,"cw":1,"digital":1},"dupeScope":"bandMode"\(key),
+        "multipliers":{
+          "inState":{"classes":["county"],"homeStateCountsViaCounty":false,"countScope":"once"},
+          "outState":{"classes":["county"],"homeStateCountsViaCounty":false,"countScope":"once"}},
+        "bonuses":[],
+        "counties":[{"abbr":"ALL","name":"Allen"},{"abbr":"BAR","name":"Barton"}]}
+        """
+        return try PartyCatalog.decode(Data(json.utf8))
+    }
+
+    /// Additive (Article 4): an absent key bars nothing, so every existing file
+    /// behaves exactly as it did.
+    func testAnAbsentKeyBarsNothing() throws {
+        let p = try party(excludedModes: nil)
+        XCTAssertEqual(p.excludedRawModes, [])
+        XCTAssertEqual(ModeCatalog.offered(for: p), ModeCatalog.offered)
+    }
+
+    func testABarredModeLeavesThePartysPickers() throws {
+        let p = try party(excludedModes: "[\"FT8\",\"FT4\"]")
+        XCTAssertEqual(p.excludedRawModes, ["FT8", "FT4"])
+        XCTAssertEqual(ModeCatalog.offered(for: p), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
+        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ModeCatalog.offered(for: p)), "RTTY",
+                       "a digital mode chosen in another contest does not follow the operator into this one")
+    }
+
+    /// One rule for the typed path: a mode is accepted exactly when the
+    /// contest's pickers would offer it — its class is run, and its sponsor
+    /// does not bar it. (Found in review of Task 2: a guard that consulted
+    /// `excludedModes` alone would still let `FT8` into Colorado, which bars
+    /// digital by class and so names no mode to exclude.)
+    func testATypedModeIsAcceptedExactlyWhenThePickerWouldOfferIt() throws {
+        let barred = try party(excludedModes: "[\"FT8\",\"FT4\"]")
+        XCTAssertFalse(ModeCatalog.isOffered("ft8", for: barred), "barred by name, case-blind")
+        XCTAssertTrue(ModeCatalog.isOffered("RTTY", for: barred))
+        XCTAssertTrue(ModeCatalog.isOffered("USB", for: barred), "USB and LSB stand or fall with SSB")
+        let coqp = try XCTUnwrap(PartyCatalog.party(id: "coqp"))
+        XCTAssertFalse(ModeCatalog.isOffered("RTTY", for: coqp), "COQP: 'Digital modes are not permitted.' — barred by class")
+        XCTAssertTrue(ModeCatalog.isOffered("FM", for: coqp), "COQP: 'CW and Phone (SSB, AM, FM)'")
+        XCTAssertTrue(ModeCatalog.isOffered("FT8", for: nil), "POTA and the general contests: everything")
+        XCTAssertEqual(ModeCatalog.refusal(of: "ft8", contestName: "Idaho QSO Party"), "FT8 not valid for Idaho QSO Party")
+    }
 }
