@@ -131,7 +131,8 @@ only where the banked ARRL plan is channelized FM above the edge.
 sample log agrees, so it lands as its own party-free commit with a new fixture.
 
 **D7 — A sponsor's words are the only thing that excludes a raw mode,** through a
-new additive per-party field. A mode is excluded only where the sponsor bars it
+new additive per-party field that the engine enforces and the pickers honour
+(§8). A mode is excluded only where the sponsor bars it
 in so many words ("not allowed", "no", "will receive no credit", "don't
 include"). A conditional ("must carry the full exchange") excludes nothing. An
 enumeration that merely says "SSB" where others say "phone" (MIQP, OHQP) excludes
@@ -349,11 +350,30 @@ sponsor whose sample log has FM on `902` and `1.2G`, and it bars nothing. Rows:
 ### 8. `excludedModes` — the one schema change
 
 `PartyDefinition` gains an optional JSON key `excludedModes: [String]` (Swift
-`excludedRawModes`, default `[]`), carried onto `ContestDefinition` by
-`PartyLowering` the way `bands` is. It is an **entry constraint**, like
-`validBands`: the engine does not read it, so no party's score moves and the
-golden corpus does not notice it. Absent = nothing excluded = every existing
-file behaves identically (Article 4).
+`excludedRawModes`, default `[]`), lowered by `PartyLowering` onto a new
+`ContestDefinition.excludedRawModes` (default `[]`).
+
+**The engine enforces it** (operator's decision, 2026-09-19, on finding that the
+model already has the mirror-image field). `ContestDefinition.allowedRawModes`
+exists today — "Concrete modes that count when a class is too coarse (a
+RTTY-only contest)" — and `ScoreEngine.classify` already makes a row outside it
+an invalid-mode row: no points, no multipliers, counted in `invalidModeCount`,
+the same fate as a row in a class the contest does not run (Salmon Run's "we
+cannot accept" digital). A barred raw mode joins that one test, as a third
+clause. That is also what the sponsors say: ILQP, "FT4 and FT8 contacts will
+receive no contact credit"; WIQP, "FT8/FT4 QSO's are not accepted".
+
+A deny-list rather than more `allowedRawModes`, because the sponsors' sentences
+are deny-lists ("no FT8") and an allow-list would have to enumerate every raw
+word a log can hold — `USB`, `LSB`, `PH`, whatever an older build or a hand edit
+wrote — and would silently void the ones it forgot.
+
+The pickers and typed commands honour the same field (§1, §2), so the engine's
+verdict is never a surprise at the end of the contest.
+
+Absent = nothing excluded = every existing file scores identically (Article 4).
+No bundled party sets the key until its own Phase B commit, so Phase A moves no
+golden record.
 
 The combined IN/7QP/NE/DE file excludes a mode only when every member does, which
 today is never (Delaware admits FT8).
@@ -382,7 +402,8 @@ draws its bands from `validBands`):
 | wiqp | 33 cm, 23 cm | "All amateur bands and modes not prohibited for contesting may be used." + its do-not-use list naming 906.50 and 1294.50 |
 | in7qpne | regenerated union | follows Delaware |
 
-**`excludedModes`** (no golden movement):
+**`excludedModes`** (golden entries for that party re-recorded on purpose — the
+corpus holds FT8 rows, and there they now earn nothing):
 
 | Party | Excludes | Sponsor's words |
 | --- | --- | --- |
@@ -452,8 +473,15 @@ and **10 % from `Band.allCases`**. Two consequences, both designed for:
    `engine-golden.json` must touch that party's entries alone — checked, not
    assumed.
 
-Nothing else in this design moves the golden file: the mode work is below
-`ModeClass`, and `excludedModes` is not read by the engine.
+3. **Setting `excludedModes` on one party voids that party's FT8 rows** — the
+   corpus writes `FT8` on about half its digital rows — so each of the ten
+   exclusion commits in §9 re-records too, under the same one-party-only check.
+   In Phase A the field exists and the engine reads it, but no file sets it, so
+   the golden test stays green without a re-record; that is Phase A's proof the
+   engine change is inert until a sponsor's sentence switches it on.
+
+Nothing else in this design moves the golden file: the rest of the mode work is
+below `ModeClass`.
 
 ## Testing
 
@@ -475,6 +503,8 @@ Unit, no hardware or network, red first wherever the test pins a fix:
   submodes; byte-identity of all existing fixtures; the new NYQP pair.
 - `PartyDefinitionTests` / `PartyLoweringTests` — `excludedModes` absent → `[]`;
   present → carried; the combined file's every-member rule.
+- `ContestScoreEngineTests` — a barred raw mode is an invalid-mode row beside
+  `testRawModesRefineAClass`; case-insensitive; an empty list voids nothing.
 - Per party in §9 — band list and `excludedRawModes` asserted with the sponsor's
   words in the message, per Article 18.
 - POTA — its bands are exactly `Band.allCases` and every `ModeCatalog` entry is
@@ -508,7 +538,7 @@ Phase A — the app's vocabulary, party-free:
 5. core: `Band` gains 33 cm and 23 cm; `cabrilloDesignator`; aliases
 6. export: Cabrillo VHF designators; ADIF submodes; the NYQP fixture pair
 7. core: `BandPlan` FM edges and `rawModeChange`
-8. schema: `excludedModes`, lowered, honoured by pickers and typed commands
+8. schema: `excludedModes`, lowered, enforced by the engine, honoured by pickers and typed commands
 
 Phase B — the sweep (§9): POTA first, with its invariant test, then one party per
 commit in date order; then the Flex commit (§10) if its source can be banked.
