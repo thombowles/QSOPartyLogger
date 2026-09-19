@@ -95,6 +95,9 @@ sponsor's own sentence (Appendix A). Results:
 - **Ten sponsors bar FT8/FT4 in words** while admitting digital. Today that is
   invisible because the app cannot log FT8 at all; once FT8 is first-class the
   picker must not offer it there.
+- **POTA permits everything** — "All Bands and Modes available to the
+  participants…" — so it takes the app's whole vocabulary, held there by a test
+  (§9).
 
 ## Decisions
 
@@ -400,9 +403,29 @@ conditional on carrying the exchange), WARUN (no digital class at all, so moot).
 
 NEQP and WIQP appear in both tables: one commit each, both changes.
 
-**POTA** lists every band the app has. No band sentence is banked for POTA, so it
-gains 33 cm and 23 cm only if the implementation can bank POTA's own rule saying
-any amateur band counts; otherwise it is left and recorded as an open question.
+**POTA supports everything** (operator, 2026-09-19), and POTA's rules say so in
+one sentence — docs.pota.app/docs/rules.html, *Eligible QSOs*, read 2026-09-19:
+
+> "All Bands and Modes available to the participants, based on their license
+> class, may be used in Parks on the Air"
+
+with "Contacts made via land repeaters are not permitted." and "Satellite contacts
+are permitted." beside it. So POTA is not a list to be kept up; it is **the app's
+whole vocabulary, by invariant**:
+
+- `Resources/Contests/pota.json` gains 33 cm and 23 cm, in its own commit, first
+  in the sweep (POTA has no date; it is always on). The file is hand-maintained —
+  there is no generator to run.
+- A new test pins `pota.bands == Band.allCases` and that every `ModeCatalog`
+  entry is offered for POTA's classes with nothing excluded, the sponsor's
+  sentence in the assertion message. The next band or mode the app learns turns
+  that test red until POTA has it, so POTA can never lag the vocabulary again.
+- The sentence is banked in `docs/research/pota/SOURCES.md`, which today quotes
+  POTA on activations, sessions and log fields but carries no band or mode rule.
+
+"Everything" is bounded by D3 like every other contest: what the app cannot log
+(above 23 cm, 630 m, 2200 m, satellite as a propagation mode) POTA cannot log
+either, and the invariant is what makes that one decision rather than two.
 
 ### 10. Flex narrow FM and synchronous AM — provenance-gated
 
@@ -454,6 +477,8 @@ Unit, no hardware or network, red first wherever the test pins a fix:
   present → carried; the combined file's every-member rule.
 - Per party in §9 — band list and `excludedRawModes` asserted with the sponsor's
   words in the message, per Article 18.
+- POTA — its bands are exactly `Band.allCases` and every `ModeCatalog` entry is
+  offered with nothing excluded; red the day the vocabulary grows without it.
 
 Commands are pinned to the worktree path, piped with `pipefail`, and the full
 suite is run only after `pgrep` shows no copy of the app running — a test run
@@ -470,7 +495,7 @@ for that reason and is the plan's first step.
 | Cabrillo v3 QSO template | already banked — `cabrillo_qso_templates.txt` | VHF designators, mode tokens |
 | txqp.net current rules | `docs/research/tqp_*` | TQP band sentence, re-confirmed |
 | FlexRadio API mode list | `docs/research/` | §10, if obtainable |
-| POTA band rule | `docs/research/pota/SOURCES.md` | §9 POTA, if obtainable |
+| POTA rules, *Eligible QSOs* (docs.pota.app/docs/rules.html) | `docs/research/pota/SOURCES.md` | §9 POTA — the all-bands, all-modes sentence, banked verbatim from the page itself rather than from the summarised reading above |
 
 ## Commit sequence
 
@@ -485,8 +510,8 @@ Phase A — the app's vocabulary, party-free:
 7. core: `BandPlan` FM edges and `rawModeChange`
 8. schema: `excludedModes`, lowered, honoured by pickers and typed commands
 
-Phase B — the sweep, one party per commit (§9), then the Flex commit (§10) if its
-source can be banked.
+Phase B — the sweep (§9): POTA first, with its invariant test, then one party per
+commit in date order; then the Flex commit (§10) if its source can be banked.
 
 README (features, the typed-command row of the keyboard table, test count) and
 `docs/PROVENANCE.md` move in the same commit as the behaviour they describe.
@@ -499,8 +524,9 @@ Phase B plan written after A merges, when the vocabulary it depends on exists.
 
 - Bands above 23 cm, 630 m, 2200 m.
 - JS8, JT65, Olivia, Hell, SSTV, digital voice as named modes.
-- Repeater offsets, tones, satellite (NEQP's and VAQP's satellite rules stay
-  known limitations).
+- Repeater offsets, tones, satellite (NEQP's, VAQP's and POTA's satellite rules
+  stay known limitations — a satellite contact still lands on a band the app
+  knows, it just is not marked as one).
 - Sub-mode **scoring**: VTQP and MSQP count RTTY and FT8 as separate modes for
   dupes; ILQP and LAQP fold CW and digital together. Those are engine questions
   with their own sponsors' sentences, not vocabulary.
@@ -515,8 +541,10 @@ Each has a default the plan proceeds on unless overturned:
    Default: FM and AM stay offered — only words that bar a mode exclude it (D7).
 2. **NDQP names FT8 but not FT4.** Default: exclude FT8 alone, note FT4 as an
    open question in NDQP's research note.
-3. **POTA and 33 cm / 23 cm.** Default: only with a banked sentence.
-4. **The `902` and `1296` aliases.** Default: in, by the `222` precedent.
+3. **The `902` and `1296` aliases.** Default: in, by the `222` precedent.
+
+Resolved 2026-09-19: *POTA and 33 cm / 23 cm* — "POTA supports everything"
+(operator), confirmed by POTA's own *Eligible QSOs* sentence; see §9.
 
 ## Appendix A — audit, by verdict
 
@@ -533,6 +561,9 @@ sdqp ("160m thru 70cm").
 
 **Open-ended, gain 33 cm / 23 cm:** deqp, iaqp, in7qpne, neqp, nyqp, paqp, tnqp,
 tqp, vaqp, vtqp, wiqp.
+
+**Everything, by invariant:** pota — "All Bands and Modes available to the
+participants, based on their license class, may be used in Parks on the Air".
 
 **Narrower today:** tqp.
 
