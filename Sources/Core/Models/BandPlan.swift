@@ -163,15 +163,20 @@ enum BandPlan {
 
     /// The tune path's whole decision: the raw mode to command after an
     /// app-initiated QSY, or `nil` — because the operator has switched the
-    /// follow off, because the plan has nothing to change, or because the
-    /// contest does not run the target's class (a CW-only sponsor's band plan
-    /// has no phone segment as far as that contest is concerned).
-    /// `allowedClasses` nil means no party: everything is allowed.
+    /// follow off, because the plan has nothing to change, because the contest
+    /// does not run the target's class (a CW-only sponsor's band plan has no
+    /// phone segment as far as that contest is concerned), or because its
+    /// sponsor bars that raw mode by name (`excludedModes`). The same rule the
+    /// pickers, the typed path and the engine follow: one route to a mode must
+    /// not be the exception. `allowedClasses` nil means no party: everything is
+    /// allowed.
     static func rawModeToCommand(toKHz kHz: Double, currentRawMode: String,
-                                 followBandPlan: Bool, allowedClasses: [ModeClass]?) -> String? {
+                                 followBandPlan: Bool, allowedClasses: [ModeClass]?,
+                                 excludedRawModes: [String] = []) -> String? {
         guard followBandPlan,
               let rawMode = rawModeChange(toKHz: kHz, currentRawMode: currentRawMode),
-              allowedClasses?.contains(ModeClass.classify(rawMode: rawMode)) ?? true
+              allowedClasses?.contains(ModeClass.classify(rawMode: rawMode)) ?? true,
+              !excludedRawModes.contains(where: { $0.caseInsensitiveCompare(rawMode) == .orderedSame })
         else { return nil }
         return rawMode
     }

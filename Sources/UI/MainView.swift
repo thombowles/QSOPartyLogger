@@ -1645,11 +1645,12 @@ struct MainView: View {
     /// right, and when a digital operator is moving inside the CW/data portion
     /// of a band. A mode the party does not score is never selected either: a
     /// CW-only sponsor's band plan has no phone segment as far as this contest
-    /// is concerned.
+    /// is concerned. Nor is a raw mode its sponsor bars by name.
     private func applyBandPlanMode(kHz: Double) {
         guard let rawMode = BandPlan.rawModeToCommand(
             toKHz: kHz, currentRawMode: currentRawMode,
-            followBandPlan: settings.followBandPlan, allowedClasses: party?.allowedModeClasses)
+            followBandPlan: settings.followBandPlan, allowedClasses: party?.allowedModeClasses,
+            excludedRawModes: party?.excludedRawModes ?? [])
         else { return }
         if radio.isConnected {
             radio.setMode(rawMode: rawMode)

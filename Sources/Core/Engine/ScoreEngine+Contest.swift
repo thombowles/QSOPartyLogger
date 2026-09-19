@@ -525,9 +525,11 @@ extension ScoreEngine {
     /// derives; the whole rule lives here, so the two cannot drift.
     ///
     /// Decided at the mode-class level: a raw mode the sponsor bars by name is
-    /// not consulted here. No driver reports one today — every radio reports
-    /// data as the one word RTTY — so the badge cannot promise a multiplier the
-    /// fold will void; it would become reachable the day a sponsor bars FM or AM.
+    /// not consulted here. The entry row cannot reach one today — the station's
+    /// digital mode is clamped to what the contest offers and a typed barred
+    /// mode is refused — so the badge cannot promise a multiplier the fold will
+    /// void. It would become reachable the day a sponsor bars FM or AM, which a
+    /// radio reports verbatim.
     static func wouldAddMultiplier(received: [[String: String]], call: String, band: Band, modeClass: ModeClass,
                                    log: ContestLog, contest: ContestDefinition,
                                    current: Set<MultKey>) -> Bool {

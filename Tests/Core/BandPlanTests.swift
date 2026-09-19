@@ -261,6 +261,20 @@ final class BandPlanTests: XCTestCase {
         XCTAssertNil(BandPlan.rawModeToCommand(toKHz: 146_550, currentRawMode: "FM", followBandPlan: true, allowedClasses: nil), "already right")
     }
 
+    /// The tune path is a route to a mode like any other: it honours a sponsor's
+    /// barred modes as the pickers, the typed path and the engine do. No bundled
+    /// sponsor bars CW, SSB or FM — this is what holds the line the day one does.
+    func testTheTunePathHonoursASponsorsBarredModes() {
+        XCTAssertNil(BandPlan.rawModeToCommand(toKHz: 146_520, currentRawMode: "USB", followBandPlan: true,
+                                               allowedClasses: nil, excludedRawModes: ["fm"]),
+                     "barred by name, case-blind: the radio is left where it is")
+        XCTAssertEqual(BandPlan.rawModeToCommand(toKHz: 146_520, currentRawMode: "USB", followBandPlan: true,
+                                                 allowedClasses: nil, excludedRawModes: ["FT8", "FT4"]), "FM",
+                       "the sponsors that bar FT8/FT4 do not touch the tune path")
+        XCTAssertEqual(BandPlan.rawModeToCommand(toKHz: 14_250, currentRawMode: "CW", followBandPlan: true,
+                                                 allowedClasses: [.phone, .cw], excludedRawModes: []), "SSB")
+    }
+
     /// The needed-mult chips ask the class-level question and the tune path the
     /// raw one. They read the same tables, so they cannot disagree.
     func testRawAndClassLevelAnswersNeverDisagree() {
