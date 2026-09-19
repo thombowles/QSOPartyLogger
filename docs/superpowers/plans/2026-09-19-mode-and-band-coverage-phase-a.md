@@ -43,6 +43,22 @@
 10. **Reading a web page for provenance:** use WebFetch or the in-app browser's page text and transcribe the needed rows verbatim into the named `.md`. Do not save pages as files. If the page disagrees with a number in this plan, **the page wins** — change code, test and doc together and say so in the commit body.
 11. **No radio-specific or party-specific branching in `Sources/UI/`.** Everything the UI decides about modes comes from `ModeCatalog`.
 
+## Amendments during execution
+
+The plan below is what was dispatched; review changed what was built. Where a
+completed task's text and the code disagree, **the code and this list win.**
+
+| Task | As built (commit) | Why |
+| --- | --- | --- |
+| 2 | `ModeCatalog.pickerToken(for:in:)` holds a picker's seed to its own list; Bulk Edit seeds through it (`8dd8939`) | Quality review: an `FT8` row in a party with no digital class still seeded a value the picker had no tag for — the blank-picker trap was narrowed, not closed |
+| 2 | `FT8WW` / `FT4YM` pinned as *not* commands; two assertions given messages (`8dd8939`) | The "a mode token cannot be a callsign" claim was only a comment |
+| 3 | `loggedRawMode` substitutes for the **word `RTTY` only**, not the whole digital class (`ddf1fe8`) | `classify` files every unknown word under digital and the Flex driver passes unknown mode words through, so the bar would have shown a mode the radio was not in. Every driver's data read-path — reverse variants included — produces exactly `RTTY` |
+| 3 | The digital mode in force lives on **`RadioController.digitalRawMode`**, not in `MainView` `@State` (`ddf1fe8`) | The radio connection is shared across contest tabs; two tabs must not log two modes from one radio. Each contest still clamps it (`ModeCatalog.digitalMode`) |
+| 3 | `ModeCatalog.dataModeToken` and `loggedMode(forTyped:digitalInForce:)`; the view's `.mode` case calls it (`ddf1fe8`, `b8a9e6a`) | The typed-mode decision was inline in the view, untested, exactly where Tasks 4 and 8 add branches |
+| 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
+
+Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's).
+
 ## File map
 
 | File | Responsibility | Tasks |
@@ -931,11 +947,11 @@ Append to the `### Modes and bands` list:
   kHz first (`1825.5` is 160 m), so nothing you already type changes meaning.
 ```
 
-Set the test count to **3433** (+3).
+Set the test count to **3437** (+3).
 
 - [ ] **Step 6: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3433 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3437 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Engine/EntryCommand.swift Tests/Core/EntryCommandTests.swift README.md
@@ -1242,11 +1258,11 @@ Append to the `### Modes and bands` list:
   in a build older than this one.
 ```
 
-Set the test count to **3437** (+4).
+Set the test count to **3441** (+4).
 
 - [ ] **Step 8: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3437 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3441 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Models/Band.swift Sources/Core/Models/SpaceWeather.swift Sources/Core/Models/SolarGeometry.swift Sources/Core/Engine/EntryCommand.swift Resources/Contests/pota.json Tests/Core/ModelTests.swift Tests/Core/EntryCommandTests.swift Tests/Core/PotaModeContestTests.swift Tests/Core/N1MMContactBroadcastTests.swift Tests/Core/SpaceWeatherTests.swift Tests/Core/SolarGeometryTests.swift docs/research/band_plan_sources.md docs/research/pota/SOURCES.md docs/PROVENANCE.md README.md
@@ -1557,11 +1573,11 @@ Append to README's `### Modes and bands` list:
   3.1.4 defines them, as submodes of MFSK and PSK.
 ```
 
-Set the test count to **3443** (+6).
+Set the test count to **3447** (+6).
 
 - [ ] **Step 10: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3443 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3447 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Export/CabrilloExporter.swift Sources/Core/Export/AdifExporter.swift Tests/Core/CabrilloExporterTests.swift Tests/Core/AdifExporterTests.swift Tests/Core/N1MMContactBroadcastTests.swift Tests/Core/ExportFixtures.swift Tests/Core/ExportByteIdentityTests.swift Tests/Fixtures/Exports/nyqp-inside-vhf-fm-digital.log Tests/Fixtures/Exports/nyqp-inside-vhf-fm-digital.adi docs/research/adif_314_modes.md docs/PROVENANCE.md README.md QSOPartyLogger.xcodeproj/project.pbxproj
@@ -1931,11 +1947,11 @@ Replace the README bullet that begins `- **Band-plan-aware mode switching**:` th
   edge the mode is left alone. Untick **Follow band plan on QSY** to disable.
 ```
 
-Set the test count to **3448** (+5: seven added, two removed).
+Set the test count to **3452** (+5: seven added, two removed).
 
 - [ ] **Step 7: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3448 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3452 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Models/BandPlan.swift Tests/Core/BandPlanTests.swift Sources/UI/MainView.swift docs/research/band_plan_sources.md docs/PROVENANCE.md README.md
@@ -2208,23 +2224,23 @@ with
 
 - [ ] **Step 6: A typed barred mode is refused, inline**
 
-`Sources/UI/MainView.swift` — after the `digitalRawMode` declaration add:
+`Sources/UI/MainView.swift` — after the `manualRawMode` declaration add:
 
 ```swift
-    /// A typed mode this contest's sponsor bars, refused — named inline by the
+    /// A typed mode this contest does not offer, refused — named inline by the
     /// Mode control until the next typed command.
     @State private var refusedMode: String?
 ```
 
-In `execute(_:)`, make `refusedMode = nil` the first statement of the function (above `switch command {`), and replace the `.mode` case's first two statements
+In `execute(_:)`, make `refusedMode = nil` the first statement of the function (above `switch command {`), and replace the `.mode` case's first two statements (as Task 3's review fixes left them)
 
 ```swift
-            let logged = mode == "DIGI" ? digitalModeInForce : mode
-            if ModeClass.classify(rawMode: logged) == .digital { digitalRawMode = logged }
+            let logged = ModeCatalog.loggedMode(forTyped: mode, digitalInForce: digitalModeInForce)
+            if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
 ```
 with
 ```swift
-            let logged = mode == "DIGI" ? digitalModeInForce : mode
+            let logged = ModeCatalog.loggedMode(forTyped: mode, digitalInForce: digitalModeInForce)
             // Accepted exactly when the Mode picker would offer it: the contest
             // runs its class and its sponsor does not bar it. The radio's own
             // knob is still there for operating outside the contest on purpose.
@@ -2232,7 +2248,7 @@ with
                 refusedMode = logged
                 return
             }
-            if ModeClass.classify(rawMode: logged) == .digital { digitalRawMode = logged }
+            if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
 ```
 
 This is a deliberate behaviour change beyond barred modes, flagged to Tom on 2026-09-19: a typed mode whose *class* the contest does not run (`RTTY` in Colorado, `USB` in NAQP CW) used to be applied — leaving the manual Mode picker on a value it has no tag for, and logging rows the engine voids. It is now refused with the same inline note.
@@ -2303,11 +2319,11 @@ says "SSB" where another sponsor says "phone".
 
 ```
 
-Set the test count to **3454** (+6).
+Set the test count to **3458** (+6).
 
 - [ ] **Step 9: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3454 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3458 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Parties/PartyDefinition.swift Sources/Core/Contests/ContestDefinition.swift Sources/Core/Contests/PartyLowering.swift "Sources/Core/Engine/ScoreEngine+Contest.swift" Sources/Core/Models/ModeCatalog.swift Sources/UI/MainView.swift Sources/UI/RadioBar.swift Tests/Core/ModeCatalogTests.swift Tests/Core/ContestScoreEngineTests.swift Tests/Core/PartyLoweringTests.swift Tests/Core/ContestDefinitionTests.swift Tests/Core/PotaModeContestTests.swift README.md
@@ -2369,7 +2385,7 @@ Incremental logs omit warnings for files they did not recompile. Gate, then:
 ```bash
 set -o pipefail; xcodebuild clean test -project /Users/tom/AppDev/Apple/QSOPartyLogger/.claude/worktrees/fm-vhf-mode-band-coverage/QSOPartyLogger.xcodeproj -scheme QSOPartyLogger -destination 'platform=macOS' 2>&1 | tee build-logs/phase-a-final.log | grep -E "warning:|error:|Test Case .* failed|Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED) \*\*"
 ```
-Expected: `Executed 3454 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
+Expected: `Executed 3458 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
 
 - [ ] **Step 4: Report, with what only Tom's eyes can check**
 

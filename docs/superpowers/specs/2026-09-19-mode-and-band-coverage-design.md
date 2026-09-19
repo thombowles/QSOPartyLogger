@@ -171,6 +171,12 @@ enum ModeCatalog {
     /// Edit Contact's list: `offered` plus the row's own raw mode when absent.
     static func editList(offered: [String], current: String) -> [String]
 
+    /// The typed command for the radio's data mode — the app layer's one spelling.
+    static let dataModeToken = "DIGI"
+
+    /// What a typed mode means for the log: `DIGI` keeps the mode in force.
+    static func loggedMode(forTyped typed: String, digitalInForce: String) -> String
+
     /// What a contact made right now is logged as (Design §3).
     static func loggedRawMode(radio: String?, manual: String, digital: String) -> String
 
@@ -249,14 +255,27 @@ knob remains for operating outside the contest on purpose.
 | Radio state | Logged raw mode |
 | --- | --- |
 | none (manual) | the Mode picker's value |
-| reports a non-digital mode (`CW`, `USB`, `LSB`, `FM`, `AM`) | the radio's word, as today |
-| reports a digital-class mode | the digital mode in force |
+| reports a mode it can name (`CW`, `USB`, `LSB`, `FM`, `AM`) | the radio's word, as today |
+| reports its **data** mode — the one word `RTTY` | the digital mode in force |
+| reports a word the app has no case for | that word, as itself |
 
-The digital mode in force is window state beside `manualRawMode`, default
-`RTTY`, set by a typed `RTTY` / `FT8` / `FT4` / `PSK31` and by choosing a digital
-entry in the Mode picker, and passed through `ModeCatalog.digitalMode` so a
-contest that bars it falls back. It is not persisted, exactly like
-`manualRawMode`.
+**Keyed on the word `RTTY`, not on the digital class** (corrected in review of
+the first implementation, `ddf1fe8`). `ModeClass.classify` files every unknown
+word under digital, and the Flex driver passes unknown mode words through; keyed
+on the class, a radio in a mode the app has no case for would have been *shown
+and logged* as the operator's digital mode, and the bar — this design's only
+guard — would have claimed a state the radio was not in. Every driver's data
+read-path produces exactly `RTTY`: `K3Mode.data` and `.dataReverse`,
+`QMXMode.fsk` and `.fskReverse`, Flex `DIGU`/`DIGL`.
+
+**The digital mode in force belongs to the station, not the window** (also
+corrected in review). It lives on `RadioController.digitalRawMode`, beside the
+shared connection: one radio serves every contest tab, and two tabs must not log
+two modes from it. Default `RTTY`; set by a typed `RTTY` / `FT8` / `FT4` /
+`PSK31` and by choosing a digital entry in a Mode picker; read through
+`ModeCatalog.digitalMode`, so each contest falls back to a mode it offers
+without overwriting the station's choice. Not persisted, and a disconnect does
+not reset it.
 
 `RadioBar`'s live display shows the mode that will be logged (so `FT8`, not the
 driver's `RTTY`), passed in as a value — the bar still never inspects the radio
