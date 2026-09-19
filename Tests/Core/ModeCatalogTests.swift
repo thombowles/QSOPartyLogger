@@ -1,0 +1,65 @@
+import XCTest
+@testable import QSOPartyLogger
+
+/// The raw modes the app offers by name. Sponsors score three classes and say
+/// in so many words which raw modes fall in each — COQP "CW and Phone (SSB, AM,
+/// FM)", NYQP "Phone only (SSB, FM, AM)", NDQP "SSB/FM both counts as Phone" —
+/// so every entry must classify into the class it is offered under.
+final class ModeCatalogTests: XCTestCase {
+
+    func testTheEightOfferedModesInPickerOrder() {
+        XCTAssertEqual(ModeCatalog.offered, ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"])
+    }
+
+    func testEveryOfferedModeClassifiesWhereSponsorsPutIt() {
+        let expected: [String: ModeClass] = [
+            "CW": .cw, "SSB": .phone, "FM": .phone, "AM": .phone,
+            "RTTY": .digital, "FT8": .digital, "FT4": .digital, "PSK31": .digital,
+        ]
+        for mode in ModeCatalog.offered {
+            XCTAssertEqual(ModeClass.classify(rawMode: mode), expected[mode], mode)
+        }
+    }
+
+    func testTheListFollowsTheContestsClasses() {
+        XCTAssertEqual(ModeCatalog.offered(classes: ModeClass.allCases, excluding: []), ModeCatalog.offered)
+        XCTAssertEqual(ModeCatalog.offered(classes: [.phone, .cw], excluding: []), ["CW", "SSB", "FM", "AM"],
+                       "a party with no digital class offers no digital mode")
+        XCTAssertEqual(ModeCatalog.offered(classes: [.cw], excluding: []), ["CW"], "NAQP CW")
+        XCTAssertEqual(ModeCatalog.offered(classes: [.phone], excluding: []), ["SSB", "FM", "AM"], "NAQP SSB")
+    }
+
+    func testABarredModeIsNotOffered() {
+        XCTAssertEqual(ModeCatalog.offered(classes: ModeClass.allCases, excluding: ["FT8", "ft4"]),
+                       ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
+    }
+
+    func testPickerTokenKeepsAnOfferedModeAndCollapsesTheRest() {
+        for mode in ModeCatalog.offered { XCTAssertEqual(ModeCatalog.pickerToken(for: mode), mode) }
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "fm"), "FM", "the defect: a typed FM used to collapse to SSB")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "USB"), "SSB")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "LSB"), "SSB")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "PH"), "SSB")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "DIGI"), "RTTY")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "OLIVIA"), "RTTY", "an unknown word falls to its class's first entry")
+    }
+
+    func testEditListShowsARowsOwnModeWithoutRewritingIt() {
+        let offered = ["CW", "SSB", "FM", "AM"]
+        XCTAssertEqual(ModeCatalog.editList(offered: offered, current: "USB"), ["USB", "CW", "SSB", "FM", "AM"],
+                       "a USB row from CAT shows USB, and an untouched save keeps it")
+        XCTAssertEqual(ModeCatalog.editList(offered: offered, current: "FT8"), ["FT8", "CW", "SSB", "FM", "AM"],
+                       "a row in a mode the party does not offer still shows what it is")
+        XCTAssertEqual(ModeCatalog.editList(offered: offered, current: "FM"), offered, "nothing added when it is already there")
+    }
+
+    func testOfferedForNoPartyIsEverything() {
+        XCTAssertEqual(ModeCatalog.offered(for: nil), ModeCatalog.offered, "POTA and the general contests: every mode")
+    }
+
+    func testOfferedForAPartyFollowsItsClasses() throws {
+        let coqp = try XCTUnwrap(PartyCatalog.party(id: "coqp"))
+        XCTAssertEqual(ModeCatalog.offered(for: coqp), ["CW", "SSB", "FM", "AM"],
+                       "COQP: 'Modes. CW and Phone (SSB, AM, FM). Digital modes are not permitted.'")
+    }
+}

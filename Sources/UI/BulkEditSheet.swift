@@ -125,7 +125,7 @@ struct BulkEditSheet: View {
             .frame(width: 100)
         case .mode:
             Picker("", selection: $rawMode) {
-                ForEach(RadioBar.rawModes(for: party), id: \.self) { Text($0).tag($0) }
+                ForEach(ModeCatalog.offered(for: party), id: \.self) { Text($0).tag($0) }
             }
             .frame(width: 100)
         case .myLoc, .nameSent, .memberSent, .myPotaRefs:
@@ -155,7 +155,10 @@ struct BulkEditSheet: View {
         let first = fields.first ?? .band
         field = first
         band = rows.first?.band ?? band
-        rawMode = rows.first?.rawMode ?? rawMode
+        // The picker's word for it: a `USB` row seeds `SSB`, so what the sheet
+        // shows is what Apply writes. (It used to seed a value the picker had
+        // no tag for — a blank control that applied an invisible mode.)
+        rawMode = ModeCatalog.pickerToken(for: rows.first?.rawMode ?? rawMode)
         text = seedText(for: first)
     }
 

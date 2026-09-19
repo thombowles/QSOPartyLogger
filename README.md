@@ -152,7 +152,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘A` | Select every row in the log (`⇧`-click for a range, `⌘`-click for scattered rows) |
 | `⌘.` | Dismiss the spots-already-used badge for this sitting |
 | `⌘/` | Shortcut hints on / off (also Help › Keyboard Shortcut Hints): every button wears its key, and a legend under the message buttons lists the keys that have no button, with a "last key" readout of what the app received |
-| `14025`, `7.040`, `40M`, `222`, `CW`, `SSB` in the call field | QSY, change band, change mode — `SSB` picks the band's conventional sideband (LSB below 10 MHz, USB above, USB on 60 m) |
+| `14025`, `7.040`, `40M`, `222`, `CW`, `SSB`, `FM`, `AM`, `RTTY`, `FT8`, `FT4`, `PSK31` in the call field | QSY, change band, change mode — `SSB` picks the band's conventional sideband (LSB below 10 MHz, USB above, USB on 60 m). A typed mode sticks with no radio connected too |
 
 In the Contest Dashboard (**⌘⇧D**): `⌘[` / `⌘]` change year, `⌘R` re-reads the
 logs folder, `Return` opens the selected contest's or POTA outing's log,
@@ -270,6 +270,19 @@ the key code, which window had focus, and what the app did with it.
   correct value across fifteen of them — those stay on the single-row editor.
   County-line rows are held back from a location change too, and the sheet says
   how many: your two counties collapsed onto one would leave two identical rows.
+
+### Modes and bands
+
+The Mode picker, Edit Contact and the bulk editor offer **CW, SSB, FM, AM, RTTY,
+FT8, FT4 and PSK31** — the modes the bundled sponsors' rules actually name — kept
+to the classes the contest runs. FM and AM are phone, as the sponsors say in so
+many words (Colorado: "CW and Phone (SSB, AM, FM)"), so they score, dupe and
+multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM.
+
+- **No radio needed.** Type `FM` in the call field, or pick it, and the next
+  contact is logged FM — the hand-held on 146.55 has no CAT to say so.
+- **Edit Contact never rewrites a mode you did not touch.** A `USB` row from the
+  radio shows `USB`, and saving a corrected call leaves it `USB`.
 
 ## Scoring
 
@@ -1298,7 +1311,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3412 unit tests**, none of which need hardware, a network or a microphone —
+**3422 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

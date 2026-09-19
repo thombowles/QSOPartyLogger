@@ -53,6 +53,21 @@ final class EntryCommandTests: XCTestCase {
         XCTAssertEqual(EntryCommand.parse("FM"), .mode("FM"))
     }
 
+    /// The digital modes sponsors name most after RTTY (FT8 in 23 banked rule
+    /// sets, FT4 in 19, PSK in 11). None can be a callsign: each lacks a suffix.
+    func testParseDigitalSubModes() {
+        XCTAssertEqual(EntryCommand.parse("FT8"), .mode("FT8"))
+        XCTAssertEqual(EntryCommand.parse("ft4"), .mode("FT4"))
+        XCTAssertEqual(EntryCommand.parse("PSK31"), .mode("PSK31"))
+        XCTAssertEqual(EntryCommand.parse("DIGI"), .mode("DIGI"), "still the radio's data mode")
+    }
+
+    func testEveryOfferedModeIsATypedCommand() {
+        for mode in ModeCatalog.offered {
+            XCTAssertEqual(EntryCommand.parse(mode), .mode(mode), mode)
+        }
+    }
+
     func testCallsignsAreNotCommands() {
         XCTAssertNil(EntryCommand.parse("K5ABC"))
         XCTAssertNil(EntryCommand.parse("W1AW"))

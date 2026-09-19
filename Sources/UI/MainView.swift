@@ -1581,7 +1581,7 @@ struct MainView: View {
             if radio.isConnected {
                 radio.setMode(rawMode: mode)
             } else {
-                manualRawMode = manualToken(for: mode)
+                manualRawMode = ModeCatalog.pickerToken(for: mode)
             }
         }
     }
@@ -1621,17 +1621,7 @@ struct MainView: View {
         if radio.isConnected {
             radio.setMode(rawMode: rawMode)
         } else {
-            manualRawMode = manualToken(for: rawMode)
-        }
-    }
-
-
-    /// Map any typed mode onto the manual picker's CW/SSB/RTTY tokens.
-    private func manualToken(for mode: String) -> String {
-        switch ModeClass.classify(rawMode: mode) {
-        case .cw: "CW"
-        case .phone: "SSB"
-        case .digital: "RTTY"
+            manualRawMode = ModeCatalog.pickerToken(for: rawMode)
         }
     }
 

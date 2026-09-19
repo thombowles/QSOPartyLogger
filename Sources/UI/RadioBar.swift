@@ -202,7 +202,7 @@ struct RadioBar: View {
     private var modeGroup: some View {
         captioned("Mode") {
             Picker("", selection: $manualRawMode) {
-                ForEach(Self.rawModes(for: party), id: \.self) { mode in
+                ForEach(ModeCatalog.offered(for: party), id: \.self) { mode in
                     Text(mode).tag(mode)
                 }
             }
@@ -294,18 +294,6 @@ struct RadioBar: View {
                 Label("\(band.rawValue) not valid for \(party.name)", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
-            }
-        }
-    }
-
-    /// Manual raw-mode options limited to the party's legal mode classes.
-    static func rawModes(for party: PartyDefinition?) -> [String] {
-        let classes = party?.allowedModeClasses ?? ModeClass.allCases
-        return classes.map { cls in
-            switch cls {
-            case .cw: "CW"
-            case .phone: "SSB"
-            case .digital: "RTTY"
             }
         }
     }

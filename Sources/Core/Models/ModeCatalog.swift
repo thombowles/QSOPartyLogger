@@ -1,0 +1,54 @@
+import Foundation
+
+/// The raw modes the app offers by name, and the rules that turn a picker's
+/// word into a list and a radio's word into a picker entry.
+///
+/// A raw mode is a string on purpose (`QSO.rawMode`): the log keeps whatever a
+/// radio or an older build wrote, and `ModeClass.classify` files it under one
+/// of the three classes sponsors score by. This table is only what the app
+/// *offers*. The eight are the modes the bundled sponsors' own rules name most
+/// (banked captures, counted 2026-09-19: SSB 51 contests, RTTY 28, FM 23,
+/// FT8 23, FT4 19, AM 18, PSK 11 — then a cliff to JS8 at 4), and sponsors say
+/// in so many words that FM and AM are phone: COQP "CW and Phone (SSB, AM,
+/// FM)", NYQP "Phone only (SSB, FM, AM)", NDQP "SSB/FM both counts as Phone".
+enum ModeCatalog {
+
+    /// Picker order. Each entry's class is `ModeClass.classify(rawMode:)`.
+    static let offered = ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"]
+
+    /// The list a picker shows: `offered`, kept to the contest's classes, minus
+    /// what its sponsor bars.
+    static func offered(classes: [ModeClass], excluding: [String]) -> [String] {
+        let barred = Set(excluding.map { $0.uppercased() })
+        return offered.filter { classes.contains(ModeClass.classify(rawMode: $0)) && !barred.contains($0) }
+    }
+
+    /// The list for a party — every class and nothing barred when there is
+    /// none (POTA, a general contest). The one place a party's mode rules
+    /// reach a picker.
+    static func offered(for party: PartyDefinition?) -> [String] {
+        offered(classes: party?.allowedModeClasses ?? ModeClass.allCases, excluding: [])
+    }
+
+    /// Any raw mode → the picker entry that stands for it. USB and LSB are
+    /// SSB; an offered mode is itself; anything else is its class's first
+    /// entry (CW / SSB / RTTY).
+    static func pickerToken(for rawMode: String) -> String {
+        let raw = rawMode.uppercased()
+        if raw == "USB" || raw == "LSB" { return "SSB" }
+        if offered.contains(raw) { return raw }
+        switch ModeClass.classify(rawMode: raw) {
+        case .cw: return "CW"
+        case .phone: return "SSB"
+        case .digital: return "RTTY"
+        }
+    }
+
+    /// Edit Contact's list: the offered modes plus the row's own raw mode when
+    /// that is not among them, so a `USB` row from CAT shows `USB` and an
+    /// untouched save keeps it — the picker must never rewrite a mode the
+    /// operator did not touch.
+    static func editList(offered: [String], current: String) -> [String] {
+        offered.contains(current) ? offered : [current] + offered
+    }
+}

@@ -51,7 +51,8 @@ struct EditQSOSheet: View {
                         }
                         .frame(width: 90)
                         Picker("", selection: $rawMode) {
-                            ForEach(RadioBar.rawModes(for: party), id: \.self) { Text($0).tag($0) }
+                            ForEach(ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode),
+                                    id: \.self) { Text($0).tag($0) }
                         }
                         .frame(width: 90)
                     }
