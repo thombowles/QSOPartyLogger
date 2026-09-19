@@ -582,6 +582,7 @@ question under Article 3, not an invitation to infer.
 | "RS(T) + DX" | `dxStyle: "token"` |
 | DX stations send their country prefix | `dxStyle: "prefix"` |
 | No digital category | `allowedModes: ["phone", "cw"]` |
+| "No FT8 or FT4", though digital is allowed | `excludedModes: ["FT8", "FT4"]` — only a sentence that *bars* a mode; a condition ("must carry the full exchange") bars nothing |
 | County-line sitting forbidden / 2 allowed / junctions | `maxSimultaneousCounties` |
 | "DC counts as Maryland" | `stateAliases: {"DC": "MD"}` |
 | Home state's own token never sent | `excludedStateTokens` (defaults to `[homeState]`) |
