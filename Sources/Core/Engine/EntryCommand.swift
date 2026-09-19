@@ -35,19 +35,29 @@ enum EntryCommand: Equatable {
             return .band(band)
         }
 
-        // Frequency: "14025" / "14025.5" (kHz) or "14.025" (MHz). Accepted
-        // only when it lands inside a known amateur band — "599" is an RST,
-        // not a QSY, and a bare "14" is too ambiguous to act on.
+        // Frequency. Below 100 a number can only be megahertz, and only with a
+        // point — "14.025", never a bare "14". At 100 and up it is kHz first,
+        // exactly as ever ("14025.5", "1825.5"); a pointed number that lands in
+        // no band as kHz is megahertz at VHF and up — "146.52", "446.0". No
+        // value is in-band under both readings, and a bare integer stays kHz,
+        // so "599" is still an RST and not a QSY.
         guard token.allSatisfy({ $0.isNumber || $0 == "." }),
               let value = Double(token) else { return nil }
-        let kHz: Double
+        let hasPoint = token.contains(".")
         if value < 100 {
-            guard token.contains(".") else { return nil }
-            kHz = (value * 10_000).rounded() / 10  // MHz → kHz at 0.1 kHz resolution
-        } else {
-            kHz = value
+            return hasPoint ? qsy(toKHz: megahertzToKHz(value)) : nil
         }
-        guard Band.from(freqKHz: Int(kHz.rounded())) != nil else { return nil }
-        return .frequency(kHz: kHz)
+        return qsy(toKHz: value) ?? (hasPoint ? qsy(toKHz: megahertzToKHz(value)) : nil)
+    }
+
+    /// MHz → kHz at 0.1 kHz resolution.
+    private static func megahertzToKHz(_ mhz: Double) -> Double {
+        (mhz * 10_000).rounded() / 10
+    }
+
+    /// A QSY only when it lands inside a known amateur band. (Not named
+    /// `frequency(kHz:)`: that is the enum case's own constructor.)
+    private static func qsy(toKHz kHz: Double) -> EntryCommand? {
+        Band.from(freqKHz: Int(kHz.rounded())) == nil ? nil : .frequency(kHz: kHz)
     }
 }

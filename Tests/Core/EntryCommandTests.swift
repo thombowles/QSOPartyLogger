@@ -83,4 +83,28 @@ final class EntryCommandTests: XCTestCase {
         XCTAssertEqual(EntryCommand.parse("  14025 "), .frequency(kHz: 14025))
         XCTAssertEqual(EntryCommand.parse(" cw "), .mode("CW"))
     }
+
+    /// Above 100 a number was always kHz, so "146.52" was 146 kHz and rejected.
+    /// A pointed number that is no band in kHz is megahertz.
+    func testParseMegahertzAtVHFAndUp() {
+        XCTAssertEqual(EntryCommand.parse("146.52"), .frequency(kHz: 146520))
+        XCTAssertEqual(EntryCommand.parse("146.520"), .frequency(kHz: 146520))
+        XCTAssertEqual(EntryCommand.parse("144.2"), .frequency(kHz: 144200))
+        XCTAssertEqual(EntryCommand.parse("223.5"), .frequency(kHz: 223500))
+        XCTAssertEqual(EntryCommand.parse("446.0"), .frequency(kHz: 446000))
+    }
+
+    /// kHz is tried first, exactly as ever: nothing already typed changes meaning.
+    func testKilohertzStillWinsWhereItLandsInABand() {
+        XCTAssertEqual(EntryCommand.parse("1825.5"), .frequency(kHz: 1825.5), "160 m, not 1825.5 MHz")
+        XCTAssertEqual(EntryCommand.parse("14025.5"), .frequency(kHz: 14025.5))
+        XCTAssertEqual(EntryCommand.parse("146520"), .frequency(kHz: 146520))
+    }
+
+    func testBareIntegersKeepTheirMeaning() {
+        XCTAssertNil(EntryCommand.parse("446"), "no point, so kHz — and 446 kHz is no band")
+        XCTAssertNil(EntryCommand.parse("599"), "an RST is not a QSY")
+        XCTAssertNil(EntryCommand.parse("599.0"), "no band under either reading")
+        XCTAssertNil(EntryCommand.parse("14"), "bare small number is ambiguous")
+    }
 }
