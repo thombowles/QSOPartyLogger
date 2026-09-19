@@ -135,7 +135,9 @@ enum CabrilloExporter {
     /// column's 13), and the transmitter column where the contest has one
     /// (always `0` — one transmitter).
     static func qsoLine(_ q: QSO, myCall: String, contest: ContestDefinition, side: String) -> String {
-        let freq = String(q.freqKHz ?? q.band.defaultFreqKHz)
+        // At 50 MHz and up the column is the band, not the frequency — the
+        // Cabrillo specification's rule (`Band.cabrilloDesignator`).
+        let freq = q.band.cabrilloDesignator ?? String(q.freqKHz ?? q.band.defaultFreqKHz)
         let mode = cabrilloMode(q.rawMode)
         let when = dateFormatter.string(from: q.timestampUTC)
         let mine = myCall.uppercased(), theirs = q.call.uppercased()

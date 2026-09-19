@@ -144,4 +144,34 @@ final class CabrilloExporterTests: XCTestCase {
         let text = CabrilloExporter.export(log: log, party: ksqp, score: .init())
         XCTAssertTrue(text.components(separatedBy: "\n").contains("CATEGORY-MODE: MIXED"))
     }
+
+    // MARK: VHF and up
+
+    private func row(_ band: Band, _ rawMode: String, freq: Int?) -> QSO {
+        let cls = ModeClass.classify(rawMode: rawMode)
+        return QSO(timestampUTC: t, call: "W0BH", band: band, modeClass: cls, rawMode: rawMode,
+                   freqKHz: freq, rstSent: cls.defaultRST, rstRcvd: cls.defaultRST, myLoc: "TX", theirLoc: "MRN")
+    }
+
+    /// Cabrillo v3: "freq is frequency or band: … 50, 70, 144, 222, 432, 902,
+    /// 1.2G …" — and New York's own sample log carries a row on every one.
+    func testVHFRowsCarryTheBandDesignator() throws {
+        let contest = try PartyLowering.lower(ksqp)
+        func line(_ q: QSO) -> String { CabrilloExporter.qsoLine(q, myCall: "KE5CW", contest: contest, side: "outside") }
+        // The report column is left-aligned in three: "59 " — compare the
+        // tracked `ksqp-outside-phone.log`.
+        XCTAssertEqual(line(row(.m2, "FM", freq: 146_520)),
+                       "QSO:   144 FM 2026-08-29 1432 KE5CW         59  TX     W0BH          59  MRN   ")
+        XCTAssertTrue(line(row(.m6, "USB", freq: 50_125)).hasPrefix("QSO:    50 PH "))
+        XCTAssertTrue(line(row(.cm125, "FM", freq: nil)).hasPrefix("QSO:   222 FM "))
+        XCTAssertTrue(line(row(.cm70, "FM", freq: 446_000)).hasPrefix("QSO:   432 FM "))
+        XCTAssertTrue(line(row(.cm33, "FM", freq: 927_500)).hasPrefix("QSO:   902 FM "))
+        XCTAssertTrue(line(row(.cm23, "FM", freq: 1_294_500)).hasPrefix("QSO:  1.2G FM "))
+    }
+
+    func testHFRowsStillCarryKilohertz() throws {
+        let contest = try PartyLowering.lower(ksqp)
+        let line = CabrilloExporter.qsoLine(row(.m10, "FM", freq: 29_600), myCall: "KE5CW", contest: contest, side: "outside")
+        XCTAssertTrue(line.hasPrefix("QSO: 29600 FM "), "below 50 MHz the column is the frequency")
+    }
 }

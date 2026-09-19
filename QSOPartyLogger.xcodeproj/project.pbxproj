@@ -87,6 +87,7 @@
 		1DE8400897440B2CC96380F5 /* DashboardPotaSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5749F1C4795C57BBD737921D /* DashboardPotaSection.swift */; };
 		1E69003A387A4B75D174E36E /* ElecraftKXDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DB914F01A5E4A2501DCDC3A /* ElecraftKXDriver.swift */; };
 		1E7FDC4C244F2B6F88CA2229 /* Band.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CC975E303DB2512FF84C86 /* Band.swift */; };
+		1EC7D9BE19DDADF65859BD39 /* nyqp-inside-vhf-fm-digital.adi in Resources */ = {isa = PBXBuildFile; fileRef = 02CBEFF820F7ABA47323DA4D /* nyqp-inside-vhf-fm-digital.adi */; };
 		1EFC7078C2C24D6FB36D9408 /* AudioFileIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26C770738C3FEFA2071FBF53 /* AudioFileIO.swift */; };
 		1F00CED8C43362316C761617 /* QMXProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51CE38D4FB00F99FA2C6D973 /* QMXProtocolTests.swift */; };
 		1F03EEA369072913AD9AACE8 /* PotaParkDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90D56FC1028278EEC43767DE /* PotaParkDirectory.swift */; };
@@ -145,6 +146,7 @@
 		394DAB335D0FFB150633AD7E /* SpotStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5592D0368E36112865900325 /* SpotStatus.swift */; };
 		39531F3450A50C5765C48B87 /* ClusterProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2914E1429C4152BCF4A61DC /* ClusterProtocolTests.swift */; };
 		3958454C3C93728DA9D8D307 /* cqp-inside-serials.log in Resources */ = {isa = PBXBuildFile; fileRef = 01B574BFD7C631B9A7BD15AC /* cqp-inside-serials.log */; };
+		39D000698E92382093B14C87 /* nyqp-inside-vhf-fm-digital.log in Resources */ = {isa = PBXBuildFile; fileRef = E1D208B580B17873109D7EE5 /* nyqp-inside-vhf-fm-digital.log */; };
 		3A857866492731ADB2E7B655 /* RateMeterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 433A191B9362FB73554ADEA5 /* RateMeterTests.swift */; };
 		3B706043DB68EA2CD4806C0C /* AdvisorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98AB9C7110E1F087E71F6A58 /* AdvisorTests.swift */; };
 		3B85ED64E0AABE02A6BD20C5 /* swpc_f107_cm_flux_2026-08-09.json in Resources */ = {isa = PBXBuildFile; fileRef = 26120DE41ED0E944E1F984FA /* swpc_f107_cm_flux_2026-08-09.json */; };
@@ -588,6 +590,7 @@
 		01C6419D10E7C381AE554C1B /* MessagesEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesEditor.swift; sourceTree = "<group>"; };
 		02590141050CF40EEF90B0C1 /* CombinedBreakdownSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombinedBreakdownSection.swift; sourceTree = "<group>"; };
 		02641FE9618E6D9A40BCF583 /* UpcomingContests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingContests.swift; sourceTree = "<group>"; };
+		02CBEFF820F7ABA47323DA4D /* nyqp-inside-vhf-fm-digital.adi */ = {isa = PBXFileReference; path = "nyqp-inside-vhf-fm-digital.adi"; sourceTree = "<group>"; };
 		033F9D044AD7BFDEE8B6D181 /* PennsylvaniaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PennsylvaniaQSOPartyTests.swift; sourceTree = "<group>"; };
 		03674EF03D1FFEDC38888A79 /* ExchangeSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExchangeSummaryTests.swift; sourceTree = "<group>"; };
 		039CBD24DAEF64BCB1269D67 /* MessageMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageMemoryTests.swift; sourceTree = "<group>"; };
@@ -1064,6 +1067,7 @@
 		E0A02DEF03C814CF8D2DD737 /* NewMexicoQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMexicoQSOPartyTests.swift; sourceTree = "<group>"; };
 		E158548019775B5706D58253 /* AdifExportTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdifExportTypeTests.swift; sourceTree = "<group>"; };
 		E178815CECB3CA7EA9B358A7 /* SCPStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPStore.swift; sourceTree = "<group>"; };
+		E1D208B580B17873109D7EE5 /* nyqp-inside-vhf-fm-digital.log */ = {isa = PBXFileReference; path = "nyqp-inside-vhf-fm-digital.log"; sourceTree = "<group>"; };
 		E1E6305A1D5D177F6DF014E0 /* Advisor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Advisor.swift; sourceTree = "<group>"; };
 		E2487DA19106B9F0451DCE0C /* LogWindowTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogWindowTabs.swift; sourceTree = "<group>"; };
 		E3177912A8EE7884EB3A8082 /* cqwwcw.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cqwwcw.json; sourceTree = "<group>"; };
@@ -1656,6 +1660,8 @@
 				99AB2A7AD88B5D79B5A0C377 /* mdc-inside-no-rst.log */,
 				7213F95E6CDC798646C2340C /* naqpcw-name.adi */,
 				14116D3F394DCD62B4801DDD /* naqpcw-name.log */,
+				02CBEFF820F7ABA47323DA4D /* nyqp-inside-vhf-fm-digital.adi */,
+				E1D208B580B17873109D7EE5 /* nyqp-inside-vhf-fm-digital.log */,
 				A745EC869B4408E8F9549AA9 /* paqp-inside-sections.adi */,
 				9750E1850D4F150A6E2742D0 /* paqp-inside-sections.log */,
 				BFADF47A9A6D36349E3E896C /* sevenqp-inside-multistate.adi */,
@@ -2122,6 +2128,8 @@
 				2DBDAB241D7576405B9B42FE /* mdc-inside-no-rst.log in Resources */,
 				F83F61572FFAE5140A028B1E /* naqpcw-name.adi in Resources */,
 				643A9A1349642B8EE6ECBCEC /* naqpcw-name.log in Resources */,
+				1EC7D9BE19DDADF65859BD39 /* nyqp-inside-vhf-fm-digital.adi in Resources */,
+				39D000698E92382093B14C87 /* nyqp-inside-vhf-fm-digital.log in Resources */,
 				2578ED1510E927A5172C6573 /* paqp-inside-sections.adi in Resources */,
 				E99EE8F33E5C8450B1B5B67C /* paqp-inside-sections.log in Resources */,
 				FAC8245A7DA9F69C112C6610 /* paqp-table-empty.html in Resources */,

@@ -821,6 +821,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   read 2026-09-19; their default frequencies are the ARRL plan's weak-signal
   calling frequencies, 902.100 and 1296.100
   ([`research/band_plan_sources.md`](research/band_plan_sources.md), Source 5).
+- Cabrillo's frequency column at 50 MHz and up is the band designator — `50`,
+  `144`, `222`, `432`, `902`, `1.2G` — from the Cabrillo v3 QSO template ("freq is
+  frequency or band", banked in
+  [`research/cabrillo_qso_templates.txt`](research/cabrillo_qso_templates.txt)),
+  which New York's own sample log confirms row for row. ADIF modes and submodes
+  (FT4 under MFSK, PSK31 under PSK) are from the ADIF 3.1.4 enumerations, banked
+  in [`research/adif_314_modes.md`](research/adif_314_modes.md).
 - Band plan (the CW→phone crossovers that drive automatic mode switching):
   **47 CFR §97.305(c)**, the authorized-emission-types table, read 2026-07-25
   via Cornell LII because ecfr.gov 302-redirects to an interstitial;

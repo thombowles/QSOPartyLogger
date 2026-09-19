@@ -137,7 +137,9 @@ enum AdifExporter {
         if let kHz = q.freqKHz {
             r += field("freq", String(format: "%.6f", Double(kHz) / 1000.0))
         }
-        r += field("mode", adifMode(q.rawMode))
+        let mode = adifModeFields(q.rawMode)
+        r += field("mode", mode.mode)
+        r += field("submode", mode.submode ?? "")
         r += field("rst_sent", q.rstSent)
         r += field("rst_rcvd", q.rstRcvd)
         // ADIF 3.1.4 keeps serials separate from reports: STX/SRX are the
@@ -261,6 +263,20 @@ enum AdifExporter {
         return records
     }
 
+    /// A raw mode as ADIF 3.1.4 spells it: FT4 is a Submode of MFSK and PSK31 a
+    /// Submode of PSK, where FT8, FM, AM, CW and RTTY are Modes in their own
+    /// right (`docs/research/adif_314_modes.md`). The sideband is deliberately
+    /// not written as a submode — it never has been, and the fixtures say so.
+    static func adifModeFields(_ rawMode: String) -> (mode: String, submode: String?) {
+        switch rawMode.uppercased() {
+        case "FT4": return ("MFSK", "FT4")
+        case "PSK31": return ("PSK", "PSK31")
+        default: return (adifMode(rawMode), nil)
+        }
+    }
+
+    /// The one-word mode — what pota.app's spot form is told (`SpotDraft`), and
+    /// the `MODE` of every raw mode that is not a submode.
     static func adifMode(_ rawMode: String) -> String {
         switch rawMode.uppercased() {
         case "USB", "LSB", "SSB": "SSB"

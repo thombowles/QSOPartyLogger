@@ -35,8 +35,8 @@ enum ExportFixtures {
                     nameSent: String? = nil, nameRcvd: String? = nil,
                     memberSent: String? = nil, memberRcvd: String? = nil,
                     myPotaRefs: [String]? = nil, theirPotaRefs: [String]? = nil,
-                    my: String, their: String, group: Int? = nil) -> QSO {
-        let raw = mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY"
+                    my: String, their: String, group: Int? = nil, rawMode: String? = nil) -> QSO {
+        let raw = rawMode ?? (mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY")
         let rst = mode == .phone ? "59" : "599"
         let contact = group ?? n
         return QSO(id: uuid(n), groupID: uuid(1000 + contact), timestampUTC: t0.addingTimeInterval(Double(contact) * 90),
@@ -165,6 +165,26 @@ enum ExportFixtures {
                         row(2, call: "N0XYZ", mode: .phone, freq: 14260, my: "TX", their: c[7]),
                         row(3, call: "K0AA", band: .m40, mode: .phone, freq: 7180, my: "TX", their: c[9])]
             out.append(Fixture(name: "ksqp-outside-phone", party: p, log: log))
+        }
+        // 12. NYQP, inside: FM at VHF and up, AM, and the digital sub-modes. New
+        //     York is the sponsor whose own sample log carries FM rows on 902 and
+        //     1.2G, and whose rules name the Cabrillo tokens "FM, PH, CW, RY, DG".
+        do {
+            let p = try party("nyqp"); let c = p.counties.map(\.abbr)
+            var log = ContestLog(partyID: p.id, station: station { $0.stateProvince = "NY" }, myLocation: .inState(counties: [c[0]]))
+            log.qsos = [
+                row(1, call: "W2ABC", band: .m2, mode: .phone, freq: 146_550, my: c[0], their: c[3], rawMode: "FM"),
+                row(2, call: "W2ABC", band: .cm70, mode: .phone, freq: 446_000, my: c[0], their: c[3], rawMode: "FM"),
+                row(3, call: "K2XYZ", band: .cm33, mode: .phone, freq: nil, my: c[0], their: c[4], rawMode: "FM"),
+                row(4, call: "K2XYZ", band: .cm23, mode: .phone, freq: 1_294_500, my: c[0], their: c[4], rawMode: "FM"),
+                row(5, call: "K5TR", band: .m6, mode: .phone, freq: 50_125, my: c[0], their: "TX", rawMode: "USB"),
+                row(6, call: "W3XYZ", band: .m10, mode: .phone, freq: 29_050, my: c[0], their: "PA", rawMode: "AM"),
+                row(7, call: "VE3ABC", band: .m40, mode: .digital, freq: 7_085, my: c[0], their: "ON"),
+                row(8, call: "K0AA", mode: .digital, freq: 14_074, my: c[0], their: "KS", rawMode: "FT8"),
+                row(9, call: "N0XYZ", mode: .digital, freq: 14_080, my: c[0], their: "KS", rawMode: "FT4"),
+                row(10, call: "W0BH", mode: .digital, freq: 14_070, my: c[0], their: "KS", rawMode: "PSK31"),
+            ]
+            out.append(Fixture(name: "nyqp-inside-vhf-fm-digital", party: p, log: log))
         }
         return out
     }

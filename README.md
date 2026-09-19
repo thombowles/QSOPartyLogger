@@ -298,6 +298,10 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   its rules say ("All Bands and Modes available to the participants…"), and a
   test keeps it that way. A log holding a 33 cm or 23 cm contact will not open
   in a build older than this one.
+- **Cabrillo at 50 MHz and up carries the band, not the frequency** — `50`,
+  `144`, `222`, `432`, `902`, `1.2G` — which is the Cabrillo specification's rule
+  and what New York's sample log shows. ADIF writes FT4 and PSK31 the way ADIF
+  3.1.4 defines them, as submodes of MFSK and PSK.
 
 ## Scoring
 
@@ -1326,7 +1330,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3443 unit tests**, none of which need hardware, a network or a microphone —
+**3449 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -95,6 +95,29 @@ final class AdifExporterTests: XCTestCase {
         XCTAssertEqual(AdifExporter.adifMode("RTTY"), "RTTY")
     }
 
+    /// ADIF 3.1.4: FT4 is a Submode of MFSK and PSK31 a Submode of PSK
+    /// (`docs/research/adif_314_modes.md`). `MODE FT4` is not valid ADIF.
+    func testFT4AndPSK31AreSubmodes() {
+        XCTAssertEqual(AdifExporter.adifModeFields("FT4").mode, "MFSK")
+        XCTAssertEqual(AdifExporter.adifModeFields("FT4").submode, "FT4")
+        XCTAssertEqual(AdifExporter.adifModeFields("psk31").mode, "PSK")
+        XCTAssertEqual(AdifExporter.adifModeFields("psk31").submode, "PSK31")
+    }
+
+    func testModesInTheirOwnRightCarryNoSubmode() {
+        for raw in ["CW", "FM", "AM", "RTTY", "FT8"] {
+            XCTAssertEqual(AdifExporter.adifModeFields(raw).mode, raw)
+            XCTAssertNil(AdifExporter.adifModeFields(raw).submode, raw)
+        }
+        XCTAssertEqual(AdifExporter.adifModeFields("USB").mode, "SSB")
+        XCTAssertNil(AdifExporter.adifModeFields("USB").submode, "the sideband has never been written; fixtures depend on it")
+        XCTAssertEqual(AdifExporter.adifModeFields("OLIVIA").mode, "OLIVIA", "an unknown word goes out as it is, as before")
+    }
+
+    func testTheSpotFormsModeWordIsUnchanged() {
+        XCTAssertEqual(AdifExporter.adifMode("FT4"), "FT4", "pota.app's spot form takes FT4 as a mode word")
+    }
+
     // MARK: POTA
 
     /// The whole existing suite is the byte-identity guarantee for non-POTA

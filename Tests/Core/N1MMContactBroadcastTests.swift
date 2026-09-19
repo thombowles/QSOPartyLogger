@@ -420,4 +420,13 @@ final class N1MMContactBroadcastTests: XCTestCase {
         XCTAssertEqual(packets.map(\.call), ["N0XYZ", "W0BH"])
         XCTAssertEqual(packets.map(\.kind), [.info, .info])
     }
+
+    /// Every raw mode but a bare "SSB" goes out upper-cased as it is — FM, AM
+    /// and the digital sub-modes included.
+    func testFMAndTheDigitalSubModesGoOutAsTheyAre() {
+        XCTAssertEqual(N1MMContactBroadcast.mode(w0bh(freq: 146_520, rawMode: "FM", mode: .phone)), "FM")
+        XCTAssertEqual(N1MMContactBroadcast.mode(w0bh(freq: 29_050, rawMode: "AM", mode: .phone)), "AM")
+        XCTAssertEqual(N1MMContactBroadcast.mode(w0bh(freq: 14_074, rawMode: "FT8", mode: .digital)), "FT8")
+        XCTAssertEqual(N1MMContactBroadcast.mode(w0bh(freq: 14_080, rawMode: "ft4", mode: .digital)), "FT4")
+    }
 }

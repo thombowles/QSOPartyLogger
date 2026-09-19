@@ -72,7 +72,7 @@ final class ExportByteIdentityTests: XCTestCase {
         XCTAssertEqual(try ExportFixtures.all().map(\.name), [
             "ksqp-inside-county-line", "ksqp-outside", "ksqp-outside-dx", "cqp-inside-serials", "naqpcw-name",
             "skeeter-member", "paqp-inside-sections", "sevenqp-inside-multistate", "warun-inside-prefix-dx", "mdc-inside-no-rst",
-            "ksqp-outside-phone",
+            "ksqp-outside-phone", "nyqp-inside-vhf-fm-digital",
         ])
     }
 }
