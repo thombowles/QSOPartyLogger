@@ -584,8 +584,9 @@ final class RadioController {
     /// right behind its FA on the same wire, when the poll still reads the
     /// old band; that is exactly how a QSY to 40 m phone went out as USB.
     /// With no frequency to resolve against at all, "SSB" passes through and
-    /// the driver's own fallback owns the guess. An explicit "USB"/"LSB" —
-    /// and every other mode — is the operator's word and is never rewritten.
+    /// the driver's own fallback owns the guess. Every other mode — "USB",
+    /// "LSB", "CW", "AM", and "FM" whether the operator or the band plan chose
+    /// it — goes out as asked and is never rewritten.
     /// A digital sub-mode the app offers (FT8, FT4, PSK31) goes out as "DIGI",
     /// the data mode every driver already maps.
     static func resolvedRawMode(_ rawMode: String, commandedHz: Int?, commandedAt: Date?,

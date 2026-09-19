@@ -1,7 +1,8 @@
 import Foundation
 
-/// Where CW ends and phone begins on each band, so a QSY can put the radio in
-/// the right mode without the operator reaching for the mode knob.
+/// Where CW ends, phone begins and FM takes over on each band, so a QSY can
+/// put the radio in the right mode without the operator reaching for the mode
+/// knob.
 ///
 /// **Not to be confused with `SpotFilter.modeClass`.** That one guesses what
 /// mode a *cluster spot* is in — a comment-first heuristic that wants the FT8
@@ -24,6 +25,8 @@ import Foundation
 ///   where §97.305(c) permits phone across the whole band and so supplies no
 ///   crossover. The plan reads "1.843-2.000 SSB, SSTV and other wideband
 ///   modes".
+/// - **ARRL band plan** again for where FM begins (read 2026-09-19) —
+///   `fmFrom`, banked as Source 6.
 enum BandPlan {
 
     private enum PhoneEdge {
@@ -41,7 +44,7 @@ enum BandPlan {
     /// - **1.25 m, 70 cm** — all-mode allocations whose plans are organised by
     ///   activity (EME, beacons, repeater pairs, FM simplex), not by a single
     ///   CW→phone split. They do have an FM edge (`fmFrom`); below it the plan
-    ///   has no opinion.
+    ///   has no opinion, except to take FM back to SSB.
     /// - **33 cm, 23 cm** — plans that interleave weak-signal, ATV, digital and
     ///   FM segments all the way up. No single split, so no opinion.
     private static let plan: [Band: PhoneEdge] = [
@@ -75,19 +78,29 @@ enum BandPlan {
         .cm70: 442_000,   // "442.00-445.00 Repeater inputs and outputs", "446.00 National simplex frequency"
     ]
 
+    /// What the plan expects at a frequency. Private: callers see raw mode
+    /// strings; the enum is what makes `rawModeChange` exhaustive.
+    private enum PlanMode: String {
+        case cw = "CW", ssb = "SSB", fm = "FM"
+    }
+
+    private static func planMode(atKHz kHz: Double) -> PlanMode? {
+        guard let band = Band.from(freqKHz: Int(kHz.rounded())) else { return nil }
+        if let fm = fmFrom[band], kHz >= fm { return .fm }
+        guard let edge = plan[band] else { return nil }
+        switch edge {
+        case .never: return .cw
+        case .from(let phoneStart): return kHz >= phoneStart ? .ssb : .cw
+        }
+    }
+
     /// The raw mode the plan expects at a frequency — "CW", "SSB" or "FM" — or
     /// `nil` where it has no opinion. "SSB" rather than USB/LSB on purpose:
     /// `RadioController` resolves the sideband against the freshest frequency
     /// it knows (`resolvedRawMode`), and a driver falls back to its own polled
     /// frequency if a bare "SSB" ever reaches it. Never a digital mode.
     static func planRawMode(atKHz kHz: Double) -> String? {
-        guard let band = Band.from(freqKHz: Int(kHz.rounded())) else { return nil }
-        if let fm = fmFrom[band], kHz >= fm { return "FM" }
-        guard let edge = plan[band] else { return nil }
-        switch edge {
-        case .never: return "CW"
-        case .from(let phoneStart): return kHz >= phoneStart ? "SSB" : "CW"
-        }
+        planMode(atKHz: kHz)?.rawValue
     }
 
     /// The mode the radio belongs in at a frequency, or `nil` on the bands and
@@ -125,15 +138,42 @@ enum BandPlan {
     /// phone mode that is not FM is already right and is left alone (the
     /// operator's USB, LSB or AM); FM is not — it does not belong there. Into
     /// the CW portion: the class rules of `modeChange`, unchanged.
+    ///
+    /// One case where the plan has no opinion and still acts: FM, below the
+    /// FM edge of a band that has one. FM above the edge is this plan's doing,
+    /// and below it FM does not belong — even on 1.25 m and 70 cm, where the
+    /// plan will not choose between CW and SSB. Two sponsors' own frequency
+    /// tables (IAQP, SDQP: 432.105 / 432.150 / 446.550) walk an operator from
+    /// one to the other.
     static func rawModeChange(toKHz kHz: Double, currentRawMode: String) -> String? {
-        guard let target = planRawMode(atKHz: kHz) else { return nil }
         let current = currentRawMode.uppercased()
         let currentClass = ModeClass.classify(rawMode: current)
-        switch target {
-        case "FM": return current == "FM" ? nil : "FM"
-        case "SSB": return currentClass == .phone && current != "FM" ? nil : "SSB"
-        default: return currentClass == .phone ? "CW" : nil
+        guard let target = planMode(atKHz: kHz) else {
+            guard current == PlanMode.fm.rawValue,
+                  let band = Band.from(freqKHz: Int(kHz.rounded())),
+                  let fmStart = fmFrom[band], kHz < fmStart else { return nil }
+            return PlanMode.ssb.rawValue
         }
+        switch target {
+        case .fm: return current == PlanMode.fm.rawValue ? nil : PlanMode.fm.rawValue
+        case .ssb: return currentClass == .phone && current != PlanMode.fm.rawValue ? nil : PlanMode.ssb.rawValue
+        case .cw: return currentClass == .phone ? PlanMode.cw.rawValue : nil
+        }
+    }
+
+    /// The tune path's whole decision: the raw mode to command after an
+    /// app-initiated QSY, or `nil` — because the operator has switched the
+    /// follow off, because the plan has nothing to change, or because the
+    /// contest does not run the target's class (a CW-only sponsor's band plan
+    /// has no phone segment as far as that contest is concerned).
+    /// `allowedClasses` nil means no party: everything is allowed.
+    static func rawModeToCommand(toKHz kHz: Double, currentRawMode: String,
+                                 followBandPlan: Bool, allowedClasses: [ModeClass]?) -> String? {
+        guard followBandPlan,
+              let rawMode = rawModeChange(toKHz: kHz, currentRawMode: currentRawMode),
+              allowedClasses?.contains(ModeClass.classify(rawMode: rawMode)) ?? true
+        else { return nil }
+        return rawMode
     }
 
     /// The sideband "SSB" means at a frequency — the raw mode a driver is

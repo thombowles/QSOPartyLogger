@@ -338,9 +338,9 @@ final class NeededMultTests: XCTestCase {
     // MARK: Which mode a contact there would be in
 
     /// The scope in a per-mode party depends on the mode the contact lands in,
-    /// so this defers to `BandPlan` — the same rule the tune path obeys — and
-    /// leaves the mode alone where the band plan has no opinion or the
-    /// operator has switched following off.
+    /// so this defers to `BandPlan` — the class-level half of the rule the
+    /// tune path obeys — and leaves the mode alone where the band plan has no
+    /// opinion or the operator has switched following off.
     func testWorkedModeClassFollowsTheBandPlanOnlyWhenItIsOn() {
         // 40 m phone starts at 7125.
         XCTAssertEqual(

@@ -1624,15 +1624,16 @@ struct MainView: View {
     /// you drifted across a sub-band edge, is the radio fighting you.
     ///
     /// `BandPlan` decides whether there is a change to make at all — it holds
-    /// back on the bands with no defensible CW/phone split, when the mode is
-    /// already right, and when a digital operator is moving inside the
-    /// CW/data portion of a band. A mode the party does not score is never
-    /// selected either: a CW-only sponsor's band plan has no phone segment as
-    /// far as this contest is concerned.
+    /// back where it has no opinion (60 m, and 1.25 m and 70 cm below their FM
+    /// edge, except to take FM back to SSB there), when the mode is already
+    /// right, and when a digital operator is moving inside the CW/data portion
+    /// of a band. A mode the party does not score is never selected either: a
+    /// CW-only sponsor's band plan has no phone segment as far as this contest
+    /// is concerned.
     private func applyBandPlanMode(kHz: Double) {
-        guard settings.followBandPlan,
-              let rawMode = BandPlan.rawModeChange(toKHz: kHz, currentRawMode: currentRawMode),
-              party?.allowedModeClasses.contains(ModeClass.classify(rawMode: rawMode)) ?? true
+        guard let rawMode = BandPlan.rawModeToCommand(
+            toKHz: kHz, currentRawMode: currentRawMode,
+            followBandPlan: settings.followBandPlan, allowedClasses: party?.allowedModeClasses)
         else { return }
         if radio.isConnected {
             radio.setMode(rawMode: rawMode)

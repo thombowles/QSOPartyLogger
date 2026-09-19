@@ -230,8 +230,35 @@ final class BandPlanTests: XCTestCase {
             XCTAssertEqual(BandPlan.rawModeChange(toKHz: cw, currentRawMode: current), "CW", current)
         }
         // No opinion
-        XCTAssertNil(BandPlan.rawModeChange(toKHz: 432_100, currentRawMode: "FM"), "stays FM until the operator says SSB")
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: 432_100, currentRawMode: "USB"), "no CW/phone split on 70 cm: USB is left alone")
         XCTAssertNil(BandPlan.rawModeChange(toKHz: 5_332, currentRawMode: "CW"))
+    }
+
+    /// FM above the edge is this plan's doing, so below it the plan takes it
+    /// back — even on 1.25 m and 70 cm, where it will not choose between CW and
+    /// SSB. IAQP's and SDQP's own tables list 432.105 / 432.150 / 446.550: an
+    /// operator following them must not arrive on the weak-signal segment in FM.
+    func testFMIsTakenBackToSSBBelowTheEdgeWhereThePlanHasNoOtherOpinion() {
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: 432_100, currentRawMode: "FM"), "SSB", "70 cm weak-signal calling")
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: 432_150, currentRawMode: "FM"), "SSB", "IAQP's own 70 cm SSB frequency")
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: 222_100, currentRawMode: "FM"), "SSB", "1.25 m weak-signal calling")
+        for current in ["USB", "LSB", "AM", "CW", "RTTY", "FT8"] {
+            XCTAssertNil(BandPlan.rawModeChange(toKHz: 432_100, currentRawMode: current), "\(current): still no opinion")
+        }
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: 446_000, currentRawMode: "USB"), "FM", "and above the edge, FM as ever")
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: 223_500, currentRawMode: "USB"), "FM")
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: 902_100, currentRawMode: "FM"), "33 cm has no FM edge, so nothing to take back")
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: 5_332, currentRawMode: "FM"), "nor has 60 m")
+    }
+
+    func testTheTunePathsWholeDecision() {
+        XCTAssertEqual(BandPlan.rawModeToCommand(toKHz: 146_520, currentRawMode: "USB", followBandPlan: true, allowedClasses: nil), "FM")
+        XCTAssertNil(BandPlan.rawModeToCommand(toKHz: 146_520, currentRawMode: "USB", followBandPlan: false, allowedClasses: nil),
+                     "Follow band plan on QSY is off: the radio is left alone")
+        XCTAssertNil(BandPlan.rawModeToCommand(toKHz: 14_250, currentRawMode: "CW", followBandPlan: true, allowedClasses: [.cw]),
+                     "a CW-only contest has no phone segment")
+        XCTAssertEqual(BandPlan.rawModeToCommand(toKHz: 14_250, currentRawMode: "CW", followBandPlan: true, allowedClasses: [.phone, .cw]), "SSB")
+        XCTAssertNil(BandPlan.rawModeToCommand(toKHz: 146_550, currentRawMode: "FM", followBandPlan: true, allowedClasses: nil), "already right")
     }
 
     /// The needed-mult chips ask the class-level question and the tune path the

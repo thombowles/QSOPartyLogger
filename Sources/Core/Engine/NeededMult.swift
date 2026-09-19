@@ -103,10 +103,12 @@ enum NeededMult {
     /// what decides the scope, and therefore whether the multiplier is needed
     /// at all in a per-mode party.
     ///
-    /// Deferred to `BandPlan.modeChange`, the same rule the tune path itself
-    /// obeys, so the chip and the radio cannot disagree about what tuning
-    /// there would do. With the band-plan follow switched off the radio stays
-    /// where it is, and so does this.
+    /// Deferred to `BandPlan.modeChange`. The tune path asks the raw-mode
+    /// question (`BandPlan.rawModeChange`) because it has to name FM or SSB;
+    /// both read the same tables and `BandPlanTests` sweeps the spectrum to
+    /// prove they cannot disagree about the class, so the chip and the radio
+    /// cannot disagree about what tuning there would do. With the band-plan
+    /// follow switched off the radio stays where it is, and so does this.
     static func workedModeClass(
         atKHz kHz: Double, currentMode: ModeClass, followBandPlan: Bool
     ) -> ModeClass {

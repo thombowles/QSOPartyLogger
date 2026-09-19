@@ -135,9 +135,11 @@ weak-signal, ATV, digital and FM segments all the way up.
 the frequency on each band above which FM is the only phone mode the plan has a
 use for. **The rule: the edge is the lower bound of the lowest repeater or FM row
 above which the plan lists no CW, SSB, weak-signal, EME, beacon or satellite
-row.** Rows quoted verbatim.
+row.** Digital, packet, link and control rows above an edge do not stop it: the
+rule is about the modes this app would otherwise choose — CW and SSB — and none
+of those rows is either. Rows quoted verbatim.
 
-| Band | FM from | The row that sets the edge | The last non-FM row below it |
+| Band | FM from | The row that sets the edge | The row below that keeps the edge from moving lower |
 | --- | --- | --- | --- |
 | 10 m | 29.520 | `"29.520-29.590 Repeater Inputs"` (then `"29.600 FM Simplex"`, `"29.610-29.700 Repeater Outputs"`) | `"29.300-29.510 Satellite Uplinks or Downlinks"` |
 | 6 m | 51.120 | `"51.12-51.48 Repeater inputs (19 channels)"` (then simplex, repeater and test-pair rows to 53.98) | `"51.0-51.1 Pacific DX window"` |
@@ -147,14 +149,19 @@ row.** Rows quoted verbatim.
 
 Why 2 m's edge is not 144.600: `"144.60-144.90 FM repeater inputs"` has
 `"144.90-145.10 Weak signal and FM simplex …"`, linear-translator and OSCAR rows
-above it. The 6 m plan's radio-control spot frequencies (53.1–53.8) and the 70 cm
+above it. The same goes for `"145.20-145.50 FM repeater outputs"`, which has the
+145.80–146.00 OSCAR subband above it. Both are repeater sub-bands, and no
+bundled sponsor names a frequency in either. The 6 m plan's radio-control spot
+frequencies (53.1–53.8) and the 70 cm
 ATV row that spans 442 (`"438.00-444.00 ATV repeater input …"`) are not modes a
 contest QSY selects and do not move an edge.
 
 33 cm and 23 cm get no FM edge (Source 5). 1.25 m and 70 cm still have **no
-CW/phone crossover** — the section above stands — so below their FM edge the app
-leaves the mode alone: a QSY from 446.000 FM to 432.100 stays FM until the
-operator types `SSB`.
+CW/phone crossover** — the section above stands — so below their FM edge the
+plan has no opinion, with one exception: **FM is taken back to SSB there.** FM
+above the edge is the plan's own doing, and IAQP's and SDQP's suggested-frequency
+tables (`432.105 / 432.150 / 446.550`) walk an operator from one to the other;
+arriving on the weak-signal segment in FM would be this app's fault.
 
 Behaviour reference unchanged: the plan still never selects a digital mode
 (N1MM, *Behaviour reference* below).

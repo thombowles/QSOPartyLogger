@@ -842,7 +842,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   license-class phone edges: the logger does not know the operator's class, and
   putting a radio in SSB is not itself an unlawful act. 30 m has an RTTY/data
   row and no phone row, so it is treated as CW throughout; 60 m, 1.25 m and
-  70 cm have no defensible CW/phone split and the mode is left alone there.
+  70 cm have no defensible CW/phone split, and the mode is left alone there —
+  on 60 m throughout, on 1.25 m and 70 cm below their FM edge, with one
+  exception: FM, which the plan itself selects above that edge, is taken back
+  to SSB below it.
   This table is **separate from the spot mode-inference table** in
   `SpotFilter`, on purpose — that one guesses what mode a cluster spot is in
   and is allowed to be wrong, this one decides what mode your radio is put in
