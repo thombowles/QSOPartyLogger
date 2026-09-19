@@ -458,6 +458,23 @@ draws its bands from `validBands`):
 | wiqp | 33 cm, 23 cm | "All amateur bands and modes not prohibited for contesting may be used." + its do-not-use list naming 906.50 and 1294.50 |
 | in7qpne | regenerated union | follows Delaware |
 
+**Three shipped caveats go stale the moment `Band` grows, and only these commits
+can fix them** (found in review of the band commit, `f2cd404`). NYQP, PAQP and
+WIQP each show the operator a note whose *conclusion* stays true until their
+band list widens but whose stated *reason* is already false:
+
+| Party | The sentence, as shipped | Where it is generated |
+| --- | --- | --- |
+| nyqp | "this app's band list stops at 70 cm, so microwave contacts cannot be logged" | `docs/research/gen_nyqp.py` (~line 223); also prose in `docs/research/nyqp_rules.md` (~line 218) |
+| paqp | "630 m, 2200 m and anything above 70 cm are legal here but cannot be logged" / "this app's band list stops at 70 cm" | `docs/research/gen_paqp.py` (~line 277) |
+| wiqp | "33 cm and 23 cm are plausibly legal here and cannot be logged at all" | `docs/research/gen_wiqp.py` (~lines 313–314) |
+
+Caveats are generated, never hand-edited, and a party moves in its own commit —
+so each of those three commits corrects its generator's note text (to "above
+23 cm", keeping NYQP's `10G` and PAQP's 630 m / 2200 m as the limitation that
+remains) and re-runs the whole pipeline. Widening `validBands` and re-running
+the generators *without* that edit would carry a false sentence straight through.
+
 **`excludedModes`** (golden entries for that party re-recorded on purpose — the
 corpus holds FT8 rows, and there they now earn nothing):
 

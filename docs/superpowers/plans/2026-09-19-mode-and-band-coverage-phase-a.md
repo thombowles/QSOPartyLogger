@@ -58,6 +58,7 @@ completed task's text and the code disagree, **the code and this list win.**
 | 4 | `qsy(toKHz:)` converts with `Int(exactly:)`; a test pins that absurd and malformed numbers are not commands (`65a2778`) | `Int(_:)` traps outside `Int`'s range. Reading a pointed number as MHz multiplies by 1000 first, so a 16-digit pointed token in the uncapped, paste-enabled call field crashed the app — proven red first: `Fatal error: Double value cannot be converted to Int…` |
 | 4 | `testNoValueIsInBandAsBothKilohertzAndMegahertz` (`65a2778`) | The kHz-first rule is unambiguous only while no value is in-band under both readings — a property of `Band`'s edges a future band could break in silence |
 | 4 | MHz is read to the hertz, `(mhz * 1_000_000).rounded() / 1000`; `parse`'s tail reads in the comment's order (`65a2778`) | The radio is set in Hz; rounding stays only to kill float dust (`16.01` MHz) |
+| 5 | Comments cite where their claims come from; Source 5 sits beside Source 4; two assertions harden tests (`d23c711`) | The Cabrillo designator comment cited the specification's sample beside a claim about the New York QSO Party's own (both exist — `nyqp_rules_2025.txt` carries N2ZN's log with FM rows on `902` and `1.2G`). No VHF band token is observed anywhere in the banked N1MM material, so `bandToken`'s comment now says those are the rule applied |
 | 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
 
 Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's).
@@ -1622,7 +1623,7 @@ EOF
 
 - [ ] **Step 1: Bank the FM rows (ground rule 10)**
 
-Read `https://www.arrl.org/band-plan`: *10 Meters*, *6 Meters*, *2 Meters*, *1.25 Meters*, *70 Centimeters*. Append to `docs/research/band_plan_sources.md` (today's date for `<date>`), correcting any row the page words differently:
+Read `https://www.arrl.org/band-plan`: *10 Meters*, *6 Meters*, *2 Meters*, *1.25 Meters*, *70 Centimeters*. In `docs/research/band_plan_sources.md`, insert the section below directly AFTER the "## Source 5" section and BEFORE "## Behaviour reference — N1MM Logger+" (sources together, the behaviour reference last). Use today's date for `<date>`, and correct any row the page words differently:
 
 ```markdown
 ## Source 6 — ARRL band plan, where FM begins, read <date>
@@ -1894,7 +1895,7 @@ Delete `rawMode(for:)` and its doc comment (the tune path no longer asks a class
     }
 ```
 
-In the type's opening doc comment, replace the two bullets under "A band is absent when no defensible CW/phone boundary exists" so the 1.25 m / 70 cm one reads:
+In the type's opening doc comment, under "A band is absent when no defensible CW/phone boundary exists" there are three bullets (60 m; 1.25 m and 70 cm; 33 cm and 23 cm). Replace only the `**1.25 m, 70 cm**` bullet, so it reads:
 
 ```swift
     /// - **1.25 m, 70 cm** — all-mode allocations whose plans are organised by
@@ -2404,6 +2405,8 @@ Report the command and its summary lines, the eight commits (`git log --oneline 
 1. The Mode picker at 84 pt shows `PSK31` without truncation.
 2. Edit Contact on a `USB` row shows `USB` selected, not a blank control.
 3. With a radio connected in data mode, the bar reads `RTTY`; after typing `FT8` it reads `FT8`.
-4. (After Phase B gives a party `excludedModes`) the refusal note sits beside the Mode control and does not push the bar onto a third row at the 560 pt minimum width.
+4. The refusal note (type `RTTY` in a party with no digital class, e.g. Colorado) sits beside the Mode control and does not push the bar onto a third row at the 560 pt minimum width.
+5. The band map on 23 cm: its ruler labels are the first with seven digits (`1240000`–`1300000`) in a 46 pt ruler — do they fit? And the span menu's "All" (10 000 kHz) does not show all of 33 cm or 23 cm, as it already does not for 70 cm.
+6. With two contest tabs open on one radio, typing `FT8` in one changes the mode shown in both — by design (the digital mode belongs to the station).
 
 Then use superpowers:finishing-a-development-branch. Do not merge, tag or build a release without Tom's word; do not rebuild any copy of the app that is running.
