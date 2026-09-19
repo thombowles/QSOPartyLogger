@@ -169,9 +169,19 @@ enum ExportFixtures {
         // 12. NYQP, inside: FM at VHF and up, AM, and the digital sub-modes. New
         //     York is the sponsor whose own sample log carries FM rows on 902 and
         //     1.2G, and whose rules name the Cabrillo tokens "FM, PH, CW, RY, DG".
+        //
+        //     What this fixture pins is the QSO lines and the ADIF mode fields.
+        //     Its `LOCATION: NY` header is NOT sponsor-verified: NYQP says "For
+        //     fixed stations in New York, use your NYQP-approved three-letter
+        //     county abbreviation" (`docs/research/nyqp_rules_2025.txt`, LOCATION
+        //     field; both sponsor samples read `LOCATION: MON`). The state there
+        //     is this app's cross-party convention (`PartyLowering`), a known
+        //     divergence that pre-dates this fixture. New York's own commit fixes
+        //     it, and re-records this file on purpose when it does.
         do {
             let p = try party("nyqp"); let c = p.counties.map(\.abbr)
-            var log = ContestLog(partyID: p.id, station: station { $0.stateProvince = "NY" }, myLocation: .inState(counties: [c[0]]))
+            var log = ContestLog(partyID: p.id, station: station { $0.city = "Albany"; $0.stateProvince = "NY" },
+                                 myLocation: .inState(counties: [c[0]]))
             log.qsos = [
                 row(1, call: "W2ABC", band: .m2, mode: .phone, freq: 146_550, my: c[0], their: c[3], rawMode: "FM"),
                 row(2, call: "W2ABC", band: .cm70, mode: .phone, freq: 446_000, my: c[0], their: c[3], rawMode: "FM"),

@@ -3,6 +3,12 @@
 <https://adif.org/314/ADIF_314.htm>, *Mode Enumeration* and *Submode
 Enumeration*, read 2026-09-19.
 
+This is a transcription of the rows this app relies on, not a verbatim capture of
+the page: the two enumerations run to hundreds of rows, and the page was read
+through a summarising fetch, asked one narrow factual question per row below.
+Every row was confirmed against the page on the read date; to re-verify, open the
+URL and find the named Mode in *Mode Enumeration* and its *Submodes* column.
+
 | App raw mode | ADIF `MODE` | ADIF `SUBMODE` | From the tables |
 | --- | --- | --- | --- |
 | `CW` | `CW` | — | Mode |

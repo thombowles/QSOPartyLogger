@@ -139,7 +139,7 @@ enum AdifExporter {
         }
         let mode = adifModeFields(q.rawMode)
         r += field("mode", mode.mode)
-        r += field("submode", mode.submode ?? "")
+        if let submode = mode.submode { r += field("submode", submode) }
         r += field("rst_sent", q.rstSent)
         r += field("rst_rcvd", q.rstRcvd)
         // ADIF 3.1.4 keeps serials separate from reports: STX/SRX are the
