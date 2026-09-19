@@ -55,9 +55,19 @@ completed task's text and the code disagree, **the code and this list win.**
 | 3 | `loggedRawMode` substitutes for the **word `RTTY` only**, not the whole digital class (`ddf1fe8`) | `classify` files every unknown word under digital and the Flex driver passes unknown mode words through, so the bar would have shown a mode the radio was not in. Every driver's data read-path — reverse variants included — produces exactly `RTTY` |
 | 3 | The digital mode in force lives on **`RadioController.digitalRawMode`**, not in `MainView` `@State` (`ddf1fe8`) | The radio connection is shared across contest tabs; two tabs must not log two modes from one radio. Each contest still clamps it (`ModeCatalog.digitalMode`) |
 | 3 | `ModeCatalog.dataModeToken` and `loggedMode(forTyped:digitalInForce:)`; the view's `.mode` case calls it (`ddf1fe8`, `b8a9e6a`) | The typed-mode decision was inline in the view, untested, exactly where Tasks 4 and 8 add branches |
+| 4 | `qsy(toKHz:)` converts with `Int(exactly:)`; a test pins that absurd and malformed numbers are not commands (`65a2778`) | `Int(_:)` traps outside `Int`'s range. Reading a pointed number as MHz multiplies by 1000 first, so a 16-digit pointed token in the uncapped, paste-enabled call field crashed the app — proven red first: `Fatal error: Double value cannot be converted to Int…` |
+| 4 | `testNoValueIsInBandAsBothKilohertzAndMegahertz` (`65a2778`) | The kHz-first rule is unambiguous only while no value is in-band under both readings — a property of `Band`'s edges a future band could break in silence |
+| 4 | MHz is read to the hertz, `(mhz * 1_000_000).rounded() / 1000`; `parse`'s tail reads in the comment's order (`65a2778`) | The radio is set in Hz; rounding stays only to kill float dust (`16.01` MHz) |
 | 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
 
-Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's).
+Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's).
+
+**Found in passing, not fixed here (one concern per commit):** the same unguarded
+`Band.from(freqKHz: Int(x.rounded()))` appears seven times across
+`Sources/Core/Spotting/` (`SpotParser` ×2, `HubFrequency`, `HubSpotParser`,
+`HubSelfSpot`, `Spot`, `SpotFilter`), fed by cluster lines and hub pages — a
+malformed frequency in a spot could trap the app the way the typed path could.
+Pre-dates this work; it wants one shared, safe `Band.from(kHz: Double)`.
 
 ## File map
 
@@ -1258,11 +1268,11 @@ Append to the `### Modes and bands` list:
   in a build older than this one.
 ```
 
-Set the test count to **3441** (+4).
+Set the test count to **3443** (+4).
 
 - [ ] **Step 8: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3441 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3443 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Models/Band.swift Sources/Core/Models/SpaceWeather.swift Sources/Core/Models/SolarGeometry.swift Sources/Core/Engine/EntryCommand.swift Resources/Contests/pota.json Tests/Core/ModelTests.swift Tests/Core/EntryCommandTests.swift Tests/Core/PotaModeContestTests.swift Tests/Core/N1MMContactBroadcastTests.swift Tests/Core/SpaceWeatherTests.swift Tests/Core/SolarGeometryTests.swift docs/research/band_plan_sources.md docs/research/pota/SOURCES.md docs/PROVENANCE.md README.md
@@ -1573,11 +1583,11 @@ Append to README's `### Modes and bands` list:
   3.1.4 defines them, as submodes of MFSK and PSK.
 ```
 
-Set the test count to **3447** (+6).
+Set the test count to **3449** (+6).
 
 - [ ] **Step 10: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3447 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3449 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Export/CabrilloExporter.swift Sources/Core/Export/AdifExporter.swift Tests/Core/CabrilloExporterTests.swift Tests/Core/AdifExporterTests.swift Tests/Core/N1MMContactBroadcastTests.swift Tests/Core/ExportFixtures.swift Tests/Core/ExportByteIdentityTests.swift Tests/Fixtures/Exports/nyqp-inside-vhf-fm-digital.log Tests/Fixtures/Exports/nyqp-inside-vhf-fm-digital.adi docs/research/adif_314_modes.md docs/PROVENANCE.md README.md QSOPartyLogger.xcodeproj/project.pbxproj
@@ -1947,11 +1957,11 @@ Replace the README bullet that begins `- **Band-plan-aware mode switching**:` th
   edge the mode is left alone. Untick **Follow band plan on QSY** to disable.
 ```
 
-Set the test count to **3452** (+5: seven added, two removed).
+Set the test count to **3454** (+5: seven added, two removed).
 
 - [ ] **Step 7: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3452 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3454 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Models/BandPlan.swift Tests/Core/BandPlanTests.swift Sources/UI/MainView.swift docs/research/band_plan_sources.md docs/PROVENANCE.md README.md
@@ -2319,11 +2329,11 @@ says "SSB" where another sponsor says "phone".
 
 ```
 
-Set the test count to **3458** (+6).
+Set the test count to **3460** (+6).
 
 - [ ] **Step 9: Full suite, then commit**
 
-Gate, full suite. Expected: `Executed 3458 tests`, `** TEST SUCCEEDED **`.
+Gate, full suite. Expected: `Executed 3460 tests`, `** TEST SUCCEEDED **`.
 
 ```bash
 git add Sources/Core/Parties/PartyDefinition.swift Sources/Core/Contests/ContestDefinition.swift Sources/Core/Contests/PartyLowering.swift "Sources/Core/Engine/ScoreEngine+Contest.swift" Sources/Core/Models/ModeCatalog.swift Sources/UI/MainView.swift Sources/UI/RadioBar.swift Tests/Core/ModeCatalogTests.swift Tests/Core/ContestScoreEngineTests.swift Tests/Core/PartyLoweringTests.swift Tests/Core/ContestDefinitionTests.swift Tests/Core/PotaModeContestTests.swift README.md
@@ -2385,7 +2395,7 @@ Incremental logs omit warnings for files they did not recompile. Gate, then:
 ```bash
 set -o pipefail; xcodebuild clean test -project /Users/tom/AppDev/Apple/QSOPartyLogger/.claude/worktrees/fm-vhf-mode-band-coverage/QSOPartyLogger.xcodeproj -scheme QSOPartyLogger -destination 'platform=macOS' 2>&1 | tee build-logs/phase-a-final.log | grep -E "warning:|error:|Test Case .* failed|Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED) \*\*"
 ```
-Expected: `Executed 3458 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
+Expected: `Executed 3460 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
 
 - [ ] **Step 4: Report, with what only Tom's eyes can check**
 
