@@ -127,3 +127,18 @@ Read 2026-07-25.
   `"Ctrl+Down Arrow – Get next spot higher in frequency."` N1MM does not
   document dupe-skipping on that key; skipping worked stations in ⌘←/⌘→ is this
   app's own choice, requested by the operator.
+
+## Source 5 — ARRL band plan, 33 cm and 23 cm calling frequencies, read 2026-09-19
+
+<https://www.arrl.org/band-plan>. Used only for `Band.defaultFreqKHz`, the
+fallback frequency for a row logged without CAT, exactly as the 6 m–70 cm rows
+are (Source 3). Quoted verbatim from the page:
+
+- 33 cm: `"902.100 CW/SSB; Weak signal calling; Regional option"` and
+  `"903.100 CW/SSB; Weak signal calling; Regional option"`. Two regional
+  options; the app takes the first listed, **902.100**.
+- 23 cm: `"1296.080-1296.200 CW, SSB; Weak Signal; CW, SSB calling frequency
+  1296.100"` → **1296.100**.
+
+Neither band gets a CW/phone crossover or an FM edge: both plans interleave
+weak-signal, ATV, digital and FM segments all the way up.

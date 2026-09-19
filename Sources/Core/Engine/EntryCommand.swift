@@ -12,12 +12,12 @@ enum EntryCommand: Equatable {
     /// radio's data mode, logged as whatever digital mode is in force.
     static let modeTokens: Set<String> = Set(ModeCatalog.offered).union(["USB", "LSB", ModeCatalog.dataModeToken])
 
-    /// Spoken band names that are not the ADIF band string. Only 1.25 m needs
-    /// one: nobody says "one point two five meters" on the air, and "222" is
-    /// otherwise read as 222 kHz and rejected as out of band. Bare band numbers
-    /// deliberately do not work for the other bands — "160" stays an unparsed
-    /// token, exactly as before.
-    static let bandAliases: [String: Band] = ["222": .cm125]
+    /// Spoken band names that are not the ADIF band string. 1.25 m, 33 cm and
+    /// 23 cm need one: nobody says "one point two five meters" or "thirty-three
+    /// centimeters" on the air, and "222" / "902" / "1296" are otherwise read
+    /// as kHz and rejected. Bare band numbers deliberately do not work for the
+    /// other bands — "160" stays an unparsed token, exactly as before.
+    static let bandAliases: [String: Band] = ["222": .cm125, "902": .cm33, "1296": .cm23]
 
     static func parse(_ text: String) -> EntryCommand? {
         let token = text.trimmingCharacters(in: .whitespaces).uppercased()

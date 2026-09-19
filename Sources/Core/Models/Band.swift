@@ -16,6 +16,8 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
     case m2 = "2m"
     case cm125 = "1.25m"
     case cm70 = "70cm"
+    case cm33 = "33cm"
+    case cm23 = "23cm"
 
     var id: String { rawValue }
 
@@ -41,6 +43,8 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
         (.m2, 144000...148000),
         (.cm125, 222000...225000),
         (.cm70, 420000...450000),
+        (.cm33, 902000...928000),
+        (.cm23, 1240000...1300000),
     ]
 
     static func from(freqKHz: Int) -> Band? {
@@ -52,9 +56,12 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
         Self.edges.first { $0.0 == self }!.1
     }
 
-    /// Fallback frequency for Cabrillo rows logged without CAT data. At VHF and
-    /// up these are the weak-signal calling frequencies from the ARRL band plan
-    /// (arrl.org/band-plan, read 2026-07-24): 50.095, 144.200, 222.100, 432.100.
+    /// Fallback frequency for rows logged without CAT data. At VHF and up these
+    /// are the weak-signal calling frequencies from the ARRL band plan
+    /// (arrl.org/band-plan): 50.095, 144.200, 222.100, 432.100 (read
+    /// 2026-07-24), 902.100 and 1296.100 (`docs/research/band_plan_sources.md`,
+    /// Source 5). 33 cm has two regional options, 902.100 and 903.100; the
+    /// first listed is taken.
     var defaultFreqKHz: Int {
         switch self {
         case .m160: 1815
@@ -71,6 +78,25 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
         case .m2: 144200
         case .cm125: 222100
         case .cm70: 432100
+        case .cm33: 902100
+        case .cm23: 1296100
+        }
+    }
+
+    /// The Cabrillo `freq` column at 50 MHz and up, where the specification
+    /// gives a band designator and not kilohertz — "freq is frequency or band:
+    /// … 50, 70, 144, 222, 432, 902, 1.2G …"
+    /// (`docs/research/cabrillo_qso_templates.txt`). New York's own sample log
+    /// carries rows on all six. `nil` below 50 MHz, where the column is kHz.
+    var cabrilloDesignator: String? {
+        switch self {
+        case .m160, .m80, .m60, .m40, .m30, .m20, .m17, .m15, .m12, .m10: nil
+        case .m6: "50"
+        case .m2: "144"
+        case .cm125: "222"
+        case .cm70: "432"
+        case .cm33: "902"
+        case .cm23: "1.2G"
         }
     }
 

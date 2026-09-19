@@ -35,9 +35,18 @@ final class PotaModeContestTests: XCTestCase {
         XCTAssertNil(contest.scoreFactors)
     }
 
-    func testAllFourteenBandsIncludingWARCAndSixty() throws {
+    /// docs.pota.app/docs/rules.html, Eligible QSOs: "All Bands and Modes
+    /// available to the participants, based on their license class, may be used
+    /// in Parks on the Air". POTA is not a list to keep up: it is the app's
+    /// whole vocabulary, and these two tests go red the day that grows without it.
+    func testEveryBandTheAppKnowsIncludingWARCAndSixty() throws {
         XCTAssertEqual(try pota.bands, Band.allCases,
-                       "POTA is legal on every band the app knows, WARC and 60 m included")
+                       "POTA: 'All Bands and Modes available to the participants…' — every band the app knows")
+    }
+
+    func testEveryCatalogModeIsOfferedForPOTA() throws {
+        XCTAssertEqual(ModeCatalog.offered(classes: try pota.modeClasses, excluding: []), ModeCatalog.offered,
+                       "POTA: 'All Bands and Modes available to the participants…' — every mode the app offers")
     }
 
     func testDupeRuleIsPerDayPerPark() throws {

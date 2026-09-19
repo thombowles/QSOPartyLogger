@@ -283,7 +283,7 @@ final class SolarGeometryTests: XCTestCase {
                 XCTAssertTrue((0...1).contains(weight), "\(band) \(daypart) = \(weight)")
             }
         }
-        for band in [Band.m6, .m2, .cm125, .cm70] {
+        for band in [Band.m6, .m2, .cm125, .cm70, .cm33, .cm23] {
             let weights = SolarGeometry.Daypart.allCases.map {
                 SolarGeometry.weight(band: band, daypart: $0)
             }

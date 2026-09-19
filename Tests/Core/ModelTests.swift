@@ -35,6 +35,31 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(Band.cm125.rawValue, "1.25m")
     }
 
+    /// ADIF 3.1.4 Band Enumeration: "33cm | 902 | 928", "23cm | 1240 | 1300".
+    func testThirtyThreeAndTwentyThreeCentimeters() {
+        XCTAssertEqual(Band.cm33.adif, "33cm")
+        XCTAssertEqual(Band.cm23.adif, "23cm")
+        XCTAssertEqual(Band.from(freqKHz: 902_000), .cm33)
+        XCTAssertEqual(Band.from(freqKHz: 928_000), .cm33)
+        XCTAssertNil(Band.from(freqKHz: 928_001))
+        XCTAssertEqual(Band.from(freqKHz: 1_240_000), .cm23)
+        XCTAssertEqual(Band.from(freqKHz: 1_300_000), .cm23)
+        XCTAssertNil(Band.from(freqKHz: 1_300_001))
+        XCTAssertEqual(Band.cm33.defaultFreqKHz, 902_100, "ARRL: 902.100 weak signal calling")
+        XCTAssertEqual(Band.cm23.defaultFreqKHz, 1_296_100, "ARRL: CW, SSB calling frequency 1296.100")
+        XCTAssertEqual(Band.allCases.count, 16)
+    }
+
+    /// Cabrillo v3, "freq is frequency or band: … 50, 70, 144, 222, 432, 902,
+    /// 1.2G …" (`docs/research/cabrillo_qso_templates.txt`). Below 50 MHz the
+    /// column is kHz, so there is no designator.
+    func testCabrilloDesignators() {
+        let expected: [Band: String] = [.m6: "50", .m2: "144", .cm125: "222", .cm70: "432", .cm33: "902", .cm23: "1.2G"]
+        for band in Band.allCases {
+            XCTAssertEqual(band.cabrilloDesignator, expected[band], band.rawValue)
+        }
+    }
+
     func testBandDefaultFrequenciesLandInBand() {
         for band in Band.allCases {
             XCTAssertEqual(Band.from(freqKHz: band.defaultFreqKHz), band, "default freq for \(band.rawValue)")

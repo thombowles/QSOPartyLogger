@@ -817,6 +817,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   (arrl.org/band-plan, same date). 1.25 m is 222–225 MHz only: the US 219–220
   MHz point-to-point digital allocation is outside the ADIF band and is
   deliberately not loggable.
+  33 cm (902–928 MHz) and 23 cm (1240–1300 MHz) come from the same ADIF table,
+  read 2026-09-19; their default frequencies are the ARRL plan's weak-signal
+  calling frequencies, 902.100 and 1296.100
+  ([`research/band_plan_sources.md`](research/band_plan_sources.md), Source 5).
 - Band plan (the CW→phone crossovers that drive automatic mode switching):
   **47 CFR §97.305(c)**, the authorized-emission-types table, read 2026-07-25
   via Cornell LII because ecfr.gov 302-redirects to an interstitial;

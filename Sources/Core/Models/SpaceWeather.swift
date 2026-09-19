@@ -99,7 +99,7 @@ struct SpaceWeather: Codable, Equatable, Sendable {
         case .m160, .m80, .m60, .m40: .low
         case .m30, .m20, .m17: .mid
         case .m15, .m12, .m10: .high
-        case .m6, .m2, .cm125, .cm70: .vhf
+        case .m6, .m2, .cm125, .cm70, .cm33, .cm23: .vhf
         }
     }
 

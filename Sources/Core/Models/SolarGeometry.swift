@@ -182,7 +182,7 @@ enum SolarGeometry {
         case .m15: (0.90, 0.70, 0.20)
         case .m12: (0.80, 0.60, 0.15)
         case .m10: (0.80, 0.60, 0.10)
-        case .m6, .m2, .cm125, .cm70: (0.50, 0.50, 0.50)
+        case .m6, .m2, .cm125, .cm70, .cm33, .cm23: (0.50, 0.50, 0.50)
         }
         return switch daypart {
         case .day: day

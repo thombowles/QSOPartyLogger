@@ -192,7 +192,7 @@ final class SpaceWeatherTests: XCTestCase {
     /// daypart table keeps about them.
     func testVHFAndAboveAreNeverModified() {
         let extreme = reading(sfi: 300, kp: 9.0)
-        for band in [Band.m6, .m2, .cm125, .cm70] {
+        for band in [Band.m6, .m2, .cm125, .cm70, .cm33, .cm23] {
             XCTAssertEqual(extreme.modifier(band: band, now: now), 1.0, accuracy: 0.0001)
         }
     }

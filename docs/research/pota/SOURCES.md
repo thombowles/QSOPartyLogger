@@ -225,3 +225,19 @@ From `https://docs.pota.app/docs/activator_reference/submitting_logs.html`:
 - `pota.json`'s dupe rule: `bandMode` scope with `utcDay` and `perMyPark` —
   a new UTC day or a rove to a new park makes the same station workable
   again, POTA's per-activation scoring.
+
+## Bands and modes — read 2026-09-19
+
+<https://docs.pota.app/docs/rules.html>, *Eligible QSOs*, verbatim:
+
+> "All Bands and Modes available to the participants, based on their license
+> class, may be used in Parks on the Air"
+
+> "Contacts made via land repeaters are not permitted."
+
+> "Satellite contacts are permitted."
+
+So `Resources/Contests/pota.json` lists every band the app knows and bars no
+mode, and `PotaModeContestTests` holds it there: `pota.bands == Band.allCases`,
+and every `ModeCatalog` entry offered. What the app cannot log (above 23 cm,
+630 m, 2200 m, satellite as a propagation mode) POTA cannot log here either.

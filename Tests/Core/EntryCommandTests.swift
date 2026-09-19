@@ -43,6 +43,17 @@ final class EntryCommandTests: XCTestCase {
         XCTAssertNil(EntryCommand.parse("160"), "bare band numbers stay unparsed for every other band")
     }
 
+    /// Nobody says "thirty-three centimeters" on the air either.
+    func testParse902And1296Aliases() {
+        XCTAssertEqual(EntryCommand.parse("902"), .band(.cm33))
+        XCTAssertEqual(EntryCommand.parse("1296"), .band(.cm23))
+        XCTAssertEqual(EntryCommand.parse("33CM"), .band(.cm33))
+        XCTAssertEqual(EntryCommand.parse("23cm"), .band(.cm23))
+        XCTAssertEqual(EntryCommand.parse("902.1"), .frequency(kHz: 902100))
+        XCTAssertEqual(EntryCommand.parse("1296.1"), .frequency(kHz: 1296100))
+        XCTAssertEqual(EntryCommand.parse("1296100"), .frequency(kHz: 1296100))
+    }
+
     func testParseMode() {
         XCTAssertEqual(EntryCommand.parse("CW"), .mode("CW"))
         XCTAssertEqual(EntryCommand.parse("ssb"), .mode("SSB"))

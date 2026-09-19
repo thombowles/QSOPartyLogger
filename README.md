@@ -152,7 +152,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘A` | Select every row in the log (`⇧`-click for a range, `⌘`-click for scattered rows) |
 | `⌘.` | Dismiss the spots-already-used badge for this sitting |
 | `⌘/` | Shortcut hints on / off (also Help › Keyboard Shortcut Hints): every button wears its key, and a legend under the message buttons lists the keys that have no button, with a "last key" readout of what the app received |
-| `14025`, `7.040`, `146.52`, `40M`, `222`, `CW`, `SSB`, `FM`, `AM`, `RTTY`, `FT8`, `FT4`, `PSK31` in the call field | QSY, change band, change mode — `SSB` picks the band's conventional sideband (LSB below 10 MHz, USB above, USB on 60 m). A typed mode sticks with no radio connected too |
+| `14025`, `7.040`, `146.52`, `40M`, `222`, `902`, `1296`, `CW`, `SSB`, `FM`, `AM`, `RTTY`, `FT8`, `FT4`, `PSK31` in the call field | QSY, change band, change mode — `SSB` picks the band's conventional sideband (LSB below 10 MHz, USB above, USB on 60 m). A typed mode sticks with no radio connected too |
 
 In the Contest Dashboard (**⌘⇧D**): `⌘[` / `⌘]` change year, `⌘R` re-reads the
 logs folder, `Return` opens the selected contest's or POTA outing's log,
@@ -293,6 +293,11 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
 - **Type VHF the way you say it.** `146.52`, `446.0`, `223.5` are QSYs. Below
   100 a decimal has always meant MHz (`14.025`), and above it a number is still
   kHz first (`1825.5` is 160 m), so nothing you already type changes meaning.
+- **33 cm and 23 cm** join 6 m, 2 m, 1.25 m and 70 cm — `33CM` or `902`, `23CM`
+  or `1296`, `902.1`, `1296.1`. POTA takes every band and mode the app knows, as
+  its rules say ("All Bands and Modes available to the participants…"), and a
+  test keeps it that way. A log holding a 33 cm or 23 cm contact will not open
+  in a build older than this one.
 
 ## Scoring
 
@@ -1321,7 +1326,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3439 unit tests**, none of which need hardware, a network or a microphone —
+**3443 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
