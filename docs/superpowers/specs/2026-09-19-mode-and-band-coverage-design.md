@@ -264,8 +264,11 @@ case cm23 = "23cm"   // 1240–1300 MHz
 
 Raw values are the ADIF band strings and the edges come from the same ADIF 3.1.4
 Band Enumeration the existing fourteen cite. `defaultFreqKHz` takes the ARRL band
-plan's weak-signal calling frequency for each, as the existing VHF rows do; the
-plan is banked first (Provenance) and the value is whatever the banked row says.
+plan's weak-signal calling frequency for each, as the existing VHF rows do:
+**902.100** ("902.100 CW/SSB; Weak signal calling; Regional option" — 903.100 is
+the plan's other regional option, and the first listed is taken) and
+**1296.100** ("CW, SSB calling frequency 1296.100"). Banked verbatim first; the
+banked row wins over these numbers if they differ.
 
 New `Band.cabrilloDesignator: String?` — `50`, `144`, `222`, `432`, `902`, `1.2G`;
 `nil` below 50 MHz.
@@ -286,16 +289,25 @@ A second private table beside the CW/phone edges:
 | 10 m | 29.520 | "29.520-29.590 Repeater Inputs", "29.600 FM Simplex", "29.610-29.700 Repeater Outputs" |
 | 6 m | 51.120 | "51.12-51.48 Repeater inputs" and every row above it |
 | 2 m | 146.010 | "146.01-146.37 Repeater inputs", "146.40-146.58 Simplex", "146.52 National Simplex Calling Frequency", … through "147.60-147.99 Repeater inputs" |
-| 1.25 m | 222.250 | expected "222.25-223.38 FM repeater inputs only" — see below |
+| 1.25 m | 222.250 | "222.25-223.38 FM repeater inputs only", then "223.40-223.52 FM simplex" … "223.85-224.98 Repeater outputs only" |
 | 70 cm | 442.000 | "442.00-445.00 Repeater inputs and outputs", "446.00 National simplex frequency", "447.00-450.00 Repeater inputs and outputs" |
 
-Rows quoted from arrl.org/band-plan as read 2026-09-19. The 1.25 m row was not
-in that reading (the fetch summarised the lower half of the band away); the
-implementation banks the page in full first, and the rule is mechanical: **the
-edge is the lower bound of the lowest row above which every row is FM, repeater
-or simplex. If the banked page has no such row for a band, that band gets no FM
-edge and this table loses the line.** 33 cm and 23 cm get none: their plans
-interleave weak-signal, ATV and FM.
+Rows quoted from arrl.org/band-plan as read 2026-09-19 through a summarising
+fetch; the implementation re-reads the page itself and banks the rows verbatim
+before any number enters the code. The rule is mechanical and is about the modes
+this app would otherwise choose: **the edge is the lower bound of the lowest
+repeater or FM row above which the plan lists no CW, SSB, weak-signal, EME,
+beacon or satellite row.** Above it FM is the only phone mode the plan has a use
+for (the 6 m plan's radio-control spot frequencies and the 70 cm ATV row that
+spans the edge are not modes a contest QSY selects). That is why 2 m's edge is
+146.010 and not 144.600: "144.60-144.90 FM repeater inputs" has weak-signal,
+linear-translator and OSCAR rows above it. If a banked row contradicts a number
+here, the banked row wins and the table changes with it.
+
+33 cm and 23 cm get no FM edge: their plans interleave weak-signal, ATV,
+digital and FM segments all the way up ("902.125-903.000 FM … Repeater inputs"
+sits *below* "903.100 … Weak signal calling"; 23 cm's FM simplex at 1294.500 is
+below its weak-signal segment at 1296.100).
 
 1.25 m and 70 cm keep having no CW/phone edge, as `band_plan_sources.md` already
 argues. So 432.100 still has no opinion: a QSY there from FM leaves the radio in
@@ -434,13 +446,16 @@ with "Contacts made via land repeaters are not permitted." and "Satellite contac
 are permitted." beside it. So POTA is not a list to be kept up; it is **the app's
 whole vocabulary, by invariant**:
 
-- `Resources/Contests/pota.json` gains 33 cm and 23 cm, in its own commit, first
-  in the sweep (POTA has no date; it is always on). The file is hand-maintained —
+- **The band half of the invariant already exists.** `PotaModeContestTests`
+  pins `pota.bands == Band.allCases`
+  (`testAllFourteenBandsIncludingWARCAndSixty`), so `Resources/Contests/pota.json`
+  gains 33 cm and 23 cm **in the same Phase A commit that teaches `Band` those
+  cases** — the test forces the two to move together, which is the invariant
+  doing its job. The test is renamed for sixteen. The file is hand-maintained;
   there is no generator to run.
-- A new test pins `pota.bands == Band.allCases` and that every `ModeCatalog`
-  entry is offered for POTA's classes with nothing excluded, the sponsor's
-  sentence in the assertion message. The next band or mode the app learns turns
-  that test red until POTA has it, so POTA can never lag the vocabulary again.
+- **The mode half is new:** every `ModeCatalog` entry is offered for POTA's
+  classes with nothing excluded, the sponsor's sentence in the assertion message.
+  The next mode the app learns turns that red until POTA has it.
 - The sentence is banked in `docs/research/pota/SOURCES.md`, which today quotes
   POTA on activations, sessions and log fields but carries no band or mode rule.
 
@@ -507,8 +522,9 @@ Unit, no hardware or network, red first wherever the test pins a fix:
   `testRawModesRefineAClass`; case-insensitive; an empty list voids nothing.
 - Per party in §9 — band list and `excludedRawModes` asserted with the sponsor's
   words in the message, per Article 18.
-- POTA — its bands are exactly `Band.allCases` and every `ModeCatalog` entry is
-  offered with nothing excluded; red the day the vocabulary grows without it.
+- POTA — its bands are exactly `Band.allCases` (the existing test, renamed) and
+  every `ModeCatalog` entry is offered with nothing excluded (new); red the day
+  the vocabulary grows without it.
 
 Commands are pinned to the worktree path, piped with `pipefail`, and the full
 suite is run only after `pgrep` shows no copy of the app running — a test run
@@ -535,13 +551,14 @@ Phase A — the app's vocabulary, party-free:
 2. core: `ModeCatalog`; pickers, Edit and Bulk Edit read it; the `FT8` / `FT4` / `PSK31` tokens; typed modes stick without CAT
 3. core: the logged digital mode under CAT; the bar shows what will be logged; `resolvedRawMode` → `DIGI`
 4. core: typed MHz at VHF and up
-5. core: `Band` gains 33 cm and 23 cm; `cabrilloDesignator`; aliases
+5. core: `Band` gains 33 cm and 23 cm — and POTA with them, by its existing invariant; `cabrilloDesignator`; aliases; POTA's sentence banked
 6. export: Cabrillo VHF designators; ADIF submodes; the NYQP fixture pair
 7. core: `BandPlan` FM edges and `rawModeChange`
 8. schema: `excludedModes`, lowered, enforced by the engine, honoured by pickers and typed commands
 
-Phase B — the sweep (§9): POTA first, with its invariant test, then one party per
-commit in date order; then the Flex commit (§10) if its source can be banked.
+Phase B — the sweep (§9), one party per commit in date order (POTA is already
+done, in Phase A commit 5); then the Flex commit (§10) if its source can be
+banked.
 
 README (features, the typed-command row of the keyboard table, test count) and
 `docs/PROVENANCE.md` move in the same commit as the behaviour they describe.
