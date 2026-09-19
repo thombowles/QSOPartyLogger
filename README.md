@@ -305,7 +305,7 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
 - **A mode the sponsor bars is not offered, and earns nothing.** A party file can
   name the raw modes its rules rule out — `"excludedModes": ["FT8", "FT4"]` for
   a sponsor that says "no FT8 or FT4". The pickers leave them out, a typed `FT8`
-  is refused with a note by the Mode control, and a row in a barred mode is an
+  is refused with a note in the radio bar, and a row in a barred mode is an
   invalid-mode row — no points, no multipliers — exactly like a row in a mode
   class the contest does not run. The typed path follows one rule for both: a
   mode is accepted exactly when the Mode picker would offer it, so `RTTY` in a

@@ -34,8 +34,9 @@ struct MainView: View {
 
     @State private var manualBand: Band = .m20
     @State private var manualRawMode = "CW"
-    /// A typed mode this contest does not offer, refused — named inline by the
-    /// Mode control until the next typed command.
+    /// A typed mode this contest does not offer, refused — named inline in the
+    /// radio bar until something answers it: the next typed command, a change
+    /// of party, or the radio or the picker changing mode.
     @State private var refusedMode: String?
 
     @State private var showSetup = false
