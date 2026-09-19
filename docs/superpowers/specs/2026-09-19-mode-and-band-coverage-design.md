@@ -398,9 +398,15 @@ header says it "must not be wrong", a `default:` that silently meant CW was the
 wrong shape — while the public functions still speak raw mode strings.
 
 `MainView.applyBandPlanMode` calls `BandPlan.rawModeToCommand(toKHz:currentRawMode:followBandPlan:allowedClasses:)`,
-which holds the tune path's three gates — **Follow band plan on QSY**, the plan,
-and the contest allowing the target's class — in one tested place rather than
-inline in the view. The N1MM behaviour reference in
+which holds the tune path's gates — **Follow band plan on QSY**, the plan, the
+contest allowing the target's class, and its sponsor not barring that raw mode
+by name (`excludedModes`, §8) — in one tested place rather than inline in the
+view. The fourth gate came from the final review of the whole branch
+(`febbebf`): the tune path was the one route to a mode that did not consult the
+deny-list. It could not fire — the plan only commands CW, SSB or FM, and every
+sponsor that bars a mode bars FT8 or FT4 — but every route to a mode should
+follow one rule, and nothing would have caught the exception the day a sponsor
+bars FM. The N1MM behaviour reference in
 `band_plan_sources.md` is unchanged in substance: the plan still never selects a
 digital mode.
 
@@ -742,6 +748,20 @@ cannot fire in Phase A, because no file sets the key):
   (`TODO(spec §1.4)` on `ModeCatalog.offered(for:)`). No bundled v2 contest sets
   either.
 - `nhqp`, `tnqp` and `warun` have no raw sponsor capture banked.
+- `MainView.manualRawMode` starts at `"CW"` and is never held to the party, so a
+  phone-only party (NAQP SSB) opens with a blank Mode picker and logs its first
+  no-radio contact as CW — an invalid-mode row, shown as such. Pre-existing; the
+  tool to close it now exists (`ModeCatalog.pickerToken(for:in:)`).
+- Edit Contact's **band** picker has the blank-selection defect `editList` fixed
+  for modes: a row on a band the party's file does not list renders blank and an
+  untouched save writes the first band. Pre-existing; it becomes reachable when
+  Phase B widens eleven sponsors' band lists.
+- A typed mode the connected radio cannot do (`FM` on a KX2 or QMX) is accepted
+  and silently dropped by the driver. The log stays honest — the bar shows the
+  radio's real mode — but the operator is not told. An owner question: is
+  silence wanted, or should the radio's descriptor declare its modes?
+- A row whose raw mode is the word `PH` classifies as phone but exports Cabrillo
+  `DG`. No driver or picker produces it; only a hand-edited log could.
 
 Resolved 2026-09-19: *POTA and 33 cm / 23 cm* — "POTA supports everything"
 (operator), confirmed by POTA's own *Eligible QSOs* sentence; see §9.

@@ -68,9 +68,10 @@ completed task's text and the code disagree, **the code and this list win.**
 | 8 | `ModeCatalog.typedMode(_:digitalInForce:party:)` → `.accepted` / `.refused`; the view switches on it (`fd90600`) | The refusal's invariants were inline in the view. The guard had also, unasked, stopped a refused `FT8` in one contest tab from reaching the station's digital mode that every tab shares — now pinned by a test |
 | 8 | `CombinedLogSplit` reads the engine's mode verdict off the score it already folds (`d89556d`, `23796dd`) | It rebuilt "counted rows" from mode classes alone: the day 7QP bars FT8 its line would void a row from the score, credit its county, and leave it out of "ignored". Fixed here so 7QP's own commit stays one sponsor's rules |
 | 8 | Article 17's mapping table gains a row for `excludedModes`, in its own commit (`0e8a539`) | The constitution amends an article in its own commit; the table is where a party author looks |
+| 9 | `BandPlan.rawModeToCommand` gains a fourth gate, `excludedRawModes` (`febbebf`) | The final whole-branch review: the tune path was the one route to a mode that did not consult the deny-list. Inert today and for everything Phase B plans, but nothing would have caught it the day a sponsor bars FM |
 | 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
 
-Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's), +2 (Task 7's), +2 (Task 8's).
+Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's), +2 (Task 7's), +2 (Task 8's), +1 (the final review's) — 3411 at the baseline, 3465 at the end.
 
 **Found in passing, not fixed here (one concern per commit):** the same unguarded
 `Band.from(freqKHz: Int(x.rounded()))` appears seven times across
