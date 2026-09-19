@@ -32,6 +32,15 @@ enum EquivalenceCorpus {
     static let stations: [StationProfile.CategoryStation] = [.fixed, .mobile, .rover, .portable, .expedition]
     static let powers: [StationProfile.CategoryPower] = [.low, .high, .qrp]
 
+    /// The off-list pool: the one draw in ten that lands a row on a band the
+    /// party may not run. Pinned to the fourteen bands `Band` had when
+    /// `engine-golden.json` was recorded. `Band.allCases` here would hand every
+    /// new band a share of every party's corpus and turn all 288 golden
+    /// breakdowns red with no scoring change behind them.
+    static let offListBands: [Band] = [
+        .m160, .m80, .m60, .m40, .m30, .m20, .m17, .m15, .m12, .m10, .m6, .m2, .cm125, .cm70,
+    ]
+
     static func uuid(_ n: UInt64) -> UUID {
         UUID(uuidString: String(format: "%08llX-0000-4000-8000-%012llX", n >> 32, n & 0xFFFF_FFFF_FFFF))!
     }
@@ -134,7 +143,7 @@ enum EquivalenceCorpus {
                 call = again.call; band = again.band; mode = again.mode; theirs = again.theirs
             } else {
                 call = rng.pick(callPool)
-                band = rng.chance(90) ? rng.pick(bands) : rng.pick(Band.allCases)
+                band = rng.chance(90) ? rng.pick(bands) : rng.pick(offListBands)
                 mode = rng.chance(88) ? rng.pick(modes) : rng.pick(ModeClass.allCases)
                 theirs = rng.chance(10) && counties.count > 1
                     ? [rng.pick(counties), rng.pick(counties)].reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -290,6 +299,15 @@ final class EngineEquivalenceTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// A literal on purpose — see `EquivalenceCorpus.offListBands`.
+    func testTheOffListPoolIsTheFourteenBandsTheGoldenWasRecordedWith() {
+        XCTAssertEqual(
+            EquivalenceCorpus.offListBands.map(\.rawValue),
+            ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "2m", "1.25m", "70cm"],
+            "a new Band case must not be handed a share of every party's corpus"
+        )
     }
 
     func testTheCorpusIsDeterministic() throws {
