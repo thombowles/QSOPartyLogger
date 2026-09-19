@@ -164,12 +164,23 @@ enum ModeCatalog {
     /// (CW / SSB / RTTY), which is exactly today's collapse.
     static func pickerToken(for rawMode: String) -> String
 
+    /// The same list for a party (nil = POTA or a general contest: everything).
+    /// The one place a party's mode rules reach a picker.
+    static func offered(for party: PartyDefinition?) -> [String]
+
+    /// Edit Contact's list: `offered` plus the row's own raw mode when absent.
+    static func editList(offered: [String], current: String) -> [String]
+
     /// What a contact made right now is logged as (Design §3).
     static func loggedRawMode(radio: String?, manual: String, digital: String) -> String
 
-    /// The digital mode in force: `chosen` unless the contest excludes it, then
-    /// the first offered digital mode.
-    static func digitalMode(chosen: String, classes: [ModeClass], excluding: [String]) -> String
+    /// The digital mode in force: `chosen` while the contest offers it, else
+    /// the first digital mode it does offer.
+    static func digitalMode(chosen: String, offered: [String]) -> String
+
+    /// A sponsor's barred modes (§8): the check, and the inline refusal's words.
+    static func isBarred(_ rawMode: String, excluding: [String]) -> Bool
+    static func refusal(of rawMode: String, contestName: String) -> String
 }
 ```
 
@@ -346,8 +357,10 @@ digital mode.
 - **Cabrillo.** The frequency column is `band.cabrilloDesignator` where there is
   one, else kHz as today. HF rows are byte-identical. `cabrilloMode` is already
   right (`FM` → `FM`, `AM` → `PH`, `RTTY` → `RY`, other digital → `DG`).
-- **ADIF.** `adifMode` becomes a mode + optional submode pair read from the ADIF
-  3.1.4 Mode and Submode enumerations (banked first): `FT4` → `MODE MFSK` +
+- **ADIF.** A record's mode is written from a new mode + optional submode pair
+  (`adifModeFields`); the one-word `adifMode` stays, because pota.app's spot form
+  is told a mode word and takes `FT4` as one. The pairs are the ADIF 3.1.4 Mode
+  and Submode enumerations' (read 2026-09-19; banked verbatim first): `FT4` → `MODE MFSK` +
   `SUBMODE FT4`; `PSK31` → `MODE PSK` + `SUBMODE PSK31`; `FT8`, `FM`, `AM`, `CW`,
   `RTTY` are modes in their own right; `USB`/`LSB`/`SSB` → `MODE SSB` as today.
   Every existing fixture is byte-identical — none holds an FT4 or PSK31 row.
