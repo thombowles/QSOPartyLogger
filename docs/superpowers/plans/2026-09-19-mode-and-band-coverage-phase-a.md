@@ -64,9 +64,13 @@ completed task's text and the code disagree, **the code and this list win.**
 | 7 | **FM below a band's FM edge goes back to SSB** where the plan has no other opinion — 1.25 m and 70 cm (`4580cd5`) | The spec called "stays FM until the operator types SSB" a known limit. It stopped being one the moment the app itself selects FM at 446.000: IAQP's and SDQP's own tables read 432.105 / 432.150 / 446.550, and the typed `70CM` lands on 432.100. Verified exhaustively to fire only for `FM`, only on those two bands, only strictly below the edge |
 | 7 | Private `PlanMode` enum, exhaustive switch; `rawModeToCommand(…)` holds the tune path's three gates (`4580cd5`) | A `default:` that meant CW; three conditions inline in the view with no test |
 | 7 | Five comments, the toggle's tooltip and the setting's doc say what the code now does (`4580cd5`, `8d711e9`) | They still described a plan that only chose between CW and SSB |
+| 8 | The refusal note clears on a change of party and when the radio or the picker changes mode (`fd90600`) | It was cleared only by the next typed command while its sentence was built from the *current* party, so switching parties in Contest Setup re-attributed it — "FT8 not valid for" a party whose picker offers FT8 |
+| 8 | `ModeCatalog.typedMode(_:digitalInForce:party:)` → `.accepted` / `.refused`; the view switches on it (`fd90600`) | The refusal's invariants were inline in the view. The guard had also, unasked, stopped a refused `FT8` in one contest tab from reaching the station's digital mode that every tab shares — now pinned by a test |
+| 8 | `CombinedLogSplit` reads the engine's mode verdict off the score it already folds (`d89556d`, `23796dd`) | It rebuilt "counted rows" from mode classes alone: the day 7QP bars FT8 its line would void a row from the score, credit its county, and leave it out of "ignored". Fixed here so 7QP's own commit stays one sponsor's rules |
+| 8 | Article 17's mapping table gains a row for `excludedModes`, in its own commit (`0e8a539`) | The constitution amends an article in its own commit; the table is where a party author looks |
 | 8 | One rule for the typed path: `ModeCatalog.isOffered(_:for:)` — accepted exactly when the picker would offer it; `isBarred` dropped (`38c5c72`) | A guard on `excludedModes` alone would still let `FT8` into Colorado, which bars digital by *class* |
 
-Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's), +2 (Task 7's).
+Test counts were re-based after each: +1 (Task 2's fix), +4 (Task 3's), +2 (Task 4's), +2 (Task 7's), +2 (Task 8's).
 
 **Found in passing, not fixed here (one concern per commit):** the same unguarded
 `Band.from(freqKHz: Int(x.rounded()))` appears seven times across
@@ -2401,7 +2405,7 @@ Incremental logs omit warnings for files they did not recompile. Gate, then:
 ```bash
 set -o pipefail; xcodebuild clean test -project /Users/tom/AppDev/Apple/QSOPartyLogger/.claude/worktrees/fm-vhf-mode-band-coverage/QSOPartyLogger.xcodeproj -scheme QSOPartyLogger -destination 'platform=macOS' 2>&1 | tee build-logs/phase-a-final.log | grep -E "warning:|error:|Test Case .* failed|Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED) \*\*"
 ```
-Expected: `Executed 3462 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
+Expected: `Executed 3464 tests, with 0 failures`, `** TEST SUCCEEDED **`, and no `warning:` line naming a file this plan touched (attribute any warning with `git log -1 --format=%h -- <file>`, not by diffing logs).
 
 - [ ] **Step 4: Report, with what only Tom's eyes can check**
 

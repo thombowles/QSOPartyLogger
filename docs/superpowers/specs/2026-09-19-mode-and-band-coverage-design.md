@@ -697,6 +697,52 @@ Each has a default the plan proceeds on unless overturned:
    open question in NDQP's research note.
 3. **The `902` and `1296` aliases.** Default: in, by the `222` precedent.
 
+**One question with no safe default — the operator's to decide before Phase B
+sets `excludedModes` on any party** (raised in review of the schema commit; it
+cannot fire in Phase A, because no file sets the key):
+
+4. **What is logged when a contest bars the station's digital mode?**
+   `ModeCatalog.digitalMode(chosen:offered:)` falls back to the first digital
+   mode the contest offers. Trace it for an Idaho-style party (digital run,
+   FT8/FT4 barred) with the radio in data mode and the station's digital mode
+   `FT8`: offered digital modes are `[RTTY, PSK31]` → the mode in force becomes
+   **`RTTY`** → the contact is logged RTTY — valid, scored, exported `RY`.
+   *If the operator really is sending FT8*, that records a contact the sponsor
+   gives no credit for as one it does, and misstates the mode in a submitted
+   log. It is also inconsistent with the class-barred case, where the same
+   function lets the chosen mode stand and "the engine voids such a row whatever
+   it is called" — visible, red, unscored, which is what the operator approved
+   for barred modes ("shown as invalid").
+   - **(a) Log what was declared, and warn** *(recommended)*. Drop the fallback:
+     the station's digital mode is logged as declared; where the contest does
+     not offer it the row is an invalid-mode row, and the radio bar carries a
+     standing, derived note — "FT8 not valid for Idaho QSO Party" — exactly as it
+     already does for a band the contest does not run. Honest, and the operator
+     is told at once; the cost is a new standing note, which would also appear
+     for a radio sitting in any mode the contest does not run (USB during a
+     CW-only contest).
+   - **(b) Keep the fallback.** Its case: the digital mode is shared by every
+     contest tab, and "a mode chosen in another contest does not follow the
+     operator into this one" (the shipped test says so). Right when the
+     operator has in fact changed what the sound card sends; silently wrong
+     when they have not.
+   - **(c) Keep the fallback and document it** in the README's POTA section: a
+     party that bars a digital mode bars it for the whole log, so a POTA
+     contact in that mode belongs in its own POTA log.
+
+**Found in passing and scheduled, not fixed here** (one concern per commit):
+- `Band.from(freqKHz: Int(x.rounded()))` is unguarded seven times across
+  `Sources/Core/Spotting/` — a malformed frequency in a cluster line or a hub
+  page can trap the app, the way the typed path could before `65a2778`.
+- `LiveScore`'s live dupe keys and worked sets fold over every row, invalid-mode
+  rows included, while the engine leaves those rows out of dupe accounting.
+  Pre-existing; barred modes give it one more way to show.
+- For a standalone v2 contest the pickers offer every mode, while the engine
+  honours that contest's own `allowedRawModes` / `excludedRawModes`
+  (`TODO(spec §1.4)` on `ModeCatalog.offered(for:)`). No bundled v2 contest sets
+  either.
+- `nhqp`, `tnqp` and `warun` have no raw sponsor capture banked.
+
 Resolved 2026-09-19: *POTA and 33 cm / 23 cm* — "POTA supports everything"
 (operator), confirmed by POTA's own *Eligible QSOs* sentence; see §9.
 
