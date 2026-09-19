@@ -1,0 +1,547 @@
+# Mode and band coverage — FM, the common modes, VHF/UHF end to end — design
+
+**Date:** 2026-09-19
+**Status:** design approved by the operator (KE5CW) in session, 2026-09-19; this written spec awaits his review
+**Kind:** app vocabulary (party-free commits) + one additive schema field (Article 4) + a per-party conformance sweep (Articles 9, 15–20) + one provenance-gated radio commit (Article 12) + docs (Article 6)
+**Branch / worktree:** `worktree-fm-vhf-mode-band-coverage` at `.claude/worktrees/fm-vhf-mode-band-coverage`
+
+## Why
+
+Asked 2026-09-19:
+
+> Add FM Mode support, and also make sure it supports 2m and 70cm bands
+
+and, on seeing the first narrow design:
+
+> Make sure this is a holistic improvement for any associated contests. All modes
+> and bands that the contest supports should be added, so add support for all the
+> most common ones.
+
+Not time-critical: it is not needed for the Texas QSO Party running the same
+weekend.
+
+### What already works
+
+`Band` has had 2 m, 1.25 m and 70 cm since 2026-07-24 — edges, band map, ADIF,
+dupes, scoring. Of the 50 bundled parties, 26 list 2 m and 12 list 70 cm (POTA
+lists both). FM already
+classifies as phone (`ModeClass.classify`), the Elecraft driver sends `MD4`
+(never to a KX2) and the Flex driver sends `FM`, Cabrillo writes `FM`, ADIF
+writes `FM`, and `FM` is a typed entry-row command.
+
+### What is broken or missing
+
+| # | Gap | Where |
+| --- | --- | --- |
+| 1 | **No FM without CAT.** The Mode picker offers only CW / SSB / RTTY, and a typed `FM` with no radio connected is collapsed to SSB. An FM contact from a hand-held logs as SSB → Cabrillo `PH`. Edit QSO and Bulk Edit share the list, so it cannot be corrected afterwards. | `RadioBar.rawModes(for:)`, `MainView.manualToken(for:)` |
+| 2 | **Same for AM and every digital sub-mode.** Anything digital is RTTY → Cabrillo `RY`, where an FT8 contact must be `DG`. | same |
+| 3 | **Under CAT a radio only reports a generic data mode**, which the drivers map to `RTTY`. An FT8 contact typed in with the radio connected logs as RTTY. | `K3Mode.rawMode`, `FlexRadioDriver.appRawMode` |
+| 4 | **Band-plan follow picks the wrong mode on FM frequencies.** An app-initiated QSY to 146.520 puts a connected radio in USB; from FM, a QSY to 14.250 leaves it in FM ("already phone"). | `BandPlan` |
+| 5 | **Typed MHz fails at VHF and up.** `146.52` is read as 146 kHz and rejected; only `146520` works. | `EntryCommand.parse` |
+| 6 | **Cabrillo frequency at VHF is off-spec.** The exporter writes kHz (`146520`); the banked Cabrillo spec says VHF rows carry a band designator. | `CabrilloExporter.qsoLine` |
+| 7 | **`Band` stops at 70 cm**, already recorded as a known limitation against NYQP, PAQP and WIQP in their research notes. | `Band` |
+| 8 | **ADIF would be invalid for FT4 and PSK31** once they can be logged: both are submodes in ADIF 3.1.4, and `adifMode` passes a raw mode straight through as `MODE`. | `AdifExporter.adifMode` |
+| 9 | **TQP's file stops at 2 m** though its sponsor permits every band but four. | `Resources/Parties/tqp.json` |
+
+## Evidence
+
+### What the sponsors name
+
+Counted across the banked rule captures in `docs/research/` (distinct contests
+naming each term, 2026-09-19):
+
+| Modes | Contests | | Bands above HF | Contests |
+| --- | --- | --- | --- | --- |
+| SSB | 51 | | 2 m | 29 |
+| RTTY | 28 | | 6 m | 26 |
+| FM | 23 | | 1.25 m | 15 |
+| FT8 | 23 | | 70 cm | 15 |
+| FT4 | 19 | | 902 MHz | 5 |
+| AM | 18 | | 1296 MHz | 5 |
+| PSK | 11 | | | |
+| JS8 | 4 | | | |
+| JT65/JT9 | 3 | | | |
+| Olivia, SSTV | 2 each | | | |
+
+There is a cliff after PSK. "The most common ones" is therefore **CW, SSB, FM,
+AM, RTTY, FT8, FT4, PSK31**, and the band vocabulary grows by **33 cm and
+23 cm**.
+
+Sponsors say in so many words that FM and AM are phone: COQP "CW and Phone (SSB,
+AM, FM)", NCQP "Phone - Includes SSB, AM, and FM voice", NDQP "SSB/FM both counts
+as Phone", NEQP "Phone (SSB, AM, FM)", NYQP "Phone only (SSB, FM, AM)", MEQP
+"phone (SSB, FM, AM)", MNQP "SSB, DSB, FM, AM all count as Phone", KYQP "Phone
+(SSB/FM)", QCQP "Phone (SSB or FM)", PAQP "SSB, FM, AM, etc. Any voice mode".
+TNQP's worked example treats 2 m SSB then 2 m FM as a dupe.
+
+NYQP's rules name the Cabrillo tokens — "Modes permitted in Cabrillo file: FM, PH,
+CW, RY, DG" — and the sponsor's own sample log carries rows on `50`, `144`, `222`,
+`432`, `902`, `1.2G` and `10G`, FM among them. That is an independent sponsor
+confirming both the Cabrillo spec's VHF designators and the 902/1.2G bands.
+
+### The 51-contest audit
+
+Every bundled contest's `validBands` and `allowedModes` was read against its
+sponsor's own sentence (Appendix A). Results:
+
+- **Mode classes: every file matches.** No change to any `allowedModes`.
+- **Bands, in today's vocabulary: one real gap — TQP** (1.25 m and 70 cm).
+  VTQP's 60 m is an open question its research note already carries; FOBB, GAQP
+  and Skeeter have no sponsor band sentence at all and their lists are flagged
+  inferences. None of those changes here.
+- **Eleven sponsors' words are open-ended above 70 cm** and gain 33 cm and 23 cm
+  the moment the app has them (Appendix A). MOQP and SDQP do **not** — their
+  lists are closed at 70 cm — and MDC bars VHF/UHF by name.
+- **Ten sponsors bar FT8/FT4 in words** while admitting digital. Today that is
+  invisible because the app cannot log FT8 at all; once FT8 is first-class the
+  picker must not offer it there.
+
+## Decisions
+
+**D1 — FM, AM and the digital sub-modes are raw modes inside the three scoring
+classes.** `ModeClass` stays phone / cw / digital. It is how sponsors score
+(above), how `classify`, Cabrillo, ADIF and the drivers already behave, and it
+means scoring, dupes, per-mode multipliers and the golden corpus do not move for
+any of the mode work. Rejected: a fourth `ModeClass.fm` (would change every
+party's allowed list, point table, dupe scope, sidebar grid and golden record to
+model a distinction no sponsor draws); replacing the stringly `rawMode` with a
+typed enum first (a structural refactor through drivers, QSO coding and
+exporters — its own party-free effort, out of proportion here).
+
+**D2 — Eight first-class raw modes,** in picker order: `CW`, `SSB`, `FM`, `AM`,
+`RTTY`, `FT8`, `FT4`, `PSK31`. `USB` and `LSB` remain accepted everywhere they
+are today (typed, from a radio, in a log) and collapse to `SSB` in a picker.
+
+**D3 — `Band` gains 33 cm and 23 cm only.** Out: every band above 23 cm (NYQP's
+`10G` included), 630 m and 2200 m. They are rows in the same tables later; the
+affected research notes narrow their known-limitation paragraph from "above
+70 cm" to "above 23 cm" rather than dropping it.
+
+**D4 — Under CAT, a data-mode radio logs the operator's digital mode.** Default
+`RTTY`, so nothing changes for anyone until they say otherwise.
+
+**D5 — The band plan gets "FM from" edges,** separate from the CW/phone edges,
+only where the banked ARRL plan is channelized FM above the edge.
+
+**D6 — Cabrillo rows at 50 MHz and up carry the band designator.** This changes
+6 m rows for every party that has them; it is the Cabrillo spec's rule and NYQP's
+sample log agrees, so it lands as its own party-free commit with a new fixture.
+
+**D7 — A sponsor's words are the only thing that excludes a raw mode,** through a
+new additive per-party field. A mode is excluded only where the sponsor bars it
+in so many words ("not allowed", "no", "will receive no credit", "don't
+include"). A conditional ("must carry the full exchange") excludes nothing. An
+enumeration that merely says "SSB" where others say "phone" (MIQP, OHQP) excludes
+nothing either — *default chosen here; see Open questions.*
+
+**D8 — One party per commit for the conformance sweep,** generator-driven, with
+the sponsor's sentence, the test-floor assertion and — where the band list moves
+— that party's golden entries re-recorded on purpose.
+
+## Design
+
+### 1. `ModeCatalog` — one table in Core
+
+New `Sources/Core/Models/ModeCatalog.swift`. It replaces two pieces of logic that
+live in the UI today (`RadioBar.rawModes(for:)`, `MainView.manualToken(for:)`)
+and gives the exporters one place to read a mode's spelling.
+
+```swift
+enum ModeCatalog {
+    /// Picker order. Every entry's class is `ModeClass.classify(rawMode:)`.
+    static let offered = ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"]
+
+    /// The list a picker shows: `offered`, kept to the contest's classes,
+    /// minus what its sponsor bars.
+    static func offered(classes: [ModeClass], excluding: [String]) -> [String]
+
+    /// Any raw mode → the picker entry that represents it. USB/LSB → SSB; an
+    /// offered mode → itself; anything else → its class's first entry
+    /// (CW / SSB / RTTY), which is exactly today's collapse.
+    static func pickerToken(for rawMode: String) -> String
+
+    /// What a contact made right now is logged as (Design §3).
+    static func loggedRawMode(radio: String?, manual: String, digital: String) -> String
+
+    /// The digital mode in force: `chosen` unless the contest excludes it, then
+    /// the first offered digital mode.
+    static func digitalMode(chosen: String, classes: [ModeClass], excluding: [String]) -> String
+}
+```
+
+`ModeClass.classify` is untouched: FT8, FT4 and PSK31 already fall to `.digital`
+through its `default`.
+
+Callers: `RadioBar` (Mode picker), `EditQSOSheet`, `BulkEditSheet`, `MainView`.
+`RadioBar.rawModes(for:)` and `MainView.manualToken(for:)` are deleted. No
+party-specific or radio-specific branching enters `Sources/UI/`.
+
+**Edit QSO must never rewrite a mode the operator did not touch.** Today the
+sheet seeds its picker with the row's own raw mode (`EditQSOSheet.swift:178`) and
+saves whatever the picker holds (`:237`). A `USB` row from CAT is not among the
+picker's tags, so the picker renders blank — but an untouched save does keep
+`USB`. That behaviour is right and the blank is the wart. New: the catalog
+supplies the sheet's list as the contest's offered list **plus the row's own raw
+mode when it is not already in it** —
+
+```swift
+static func editList(offered: [String], current: String) -> [String]
+```
+
+— so a `USB` row shows `USB`, an `FT8` row in a party that now bars FT8 shows
+`FT8`, either can be changed to any offered mode, and neither is changed by
+opening and saving. Pinned by a test on `editList`. Bulk Edit has no single
+current value and shows the offered list alone.
+
+Until commit 8 wires a party's `excludedModes`, every caller passes
+`excluding: []`.
+
+### 2. Typed commands — `EntryCommand`
+
+- `modeTokens` gains `FT8`, `FT4`, `PSK31`. Existing tokens stay, `DIGI` included
+  (it means "the radio's data mode, logged as the digital mode in force").
+  None of the three can be a callsign: each lacks a suffix.
+- **MHz at VHF and up.** Today a value ≥ 100 is always kHz, so `146.52` → 146 kHz
+  → not a band → not a command. New rule: read as kHz first, exactly as today;
+  if that lands in no band **and the token has a decimal point**, read it as
+  MHz. `146.52`, `446.0`, `223.5`, `902.1`, `1296.1` become QSYs. There is no
+  ambiguity to resolve: no value is in-band under both readings (`1825.5` kHz is
+  160 m and 1825.5 MHz is nothing; `1296.1` kHz is broadcast and 1296.1 MHz is
+  23 cm). Bare integers keep today's meaning, so `599` is still an RST.
+- `33cm` and `23cm` work through the existing raw-value match. `bandAliases`
+  gains `902` and `1296`, by the precedent and the reasoning of `222`.
+
+Executing a typed mode the contest excludes changes nothing and raises the same
+kind of inline label the bar already shows for an invalid band — "FT8 not valid
+for Idaho QSO Party" — never a modal (inline-status rule).
+
+### 3. The mode a contact is logged in
+
+`MainView.currentRawMode` becomes `ModeCatalog.loggedRawMode(radio:manual:digital:)`:
+
+| Radio state | Logged raw mode |
+| --- | --- |
+| none (manual) | the Mode picker's value |
+| reports a non-digital mode (`CW`, `USB`, `LSB`, `FM`, `AM`) | the radio's word, as today |
+| reports a digital-class mode | the digital mode in force |
+
+The digital mode in force is window state beside `manualRawMode`, default
+`RTTY`, set by a typed `RTTY` / `FT8` / `FT4` / `PSK31` and by choosing a digital
+entry in the Mode picker, and passed through `ModeCatalog.digitalMode` so a
+contest that bars it falls back. It is not persisted, exactly like
+`manualRawMode`.
+
+`RadioBar`'s live display shows the mode that will be logged (so `FT8`, not the
+driver's `RTTY`), passed in as a value — the bar still never inspects the radio
+or the party to decide it.
+
+Known limit, accepted: drivers collapse a Flex's true `RTTY` mode and its `DIGU`
+to the same word before the app sees them, so an operator who chose `FT8` and
+then moves the radio to real RTTY must type `RTTY`. The bar shows what will be
+logged; that is the guard.
+
+### 4. What the radio is told — `RadioController.resolvedRawMode`
+
+Already the single place an app mode becomes a driver mode (it resolves `SSB` to
+a sideband). It gains one rule: a digital-class mode other than `RTTY`/`DIGI`
+goes to the driver as `DIGI`. **No driver changes** — every driver already maps
+`DIGI` to its data mode, and already maps or refuses `FM` and `AM` (KX2 and QMX
+send nothing for FM; the bar then keeps showing the radio's real mode, so
+nothing is claimed that did not happen).
+
+Never key on connect is untouched: nothing here transmits.
+
+### 5. `Band` — 33 cm and 23 cm
+
+```swift
+case cm33 = "33cm"   // 902–928 MHz
+case cm23 = "23cm"   // 1240–1300 MHz
+```
+
+Raw values are the ADIF band strings and the edges come from the same ADIF 3.1.4
+Band Enumeration the existing fourteen cite. `defaultFreqKHz` takes the ARRL band
+plan's weak-signal calling frequency for each, as the existing VHF rows do; the
+plan is banked first (Provenance) and the value is whatever the banked row says.
+
+New `Band.cabrilloDesignator: String?` — `50`, `144`, `222`, `432`, `902`, `1.2G`;
+`nil` below 50 MHz.
+
+The two exhaustive switches over `Band` (`SpaceWeather`, `SolarGeometry`) put both
+cases with the existing VHF group; the compiler finds any other. The band map's
+scale is already generic over `rangeKHz`.
+
+Additive: every existing log decodes unchanged. As when 1.25 m arrived, a log
+holding a 33 cm row will not open in an older build.
+
+### 6. `BandPlan` — FM
+
+A second private table beside the CW/phone edges:
+
+| Band | FM from | ARRL row that makes it so |
+| --- | --- | --- |
+| 10 m | 29.520 | "29.520-29.590 Repeater Inputs", "29.600 FM Simplex", "29.610-29.700 Repeater Outputs" |
+| 6 m | 51.120 | "51.12-51.48 Repeater inputs" and every row above it |
+| 2 m | 146.010 | "146.01-146.37 Repeater inputs", "146.40-146.58 Simplex", "146.52 National Simplex Calling Frequency", … through "147.60-147.99 Repeater inputs" |
+| 1.25 m | 222.250 | expected "222.25-223.38 FM repeater inputs only" — see below |
+| 70 cm | 442.000 | "442.00-445.00 Repeater inputs and outputs", "446.00 National simplex frequency", "447.00-450.00 Repeater inputs and outputs" |
+
+Rows quoted from arrl.org/band-plan as read 2026-09-19. The 1.25 m row was not
+in that reading (the fetch summarised the lower half of the band away); the
+implementation banks the page in full first, and the rule is mechanical: **the
+edge is the lower bound of the lowest row above which every row is FM, repeater
+or simplex. If the banked page has no such row for a band, that band gets no FM
+edge and this table loses the line.** 33 cm and 23 cm get none: their plans
+interleave weak-signal, ATV and FM.
+
+1.25 m and 70 cm keep having no CW/phone edge, as `band_plan_sources.md` already
+argues. So 432.100 still has no opinion: a QSY there from FM leaves the radio in
+FM, and the operator types `SSB`. Deliberate — the prior decision stands, and the
+FM edge is a separate fact.
+
+API: the class-level functions stay exactly as they are, reading both tables, so
+`NeededMult.workedModeClass` and the tune path cannot disagree —
+`radioMode(atKHz: 446_000)` becomes `.phone` where it was `nil`, and every
+existing assertion in `BandPlanTests` holds. The tune path moves to a new
+raw-mode function:
+
+```swift
+static func rawModeChange(toKHz: Double, currentRawMode: String) -> String?
+```
+
+| Plan says | Current raw mode | Result |
+| --- | --- | --- |
+| FM | `FM` | leave |
+| FM | anything else | `FM` |
+| SSB | `FM` | `SSB` — FM does not belong in an SSB segment |
+| SSB | `SSB` / `USB` / `LSB` / `AM` | leave — the operator's phone mode is already right |
+| SSB | CW or digital | `SSB` |
+| CW | CW | leave |
+| CW | digital | leave — the existing N1MM-anchored rule |
+| CW | any phone mode, FM included | `CW` |
+| no opinion | any | leave |
+
+`MainView.applyBandPlanMode` calls it, still gated on **Follow band plan on QSY**
+and on the contest allowing the target's class. The N1MM behaviour reference in
+`band_plan_sources.md` is unchanged in substance: the plan still never selects a
+digital mode.
+
+### 7. Exports
+
+- **Cabrillo.** The frequency column is `band.cabrilloDesignator` where there is
+  one, else kHz as today. HF rows are byte-identical. `cabrilloMode` is already
+  right (`FM` → `FM`, `AM` → `PH`, `RTTY` → `RY`, other digital → `DG`).
+- **ADIF.** `adifMode` becomes a mode + optional submode pair read from the ADIF
+  3.1.4 Mode and Submode enumerations (banked first): `FT4` → `MODE MFSK` +
+  `SUBMODE FT4`; `PSK31` → `MODE PSK` + `SUBMODE PSK31`; `FT8`, `FM`, `AM`, `CW`,
+  `RTTY` are modes in their own right; `USB`/`LSB`/`SSB` → `MODE SSB` as today.
+  Every existing fixture is byte-identical — none holds an FT4 or PSK31 row.
+- **N1MM broadcast (RUMlogNG), POTA spots.** Raw modes pass through as they do
+  now. Not changed; checked by test that `FM` survives.
+
+One new fixture pair, `nyqp-inside-vhf-fm-digital` (`.log` + `.adi`): NYQP is the
+sponsor whose sample log has FM on `902` and `1.2G`, and it bars nothing. Rows:
+2 m FM, 70 cm FM, 33 cm FM, 23 cm FM, 6 m SSB, 10 m AM, 40 m RTTY, 20 m FT8,
+20 m FT4, 20 m PSK31.
+
+### 8. `excludedModes` — the one schema change
+
+`PartyDefinition` gains an optional JSON key `excludedModes: [String]` (Swift
+`excludedRawModes`, default `[]`), carried onto `ContestDefinition` by
+`PartyLowering` the way `bands` is. It is an **entry constraint**, like
+`validBands`: the engine does not read it, so no party's score moves and the
+golden corpus does not notice it. Absent = nothing excluded = every existing
+file behaves identically (Article 4).
+
+The combined IN/7QP/NE/DE file excludes a mode only when every member does, which
+today is never (Delaware admits FT8).
+
+### 9. The conformance sweep
+
+One commit per party, in date order of each party's next running, each through
+the generator pipeline (`gen_<party>.py` → `gen_hub_map` → `gen_callhistory` →
+`gen_caveats`), each with its sponsor's sentence in the research note and an
+assertion in that party's test file.
+
+**Bands** (golden entries for that party re-recorded on purpose — the corpus
+draws its bands from `validBands`):
+
+| Party | Adds | Sponsor's words |
+| --- | --- | --- |
+| tqp | 1.25 m, 70 cm, 33 cm, 23 cm | "Operation on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters and 12 meters." — re-fetched from txqp.net first (Article 20; the banked capture is 2026-07-23) |
+| deqp | 33 cm, 23 cm | "any band and mode 6 meters and up" |
+| iaqp | 33 cm, 23 cm | "any amateur band EXCEPT the 60m, 30m, 17m, and 12m bands" |
+| neqp | 33 cm, 23 cm | "All VHF/UHF bands are allowed." |
+| nyqp | 33 cm, 23 cm | "All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter bands)" + sample log rows on `902`, `1.2G` |
+| paqp | 33 cm, 23 cm | "including 630m and 2200m and any VHF/UHF/Microwave frequencies" |
+| tnqp | 33 cm, 23 cm | "All amateur bands are valid, with the exception of 60, 30, 17 and 12 meters." |
+| vaqp | 33 cm, 23 cm | "160 meters and up, except no WARC band QSO's permitted." |
+| vtqp | 33 cm, 23 cm | "VHF and UHF frequencies are allowed, but repeaters may not be used." |
+| wiqp | 33 cm, 23 cm | "All amateur bands and modes not prohibited for contesting may be used." + its do-not-use list naming 906.50 and 1294.50 |
+| in7qpne | regenerated union | follows Delaware |
+
+**`excludedModes`** (no golden movement):
+
+| Party | Excludes | Sponsor's words |
+| --- | --- | --- |
+| idqp | FT8, FT4 | "FT-8 is incompatible with our exchange, so No FT-8 type modes" |
+| ilqp | FT8, FT4 | "FT4 and FT8 contacts will receive no contact credit." |
+| ksqp | FT8, FT4 | "Don't include FT4/8 contacts in your regular KSQP log." |
+| moqp | FT8, FT4 | "FT4/FT8 or similar modes that do not allow free text sending will not be allowed." |
+| ncqp | FT8, FT4 | "Except for FT-8/4 …, all other digital modes are allowed" |
+| ndqp | FT8 | "Digital = (RTTY/PSK), NO FT8" — FT4 is not named; see Open questions |
+| neqp | FT8, FT4 | "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)" |
+| okqp | FT8, FT4 | "Only PSK, RTTY and JS8Call are allowed as digital contacts. Just to be clear, no FT8 or FT4." |
+| sevenqp | FT8, FT4 | "WSJT modes do not support the 7QP exchange, so are not allowed." |
+| wiqp | FT8, FT4 | "FT8/FT4 QSO's are not accepted." |
+
+Not excluded, on the sponsor's own wording: IAQP ("FT modes are allowed as long
+as the FULL … exchange is completed"), NMQP, TQP, HQP, LAQP, NJQP (all
+conditional on carrying the exchange), WARUN (no digital class at all, so moot).
+
+NEQP and WIQP appear in both tables: one commit each, both changes.
+
+**POTA** lists every band the app has. No band sentence is banked for POTA, so it
+gains 33 cm and 23 cm only if the implementation can bank POTA's own rule saying
+any amateur band counts; otherwise it is left and recorded as an open question.
+
+### 10. Flex narrow FM and synchronous AM — provenance-gated
+
+A Flex slice in narrow FM or synchronous AM reports its own mode word, which
+`appRawMode` passes through and `classify` then reads as *digital*. No banked
+source names those words. This commit happens only if FlexRadio's own API mode
+list can be fetched and banked; then narrow FM → `FM` and synchronous AM → `AM`,
+one radio, one commit. Otherwise it is written into `docs/PROVENANCE.md` as an
+open question and nothing is guessed (Article 12).
+
+## The golden corpus
+
+`EquivalenceCorpus` draws 90 % of each log's bands from the party's `validBands`
+and **10 % from `Band.allCases`**. Two consequences, both designed for:
+
+1. **Adding `Band` cases would shift every party's corpus** and turn all 288
+   golden breakdowns red with no scoring change behind it. So the first commit of
+   the band work pins the corpus's off-list pool to the literal fourteen bands
+   the golden was recorded with. Proof it is inert: the golden test is green
+   before and after, with no re-record.
+2. **Adding bands to one party's file shifts that party's corpus**, and only
+   that party's. Each band commit in §9 re-records with
+   `TEST_RUNNER_QPL_RECORD_GOLDEN=1` and the commit's diff of
+   `engine-golden.json` must touch that party's entries alone — checked, not
+   assumed.
+
+Nothing else in this design moves the golden file: the mode work is below
+`ModeClass`, and `excludedModes` is not read by the engine.
+
+## Testing
+
+Unit, no hardware or network, red first wherever the test pins a fix:
+
+- `ModeCatalogTests` — list per class set and exclusion; `pickerToken` for every
+  offered mode, `USB`/`LSB`, and an unknown word; `loggedRawMode` truth table;
+  `digitalMode` fallback; `editList` keeps a `USB` row's `USB` and a barred
+  row's `FT8`, and adds nothing when the row's mode is already offered.
+- `EntryCommandTests` — the three new tokens; `146.52`, `446.0`, `223.5`,
+  `902.1`, `1296.1`; `1825.5` still 160 m; `599` and `14` still not commands;
+  `902`, `1296`, `33cm`, `23cm`.
+- `BandPlanTests` — each FM edge at −1 / 0 / +1 kHz; every row of the transition
+  table; all existing assertions unchanged; 432.100 and 222.100 still `nil`.
+- `BandTests` — edges, `from(freqKHz:)`, `cabrilloDesignator` for all sixteen.
+- `RadioControllerTests` — `resolvedRawMode("FT8")` → `DIGI`; `FM`, `AM`, `RTTY`
+  pass through; the `SSB` cases unchanged.
+- `CabrilloExporterTests` / `AdifExporterTests` — designators; FT4 and PSK31
+  submodes; byte-identity of all existing fixtures; the new NYQP pair.
+- `PartyDefinitionTests` / `PartyLoweringTests` — `excludedModes` absent → `[]`;
+  present → carried; the combined file's every-member rule.
+- Per party in §9 — band list and `excludedRawModes` asserted with the sponsor's
+  words in the message, per Article 18.
+
+Commands are pinned to the worktree path, piped with `pipefail`, and the full
+suite is run only after `pgrep` shows no copy of the app running — a test run
+kills one, and TQP is on the air this weekend. The clean-baseline run was held
+for that reason and is the plan's first step.
+
+## Provenance to bank
+
+| What | Where | For |
+| --- | --- | --- |
+| ARRL band plan, full page | `docs/research/band_plan_sources.md`, new Source 5 | FM edges; 33 cm / 23 cm calling frequencies |
+| ADIF 3.1.4 Mode and Submode enumerations | `docs/research/adif_314_modes.md` | ADIF mode/submode pairs |
+| ADIF 3.1.4 Band Enumeration rows for 33 cm, 23 cm | cited in `Band.swift` as the existing rows are | edges |
+| Cabrillo v3 QSO template | already banked — `cabrillo_qso_templates.txt` | VHF designators, mode tokens |
+| txqp.net current rules | `docs/research/tqp_*` | TQP band sentence, re-confirmed |
+| FlexRadio API mode list | `docs/research/` | §10, if obtainable |
+| POTA band rule | `docs/research/pota/SOURCES.md` | §9 POTA, if obtainable |
+
+## Commit sequence
+
+Phase A — the app's vocabulary, party-free:
+
+1. corpus: pin the off-list band pool (golden green, no re-record)
+2. core: `ModeCatalog`; pickers, Edit and Bulk Edit read it; the `FT8` / `FT4` / `PSK31` tokens; typed modes stick without CAT
+3. core: the logged digital mode under CAT; the bar shows what will be logged; `resolvedRawMode` → `DIGI`
+4. core: typed MHz at VHF and up
+5. core: `Band` gains 33 cm and 23 cm; `cabrilloDesignator`; aliases
+6. export: Cabrillo VHF designators; ADIF submodes; the NYQP fixture pair
+7. core: `BandPlan` FM edges and `rawModeChange`
+8. schema: `excludedModes`, lowered, honoured by pickers and typed commands
+
+Phase B — the sweep, one party per commit (§9), then the Flex commit (§10) if its
+source can be banked.
+
+README (features, the typed-command row of the keyboard table, test count) and
+`docs/PROVENANCE.md` move in the same commit as the behaviour they describe.
+`xcodegen generate` per commit, since the project file is generated and tracked.
+
+**Recommended planning split:** one implementation plan for Phase A now; the
+Phase B plan written after A merges, when the vocabulary it depends on exists.
+
+## Out of scope
+
+- Bands above 23 cm, 630 m, 2200 m.
+- JS8, JT65, Olivia, Hell, SSTV, digital voice as named modes.
+- Repeater offsets, tones, satellite (NEQP's and VAQP's satellite rules stay
+  known limitations).
+- Sub-mode **scoring**: VTQP and MSQP count RTTY and FT8 as separate modes for
+  dupes; ILQP and LAQP fold CW and digital together. Those are engine questions
+  with their own sponsors' sentences, not vocabulary.
+- A WSJT-X bridge. Digital contacts are still typed in.
+- Typing `FM` to land on a band's FM calling frequency. `146.52` now works.
+
+## Open questions
+
+Each has a default the plan proceeds on unless overturned:
+
+1. **"CW and SSB" sponsors (MIQP, OHQP, and others that never say "phone").**
+   Default: FM and AM stay offered — only words that bar a mode exclude it (D7).
+2. **NDQP names FT8 but not FT4.** Default: exclude FT8 alone, note FT4 as an
+   open question in NDQP's research note.
+3. **POTA and 33 cm / 23 cm.** Default: only with a banked sentence.
+4. **The `902` and `1296` aliases.** Default: in, by the `222` precedent.
+
+## Appendix A — audit, by verdict
+
+Read 2026-09-19 from the banked captures named in each party's research note.
+
+**Closed at or below 2 m, file matches** (no change): alqp, arqp, azqp, bcqp,
+coqp, cqp, fqp, hqp, idqp, ilqp, inqp, ksqp, kyqp, laqp, mdc (VHF/UHF barred by
+name), meqp, miqp, mnqp, msqp, naqpcw, naqpssb, ncqp ("or above 2 meters"),
+ndqp, newenglandqp, nhqp, njqp, nmqp ("bands above 2 meters" not permitted),
+ohqp, okqp, oqp, qcqp, scqp, sevenqp, warun.
+
+**Closed at 70 cm, file matches** (no change): moqp (ten bands enumerated),
+sdqp ("160m thru 70cm").
+
+**Open-ended, gain 33 cm / 23 cm:** deqp, iaqp, in7qpne, neqp, nyqp, paqp, tnqp,
+tqp, vaqp, vtqp, wiqp.
+
+**Narrower today:** tqp.
+
+**No sponsor band sentence; list is a flagged inference** (no change): fobb,
+gaqp, skeeter.
+
+**Standing 60 m ambiguities, already recorded, untouched here:** alqp, deqp,
+ndqp, neqp, oqp, qcqp, vaqp, vtqp; nyqp includes 60 m on a literal reading.
+
+**Provenance notes surfaced by the audit:** nhqp, tnqp and warun have no raw
+sponsor capture banked — their quotes live only in the maintainer's `.md`. Not
+fixed here; worth a worklist line.
