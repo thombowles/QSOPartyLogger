@@ -105,8 +105,11 @@ enum CombinedLogSplit {
         // Counties come from the rows rather than from the multiplier keys:
         // a member whose rules don't make counties a multiplier class still
         // has counties worth showing (the sidebar's own award tracking).
-        let allowedModes = Set(member.allowedModeClasses)
-        let counted = scoped.qsos.filter { allowedModes.contains($0.modeClass) }
+        // "Counted" is the engine's own verdict on the mode — class, allow-list
+        // and a sponsor's barred modes alike — so this line cannot disagree with
+        // `validQSOs` above about which rows the member's rules admit.
+        let invalid = ScoreEngine.classify(log: scoped, contest: PartyLowering.lowered(member)).invalidRowIDs
+        let counted = scoped.qsos.filter { !invalid.contains($0.id) }
         let inRegion = log.qsos.filter { counties.contains($0.theirLoc.uppercased()) }
 
         return MemberLine(

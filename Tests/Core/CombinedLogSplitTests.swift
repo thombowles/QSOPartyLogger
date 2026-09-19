@@ -348,4 +348,25 @@ final class CombinedLogSplitTests: XCTestCase {
         XCTAssertEqual(expanded.qsos.count, 2, "only the rows Delaware counts")
         XCTAssertEqual(expanded.updatedAt, record.updatedAt)
     }
+
+    /// A member that bars a raw mode by name must give one answer. 7QP: "WSJT
+    /// modes do not support the 7QP exchange, so are not allowed." The row the
+    /// engine voids is not a county worked either, and it is counted as ignored.
+    func testAMembersBarredModeIsIgnoredNotHalfCounted() throws {
+        // The bundled file, with the one key added — the same idiom as
+        // `PartyLoweringTests.testLoweredIsCachedByValue`.
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "sevenqp", withExtension: "json", subdirectory: "Parties"))
+        var json = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        json["excludedModes"] = ["FT8", "FT4"]
+        let barring = try PartyCatalog.decode(try JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(barring.excludedRawModes, ["FT8", "FT4"])
+        let swapped = members.map { $0.id == "sevenqp" ? barring : $0 }
+
+        // The fixture's digital rows are FT8.
+        let lines = CombinedLogSplit.split(log: log([qso(mode: .digital, their: "AZAPH")]), combined: combined, members: swapped)
+        let seventh = try line(lines, "sevenqp")
+        XCTAssertEqual(seventh.validQSOs, 0)
+        XCTAssertTrue(seventh.countiesWorked.isEmpty, "a county is not worked by a contact the sponsor does not accept")
+        XCTAssertEqual(seventh.ignored, 1)
+    }
 }
