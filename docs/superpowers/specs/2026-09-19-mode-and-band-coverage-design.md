@@ -178,8 +178,12 @@ enum ModeCatalog {
     /// the first digital mode it does offer.
     static func digitalMode(chosen: String, offered: [String]) -> String
 
-    /// A sponsor's barred modes (§8): the check, and the inline refusal's words.
-    static func isBarred(_ rawMode: String, excluding: [String]) -> Bool
+    /// A picker's selection held to its own list (Bulk Edit's seed).
+    static func pickerToken(for rawMode: String, in list: [String]) -> String
+
+    /// The typed path's one rule (§2): offered by this contest's pickers, or
+    /// refused — and the inline refusal's words.
+    static func isOffered(_ rawMode: String, for party: PartyDefinition?) -> Bool
     static func refusal(of rawMode: String, contestName: String) -> String
 }
 ```
@@ -226,9 +230,17 @@ Until commit 8 wires a party's `excludedModes`, every caller passes
 - `33cm` and `23cm` work through the existing raw-value match. `bandAliases`
   gains `902` and `1296`, by the precedent and the reasoning of `222`.
 
-Executing a typed mode the contest excludes changes nothing and raises the same
-kind of inline label the bar already shows for an invalid band — "FT8 not valid
-for Idaho QSO Party" — never a modal (inline-status rule).
+**A typed mode is accepted exactly when the contest's pickers would offer it** —
+its class is run and its sponsor does not bar it (`ModeCatalog.isOffered`).
+Anything else changes nothing and raises the same kind of inline label the bar
+already shows for an invalid band — "FT8 not valid for Idaho QSO Party" — never
+a modal (inline-status rule). One rule for both cases, found in review of the
+first implementation commit: a guard that consulted `excludedModes` alone would
+still let `FT8` into Colorado, which bars digital *by class* and so names no mode
+to exclude. This is a deliberate behaviour change for class bars: a typed `RTTY`
+in a party with no digital class used to be applied, leaving the manual picker on
+a value it has no tag for and logging rows the engine voids. The radio's own
+knob remains for operating outside the contest on purpose.
 
 ### 3. The mode a contact is logged in
 
