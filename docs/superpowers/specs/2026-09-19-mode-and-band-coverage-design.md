@@ -147,8 +147,14 @@ the sponsor's sentence, the test-floor assertion and — where the band list mov
 ### 1. `ModeCatalog` — one table in Core
 
 New `Sources/Core/Models/ModeCatalog.swift`. It replaces two pieces of logic that
-live in the UI today (`RadioBar.rawModes(for:)`, `MainView.manualToken(for:)`)
-and gives the exporters one place to read a mode's spelling.
+live in the UI today (`RadioBar.rawModes(for:)`, `MainView.manualToken(for:)`).
+It owns what the app *offers*. It does **not** own how a file format spells a
+mode: each exporter keeps its own format's vocabulary (`cabrilloMode`,
+`adifModeFields`, the N1MM feed's `mode`), because those are three different
+specifications' words and none is the catalog's to decide. (An earlier draft of
+this sentence promised the exporters "one place to read a mode's spelling"; the
+design below never declared such a function, and review of the exporter commit
+settled that it should not.)
 
 ```swift
 enum ModeCatalog {
@@ -497,6 +503,25 @@ conditional on carrying the exchange), WARUN (no digital class at all, so moot).
 
 NEQP and WIQP appear in both tables: one commit each, both changes.
 
+**A `LOCATION:` header the sponsor contradicts** (found in review of the exporter
+commit, `522fa2f` — a bug that pre-dates this work and surfaced only because
+Phase A minted the repo's first New York export fixture). `PartyLowering` gives
+every party with a home region `location: .state`, so an in-state New York log
+is written `LOCATION: NY`. NYQP's rules:
+
+> "For fixed stations in New York, use your NYQP-approved three-letter county
+> abbreviation."
+
+and both sponsor sample headers read `LOCATION: MON`
+(`docs/research/nyqp_rules_2025.txt`, *LOCATION field*). The fix is additive — a
+county-valued Cabrillo location beside `.state` and `.entrantToken`, defaulting
+so every other party exports identically — and lands in New York's own commit,
+which re-records `nyqp-inside-vhf-fm-digital.log` on purpose. **The question is
+wider than New York:** the convention is latent in every party with a home
+region, so the sweep reads each sponsor's own `LOCATION:` sentence rather than
+assuming the state is right anywhere. The fixture's comment already says which
+of its bytes are sponsor-verified and which are not.
+
 **POTA supports everything** (operator, 2026-09-19), and POTA's rules say so in
 one sentence — docs.pota.app/docs/rules.html, *Eligible QSOs*, read 2026-09-19:
 
@@ -639,6 +664,12 @@ Phase B plan written after A merges, when the vocabulary it depends on exists.
   dupes; ILQP and LAQP fold CW and digital together. Those are engine questions
   with their own sponsors' sentences, not vocabulary.
 - A WSJT-X bridge. Digital contacts are still typed in.
+- **`CATEGORY-MODE` for an all-FM log stays `SSB`** (decided in review of the
+  exporter commit). Cabrillo's enumeration does have an `FM` value, but
+  `CabrilloExporter.categoryMode` folds the phone class to `SSB` because that is
+  how the bundled sponsors' categories name "phone" (NYQP: CW / Phone / Mixed,
+  no FM option), and no bundled sponsor has an FM category. A sponsor that does
+  gets it in its own commit, with its own sentence.
 - Typing `FM` to land on a band's FM calling frequency. `146.52` now works.
 
 ## Open questions
