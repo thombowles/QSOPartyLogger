@@ -40,7 +40,8 @@ enum BandPlan {
     ///   Nothing about a frequency there implies one mode over another.
     /// - **1.25 m, 70 cm** — all-mode allocations whose plans are organised by
     ///   activity (EME, beacons, repeater pairs, FM simplex), not by a single
-    ///   CW→phone split.
+    ///   CW→phone split. They do have an FM edge (`fmFrom`); below it the plan
+    ///   has no opinion.
     /// - **33 cm, 23 cm** — plans that interleave weak-signal, ATV, digital and
     ///   FM segments all the way up. No single split, so no opinion.
     private static let plan: [Band: PhoneEdge] = [
@@ -57,16 +58,43 @@ enum BandPlan {
         .m2: .from(144100),   // §97.305(c) phone from 144.1; ARRL "144.05-144.10 General CW"
     ]
 
+    /// Where FM begins — a separate fact from the CW/phone crossover. The edge
+    /// is the lower bound of the lowest repeater or FM row of the ARRL band
+    /// plan above which the plan lists no CW, SSB, weak-signal, EME, beacon or
+    /// satellite row: above it FM is the only phone mode the plan has a use
+    /// for. Rows banked in `docs/research/band_plan_sources.md`, Source 6.
+    ///
+    /// 2 m's edge is 146.010, not 144.600: "144.60-144.90 FM repeater inputs"
+    /// has weak-signal, linear-translator and OSCAR rows above it. 33 cm and
+    /// 23 cm have none — their plans interleave weak-signal, ATV and FM.
+    private static let fmFrom: [Band: Double] = [
+        .m10: 29_520,     // "29.520-29.590 Repeater Inputs", "29.600 FM Simplex"
+        .m6: 51_120,      // "51.12-51.48 Repeater inputs (19 channels)"
+        .m2: 146_010,     // "146.01-146.37 Repeater inputs", "146.52 National Simplex Calling Frequency"
+        .cm125: 222_250,  // "222.25-223.38 FM repeater inputs only"
+        .cm70: 442_000,   // "442.00-445.00 Repeater inputs and outputs", "446.00 National simplex frequency"
+    ]
+
+    /// The raw mode the plan expects at a frequency — "CW", "SSB" or "FM" — or
+    /// `nil` where it has no opinion. "SSB" rather than USB/LSB on purpose:
+    /// `RadioController` resolves the sideband against the freshest frequency
+    /// it knows (`resolvedRawMode`), and a driver falls back to its own polled
+    /// frequency if a bare "SSB" ever reaches it. Never a digital mode.
+    static func planRawMode(atKHz kHz: Double) -> String? {
+        guard let band = Band.from(freqKHz: Int(kHz.rounded())) else { return nil }
+        if let fm = fmFrom[band], kHz >= fm { return "FM" }
+        guard let edge = plan[band] else { return nil }
+        switch edge {
+        case .never: return "CW"
+        case .from(let phoneStart): return kHz >= phoneStart ? "SSB" : "CW"
+        }
+    }
+
     /// The mode the radio belongs in at a frequency, or `nil` on the bands and
     /// frequencies where the plan has no opinion. Only ever `.cw` or `.phone` —
     /// the band plan never selects a digital mode.
     static func radioMode(atKHz kHz: Double) -> ModeClass? {
-        guard let band = Band.from(freqKHz: Int(kHz.rounded())),
-              let edge = plan[band] else { return nil }
-        switch edge {
-        case .never: return .cw
-        case .from(let phoneStart): return kHz >= phoneStart ? .phone : .cw
-        }
+        planRawMode(atKHz: kHz).map(ModeClass.classify(rawMode:))
     }
 
     /// The mode to switch to when QSYing to `kHz` while operating in
@@ -88,6 +116,26 @@ enum BandPlan {
         return target
     }
 
+    /// The raw mode to command when QSYing to `kHz` while operating in
+    /// `currentRawMode`, or `nil` to leave the radio alone — the tune path's
+    /// question, where `modeChange` is the needed-mult chips'. Both read the
+    /// same tables.
+    ///
+    /// Into an FM segment: FM, unless it already is. Into an SSB segment: a
+    /// phone mode that is not FM is already right and is left alone (the
+    /// operator's USB, LSB or AM); FM is not — it does not belong there. Into
+    /// the CW portion: the class rules of `modeChange`, unchanged.
+    static func rawModeChange(toKHz kHz: Double, currentRawMode: String) -> String? {
+        guard let target = planRawMode(atKHz: kHz) else { return nil }
+        let current = currentRawMode.uppercased()
+        let currentClass = ModeClass.classify(rawMode: current)
+        switch target {
+        case "FM": return current == "FM" ? nil : "FM"
+        case "SSB": return currentClass == .phone && current != "FM" ? nil : "SSB"
+        default: return currentClass == .phone ? "CW" : nil
+        }
+    }
+
     /// The sideband "SSB" means at a frequency — the raw mode a driver is
     /// actually sent. IARU Region 2 Band Plan (September 2020), Definitions:
     /// "For SSB phone operations below 10 MHz use lower sideband (LSB); above
@@ -99,18 +147,5 @@ enum BandPlan {
     static func sidebandRawMode(atKHz kHz: Double) -> String {
         if Band.from(freqKHz: Int(kHz.rounded())) == .m60 { return "USB" }
         return kHz < 10_000 ? "LSB" : "USB"
-    }
-
-    /// The raw mode string the radio drivers and the manual mode picker both
-    /// understand. "SSB" rather than USB/LSB on purpose — `RadioController`
-    /// resolves the sideband against the freshest frequency it knows,
-    /// commanded or polled (`resolvedRawMode`), and a driver falls back to
-    /// its own polled frequency if a bare "SSB" ever reaches it.
-    static func rawMode(for mode: ModeClass) -> String? {
-        switch mode {
-        case .cw: "CW"
-        case .phone: "SSB"
-        case .digital: nil  // the band plan never selects a digital mode
-        }
     }
 }

@@ -129,6 +129,36 @@ are (Source 3). Quoted verbatim from the page:
 Neither band gets a CW/phone crossover or an FM edge: both plans interleave
 weak-signal, ATV, digital and FM segments all the way up.
 
+## Source 6 — ARRL band plan, where FM begins, read 2026-09-19
+
+<https://www.arrl.org/band-plan>. A second table beside the CW/phone crossovers:
+the frequency on each band above which FM is the only phone mode the plan has a
+use for. **The rule: the edge is the lower bound of the lowest repeater or FM row
+above which the plan lists no CW, SSB, weak-signal, EME, beacon or satellite
+row.** Rows quoted verbatim.
+
+| Band | FM from | The row that sets the edge | The last non-FM row below it |
+| --- | --- | --- | --- |
+| 10 m | 29.520 | `"29.520-29.590 Repeater Inputs"` (then `"29.600 FM Simplex"`, `"29.610-29.700 Repeater Outputs"`) | `"29.300-29.510 Satellite Uplinks or Downlinks"` |
+| 6 m | 51.120 | `"51.12-51.48 Repeater inputs (19 channels)"` (then simplex, repeater and test-pair rows to 53.98) | `"51.0-51.1 Pacific DX window"` |
+| 2 m | 146.010 | `"146.01-146.37 Repeater inputs"` (then `"146.40-146.58 Simplex"`, `"146.52 National Simplex Calling Frequency"`, … `"147.60-147.99 Repeater inputs"`) | `"145.80-146.00 OSCAR subband"` |
+| 1.25 m | 222.250 | `"222.25-223.38 FM repeater inputs only"` (then `"223.40-223.52 FM simplex"` … `"223.85-224.98 Repeater outputs only"`) | `"222.15-222.25 Local coordinator's option; weak signal, ACSB, repeater inputs, control"` |
+| 70 cm | 442.000 | `"442.00-445.00 Repeater inputs and outputs (local option)"` (then `"446.00 National simplex frequency"`, `"447.00-450.00 Repeater inputs and outputs (local option)"`) | `"435.00-438.00 Satellite only (internationally)"` |
+
+Why 2 m's edge is not 144.600: `"144.60-144.90 FM repeater inputs"` has
+`"144.90-145.10 Weak signal and FM simplex …"`, linear-translator and OSCAR rows
+above it. The 6 m plan's radio-control spot frequencies (53.1–53.8) and the 70 cm
+ATV row that spans 442 (`"438.00-444.00 ATV repeater input …"`) are not modes a
+contest QSY selects and do not move an edge.
+
+33 cm and 23 cm get no FM edge (Source 5). 1.25 m and 70 cm still have **no
+CW/phone crossover** — the section above stands — so below their FM edge the app
+leaves the mode alone: a QSY from 446.000 FM to 432.100 stays FM until the
+operator types `SSB`.
+
+Behaviour reference unchanged: the plan still never selects a digital mode
+(N1MM, *Behaviour reference* below).
+
 ## Behaviour reference — N1MM Logger+
 
 Read 2026-07-25.

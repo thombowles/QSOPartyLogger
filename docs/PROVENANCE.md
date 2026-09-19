@@ -847,6 +847,8 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `SpotFilter`, on purpose — that one guesses what mode a cluster spot is in
   and is allowed to be wrong, this one decides what mode your radio is put in
   and is not.
+  Where FM begins on 10 m, 6 m, 2 m, 1.25 m and 70 cm is the ARRL band plan's,
+  by one stated rule — Source 6 of the same file.
 - DC is accepted as a loggable state token (counted with states); strictly,
   KSQP rules enumerate 50 states — sponsors' checkers accept DC.
 - State QSO Party Challenge: rules from the official 2026 PDF

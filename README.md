@@ -764,9 +764,12 @@ width the header folds onto two lines instead of squeezing.
 - **Band-plan-aware mode switching**: tune into the phone segment and the radio
   goes to SSB — the band's conventional sideband, LSB below 10 MHz and USB
   above, USB on 60 m (IARU Region 2 convention) — into the CW segment and it
-  goes to CW. It only fires when *the app* moves you, so your own VFO knob
-  never changes mode mid-QSO. Crossovers come from 47 CFR §97.305(c). Untick
-  **Follow band plan on QSY** to disable.
+  goes to CW, and into the FM part of 10 m, 6 m, 2 m, 1.25 m or 70 cm (146.52,
+  446.0) and it goes to **FM**; leave FM for 144.200 and it goes back to SSB. It
+  only fires when *the app* moves you, so your own VFO knob never changes mode
+  mid-QSO. Crossovers come from 47 CFR §97.305(c); where FM begins is the ARRL
+  band plan's. 1.25 m and 70 cm have no CW/phone crossover, so below their FM
+  edge the mode is left alone. Untick **Follow band plan on QSY** to disable.
 - **CQ frequency memory**: sending F1 in Run mode remembers your run frequency;
   **⌘J** jumps back to it after an S&P excursion.
 - **Run and S&P follow the knob.** Tune more than the leave-Run distance off
@@ -1330,7 +1333,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3449 unit tests**, none of which need hardware, a network or a microphone —
+**3454 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

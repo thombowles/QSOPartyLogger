@@ -150,20 +150,16 @@ final class BandPlanTests: XCTestCase {
 
     // MARK: Raw mode strings
 
-    /// "SSB" not "USB"/"LSB": the driver picks the sideband from the frequency.
-    func testRawModeStrings() {
-        XCTAssertEqual(BandPlan.rawMode(for: .cw), "CW")
-        XCTAssertEqual(BandPlan.rawMode(for: .phone), "SSB")
-        XCTAssertNil(BandPlan.rawMode(for: .digital))
-    }
-
-    /// Every raw mode the plan emits has to survive the round trip back
+    /// "SSB" not "USB"/"LSB": `RadioController` picks the sideband from the
+    /// frequency. Every raw mode the plan emits has to survive the round trip
     /// through the classifier the log and the entry bar use.
-    func testRawModesRoundTripThroughModeClass() throws {
-        for mode in [ModeClass.cw, .phone] {
-            let raw = try XCTUnwrap(BandPlan.rawMode(for: mode))
-            XCTAssertEqual(ModeClass.classify(rawMode: raw), mode)
-        }
+    func testEveryRawModeThePlanEmitsRoundTrips() {
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 14_040), "CW")
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 14_250), "SSB")
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 146_520), "FM")
+        XCTAssertEqual(ModeClass.classify(rawMode: "CW"), .cw)
+        XCTAssertEqual(ModeClass.classify(rawMode: "SSB"), .phone)
+        XCTAssertEqual(ModeClass.classify(rawMode: "FM"), .phone)
     }
 
     /// The K3 resolves "SSB" to the conventional sideband, so the string the
@@ -172,5 +168,88 @@ final class BandPlanTests: XCTestCase {
         XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "CW", frequencyHz: 14_040_000), "MD3;")
         XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "SSB", frequencyHz: 14_250_000), "MD2;")
         XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "SSB", frequencyHz: 3_850_000), "MD1;")
+        XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "FM", frequencyHz: 146_520_000), "MD4;")
+    }
+
+    // MARK: FM — docs/research/band_plan_sources.md, Source 6
+
+    func testFMEdgeOnEveryBandThatHasOne() {
+        let cases: [(band: String, fmStart: Double)] = [
+            ("10m", 29_520), ("6m", 51_120), ("2m", 146_010), ("1.25m", 222_250), ("70cm", 442_000),
+        ]
+        for (band, fmStart) in cases {
+            XCTAssertNotEqual(BandPlan.planRawMode(atKHz: fmStart - 1), "FM", "\(band): just below \(fmStart) is not FM")
+            XCTAssertEqual(BandPlan.planRawMode(atKHz: fmStart), "FM", "\(band): the edge itself is FM")
+            XCTAssertEqual(BandPlan.planRawMode(atKHz: fmStart + 1), "FM", "\(band): above \(fmStart) is FM")
+        }
+    }
+
+    /// The frequencies sponsors actually suggest for FM: COQP 52.525 and
+    /// 146.52, IAQP/SDQP 52.550 / 146.550 / 446.550, WIQP 223.520 and 446.025.
+    func testTheSponsorsFMFrequenciesAreFM() {
+        for kHz in [29_600.0, 52_525, 52_550, 146_520, 146_550, 147_555, 223_500, 223_520, 446_000, 446_025, 446_550] {
+            XCTAssertEqual(BandPlan.planRawMode(atKHz: kHz), "FM", "\(kHz) kHz")
+        }
+    }
+
+    func testBelowTheFMEdgeTheOldAnswersStand() {
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 144_200), "SSB", "2 m SSB calling")
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 144_650), "SSB", "144.60–144.90 is not the edge: weak-signal rows lie above it")
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 50_125), "SSB")
+        XCTAssertEqual(BandPlan.planRawMode(atKHz: 28_400), "SSB")
+        XCTAssertNil(BandPlan.planRawMode(atKHz: 432_100), "70 cm still has no CW/phone crossover")
+        XCTAssertNil(BandPlan.planRawMode(atKHz: 222_100), "nor has 1.25 m")
+    }
+
+    func testThirtyThreeAndTwentyThreeCentimetersHaveNoOpinion() {
+        for kHz in [902_100.0, 927_500, 1_294_500, 1_296_100] {
+            XCTAssertNil(BandPlan.planRawMode(atKHz: kHz), "\(kHz) kHz")
+            XCTAssertNil(BandPlan.rawModeChange(toKHz: kHz, currentRawMode: "FM"))
+        }
+    }
+
+    func testRawModeChangeTransitionTable() {
+        let fm = 146_520.0, ssb = 14_250.0, cw = 14_040.0
+        // Plan says FM
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: fm, currentRawMode: "FM"))
+        for current in ["USB", "SSB", "AM", "CW", "RTTY", "FT8"] {
+            XCTAssertEqual(BandPlan.rawModeChange(toKHz: fm, currentRawMode: current), "FM", current)
+        }
+        // Plan says SSB
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: ssb, currentRawMode: "FM"), "SSB", "FM does not belong in an SSB segment")
+        for current in ["USB", "LSB", "SSB", "AM"] {
+            XCTAssertNil(BandPlan.rawModeChange(toKHz: ssb, currentRawMode: current), "\(current) is already right")
+        }
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: ssb, currentRawMode: "CW"), "SSB")
+        XCTAssertEqual(BandPlan.rawModeChange(toKHz: ssb, currentRawMode: "RTTY"), "SSB", "RTTY does not belong in the phone segment")
+        // Plan says CW
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: cw, currentRawMode: "CW"))
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: cw, currentRawMode: "RTTY"), "a digital operator is at home in the CW/data portion")
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: cw, currentRawMode: "FT8"))
+        for current in ["USB", "FM", "AM"] {
+            XCTAssertEqual(BandPlan.rawModeChange(toKHz: cw, currentRawMode: current), "CW", current)
+        }
+        // No opinion
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: 432_100, currentRawMode: "FM"), "stays FM until the operator says SSB")
+        XCTAssertNil(BandPlan.rawModeChange(toKHz: 5_332, currentRawMode: "CW"))
+    }
+
+    /// The needed-mult chips ask the class-level question and the tune path the
+    /// raw one. They read the same tables, so they cannot disagree.
+    func testRawAndClassLevelAnswersNeverDisagree() {
+        let currents = ["CW", "USB", "LSB", "AM", "FM", "RTTY", "FT8"]
+        for kHz in stride(from: 1_800.0, through: 450_000.0, by: 37.0) {
+            for current in currents {
+                let cls = ModeClass.classify(rawMode: current)
+                let byClass = BandPlan.modeChange(toKHz: kHz, currentMode: cls)
+                let byRaw = BandPlan.rawModeChange(toKHz: kHz, currentRawMode: current)
+                if let byClass {
+                    XCTAssertEqual(byRaw.map(ModeClass.classify(rawMode:)), byClass, "\(kHz) kHz from \(current)")
+                } else if let byRaw {
+                    XCTAssertEqual(ModeClass.classify(rawMode: byRaw), cls,
+                                   "\(kHz) kHz from \(current): a raw change with no class change stays inside the class (FM ⇄ SSB)")
+                }
+            }
+        }
     }
 }

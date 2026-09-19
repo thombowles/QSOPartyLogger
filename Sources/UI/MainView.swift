@@ -1614,7 +1614,8 @@ struct MainView: View {
         applyBandPlanMode(kHz: kHz)
     }
 
-    /// Put the radio in the mode the band plan expects at a frequency.
+    /// Put the radio in the mode the band plan expects at a frequency — CW,
+    /// SSB or FM.
     ///
     /// Called only from the paths where *the app* moved the frequency — a spot
     /// click, a typed QSY, ⌘↑/⌘↓, ⌘J, a click on empty map. Frequency changes
@@ -1630,9 +1631,8 @@ struct MainView: View {
     /// far as this contest is concerned.
     private func applyBandPlanMode(kHz: Double) {
         guard settings.followBandPlan,
-              let target = BandPlan.modeChange(toKHz: kHz, currentMode: currentModeClass),
-              party?.allowedModeClasses.contains(target) ?? true,
-              let rawMode = BandPlan.rawMode(for: target)
+              let rawMode = BandPlan.rawModeChange(toKHz: kHz, currentRawMode: currentRawMode),
+              party?.allowedModeClasses.contains(ModeClass.classify(rawMode: rawMode)) ?? true
         else { return }
         if radio.isConnected {
             radio.setMode(rawMode: rawMode)
