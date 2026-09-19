@@ -578,9 +578,18 @@ final class RadioController {
     /// With no frequency to resolve against at all, "SSB" passes through and
     /// the driver's own fallback owns the guess. An explicit "USB"/"LSB" —
     /// and every other mode — is the operator's word and is never rewritten.
+    /// A digital sub-mode the app offers (FT8, FT4, PSK31) goes out as "DIGI",
+    /// the data mode every driver already maps.
     static func resolvedRawMode(_ rawMode: String, commandedHz: Int?, commandedAt: Date?,
                                 polledHz: Int?, now: Date) -> String {
-        guard rawMode.uppercased() == "SSB",
+        let mode = rawMode.uppercased()
+        // A driver's digital vocabulary is "RTTY" and "DIGI". FT8, FT4 and
+        // PSK31 are what the sound card sends, not something a radio has a
+        // mode for: they all ride its data mode.
+        if mode != "RTTY", ModeCatalog.offered.contains(mode), ModeClass.classify(rawMode: mode) == .digital {
+            return "DIGI"
+        }
+        guard mode == "SSB",
               let hz = nudgeBase(polledHz: polledHz, lastTargetHz: commandedHz,
                                  lastIssuedAt: commandedAt, now: now)
         else { return rawMode }

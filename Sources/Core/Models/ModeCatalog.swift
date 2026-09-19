@@ -60,4 +60,28 @@ enum ModeCatalog {
     static func editList(offered: [String], current: String) -> [String] {
         offered.contains(current) ? offered : [current] + offered
     }
+
+    // MARK: What a contact is logged as
+
+    /// The raw mode a contact made right now is logged with.
+    ///
+    /// No radio: the Mode picker's word. A radio that names its mode (CW, USB,
+    /// LSB, FM, AM): the radio's word, as ever. A radio in a *data* mode: the
+    /// operator's digital mode — every driver reports data as "RTTY", because
+    /// a radio cannot know whether the sound card is sending RTTY or FT8, and
+    /// Cabrillo needs to (`RY` against `DG`).
+    static func loggedRawMode(radio: String?, manual: String, digital: String) -> String {
+        guard let radio else { return manual }
+        return ModeClass.classify(rawMode: radio) == .digital ? digital : radio
+    }
+
+    /// The digital mode in force: `chosen` while the contest offers it, else
+    /// the first digital mode it does offer. With no digital mode offered at
+    /// all there is nothing to fall back to and `chosen` stands — the engine
+    /// voids such a row whatever it is called.
+    static func digitalMode(chosen: String, offered: [String]) -> String {
+        let digital = offered.filter { ModeClass.classify(rawMode: $0) == .digital }
+        let wanted = chosen.uppercased()
+        return digital.contains(wanted) ? wanted : (digital.first ?? wanted)
+    }
 }

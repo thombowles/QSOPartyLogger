@@ -11,6 +11,11 @@ struct RadioBar: View {
 
     @Binding var manualBand: Band
     @Binding var manualRawMode: String
+    /// The mode the next contact will be logged in — the radio's word, except
+    /// that a data-mode radio shows the operator's digital mode
+    /// (`ModeCatalog.loggedRawMode`). Decided by the caller: the bar never
+    /// inspects the radio or the party to work it out.
+    let loggedRawMode: String
 
     private var descriptor: RadioDescriptor? {
         RadioRegistry.descriptor(id: settings.radioID)
@@ -277,7 +282,7 @@ struct RadioBar: View {
             Text(state.displayFrequency)
                 .font(.system(.title3, design: .monospaced).weight(.semibold))
                 .fixedSize()
-            Text(state.rawMode)
+            Text(loggedRawMode)
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .fixedSize()

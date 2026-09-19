@@ -283,6 +283,12 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   contact is logged FM — the hand-held on 146.55 has no CAT to say so.
 - **Edit Contact never rewrites a mode you did not touch.** A `USB` row from the
   radio shows `USB`, and saving a corrected call leaves it `USB`.
+- **With a radio connected, digital is what you say it is.** A radio reports one
+  data mode whatever the sound card is sending, so the app logs *your* digital
+  mode: `RTTY` until you type `FT8`, `FT4` or `PSK31` (or `RTTY` to go back). The
+  radio bar shows the mode the next contact will be logged in, and the radio is
+  put in its data mode for all of them. It matters at the end: Cabrillo says `RY`
+  for RTTY and `DG` for everything else.
 
 ## Scoring
 
@@ -1311,7 +1317,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3423 unit tests**, none of which need hardware, a network or a microphone —
+**3430 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

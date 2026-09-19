@@ -34,6 +34,11 @@ struct MainView: View {
 
     @State private var manualBand: Band = .m20
     @State private var manualRawMode = "CW"
+    /// The operator's digital mode — what a contact is logged as while the
+    /// radio reports its one data mode. Set by a typed `RTTY` / `FT8` / `FT4`
+    /// / `PSK31` and by a digital pick in the Mode picker; not persisted,
+    /// exactly like `manualRawMode`.
+    @State private var digitalRawMode = "RTTY"
 
     @State private var showSetup = false
     @State private var showMessagesEditor = false
@@ -231,7 +236,12 @@ struct MainView: View {
     }
 
     private var currentRawMode: String {
-        radio.radioState?.rawMode ?? manualRawMode
+        ModeCatalog.loggedRawMode(radio: radio.radioState?.rawMode, manual: manualRawMode, digital: digitalModeInForce)
+    }
+
+    /// `digitalRawMode`, unless this contest does not offer it.
+    private var digitalModeInForce: String {
+        ModeCatalog.digitalMode(chosen: digitalRawMode, offered: ModeCatalog.offered(for: party))
     }
 
     private var currentModeClass: ModeClass {
@@ -427,7 +437,8 @@ struct MainView: View {
             radio: radio,
             party: party,
             manualBand: $manualBand,
-            manualRawMode: $manualRawMode
+            manualRawMode: $manualRawMode,
+            loggedRawMode: currentRawMode
         )
         .onChange(of: radio.radioState?.band) { revalidate() }
         .onChange(of: radio.radioState?.rawMode) { modeChanged() }
@@ -517,7 +528,7 @@ struct MainView: View {
             applyDefaultDocumentName()
         })
         .onChange(of: manualBand) { revalidate() }
-        .onChange(of: manualRawMode) { modeChanged() }
+        .onChange(of: manualRawMode) { manualModeChanged() }
         .onChange(of: currentBand) { bandMapModel?.band = currentBand }
         .onChange(of: workedCallsOnCurrentBandMode) {
             bandMapModel?.workedCalls = workedCallsOnCurrentBandMode
@@ -1445,6 +1456,13 @@ struct MainView: View {
         }
     }
 
+    /// The Mode picker moved. A digital pick is also the digital mode in
+    /// force, so connecting a radio afterwards does not forget it.
+    private func manualModeChanged() {
+        if ModeClass.classify(rawMode: manualRawMode) == .digital { digitalRawMode = manualRawMode }
+        modeChanged()
+    }
+
     /// Mode changes (radio or manual): swap pre-filled RST defaults
     /// (599 ↔ 59) and re-check validation/dupes for the new mode.
     private func modeChanged() {
@@ -1578,10 +1596,14 @@ struct MainView: View {
         case .band(let band):
             qsyTo(kHz: Double(band.defaultFreqKHz))
         case .mode(let mode):
+            // DIGI names the radio's data mode, not a mode a contact is logged
+            // in: it keeps whatever digital mode is already in force.
+            let logged = mode == "DIGI" ? digitalModeInForce : mode
+            if ModeClass.classify(rawMode: logged) == .digital { digitalRawMode = logged }
             if radio.isConnected {
                 radio.setMode(rawMode: mode)
             } else {
-                manualRawMode = ModeCatalog.pickerToken(for: mode)
+                manualRawMode = ModeCatalog.pickerToken(for: logged)
             }
         }
     }

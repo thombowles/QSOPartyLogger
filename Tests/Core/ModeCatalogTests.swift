@@ -76,4 +76,33 @@ final class ModeCatalogTests: XCTestCase {
                        "an FT8 row in a party with no digital class: the list's first entry, never a tag the picker lacks")
         XCTAssertEqual(ModeCatalog.pickerToken(for: "FT8", in: []), "FT8", "an empty list has nothing to fall to")
     }
+
+    // MARK: What a contact is logged as
+
+    func testWithNoRadioTheManualPickerIsTheMode() {
+        XCTAssertEqual(ModeCatalog.loggedRawMode(radio: nil, manual: "FM", digital: "FT8"), "FM")
+    }
+
+    func testTheRadiosWordStandsForEveryModeItCanName() {
+        for mode in ["CW", "USB", "LSB", "FM", "AM"] {
+            XCTAssertEqual(ModeCatalog.loggedRawMode(radio: mode, manual: "CW", digital: "FT8"), mode)
+        }
+    }
+
+    /// Every driver reports a data mode as "RTTY" (`K3Mode.data`, Flex
+    /// DIGU/DIGL): a radio cannot know what the sound card is sending.
+    func testADataModeRadioLogsTheOperatorsDigitalMode() {
+        XCTAssertEqual(ModeCatalog.loggedRawMode(radio: "RTTY", manual: "CW", digital: "FT8"), "FT8")
+        XCTAssertEqual(ModeCatalog.loggedRawMode(radio: "RTTY", manual: "CW", digital: "RTTY"), "RTTY",
+                       "the default: nothing changes until the operator says otherwise")
+    }
+
+    func testTheDigitalModeInForceFallsBackWhenTheContestDoesNotOfferIt() {
+        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ModeCatalog.offered), "FT8")
+        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "ft4", offered: ModeCatalog.offered), "FT4")
+        let noFT = ModeCatalog.offered(classes: ModeClass.allCases, excluding: ["FT8", "FT4"])
+        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: noFT), "RTTY")
+        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ["CW", "SSB"]), "FT8",
+                       "no digital class at all: nothing to fall back to, and the engine voids the row anyway")
+    }
 }

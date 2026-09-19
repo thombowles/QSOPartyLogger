@@ -88,4 +88,27 @@ final class RadioControllerModeTests: XCTestCase {
             "USB"
         )
     }
+
+    /// A driver's digital vocabulary is "RTTY" and "DIGI". FT8, FT4 and PSK31
+    /// are what the sound card sends; they all ride the radio's data mode.
+    func testDigitalSubModesGoToTheDriverAsItsDataMode() {
+        for mode in ["FT8", "FT4", "PSK31", "ft8"] {
+            XCTAssertEqual(
+                RadioController.resolvedRawMode(mode, commandedHz: nil, commandedAt: nil, polledHz: 14_074_000, now: t0),
+                "DIGI", mode)
+        }
+    }
+
+    func testRTTYFMAndAMAreSentAsAsked() {
+        for mode in ["RTTY", "DIGI", "FM", "AM"] {
+            XCTAssertEqual(
+                RadioController.resolvedRawMode(mode, commandedHz: nil, commandedAt: nil, polledHz: 146_520_000, now: t0),
+                mode, mode)
+        }
+    }
+
+    func testDriversAcceptWhatADigitalSubModeResolvesTo() {
+        XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;")
+        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "DIGI", frequencyHz: 14_074_000), "DIGU")
+    }
 }
