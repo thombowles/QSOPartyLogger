@@ -73,6 +73,8 @@ final class EntryCommandTests: XCTestCase {
         XCTAssertNil(EntryCommand.parse("W1AW"))
         XCTAssertNil(EntryCommand.parse("KE5CW"))
         XCTAssertNil(EntryCommand.parse("N0AX/M"))
+        XCTAssertNil(EntryCommand.parse("FT8WW"), "a mode token must match the whole field — FT8WW is Crozet")
+        XCTAssertNil(EntryCommand.parse("FT4YM"), "and FT4YM is a real call too")
         XCTAssertNil(EntryCommand.parse(""))
         XCTAssertNil(EntryCommand.parse("   "))
     }

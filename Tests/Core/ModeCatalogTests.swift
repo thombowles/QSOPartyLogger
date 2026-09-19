@@ -8,7 +8,8 @@ import XCTest
 final class ModeCatalogTests: XCTestCase {
 
     func testTheEightOfferedModesInPickerOrder() {
-        XCTAssertEqual(ModeCatalog.offered, ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"])
+        XCTAssertEqual(ModeCatalog.offered, ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"],
+                       "picker order: CW, the phone modes, then digital")
     }
 
     func testEveryOfferedModeClassifiesWhereSponsorsPutIt() {
@@ -27,11 +28,13 @@ final class ModeCatalogTests: XCTestCase {
                        "a party with no digital class offers no digital mode")
         XCTAssertEqual(ModeCatalog.offered(classes: [.cw], excluding: []), ["CW"], "NAQP CW")
         XCTAssertEqual(ModeCatalog.offered(classes: [.phone], excluding: []), ["SSB", "FM", "AM"], "NAQP SSB")
+        XCTAssertEqual(ModeCatalog.offered(classes: [.digital], excluding: []), ["RTTY", "FT8", "FT4", "PSK31"], "a digital-only contest")
     }
 
     func testABarredModeIsNotOffered() {
         XCTAssertEqual(ModeCatalog.offered(classes: ModeClass.allCases, excluding: ["FT8", "ft4"]),
-                       ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
+                       ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "barred modes compare case-blind — note the lowercase ft4")
     }
 
     func testPickerTokenKeepsAnOfferedModeAndCollapsesTheRest() {
@@ -61,5 +64,16 @@ final class ModeCatalogTests: XCTestCase {
         let coqp = try XCTUnwrap(PartyCatalog.party(id: "coqp"))
         XCTAssertEqual(ModeCatalog.offered(for: coqp), ["CW", "SSB", "FM", "AM"],
                        "COQP: 'Modes. CW and Phone (SSB, AM, FM). Digital modes are not permitted.'")
+    }
+
+    /// A picker's selection must be one of its own entries, or SwiftUI renders
+    /// it blank while the value still applies.
+    func testPickerTokenHeldToAListNeverLeavesTheList() {
+        let noDigital = ModeCatalog.offered(classes: [.phone, .cw], excluding: [])
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "USB", in: noDigital), "SSB")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "FM", in: noDigital), "FM")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "FT8", in: noDigital), "CW",
+                       "an FT8 row in a party with no digital class: the list's first entry, never a tag the picker lacks")
+        XCTAssertEqual(ModeCatalog.pickerToken(for: "FT8", in: []), "FT8", "an empty list has nothing to fall to")
     }
 }

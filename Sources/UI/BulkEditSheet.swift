@@ -155,10 +155,12 @@ struct BulkEditSheet: View {
         let first = fields.first ?? .band
         field = first
         band = rows.first?.band ?? band
-        // The picker's word for it: a `USB` row seeds `SSB`, so what the sheet
-        // shows is what Apply writes. (It used to seed a value the picker had
-        // no tag for — a blank control that applied an invisible mode.)
-        rawMode = ModeCatalog.pickerToken(for: rows.first?.rawMode ?? rawMode)
+        // The picker's word for it, held to what this contest offers: a `USB`
+        // row seeds `SSB`, and a row in a mode the contest does not offer seeds
+        // the list's first entry — so what the sheet shows is always what Apply
+        // writes. (It used to seed the row's raw mode, which the picker often
+        // had no tag for: a blank control that applied an invisible mode.)
+        rawMode = ModeCatalog.pickerToken(for: rows.first?.rawMode ?? rawMode, in: ModeCatalog.offered(for: party))
         text = seedText(for: first)
     }
 

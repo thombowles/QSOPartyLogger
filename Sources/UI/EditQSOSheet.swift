@@ -51,8 +51,7 @@ struct EditQSOSheet: View {
                         }
                         .frame(width: 90)
                         Picker("", selection: $rawMode) {
-                            ForEach(ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode),
-                                    id: \.self) { Text($0).tag($0) }
+                            ForEach(modeOptions, id: \.self) { Text($0).tag($0) }
                         }
                         .frame(width: 90)
                     }
@@ -182,6 +181,13 @@ struct EditQSOSheet: View {
             theirState = original.theirState ?? ""
             notesText = original.notes ?? ""
         }
+    }
+
+    /// The contest's offered modes plus this row's own raw mode when that is
+    /// not among them — keyed on `original`, so the row's real mode stays in
+    /// the list whatever the operator picks.
+    private var modeOptions: [String] {
+        ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode)
     }
 
     private func save() {

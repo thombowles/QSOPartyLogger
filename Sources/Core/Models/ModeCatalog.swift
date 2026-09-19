@@ -20,7 +20,7 @@ enum ModeCatalog {
     /// what its sponsor bars.
     static func offered(classes: [ModeClass], excluding: [String]) -> [String] {
         let barred = Set(excluding.map { $0.uppercased() })
-        return offered.filter { classes.contains(ModeClass.classify(rawMode: $0)) && !barred.contains($0) }
+        return Self.offered.filter { classes.contains(ModeClass.classify(rawMode: $0)) && !barred.contains($0) }
     }
 
     /// The list for a party — every class and nothing barred when there is
@@ -42,6 +42,15 @@ enum ModeCatalog {
         case .phone: return "SSB"
         case .digital: return "RTTY"
         }
+    }
+
+    /// `pickerToken(for:)`, held to a list. A picker's selection must be one
+    /// of its own entries — SwiftUI renders anything else blank while the value
+    /// still applies — so a raw mode whose entry the list lacks (an `FT8` row in
+    /// a party with no digital class) falls to the list's first entry.
+    static func pickerToken(for rawMode: String, in list: [String]) -> String {
+        let token = pickerToken(for: rawMode)
+        return list.contains(token) ? token : (list.first ?? token)
     }
 
     /// Edit Contact's list: the offered modes plus the row's own raw mode when
