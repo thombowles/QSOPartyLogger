@@ -595,7 +595,7 @@ final class RadioController {
         // PSK31 are what the sound card sends, not something a radio has a
         // mode for: they all ride its data mode.
         if mode != "RTTY", ModeCatalog.offered.contains(mode), ModeClass.classify(rawMode: mode) == .digital {
-            return "DIGI"
+            return ModeCatalog.dataModeToken
         }
         guard mode == "SSB",
               let hz = nudgeBase(polledHz: polledHz, lastTargetHz: commandedHz,

@@ -16,8 +16,11 @@ enum ModeCatalog {
     /// Picker order. Each entry's class is `ModeClass.classify(rawMode:)`.
     static let offered = ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"]
 
-    /// The typed command for the radio's data mode. CAT vocabulary, not a mode
-    /// a contact is logged in — spelled here once.
+    /// The typed command for the radio's data mode, and the word
+    /// `RadioController.resolvedRawMode` hands a driver for a digital sub-mode.
+    /// CAT vocabulary, not a mode a contact is logged in. The drivers spell it
+    /// themselves in their own mode tables — that is their protocol's word to
+    /// own — but the app layer spells it here and nowhere else.
     static let dataModeToken = "DIGI"
 
     /// The list a picker shows: `offered`, kept to the contest's classes, minus
@@ -72,9 +75,10 @@ enum ModeCatalog {
     /// No radio: the Mode picker's word. A radio that names its mode (CW, USB,
     /// LSB, FM, AM — or any word the app has no case for): the radio's word, as
     /// ever. A radio in its *data* mode: the operator's digital mode. Every
-    /// driver reports data as the one word "RTTY" (`K3Mode.data`, `QMXMode.fsk`,
-    /// Flex DIGU/DIGL), because a radio cannot know whether the sound card is
-    /// sending RTTY or FT8, and Cabrillo needs to (`RY` against `DG`).
+    /// driver reports data as the one word "RTTY" (`K3Mode.data` and
+    /// `.dataReverse`, `QMXMode.fsk` and `.fskReverse`, Flex DIGU/DIGL),
+    /// because a radio cannot know whether the sound card is sending RTTY or
+    /// FT8, and Cabrillo needs to (`RY` against `DG`).
     ///
     /// Keyed on that word and not on the digital *class*: `ModeClass.classify`
     /// files every unknown word under digital, and a driver that passes an
