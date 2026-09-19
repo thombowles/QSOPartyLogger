@@ -523,6 +523,11 @@ extension ScoreEngine {
     /// per-keystroke path (`LiveScore`). `current` must be this log's own
     /// `score(...).multiplierKeys`, which is exactly what the overload above
     /// derives; the whole rule lives here, so the two cannot drift.
+    ///
+    /// Decided at the mode-class level: a raw mode the sponsor bars by name is
+    /// not consulted here. No driver reports one today — every radio reports
+    /// data as the one word RTTY — so the badge cannot promise a multiplier the
+    /// fold will void; it would become reachable the day a sponsor bars FM or AM.
     static func wouldAddMultiplier(received: [[String: String]], call: String, band: Band, modeClass: ModeClass,
                                    log: ContestLog, contest: ContestDefinition,
                                    current: Set<MultKey>) -> Bool {

@@ -176,4 +176,21 @@ final class ModeCatalogTests: XCTestCase {
         XCTAssertTrue(ModeCatalog.isOffered("FT8", for: nil), "POTA and the general contests: everything")
         XCTAssertEqual(ModeCatalog.refusal(of: "ft8", contestName: "Idaho QSO Party"), "FT8 not valid for Idaho QSO Party")
     }
+
+    /// The typed-mode path's whole decision. A refusal carries the word that
+    /// WOULD have been logged — `DIGI` resolved first — and the view changes
+    /// nothing on it: not the radio, not the picker, not the station's digital
+    /// mode, which every contest tab shares.
+    func testTheTypedModePathsWholeDecision() throws {
+        let barred = try party(excludedModes: "[\"FT8\",\"FT4\"]")
+        XCTAssertEqual(ModeCatalog.typedMode("FT8", digitalInForce: "RTTY", party: barred), .refused(logged: "FT8"))
+        XCTAssertEqual(ModeCatalog.typedMode("rtty", digitalInForce: "RTTY", party: barred), .accepted(logged: "RTTY"))
+        XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "PSK31", party: barred), .accepted(logged: "PSK31"),
+                       "DIGI is the digital mode in force")
+        XCTAssertEqual(ModeCatalog.typedMode("USB", digitalInForce: "RTTY", party: barred), .accepted(logged: "USB"))
+        let coqp = try XCTUnwrap(PartyCatalog.party(id: "coqp"))
+        XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "RTTY", party: coqp), .refused(logged: "RTTY"),
+                       "a class the contest does not run")
+        XCTAssertEqual(ModeCatalog.typedMode("FT8", digitalInForce: "RTTY", party: nil), .accepted(logged: "FT8"))
+    }
 }

@@ -46,6 +46,7 @@ final class PotaModeContestTests: XCTestCase {
 
     func testEveryCatalogModeIsOfferedForPOTA() throws {
         XCTAssertNil(try pota.allowedRawModes, "POTA: 'All Bands and Modes…' — it narrows no class to named modes")
+        XCTAssertEqual(try pota.excludedRawModes, [], "POTA: 'All Bands and Modes…' — it bars nothing by name")
         XCTAssertEqual(ModeCatalog.offered(classes: try pota.modeClasses, excluding: try pota.excludedRawModes), ModeCatalog.offered,
                        "POTA: 'All Bands and Modes available to the participants…' — every mode the app offers")
     }

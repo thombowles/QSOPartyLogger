@@ -16,8 +16,8 @@ struct RadioBar: View {
     /// (`ModeCatalog.loggedRawMode`). Decided by the caller: the bar never
     /// inspects the radio or the party to work it out.
     let loggedRawMode: String
-    /// A refused typed mode, in words — shown beside the Mode control. Inline,
-    /// never a modal.
+    /// A refused typed mode, in words — shown inline in the radio bar, never a
+    /// modal. Handed in ready-made: the bar does not know why.
     let modeNotice: String?
 
     private var descriptor: RadioDescriptor? {

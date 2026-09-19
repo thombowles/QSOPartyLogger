@@ -22,6 +22,9 @@ import Foundation
 /// that does not say where the station is, and inferring it from the callsign
 /// would be a guess dressed as a multiplier. The advisor never claims
 /// completeness (spec §8).
+///
+/// Mode is judged by class; a raw mode a sponsor bars by name is not consulted
+/// — see `ScoreEngine.wouldAddMultiplier`.
 enum NeededMult {
 
     /// Would a valid, non-dupe QSO with a station in `county`, on `band`, in

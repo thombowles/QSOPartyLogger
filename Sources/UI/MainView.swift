@@ -613,6 +613,7 @@ struct MainView: View {
         // is still `ksqp` when the entry appears picks up the real party's
         // numbering the moment Contest Setup chooses it.
         .onChange(of: document.log.partyID) {
+            refusedMode = nil
             bandMapModel?.partyBands = party?.validBands ?? Band.allCases
             bandMapModel?.allowedModes = party?.allowedModeClasses ?? []
             bandMapModel?.party = party
@@ -1466,6 +1467,9 @@ struct MainView: View {
     /// Mode changes (radio or manual): swap pre-filled RST defaults
     /// (599 ↔ 59) and re-check validation/dupes for the new mode.
     private func modeChanged() {
+        // The radio or the picker has answered it: a refusal is about the
+        // moment it was typed, not a standing verdict.
+        refusedMode = nil
         // A repeat started on CW must not keep running after a switch to phone,
         // where F1 means a different recording or text. The mode stays armed.
         interruptRepeat(.modeClassChanged)
@@ -1597,19 +1601,18 @@ struct MainView: View {
         case .band(let band):
             qsyTo(kHz: Double(band.defaultFreqKHz))
         case .mode(let mode):
-            let logged = ModeCatalog.loggedMode(forTyped: mode, digitalInForce: digitalModeInForce)
-            // Accepted exactly when the Mode picker would offer it: the contest
-            // runs its class and its sponsor does not bar it. The radio's own
-            // knob is still there for operating outside the contest on purpose.
-            guard ModeCatalog.isOffered(logged, for: party) else {
+            switch ModeCatalog.typedMode(mode, digitalInForce: digitalModeInForce, party: party) {
+            case .refused(let logged):
+                // Nothing changes: not the radio, not the picker, not the
+                // station's digital mode — which every contest tab shares.
                 refusedMode = logged
-                return
-            }
-            if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
-            if radio.isConnected {
-                radio.setMode(rawMode: mode)
-            } else {
-                manualRawMode = ModeCatalog.pickerToken(for: logged)
+            case .accepted(let logged):
+                if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
+                if radio.isConnected {
+                    radio.setMode(rawMode: mode)
+                } else {
+                    manualRawMode = ModeCatalog.pickerToken(for: logged)
+                }
             }
         }
     }

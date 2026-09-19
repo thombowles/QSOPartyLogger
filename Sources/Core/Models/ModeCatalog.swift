@@ -33,6 +33,11 @@ enum ModeCatalog {
     /// The list for a party — every class and nothing barred when there is
     /// none (POTA, a general contest). The one place a party's mode rules
     /// reach a picker.
+    ///
+    /// TODO(spec §1.4): party-shaped. A v2 contest's own `allowedRawModes` /
+    /// `excludedRawModes` are enforced by the engine and invisible here, so for
+    /// a standalone contest the pickers can offer a mode the fold will void.
+    /// No bundled v2 contest sets either; retire with the party bridge.
     static func offered(for party: PartyDefinition?) -> [String] {
         offered(classes: party?.allowedModeClasses ?? ModeClass.allCases, excluding: party?.excludedRawModes ?? [])
     }
@@ -118,9 +123,24 @@ enum ModeCatalog {
         offered(for: party).contains(pickerToken(for: rawMode))
     }
 
-    /// What the radio bar says when a typed mode is refused — the same words,
-    /// in the same place, as its "not valid" note for a band.
+    /// What the radio bar says when a typed mode is refused — the same words as
+    /// its "not valid" note for a band, inline and never a modal.
     static func refusal(of rawMode: String, contestName: String) -> String {
         "\(rawMode.uppercased()) not valid for \(contestName)"
+    }
+
+    /// What a typed mode command comes to.
+    enum TypedMode: Equatable {
+        /// Accepted: the mode a contact would now be logged in.
+        case accepted(logged: String)
+        /// Refused — the contest does not offer it — and nothing changes.
+        case refused(logged: String)
+    }
+
+    /// The typed-mode path's whole decision: `DIGI` resolved to the digital mode
+    /// in force, then held to what the contest's pickers would offer.
+    static func typedMode(_ typed: String, digitalInForce: String, party: PartyDefinition?) -> TypedMode {
+        let logged = loggedMode(forTyped: typed, digitalInForce: digitalInForce)
+        return isOffered(logged, for: party) ? .accepted(logged: logged) : .refused(logged: logged)
     }
 }
