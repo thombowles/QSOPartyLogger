@@ -87,11 +87,13 @@ final class EntryCommandTests: XCTestCase {
     /// Above 100 a number was always kHz, so "146.52" was 146 kHz and rejected.
     /// A pointed number that is no band in kHz is megahertz.
     func testParseMegahertzAtVHFAndUp() {
-        XCTAssertEqual(EntryCommand.parse("146.52"), .frequency(kHz: 146520))
+        XCTAssertEqual(EntryCommand.parse("146.52"), .frequency(kHz: 146520), "2 m national FM simplex, as it is said")
         XCTAssertEqual(EntryCommand.parse("146.520"), .frequency(kHz: 146520))
-        XCTAssertEqual(EntryCommand.parse("144.2"), .frequency(kHz: 144200))
-        XCTAssertEqual(EntryCommand.parse("223.5"), .frequency(kHz: 223500))
-        XCTAssertEqual(EntryCommand.parse("446.0"), .frequency(kHz: 446000))
+        XCTAssertEqual(EntryCommand.parse("144.2"), .frequency(kHz: 144200), "2 m SSB calling")
+        XCTAssertEqual(EntryCommand.parse("223.5"), .frequency(kHz: 223500), "1.25 m FM simplex — 223.5 kHz rounds to 224, no band, so MHz")
+        XCTAssertEqual(EntryCommand.parse("446.0"), .frequency(kHz: 446000), "70 cm national FM simplex")
+        XCTAssertEqual(EntryCommand.parse("146."), .frequency(kHz: 146000), "a trailing point is still megahertz")
+        XCTAssertEqual(EntryCommand.parse("146.52051"), .frequency(kHz: 146520.51), "to the hertz: the radio is set in Hz")
     }
 
     /// kHz is tried first, exactly as ever: nothing already typed changes meaning.
@@ -106,5 +108,32 @@ final class EntryCommandTests: XCTestCase {
         XCTAssertNil(EntryCommand.parse("599"), "an RST is not a QSY")
         XCTAssertNil(EntryCommand.parse("599.0"), "no band under either reading")
         XCTAssertNil(EntryCommand.parse("14"), "bare small number is ambiguous")
+    }
+
+    /// A number too big for `Int` is not a QSY — and must not trap on the way
+    /// to `Band.from(freqKHz:)`. The call field has no length cap and ⌘V
+    /// pastes whatever is on the clipboard. Nor is a malformed number one:
+    /// `allSatisfy` lets "1.2.3" through and only `Double(_:)` refuses it.
+    func testMalformedAndAbsurdNumbersAreNotCommands() {
+        XCTAssertNil(EntryCommand.parse("99999999999999999999"), "20 digits: the kHz reading is past Int.max")
+        XCTAssertNil(EntryCommand.parse("9300000000000000.1"), "16 digits and a point: the MHz reading is past Int.max")
+        XCTAssertNil(EntryCommand.parse(String(repeating: "9", count: 400)), "Double(_:) yields infinity here, not nil")
+        XCTAssertNil(EntryCommand.parse("1.2.3"), "two points parse as no number at all")
+        XCTAssertNil(EntryCommand.parse("."), "and a bare point is not a frequency")
+        XCTAssertNil(EntryCommand.parse(".52"), "a point with nothing before it is below 100 and lands in no band")
+    }
+
+    /// The kHz-first rule is unambiguous only while no value is in-band under
+    /// both readings. That is a property of `Band`'s edges, not of the parser:
+    /// today the highest MHz reading is far below the lowest kHz band edge
+    /// (1800). A new band could end that in silence — this is what goes red.
+    func testNoValueIsInBandAsBothKilohertzAndMegahertz() {
+        for asKHz in Band.allCases {
+            for asMHz in Band.allCases {
+                let lo = max(Double(asKHz.rangeKHz.lowerBound), Double(asMHz.rangeKHz.lowerBound) / 1000)
+                let hi = min(Double(asKHz.rangeKHz.upperBound), Double(asMHz.rangeKHz.upperBound) / 1000)
+                XCTAssertGreaterThan(lo, hi, "\(asKHz.rawValue) read as kHz overlaps \(asMHz.rawValue) read as MHz")
+            }
+        }
     }
 }

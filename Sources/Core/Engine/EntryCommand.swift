@@ -44,20 +44,26 @@ enum EntryCommand: Equatable {
         guard token.allSatisfy({ $0.isNumber || $0 == "." }),
               let value = Double(token) else { return nil }
         let hasPoint = token.contains(".")
-        if value < 100 {
-            return hasPoint ? qsy(toKHz: megahertzToKHz(value)) : nil
-        }
-        return qsy(toKHz: value) ?? (hasPoint ? qsy(toKHz: megahertzToKHz(value)) : nil)
+        // kHz first, wherever it can be kHz — below 100 it cannot be, since no
+        // band starts under 1800 kHz.
+        if value >= 100, let asKHz = qsy(toKHz: value) { return asKHz }
+        guard hasPoint else { return nil }
+        return qsy(toKHz: megahertzToKHz(value))
     }
 
-    /// MHz → kHz at 0.1 kHz resolution.
+    /// MHz → kHz at 1 Hz, the resolution the radio is set at
+    /// (`RadioController.setFrequency(kHz:)`). Rounded rather than multiplied
+    /// straight through, so 16.01 MHz is 16010.0 kHz and not 16010.000000000002.
     private static func megahertzToKHz(_ mhz: Double) -> Double {
-        (mhz * 10_000).rounded() / 10
+        (mhz * 1_000_000).rounded() / 1000
     }
 
     /// A QSY only when it lands inside a known amateur band. (Not named
-    /// `frequency(kHz:)`: that is the enum case's own constructor.)
+    /// `frequency(kHz:)`: that is the enum case's own constructor.) A number
+    /// too big for `Int` is no band either — and must say so rather than trap,
+    /// because the call field has no length cap and ⌘V pastes anything.
     private static func qsy(toKHz kHz: Double) -> EntryCommand? {
-        Band.from(freqKHz: Int(kHz.rounded())) == nil ? nil : .frequency(kHz: kHz)
+        guard let rounded = Int(exactly: kHz.rounded()), Band.from(freqKHz: rounded) != nil else { return nil }
+        return .frequency(kHz: kHz)
     }
 }
