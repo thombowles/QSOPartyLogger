@@ -105,4 +105,24 @@ final class ModeCatalogTests: XCTestCase {
         XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ["CW", "SSB"]), "FT8",
                        "no digital class at all: nothing to fall back to, and the engine voids the row anyway")
     }
+
+    /// A driver that passes an unknown mode word through (the Flex driver's
+    /// default) must not have it replaced: the bar shows what will be logged,
+    /// and that is only a guard while it shows the truth.
+    func testAWordTheAppHasNoCaseForIsLoggedAsItself() {
+        XCTAssertEqual(ModeCatalog.loggedRawMode(radio: "PKT", manual: "CW", digital: "FT8"), "PKT")
+        XCTAssertEqual(ModeCatalog.loggedRawMode(radio: "rtty", manual: "CW", digital: "FT8"), "FT8", "the data word, case-blind")
+    }
+
+    // MARK: What a typed mode means for the log
+
+    func testATypedDIGIKeepsTheDigitalModeInForce() {
+        XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "DIGI", digitalInForce: "FT8"), "FT8")
+        XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "digi", digitalInForce: "RTTY"), "RTTY")
+    }
+
+    func testEveryOtherTypedModeIsItself() {
+        XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "FT4", digitalInForce: "FT8"), "FT4")
+        XCTAssertEqual(ModeCatalog.loggedMode(forTyped: "ssb", digitalInForce: "FT8"), "SSB")
+    }
 }

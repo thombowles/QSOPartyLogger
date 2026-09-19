@@ -34,11 +34,6 @@ struct MainView: View {
 
     @State private var manualBand: Band = .m20
     @State private var manualRawMode = "CW"
-    /// The operator's digital mode — what a contact is logged as while the
-    /// radio reports its one data mode. Set by a typed `RTTY` / `FT8` / `FT4`
-    /// / `PSK31` and by a digital pick in the Mode picker; not persisted,
-    /// exactly like `manualRawMode`.
-    @State private var digitalRawMode = "RTTY"
 
     @State private var showSetup = false
     @State private var showMessagesEditor = false
@@ -239,9 +234,10 @@ struct MainView: View {
         ModeCatalog.loggedRawMode(radio: radio.radioState?.rawMode, manual: manualRawMode, digital: digitalModeInForce)
     }
 
-    /// `digitalRawMode`, unless this contest does not offer it.
+    /// The station's digital mode (`RadioController.digitalRawMode`), unless
+    /// this contest does not offer it.
     private var digitalModeInForce: String {
-        ModeCatalog.digitalMode(chosen: digitalRawMode, offered: ModeCatalog.offered(for: party))
+        ModeCatalog.digitalMode(chosen: radio.digitalRawMode, offered: ModeCatalog.offered(for: party))
     }
 
     private var currentModeClass: ModeClass {
@@ -1456,10 +1452,10 @@ struct MainView: View {
         }
     }
 
-    /// The Mode picker moved. A digital pick is also the digital mode in
-    /// force, so connecting a radio afterwards does not forget it.
+    /// The Mode picker moved. A digital pick is also the station's digital mode
+    /// in force, so connecting a radio afterwards does not forget it.
     private func manualModeChanged() {
-        if ModeClass.classify(rawMode: manualRawMode) == .digital { digitalRawMode = manualRawMode }
+        if ModeClass.classify(rawMode: manualRawMode) == .digital { radio.digitalRawMode = manualRawMode }
         modeChanged()
     }
 
@@ -1596,10 +1592,8 @@ struct MainView: View {
         case .band(let band):
             qsyTo(kHz: Double(band.defaultFreqKHz))
         case .mode(let mode):
-            // DIGI names the radio's data mode, not a mode a contact is logged
-            // in: it keeps whatever digital mode is already in force.
-            let logged = mode == "DIGI" ? digitalModeInForce : mode
-            if ModeClass.classify(rawMode: logged) == .digital { digitalRawMode = logged }
+            let logged = ModeCatalog.loggedMode(forTyped: mode, digitalInForce: digitalModeInForce)
+            if ModeClass.classify(rawMode: logged) == .digital { radio.digitalRawMode = logged }
             if radio.isConnected {
                 radio.setMode(rawMode: mode)
             } else {

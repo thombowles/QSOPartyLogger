@@ -16,6 +16,10 @@ enum ModeCatalog {
     /// Picker order. Each entry's class is `ModeClass.classify(rawMode:)`.
     static let offered = ["CW", "SSB", "FM", "AM", "RTTY", "FT8", "FT4", "PSK31"]
 
+    /// The typed command for the radio's data mode. CAT vocabulary, not a mode
+    /// a contact is logged in — spelled here once.
+    static let dataModeToken = "DIGI"
+
     /// The list a picker shows: `offered`, kept to the contest's classes, minus
     /// what its sponsor bars.
     static func offered(classes: [ModeClass], excluding: [String]) -> [String] {
@@ -66,13 +70,19 @@ enum ModeCatalog {
     /// The raw mode a contact made right now is logged with.
     ///
     /// No radio: the Mode picker's word. A radio that names its mode (CW, USB,
-    /// LSB, FM, AM): the radio's word, as ever. A radio in a *data* mode: the
-    /// operator's digital mode — every driver reports data as "RTTY", because
-    /// a radio cannot know whether the sound card is sending RTTY or FT8, and
-    /// Cabrillo needs to (`RY` against `DG`).
+    /// LSB, FM, AM — or any word the app has no case for): the radio's word, as
+    /// ever. A radio in its *data* mode: the operator's digital mode. Every
+    /// driver reports data as the one word "RTTY" (`K3Mode.data`, `QMXMode.fsk`,
+    /// Flex DIGU/DIGL), because a radio cannot know whether the sound card is
+    /// sending RTTY or FT8, and Cabrillo needs to (`RY` against `DG`).
+    ///
+    /// Keyed on that word and not on the digital *class*: `ModeClass.classify`
+    /// files every unknown word under digital, and a driver that passes an
+    /// unknown word through must have it shown and logged as itself — the bar
+    /// shows what will be logged, and that is only a guard while it is true.
     static func loggedRawMode(radio: String?, manual: String, digital: String) -> String {
         guard let radio else { return manual }
-        return ModeClass.classify(rawMode: radio) == .digital ? digital : radio
+        return radio.uppercased() == "RTTY" ? digital : radio
     }
 
     /// The digital mode in force: `chosen` while the contest offers it, else
@@ -83,5 +93,13 @@ enum ModeCatalog {
         let digital = offered.filter { ModeClass.classify(rawMode: $0) == .digital }
         let wanted = chosen.uppercased()
         return digital.contains(wanted) ? wanted : (digital.first ?? wanted)
+    }
+
+    /// What a typed mode means for the log. `DIGI` names the radio's data mode,
+    /// so it keeps whatever digital mode is already in force; every other typed
+    /// mode is itself.
+    static func loggedMode(forTyped typed: String, digitalInForce: String) -> String {
+        let mode = typed.uppercased()
+        return mode == dataModeToken ? digitalInForce : mode
     }
 }

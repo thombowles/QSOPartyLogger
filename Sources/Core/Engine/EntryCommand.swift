@@ -10,7 +10,7 @@ enum EntryCommand: Equatable {
 
     /// Every offered mode, the two explicit sidebands, and `DIGI` — the
     /// radio's data mode, logged as whatever digital mode is in force.
-    static let modeTokens: Set<String> = Set(ModeCatalog.offered).union(["USB", "LSB", "DIGI"])
+    static let modeTokens: Set<String> = Set(ModeCatalog.offered).union(["USB", "LSB", ModeCatalog.dataModeToken])
 
     /// Spoken band names that are not the ADIF band string. Only 1.25 m needs
     /// one: nobody says "one point two five meters" on the air, and "222" is

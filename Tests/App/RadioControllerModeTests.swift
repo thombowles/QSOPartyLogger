@@ -109,6 +109,16 @@ final class RadioControllerModeTests: XCTestCase {
 
     func testDriversAcceptWhatADigitalSubModeResolvesTo() {
         XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;")
+        XCTAssertEqual(QRPLabsQMXDriver.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "DIGI", frequencyHz: 14_074_000), "DIGU")
+    }
+
+    /// The station's digital mode lives beside the shared connection, so every
+    /// contest tab logs the same sub-mode from the one radio.
+    func testTheStationsDigitalModeStartsAsRTTY() {
+        let radio = RadioController()
+        XCTAssertEqual(radio.digitalRawMode, "RTTY", "nothing changes until the operator says otherwise")
+        radio.digitalRawMode = "FT8"
+        XCTAssertEqual(radio.digitalRawMode, "FT8")
     }
 }

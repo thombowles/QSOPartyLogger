@@ -78,6 +78,14 @@ final class RadioController {
     private(set) var isConnected = false
     private(set) var radioState: RadioState?
     private(set) var lastError: ConnectionError?
+    /// The station's digital mode — what a contact is logged as while the radio
+    /// reports its one data mode ("RTTY" from every driver: a radio cannot know
+    /// what the sound card is sending). It lives here, beside the shared
+    /// connection, because it is a fact about the station and not about a log:
+    /// two contest tabs on one radio must not log two different modes from it.
+    /// Each contest still clamps it to what it offers (`ModeCatalog.digitalMode`).
+    /// Not persisted; "RTTY" until the operator types otherwise.
+    var digitalRawMode = "RTTY"
     /// How long a silent radio gets before `.unresponsive` — app-layer
     /// policy, not a per-radio constant. Tunable so tests need not wait 4 s.
     var validationWindow: TimeInterval = 4
