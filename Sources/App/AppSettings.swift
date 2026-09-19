@@ -195,8 +195,8 @@ final class AppSettings {
         didSet { defaults.set(potaSpotsInParties, forKey: "potaSpotsInParties") }
     }
 
-    /// Switch the radio between CW and SSB to match the band plan when the app
-    /// moves the frequency. Never applies to the VFO knob — see
+    /// Switch the radio between CW, SSB and FM to match the band plan when the
+    /// app moves the frequency. Never applies to the VFO knob — see
     /// `BandPlan` and `MainView.applyBandPlanMode`.
     var followBandPlan: Bool {
         didSet { defaults.set(followBandPlan, forKey: "followBandPlan") }

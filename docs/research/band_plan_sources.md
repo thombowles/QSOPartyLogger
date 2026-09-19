@@ -152,9 +152,9 @@ Why 2 m's edge is not 144.600: `"144.60-144.90 FM repeater inputs"` has
 above it. The same goes for `"145.20-145.50 FM repeater outputs"`, which has the
 145.80–146.00 OSCAR subband above it. Both are repeater sub-bands, and no
 bundled sponsor names a frequency in either. The 6 m plan's radio-control spot
-frequencies (53.1–53.8) and the 70 cm
-ATV row that spans 442 (`"438.00-444.00 ATV repeater input …"`) are not modes a
-contest QSY selects and do not move an edge.
+frequencies (53.1–53.8) and the 70 cm ATV row that spans 442
+(`"438.00-444.00 ATV repeater input …"`) are not modes a contest QSY selects
+and do not move an edge.
 
 33 cm and 23 cm get no FM edge (Source 5). 1.25 m and 70 cm still have **no
 CW/phone crossover** — the section above stands — so below their FM edge the

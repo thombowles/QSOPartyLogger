@@ -146,7 +146,7 @@ struct BandMapSettingsPopover: View {
             .font(.caption.weight(.bold))
             .foregroundStyle(.secondary)
         Toggle("Follow band plan on QSY", isOn: $settings.followBandPlan)
-            .help("Switch the radio between CW and SSB to match the band plan when you tune from the app — clicking a spot, typing a frequency, ⌘↑ / ⌘↓, ⌘J. Turning the VFO knob never changes your mode.")
+            .help("Switch the radio between CW, SSB and FM to match the band plan when you tune from the app — clicking a spot, typing a frequency, ⌘↑ / ⌘↓, ⌘J. Turning the VFO knob never changes your mode.")
 
         Divider()
         tuningSection
