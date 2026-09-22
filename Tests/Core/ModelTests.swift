@@ -62,6 +62,19 @@ final class ModelTests: XCTestCase {
                        "six bands at 50 MHz and up have a designator; a new band must choose, not inherit nil by accident")
     }
 
+    /// A picker's selection must be one of its own entries, or SwiftUI renders
+    /// it blank while the value still applies. A typed `432.15` with no radio,
+    /// in a party whose file stops at 2 m, left the Band picker empty
+    /// (2026-09-21, Texas QSO Party) — the band the operator asked for shows,
+    /// and the bar says it is not valid for the party, rather than nothing.
+    func testBandPickerListKeepsTheSelectedBand() {
+        let tqp: [Band] = [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2]
+        XCTAssertEqual(Band.pickerList(offered: tqp, current: .cm70), [.cm70] + tqp,
+                       "70 cm is not in Texas's file: it still shows, first, so the picker is never blank")
+        XCTAssertEqual(Band.pickerList(offered: tqp, current: .m20), tqp, "nothing added when it is already there")
+        XCTAssertEqual(Band.pickerList(offered: Band.allCases, current: .cm23), Band.allCases, "no party: every band")
+    }
+
     func testBandDefaultFrequenciesLandInBand() {
         for band in Band.allCases {
             XCTAssertEqual(Band.from(freqKHz: band.defaultFreqKHz), band, "default freq for \(band.rawValue)")

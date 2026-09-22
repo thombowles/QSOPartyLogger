@@ -52,6 +52,7 @@ struct RadioBar: View {
             if radio.radioState == nil {
                 bandGroup
                 modeGroup
+                invalidBandNote(manualBand)
             }
             if let modeNotice {
                 Label(modeNotice, systemImage: "exclamationmark.triangle.fill")
@@ -204,7 +205,10 @@ struct RadioBar: View {
     private var bandGroup: some View {
         captioned("Band") {
             Picker("", selection: $manualBand) {
-                ForEach(party?.validBands ?? Band.allCases) { band in
+                // The band typed with no radio stays in the list even when the
+                // party's file does not carry it — the note beside says so —
+                // rather than the control going blank (`Band.pickerList`).
+                ForEach(Band.pickerList(offered: party?.validBands ?? Band.allCases, current: manualBand)) { band in
                     Text(band.rawValue).tag(band)
                 }
             }
@@ -304,11 +308,23 @@ struct RadioBar: View {
                     .foregroundStyle(.white)
                     .fixedSize()
             }
-            if let band = state.band, let party, !party.validBands.contains(band) {
-                Label("\(band.rawValue) not valid for \(party.name)", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+            if let band = state.band {
+                invalidBandNote(band)
             }
+        }
+    }
+
+    /// "70cm not valid for Texas QSO Party" — beside the live frequency when
+    /// the radio sits on a band the party's file does not list, and beside the
+    /// Band picker when the operator typed one with no radio. The same words
+    /// either way: the app does what was asked and says what the party thinks.
+    @ViewBuilder
+    private func invalidBandNote(_ band: Band) -> some View {
+        if let party, !party.validBands.contains(band) {
+            Label("\(band.rawValue) not valid for \(party.name)", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize()
         }
     }
 

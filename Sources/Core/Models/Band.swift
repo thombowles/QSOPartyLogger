@@ -102,5 +102,15 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// A picker's list: the contest's bands, plus the selected one when it is
+    /// not among them. A picker whose selection has no entry renders blank
+    /// while the value still applies — so a typed `432.15` with no radio, in a
+    /// party whose file stops at 2 m, shows `70cm` (and the bar says it is not
+    /// valid for the party) rather than showing nothing. The same rule
+    /// `ModeCatalog.editList` gives the Mode picker.
+    static func pickerList(offered: [Band], current: Band) -> [Band] {
+        offered.contains(current) ? offered : [current] + offered
+    }
+
     var adif: String { rawValue }
 }

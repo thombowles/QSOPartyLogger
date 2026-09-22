@@ -282,7 +282,13 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
 - **No radio needed.** Type `FM` in the call field, or pick it, and the next
   contact is logged FM — the hand-held on 146.55 has no CAT to say so.
 - **Edit Contact never rewrites a mode you did not touch.** A `USB` row from the
-  radio shows `USB`, and saving a corrected call leaves it `USB`.
+  radio shows `USB`, and saving a corrected call leaves it `USB`. The band
+  picker keeps the same promise.
+- **A band the party's file does not list still shows.** Type `432.15` with no
+  radio in a party whose file stops at 2 m and the Band picker reads `70cm`,
+  with the bar's "70cm not valid for Texas QSO Party" note beside it — the
+  same note it shows when a connected radio sits there — rather than going
+  blank. What you asked for happens, and the party's opinion is said out loud.
 - **With a radio connected, digital is what you say it is.** A radio reports one
   data mode whatever the sound card is sending, so the app logs *your* digital
   mode — one setting for the station, shared by every contest tab: `RTTY` until
@@ -1352,7 +1358,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3465 unit tests**, none of which need hardware, a network or a microphone —
+**3466 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

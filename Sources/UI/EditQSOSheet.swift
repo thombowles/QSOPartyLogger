@@ -45,7 +45,7 @@ struct EditQSOSheet: View {
                     Text("Band / Mode")
                     HStack {
                         Picker("", selection: $band) {
-                            ForEach(party?.validBands ?? Band.allCases) { band in
+                            ForEach(bandOptions) { band in
                                 Text(band.rawValue).tag(band)
                             }
                         }
@@ -188,6 +188,13 @@ struct EditQSOSheet: View {
     /// the list whatever the operator picks.
     private var modeOptions: [String] {
         ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode)
+    }
+
+    /// The same for the band: a row logged on a band the party's file does not
+    /// list — 70 cm typed with no radio in a party whose file stops at 2 m —
+    /// still shows its band, and an untouched save keeps it.
+    private var bandOptions: [Band] {
+        Band.pickerList(offered: party?.validBands ?? Band.allCases, current: original.band)
     }
 
     private func save() {
