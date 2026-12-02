@@ -813,9 +813,12 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `CONTEST:` header is the one thing not from the sponsor — five pages ask for
   Cabrillo logs without ever naming the header — so `ND-QSO-PARTY` comes from
   WA7BNM's Cabrillo Names table under Article 1's exception. **FT8 is barred by
-  name** (`excludedModes`, 2026-12-02) under "Digital = (RTTY/PSK), NO FT8";
-  FT4 is not named anywhere in the rules, which the generator asserts, so it
-  stays offered and is recorded as an open question (the mode spec's default).
+  name** (`excludedModes`, 2026-12-02) under "Digital = (RTTY/PSK), NO FT8",
+  and a contact in the mode the rules bar is not a contest QSO, so the Cabrillo
+  file leaves an FT8 row out (`cabrilloOmitsExcludedModes`, the same day; the
+  ADIF keeps it). FT4 is not named anywhere in the rules, which the generator
+  asserts, so it stays offered, and written, and is recorded as an open question
+  (the mode spec's default).
   Re-read that day: the PDF at the same URL (still Last-Modified 2026-03-06)
   extracts to the banked text unchanged, and the section's home page shows no
   2027 rules.

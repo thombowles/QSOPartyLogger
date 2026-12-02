@@ -248,8 +248,9 @@ Entries are in contest-date order.
   an ND station logs the country prefix the rules ask for (since 2026-08-01,
   with the ARRL DXCC table; the score was never affected), and "Digital =
   (RTTY/PSK), NO FT8" is barred by name (`excludedModes`, since 2026-12-02), so
-  FT8 is not offered and an FT8 row scores nothing. **FT4 is not named**, so it
-  stays offered and scores — the open question that keeps it
+  FT8 is not offered, an FT8 row scores nothing, and the Cabrillo file leaves it
+  out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). **FT4 is not named**,
+  so it stays offered, scores and is written — the open question that keeps it
   `verified: partial`.
 - **Michigan QSO Party** (Apr 18, 2026) — 12 hours, 83 counties, and **the
   narrowest band list in the app**: CW and SSB on 80/40/20/15/10 only, no 160,

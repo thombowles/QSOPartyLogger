@@ -239,8 +239,8 @@ NOTES = (
     "the same one point; only the log's fidelity to the rules changes. FT8 IS BARRED, AND "
     "THIS APP BARS IT: 'Digital = (RTTY/PSK), NO FT8'. The mode pickers leave FT8 out, "
     "typing it is refused, and the radio bar warns while the next contact would be logged "
-    "in it. A contact logged in FT8 anyway earns no points and no multiplier, but the "
-    "Cabrillo export still writes it, so KEEP FT8 OUT OF THE LOG. The Cabrillo CONTEST "
+    "in it. A contact logged in FT8 anyway earns no points and no multiplier, and the "
+    "Cabrillo export leaves it out, while the ADIF export keeps it. The Cabrillo CONTEST "
     "header is the one thing not from the sponsor - its five pages never state one, though "
     "they do ask for Cabrillo logs - so ND-QSO-PARTY comes from WA7BNM's Cabrillo Names "
     "table under Article 1's exception. SPONSOR ERRORS SHIPPED AS PRINTED: a 'May 15th, "
@@ -289,6 +289,10 @@ party = {
     # "Digital = (RTTY/PSK), NO FT8": FT8 alone. FT4 is not named, so it stays
     # offered - the open question in the notes (see the asserts above).
     "excludedModes": EXCLUDED_MODES,
+    # A contact in the mode the rules bar, "NO FT8", is not a contest QSO, so
+    # the Cabrillo file leaves it out; the ADIF keeps it. FT4 is not barred,
+    # so an FT4 row is still written. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     "maxSimultaneousCounties": 1,
     "provinces": sorted(provinces),
     "exchangeIncludesRST": True,
