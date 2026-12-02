@@ -464,7 +464,8 @@ Entries are in contest-date order.
   only** by explicit rule, **four-county junctions** claimed in a single
   exchange, DC counts as Maryland, and Iowa itself is a multiplier earned via a
   county. First party where **DX scores points but is never a multiplier**.
-  `verified: partial` — the posted rules are still the 2025 edition.
+  Every band but 60, 30, 17 and 12 m, 33 cm and 23 cm included. `verified:
+  partial` — no rule says whether out-of-state stations may work only Iowa.
 - **New Hampshire QSO Party** (Sep 19–20, 2026) — only 10 counties, and the
   multiplier scope runs **opposite** to most parties: out-of-state count NH
   counties **per band** (stated ceiling 50 = 10 × 5), while NH stations count one

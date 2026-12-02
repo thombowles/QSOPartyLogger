@@ -2,7 +2,8 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// Iowa QSO Party — Story County ARC rules as posted at w0yl.com/IAQP
-/// (captured 2026-07-23, re-checked 2026-07-24). See docs/research/iaqp_rules.md.
+/// (captured 2026-07-23, re-checked 2026-07-24; the 2026 edition, "There are no
+/// rule changes for 2026.", banked 2026-12-02). See docs/research/iaqp_rules.md.
 final class IowaQSOPartyTests: XCTestCase {
 
     var iaqp: PartyDefinition!
@@ -96,10 +97,15 @@ final class IowaQSOPartyTests: XCTestCase {
         for excluded in [Band.m60, .m30, .m17, .m12] {
             XCTAssertFalse(iaqp.validBands.contains(excluded), "\(excluded) is excluded")
         }
-        // 1.25 m included — the rules tabulate 222.150 / 223.450 for it.
-        for included in [Band.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70] {
-            XCTAssertTrue(iaqp.validBands.contains(included), "\(included) is valid")
-        }
+        // Everything else the app has. 1.25 m is tabulated (222.150 / 223.450);
+        // 33 cm and 23 cm are not, but the table only "lists some suggested
+        // frequencies", so the exception list is the whole rule.
+        XCTAssertEqual(
+            iaqp.validBands,
+            [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23])
+        XCTAssertEqual(
+            Set(iaqp.validBands).union([.m60, .m30, .m17, .m12]), Set(Band.allCases),
+            "every band but the four named exceptions")
     }
 
     // MARK: Points
@@ -287,7 +293,12 @@ final class IowaQSOPartyTests: XCTestCase {
         let notes = iaqp.notes ?? ""
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("iowaqsoparty@hotmail.com"))
+        XCTAssertTrue(notes.contains("There are no rule changes for 2026."))
+        XCTAssertTrue(notes.contains("iaqp_page_2026.txt"), "the 2026 page is banked")
+        // The 2026 page settled the stale-edition question; what remains is the
+        // out-of-state scope, which no edition has stated.
         let questions = try XCTUnwrap(iaqp.openQuestions)
-        XCTAssertTrue(questions.contains("2025"), "the posted rules are still the 2025 edition")
+        XCTAssertTrue(questions.contains("No rule states whether stations outside Iowa may work only Iowa stations"))
+        XCTAssertFalse(questions.contains("titled for 2025"))
     }
 }

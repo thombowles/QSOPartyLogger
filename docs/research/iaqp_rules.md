@@ -1,6 +1,7 @@
 # Iowa QSO Party (IAQP) — 2026 Rules Research
 
 Raw capture 2026-07-23; written up and re-verified 2026-07-24. Article 15 template.
+The 2026 edition was banked and compared word by word on 2026-12-02 (§15).
 
 ## 1. Sponsor / sources
 
@@ -12,6 +13,11 @@ Raw capture 2026-07-23; written up and re-verified 2026-07-24. Article 15 templa
   2025"**, with the rules heading "Iowa QSO Party -- 2025 Rules" and a linked
   rules PDF marked "updated 12 AUG 2018". The page announces only the 2026 date:
   "Mark your calendar for next year's event on September 19, 2026."
+- **S1′ (the same page, 2026 edition)**: https://www.w0yl.com/IAQP (301 to
+  https://w0yl.com/IAQP/), banked as `iaqp_page_2026.txt` on 2026-12-02. Headed
+  "Iowa QSO Party — 2026 Rules", then "There are no rule changes for 2026." The
+  site's page record gives modified 2026-11-13T00:54:03Z. It links the same 2018
+  county and state/province lists as S2 and S3. `gen_iaqp.py` reads it.
 - **S2 (official county list)**: linked from S1, captured as
   `iaqp_county_list.txt` — "IOWA QSO Party County List, Updated: 08 JUNE 2018",
   99 counties. S1: "All operators must use these abbreviations in their exchanges
@@ -95,7 +101,8 @@ unlike NJQP's legacy `NF`.
 
 **NONE.** S1: "No bonus points this year" and "No Bonus Stations this year"
 (the page's stale text says 2024). Club competition exists but credits clubs, not
-entrants' scores.
+entrants' scores. S1′ (2026) drops those lines and has no bonus section at all
+(§15).
 
 ## 8. Final-score multipliers
 
@@ -126,8 +133,12 @@ S1: "Contacts may be made on any amateur band EXCEPT the 60m, 30m, 17m, and 12m
 bands." Suggested frequencies are tabulated for 160, 80, 40, 20, 15, 10, 6, 2,
 **1.25 m** and 70 cm.
 
-Shipped: 160, 80, 40, 20, 15, 10, 6, 2, 1.25 m and 70 cm — the sponsor's full
-list. 1.25 m was absent until 2026-07-24, when the app gained the band.
+Shipped: 160, 80, 40, 20, 15, 10, 6, 2, 1.25 m, 70 cm, 33 cm and 23 cm. That is
+every band the app has except the four the sponsor names. 1.25 m was missing until
+2026-07-24, and 33 cm and 23 cm until 2026-12-02: each was added when the app
+gained it. The table stops at 70 cm, but S1′ introduces it as "This table lists
+some suggested frequencies (plus or minus)". It suggests frequencies; it does not
+limit the bands. S1′ repeats the band sentence word for word.
 
 ## 11. Categories
 
@@ -189,3 +200,34 @@ the generator's name pattern has to allow one.
    sponsor publishes results. Recorded as an open question with the sponsor's
    address so it can be settled rather than assumed.
 8. Not modeled: satellite QSOs being explicitly allowed, and club competition.
+
+## 15. Update 2026-12-02 — the 2026 edition
+
+The page was re-fetched for the 33 cm / 23 cm band work and is now the 2026 edition
+(S1′). Its rules section was compared word for word with the 2025 capture
+(`iaqp_page.txt`, from its "Iowa QSO Party -- 2025 Rules" heading on), ignoring list
+bullets and dash styles. Everything that differs:
+
+- The heading year, "There are no significant rule changes for 2025" becoming
+  "There are no rule changes for 2026.", and the dates: the contest (September 19,
+  1400Z–0200Z, already shipped), the log deadline (October 19, 2026) and the paper
+  postmark (October 9, 2026).
+- Gone: the mention of a rules PDF "updated 12 AUG 2018", and the "No bonus points
+  this year (2024)" / "No Bonus Stations this year (2024)" lines. Nothing replaces
+  them; the 2026 page has no bonus section at all, so `bonuses: []` stands.
+- Added: "Mobile/Rover and Portable stations are encouraged to post your locations
+  via APRS", one more logging program in the software list, and plaque sponsors.
+
+No band, point, multiplier, exchange or dupe sentence changed. Every quote above
+that comes from S1 was re-checked against S1′. Most match as they stand. The
+multiplier block quotes in §6 match once their `>` markers and bold are removed, and the
+§4 mode list, quoted here joined with slashes, is three separate lines in S1′.
+S1′ no longer contains the 2025 heading, the PDF date, the "Mark your calendar"
+line or the bonus lines already listed. The remaining unmatched quotes come from
+the S2 and S3 lists, separate files that S1′ still links.
+
+The open question "(1) the published rules page is still titled for 2025… re-check
+w0yl.com/IAQP in early September" is answered and has left the notes.
+`gen_iaqp.py` now asserts S1′'s band, scoring, exchange and date sentences. Item 7
+of §14 (whether out-of-state entrants may work only Iowa stations) is untouched by
+the 2026 text, so IAQP stays `verified: partial`.

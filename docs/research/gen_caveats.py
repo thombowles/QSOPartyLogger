@@ -78,7 +78,7 @@ KINDS = {
         (0, "provenance", "The sponsor’s stated 36 hours and its own local times disagree; the shipped window matches both."),
     ],
     "iaqp": [
-        (0, "ruleInference", "The rules page is still titled 2025, and whether outside stations may work only Iowa is inferred."),
+        (0, "ruleInference", "Whether stations outside Iowa may work only Iowa stations is inferred; no rule says either way."),
     ],
     "idqp": [
         (0, "scoreAffecting", "QRP QSOs are worth 5 points to the sponsor and are paid the normal rate here."),
