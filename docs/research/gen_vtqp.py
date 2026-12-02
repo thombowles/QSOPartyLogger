@@ -95,9 +95,12 @@ for abbr, name in [
 
 # --- Bands. This party publishes no band list: one prohibition and one blanket
 # permission. See vtqp_rules.md section 10 for why 30/17/12 are IN (explicitly
-# allowed for FT8/FT4, and validBands is not mode-scoped) and 60 m is OUT. ---
+# allowed for FT8/FT4, and validBands is not mode-scoped) and 60 m is OUT.
+# "VHF and UHF frequencies are allowed" names no upper bound, so every VHF/UHF
+# band the app has is IN: 33 cm (902 MHz) and 23 cm (1.24 GHz) are UHF, which
+# runs to 3 GHz, and joined on 2026-12-02 once the app had them. ---
 BANDS = ["160m", "80m", "40m", "30m", "20m", "17m", "15m", "12m", "10m",
-         "6m", "2m", "1.25m", "70cm"]
+         "6m", "2m", "1.25m", "70cm", "33cm", "23cm"]
 assert ("Use of 30, 17 and 12 meters are prohibited except when operating FT8/FT4"
         in rules), "the WARC sentence changed — re-read it before trusting BANDS"
 assert "VHF and UHF frequencies are allowed, but repeaters may not be used" in rules

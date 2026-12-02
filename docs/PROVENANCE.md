@@ -512,7 +512,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   W1AW/1 credit "an additional 2 point bonus" while rule 7(D)'s formula has no
   bonus term, so this app adds it after the power multiplier rather than inside
   it. Two genuine unknowns are open: whether Vermont is a state multiplier for
-  Vermont entrants, and whether 60 m is legal.
+  Vermont entrants, and whether 60 m is legal. **Bands re-read 2026-12-02** in
+  the 2027 edition of the same `.doc` (footer `30-OCT-2026`): rule 8's "VHF and
+  UHF frequencies are allowed" is unchanged and names no upper bound, so 33 cm
+  and 23 cm — both UHF — joined the list once the app had them (15 bands).
 - MNQP: rules from the Minnesota Wireless Association's **2026** document,
   `MNQP_Contest_Rules rev 31.pdf`, footer `Rev 31 – December 31, 2025`, read
   verbatim 2026-07-26, with the sponsor's official county multiplier list PDF.
