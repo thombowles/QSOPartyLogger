@@ -158,8 +158,10 @@ KINDS = {
     "ncqp": [
         (0, "provenance", "The Cabrillo CONTEST header comes from the WA7BNM registry; the sponsor's rules never state one."),
     ],
+    # NDQP's FT8 bar is enforced since 2026-12-02 (excludedModes), which closed
+    # its only caveat. What is left is the mode the rules do not name.
     "ndqp": [
-        (0, "cosmetic", "The “no FT8” rule cannot be enforced by this app."),
+        (0, "ruleInference", "Whether FT4 is barred with FT8 is not stated; shipped as allowed."),
     ],
     "neqp": [
         (0, "provenance", "The rules’ UTC figures and their local-time glosses are an hour apart; the sponsor’s UTC ships."),

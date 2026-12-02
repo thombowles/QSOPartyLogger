@@ -378,6 +378,7 @@ final class PartyLoweringTests: XCTestCase {
             "idqp": ["FT8", "FT4"],  // "FT-8 is incompatible with our exchange, so No FT-8 type modes"
             "wiqp": ["FT8", "FT4"],  // "FT8/FT4 QSO's are not accepted."
             "moqp": ["FT8", "FT4"],  // "FT4/FT8 or similar modes that do not allow free text sending will not be allowed."
+            "ndqp": ["FT8"],         // "Digital = (RTTY/PSK), NO FT8" - FT4 is not named
         ]
         let bundled = PartyCatalog.loadBundled()
         XCTAssertEqual(Set(bundled.map(\.id)).intersection(barring.keys), Set(barring.keys),

@@ -240,10 +240,12 @@ Entries are in contest-date order.
   needs a `provinces` override. **North Dakota is not a state multiplier** ("49
   states excluding North Dakota"); ND stations count all 53 of their own
   counties instead, which is why the in-state ceiling is 116 rather than 63.
-  Flat one point for every mode. Two limitations are recorded rather than
-  papered over: an ND station must log `DX` rather than the country prefix the
-  rules ask for (the score is unaffected — DX is never a multiplier), and the
-  sponsor's "NO FT8" cannot be enforced, since `digital` is one mode class.
+  Flat one point for every mode. Both limitations it shipped with are closed:
+  an ND station logs the country prefix the rules ask for (since 2026-08-01,
+  with the ARRL DXCC table; the score was never affected), and "Digital =
+  (RTTY/PSK), NO FT8" is barred by name (`excludedModes`, since 2026-12-02), so
+  FT8 is not offered and an FT8 row scores nothing. **FT4 is not named**, so it
+  stays offered and scores — the open question that keeps it
   `verified: partial`.
 - **Michigan QSO Party** (Apr 18, 2026) — 12 hours, 83 counties, and **the
   narrowest band list in the app**: CW and SSB on 80/40/20/15/10 only, no 160,

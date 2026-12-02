@@ -778,7 +778,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   not the app's: `NF` + `LB` instead of `NL`, and no Nunavut. The Cabrillo
   `CONTEST:` header is the one thing not from the sponsor — five pages ask for
   Cabrillo logs without ever naming the header — so `ND-QSO-PARTY` comes from
-  WA7BNM's Cabrillo Names table under Article 1's exception.
+  WA7BNM's Cabrillo Names table under Article 1's exception. **FT8 is barred by
+  name** (`excludedModes`, 2026-12-02) under "Digital = (RTTY/PSK), NO FT8";
+  FT4 is not named anywhere in the rules, which the generator asserts, so it
+  stays offered and is recorded as an open question (the mode spec's default).
+  Re-read that day: the PDF at the same URL (still Last-Modified 2026-03-06)
+  extracts to the banked text unchanged, and the section's home page shows no
+  2027 rules.
 - MiQP: rules and multiplier list from the Mad River Radio Club's own site, read
   verbatim 2026-07-26 — **but the live site had already rolled forward to 2027**
   ("Next MiQP Sat 17 Apr 2027"), so the 2026 edition came from the Wayback
