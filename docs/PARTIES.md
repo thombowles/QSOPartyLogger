@@ -318,8 +318,10 @@ Entries are in contest-date order.
   line (`UTRIC/IDBEA`). Eighteen hours, one window; digital pays most (SSB 2,
   CW 3, digital 4). "WSJT modes do not support the 7QP exchange, so are not
   allowed": since 2026-12-02 the app bars FT8 and FT4 by name
-  (`excludedModes`), so they are not offered and a row in either scores
-  nothing. RTTY and PSK31 stay. `verified: partial`.
+  (`excludedModes`), so they are not offered, a row in either scores nothing,
+  and 7QP's own Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the
+  ADIF keeps it, and so does the combined IN7QPNE file, since Delaware admits
+  FT8). RTTY and PSK31 stay. `verified: partial`.
 - **Indiana QSO Party** (May 2, 2026) — 12 hours, 92 counties, and a
   **five-character `IN`+county exchange** (`INMRN` is Marion; `INMAR` doesn't
   exist) — the same code shape 7QP uses, for a single state. **QSO points

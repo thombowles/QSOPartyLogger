@@ -98,10 +98,17 @@ the arithmetic rather than the text.
 WSJT modes this app names. Every other computer-to-computer mode counts as
 digital, so RTTY and PSK31 stay. The Mode pickers do not offer FT8 or FT4,
 typing either is refused, and a row logged in one anyway is an invalid-mode
-row: no points and no multiplier. The Cabrillo export still writes such a row,
-so the `notes` say to keep them out of the log. In the combined IN7QPNE log the
-bar is 7QP's alone: the 7QP line ignores an FT8 row, and the shared file bars
-nothing, because Delaware admits FT8.
+row: no points and no multiplier. In the combined IN7QPNE log the bar is 7QP's
+alone: the 7QP line ignores an FT8 row, and the shared file bars nothing,
+because Delaware admits FT8.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. A contact in a mode that is "not allowed"
+is not a contest QSO, so 7QP's own Cabrillo file leaves such a row out and its
+derived `CATEGORY-MODE:` describes the rows that remain; the ADIF keeps every
+row. The combined IN7QPNE file is unchanged: it bars nothing, so it writes
+every row. Until then the 7QP export wrote the row and the `notes` said to keep
+FT8/FT4 out of the log.
 
 Re-read the same day: the rules tab is still headed "7th Call Area QSO Party --
 2026 Rules" and dated 02/09/2026, and its text matches the banked copy apart

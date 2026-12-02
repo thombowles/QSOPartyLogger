@@ -178,8 +178,8 @@ NOTES = (
     "this app names. 'Any computer-to-computer mode is considered digital', so RTTY and "
     "PSK31 stay. The mode pickers leave FT8 and FT4 out, typing either is refused, and the "
     "radio bar warns while the next contact would be logged in one of them. A contact "
-    "logged in either anyway earns no points and no multiplier, but the Cabrillo export "
-    "still writes it, so KEEP FT8/FT4 OUT OF THE LOG. "
+    "logged in either anyway earns no points and no multiplier, and the Cabrillo export "
+    "leaves it out, while the ADIF export keeps it. "
     "OPEN QUESTION 1: NO MAXIMUM IS STATED FOR SIMULTANEOUS COUNTIES. The rules "
     "require county-line operation within 500 feet of the line and print a two-county "
     "example (UTRIC/IDBEA), but cap nothing; the schema default of 4 ships, which never "
@@ -228,6 +228,9 @@ party = {
     "allowedModes": ["phone", "cw", "digital"],
     # "WSJT modes do not support the 7QP exchange, so are not allowed."
     "excludedModes": EXCLUDED_MODES,
+    # A contact in a mode that is "not allowed" is not a contest QSO, so the
+    # Cabrillo file leaves it out; the ADIF keeps it. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [

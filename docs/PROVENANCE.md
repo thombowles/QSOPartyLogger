@@ -888,9 +888,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   full record is [`sevenqp_rules.md`](research/sevenqp_rules.md). The Cabrillo
   `CONTEST:` header comes from WA7BNM under Article 1's exception. **WSJT modes
   are barred by name** (`excludedModes` FT8 and FT4, 2026-12-02): "WSJT modes
-  do not support the 7QP exchange, so are not allowed". Re-read that day: the
-  rules are unchanged, the footer now reads "Site last updated on: September
-  10, 2026", and no 2027 edition is posted.
+  do not support the 7QP exchange, so are not allowed". A contact in a mode
+  that is "not allowed" is not a contest QSO, so 7QP's own Cabrillo file leaves
+  it out (`cabrilloOmitsExcludedModes`, the same day; the ADIF keeps it). Re-read
+  that day: the rules are unchanged, the footer now reads "Site last updated
+  on: September 10, 2026", and no 2027 edition is posted.
 - IN7QPNE (the combined May-weekend entry) has no sponsor of its own: its
   counties, bands and modes are generated from the four bundled member
   definitions by [`gen_in7qpne.py`](research/gen_in7qpne.py), and the shared
