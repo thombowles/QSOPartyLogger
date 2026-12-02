@@ -49,6 +49,12 @@ ksqp = {
     "validBands": ["80m", "40m", "20m", "15m", "10m", "6m"],
     "points": {"phone": 2, "cw": 3, "digital": 3},
     "dupeScope": "bandMode",
+    # Miscellaneous rule 16 (ksqp_rules_2026.txt): "Don’t include FT4/8
+    # contacts in your regular KSQP log." They belong to the FT4/8 category,
+    # with a separate log and count-only scoring, which is not modelled. RTTY
+    # stays ("complete non-duplicate CW or RTTY contacts are worth 3 points"),
+    # and so does PSK31, which the rules never name. Added 2026-12-02.
+    "excludedModes": ["FT8", "FT4"],
     "multipliers": {
         "inState": {
             "classes": ["state", "province", "dx"],
@@ -73,7 +79,26 @@ ksqp = {
         {"start": "2026-08-30T14:00:00Z", "end": "2026-08-30T20:00:00Z"},
     ],
     "counties": counties(ks),
-    "notes": "Verified against official 2026 rules (ksqsoparty.org, fetched 2026-07-23). Counties from official KSQP-Mults PDF.",
+    # The rules' OBJECT, b6c98a4 (2026-07-25); see ksqp_out_of_state_credit.md.
+    "outStateWorksHomeStationsOnly": True,
+    "notes": (
+        "Verified against official 2026 rules (ksqsoparty.org, fetched 2026-07-23). "
+        "Counties from official KSQP-Mults PDF. Out-of-state entrants work Kansas "
+        "stations only, per the rules OBJECT (2026 rules PDF, fetched 2026-07-25). "
+        "FT8 AND FT4 ARE KEPT OUT OF THE REGULAR LOG, AND THIS APP BARS THEM: "
+        "'Don’t include FT4/8 contacts in your regular KSQP log.' They have a "
+        "category of their own, FT4/8 Single-Op, entered beside a regular entry with "
+        "'a separate log (text file, ADIF or Cabrillo format) named YOURCALL_FT.LOG' "
+        "and scored by 'counting non-duplicate contacts (no multipliers)'; this app "
+        "does not model it. RTTY stays - 'complete non-duplicate CW or RTTY contacts "
+        "are worth 3 points' - and so does PSK31, which the rules never name. The mode "
+        "pickers leave FT8 and FT4 out, typing either is refused, and the radio bar "
+        "warns while the next contact would be logged in one of them. A contact logged "
+        "in either anyway earns no points and no multiplier, but the Cabrillo export "
+        "still writes it, so KEEP FT8/FT4 OUT OF THIS LOG. Re-read 2026-12-02: the "
+        "2026 rules PDF (Last-Modified 2026-07-18) extracts to the banked text "
+        "unchanged, and no 2027 edition is posted."
+    ),
 }
 
 tqp = {

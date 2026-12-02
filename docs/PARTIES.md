@@ -452,7 +452,11 @@ Entries are in contest-date order.
   entry the way the sponsor's official list requires. The rules' own "150
   multipliers for Ohio stations" is asserted end-to-end.
 - **Kansas QSO Party** (Aug 29–30, 2026) — verified against the official 2026
-  rules; 1×1 word tracker included.
+  rules; 1×1 word tracker included. "Don’t include FT4/8 contacts in your
+  regular KSQP log": since 2026-12-02 the app bars FT8 and FT4 by name
+  (`excludedModes`), so they are not offered and a row in either scores
+  nothing. RTTY and PSK31 stay. The FT4/8 category itself, with its separate
+  `YOURCALL_FT.LOG` and count-only scoring, is not modelled.
 - **Tennessee QSO Party** (Sep 6, 2026) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
   allowed, DC counts as Maryland, K4TCG pays 100 bonus **per QSO** and TN

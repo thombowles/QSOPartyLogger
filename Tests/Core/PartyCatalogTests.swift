@@ -161,6 +161,35 @@ final class PartyCatalogTests: XCTestCase {
         XCTAssertFalse(ksqp.validBands.contains(.m160), "KSQP has no 160m")
     }
 
+    /// Miscellaneous rule 16: "Don’t include FT4/8 contacts in your regular KSQP
+    /// log." They belong to the FT4/8 category, with its own log,
+    /// YOURCALL_FT.LOG, which this app does not model. RTTY stays: "complete
+    /// non-duplicate CW or RTTY contacts are worth 3 points". Re-read
+    /// 2026-12-02. A contact logged in FT8 or FT4 anyway earns nothing in the
+    /// regular log.
+    func testKSQPKeepsFT4AndFT8OutOfTheRegularLog() throws {
+        let ksqp = try loadedParty("ksqp")
+        XCTAssertEqual(ksqp.excludedRawModes, ["FT8", "FT4"],
+                       "'Don’t include FT4/8 contacts in your regular KSQP log.'")
+        XCTAssertEqual(ModeCatalog.offered(for: ksqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'complete non-duplicate CW or RTTY contacts are worth 3 points'")
+
+        let t = Date(timeIntervalSince1970: 1_788_013_920)  // 2026-08-29 14:32Z
+        var log = ContestLog(partyID: "ksqp")
+        log.myLocation = .outOfState(location: "TX")
+        log.qsos = [
+            QSO(timestampUTC: t, call: "W0FT", band: .m20, modeClass: .digital, rawMode: "FT8",
+                rstSent: "599", rstRcvd: "599", myLoc: "TX", theirLoc: "MRN"),
+            QSO(timestampUTC: t.addingTimeInterval(60), call: "W0RY", band: .m20, modeClass: .digital,
+                rawMode: "RTTY", rstSent: "599", rstRcvd: "599", myLoc: "TX", theirLoc: "SED"),
+        ]
+        let s = ScoreEngine.score(log: log, party: ksqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'Don’t include FT4/8 contacts in your regular KSQP log.'")
+        XCTAssertEqual(s.qsoPoints, 3, "the RTTY contact's 3 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Sedgwick only: a barred contact works no county")
+        XCTAssertTrue(try XCTUnwrap(ksqp.notes).contains("KEEP FT8/FT4 OUT OF THIS LOG"))
+    }
+
     func testTQPCountyData() throws {
         let tqp = try loadedParty("tqp")
         XCTAssertEqual(tqp.counties.count, 254)

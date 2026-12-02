@@ -55,8 +55,33 @@ that row at 2 or 3 points and counted it for dupe purposes. It now scores zero
 and is excluded. Kansas entrants are unaffected — the flag only applies when the
 operator is out of state.
 
-## Noted in passing, not acted on
+## The FT4/8 category — noted 2026-07-25, acted on in part 2026-12-02
 
 The 2026 rules carry an FT4/8 category with its own scoring ("See below for
-special FT4/8 category rules"), and the bundled definition predates it. Out of
-scope here; recorded so it is not mistaken for verified.
+special FT4/8 category rules"), and the bundled definition predates it. It was
+out of scope here, and recorded so it would not be mistaken for verified.
+Miscellaneous rule 16 is the whole of it:
+
+> "FT4/8 Log grid square. You may turn in a combination of FT4 and FT8
+> contacts. The same station may be worked once on FT4 and once on FT8 per
+> band/county. Turn in a separate log (text file, ADIF or Cabrillo format)
+> named YOURCALL_FT.LOG. In-state and out-of-state winners will be determined
+> by counting non-duplicate contacts (no multipliers). **Don’t include FT4/8
+> contacts in your regular KSQP log.**"
+
+**Acted on 2026-12-02, for the regular log.** `ksqp.json` gains
+`"excludedModes": ["FT8", "FT4"]`. The pickers leave both out, typing either
+is refused, and the radio bar warns while the next contact would be logged in
+one of them. A row logged in either anyway earns no points and no multiplier.
+The Cabrillo export still writes such a row, so the notes say to keep them out
+of the log. RTTY stays ("complete non-duplicate CW or RTTY contacts are worth
+3 points"), and so does PSK31, which the rules never name.
+
+**Still not modelled:** the category itself, meaning its grid-square exchange,
+its once-on-FT4-and-once-on-FT8 dupe rule, its separate log and its count-only
+scoring. One party file describes one contest.
+
+**Re-read 2026-12-02.** The PDF at the same URL (Last-Modified 2026-07-18)
+extracts to the banked text unchanged: a word-level diff of its 2295 words
+finds nothing. The home page still links "Official 2026 Rules", and no 2027
+edition is posted.

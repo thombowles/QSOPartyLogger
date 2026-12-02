@@ -319,12 +319,15 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   party with no digital class is refused with the same note, where it used to
   be applied and logged as rows worth nothing. The radio's own mode knob is
   still there for operating outside the contest on purpose. The bundled
-  parties that bar modes by name: Idaho, Missouri, Nebraska, North Carolina,
-  Oklahoma, Wisconsin and the 7th Call Area (FT8 and FT4), and North Dakota
-  (FT8 alone — its rules never name FT4, so FT4 stays offered and the party
-  records it as an open question). The combined Indiana + 7QP + New England +
-  Delaware log bars nothing, since Delaware admits FT8, but its per-sponsor
-  lines leave a barred contact out of that sponsor's count.
+  parties that bar modes by name: Idaho, Kansas, Missouri, Nebraska, North
+  Carolina, Oklahoma, Wisconsin and the 7th Call Area (FT8 and FT4), and North
+  Dakota (FT8 alone — its rules never name FT4, so FT4 stays offered and the
+  party records it as an open question). Kansas gives FT4 and FT8 an entry of
+  their own, with a separate log the app does not model, and asks that they
+  stay out of the regular log, which is what its bar does. The combined
+  Indiana + 7QP + New England + Delaware log bars nothing, since Delaware
+  admits FT8, but its per-sponsor lines leave a barred contact out of that
+  sponsor's count.
 - **A barred digital mode is logged as declared, and the bar says so.** With
   `FT8` as the station's digital mode in a party that bars it, a contact is
   logged FT8 and earns nothing, which is what those sponsors' rules say. It is
@@ -1383,7 +1386,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3479 unit tests**, none of which need hardware, a network or a microphone —
+**3480 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
