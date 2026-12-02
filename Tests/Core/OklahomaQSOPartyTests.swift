@@ -150,6 +150,26 @@ final class OklahomaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.qsoPoints, 6)
     }
 
+    // MARK: Modes — "Just to be clear, no FT8 or FT4"
+
+    /// "Only PSK, RTTY and JS8Call are allowed as digital contacts. Just to be
+    /// clear, no FT8 or FT4." The sponsor's summary page; the rules say it
+    /// three more times ("No FT8/FT4"), and both were re-read 2026-12-02. Of
+    /// the app's own digital modes that leaves RTTY and PSK31. A contact logged
+    /// in a barred one anyway earns nothing.
+    func testFT8AndFT4AreBarredWhileRTTYAndPSKAreNot() {
+        XCTAssertEqual(okqp.excludedRawModes, ["FT8", "FT4"], "'Just to be clear, no FT8 or FT4.'")
+        XCTAssertEqual(ModeCatalog.offered(for: okqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'Only PSK, RTTY and JS8Call are allowed as digital contacts'")
+
+        var ft4 = qso(call: "W5A", mode: .digital, their: "TUL")
+        ft4.rawMode = "FT4"
+        let s = ScoreEngine.score(log: outLog([ft4, qso(call: "W5B", mode: .digital, their: "OKL")]), party: okqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'Count three points per Digital QSO (No FT8/FT4)'")
+        XCTAssertEqual(s.qsoPoints, 3, "the RTTY contact's 3 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Oklahoma County only: a barred contact works no county")
+    }
+
     // MARK: Multipliers — once overall
 
     /// "A Multiplier counts once, regardless of the number bands or modes it is
@@ -373,11 +393,18 @@ final class OklahomaQSOPartyTests: XCTestCase {
         XCTAssertEqual(cdt.component(.hour, from: windows[1].end), 17, "5 pm Sunday")
     }
 
-    func testNotesRecordTheStalePageAndBothLimitations() throws {
+    /// The FT8 ban stopped being a limitation on 2026-12-02, when the app began
+    /// to bar the two modes by name. The free-text CATEGORY line is the one
+    /// limitation left.
+    func testNotesRecordTheStalePageTheFT8BanAndTheLimitationLeft() throws {
         let notes = try XCTUnwrap(okqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"), "FT8/FT4 are barred")
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"), "the free-text CATEGORY line")
+        XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))
+        XCTAssertFalse(notes.contains("CANNOT ENFORCE"), "excludedModes enforces it")
+        XCTAssertTrue(notes.contains("KNOWN LIMITATION - the sponsor uses a SINGLE FREE-TEXT Cabrillo CATEGORY"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"), "one limitation is left, so it is not numbered")
+        XCTAssertEqual(okqp.caveats.map(\.kind), [.ruleInference, .cosmetic],
+                       "the CATEGORY line and the Oklahoma-multiplier reading; nothing about modes")
         XCTAssertTrue(notes.contains("DST BEGAN THE WEEKEND BEFORE".lowercased())
                         || notes.contains("BEGAN THE WEEKEND BEFORE"),
                       "the CDT reasoning must be recorded where an operator sees it")

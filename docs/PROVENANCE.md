@@ -652,7 +652,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   verbatim. *A schedule note worth keeping:* the sponsor's local anchors ("9 to 9
   on Saturday, 9 to 5 on Sunday") only land under **CDT** — its remark that "DST
   does NOT start on this weekend" means daylight time began the weekend *before*,
-  not that Oklahoma is on standard time.
+  not that Oklahoma is on standard time. **FT8 and FT4 are barred by name**
+  (`excludedModes`, 2026-12-02): the summary's "Only PSK, RTTY and JS8Call are
+  allowed as digital contacts. Just to be clear, no FT8 or FT4." and the rules'
+  "No FT8/FT4", all asserted by the generator. Re-read that day against the live
+  documents: the rules PDF (Last-Modified 2026-03-14) extracts to the banked text
+  unchanged, and the summary frame (Last-Modified 2026-08-13) still says both
+  sentences.
 - IDQP: rules from the Idaho QSO Party's own pages, read verbatim 2026-07-26.
   **The dates are reconstructed rather than copied**, because the sponsor's date
   block contains four errors in eleven lines: it calls 13 March 2026 a Saturday

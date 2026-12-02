@@ -181,8 +181,8 @@ final class ContestNoticeTests: XCTestCase {
         let notice = ContestNotice(party: try party("okqp"))
 
         XCTAssertNil(notice.warning)
-        XCTAssertEqual(notice.informational?.header, "3 notes on how this app handles this party.")
-        XCTAssertEqual(notice.informational?.lines.count, 3)
+        XCTAssertEqual(notice.informational?.header, "2 notes on how this app handles this party.")
+        XCTAssertEqual(notice.informational?.lines.count, 2)
     }
 
     /// Nothing to say draws nothing — no empty heading, no stray bullet.

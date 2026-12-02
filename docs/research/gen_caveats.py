@@ -189,10 +189,11 @@ KINDS = {
         (1, "ruleInference", "Inferred: stations outside New York may work only New York stations, and 60 m is legal on the band sentence's literal reading."),
     ],
     "ohqp": [],
+    # 2026-12-02: FT8 and FT4 are barred by name (excludedModes), so the
+    # limitation that the app could not enforce the ban is gone, not reworded.
     "okqp": [
-        (0, "cosmetic", "FT8 and FT4 are barred by the sponsor and this app cannot enforce it."),
-        (1, "cosmetic", "The sponsor wants a single free-text Cabrillo CATEGORY line; this app writes the standard split headers."),
-        (2, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
+        (0, "cosmetic", "The sponsor wants a single free-text Cabrillo CATEGORY line; this app writes the standard split headers."),
+        (1, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
     ],
     "oqp": [
         (0, "scoreAffecting", "The five 10-point club stations are not modelled."),

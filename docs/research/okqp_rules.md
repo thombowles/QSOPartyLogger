@@ -115,8 +115,19 @@ table covers both — no `homeStationPoints` here.
 **FT8 and FT4 are barred outright**, and the sponsor says so four separate times
 ("NO FT8 allowed", "No FT8/FT4", *"Just to be clear, no FT8 or FT4"*). The
 summary page names what *is* allowed: *"Only PSK, RTTY and JS8Call are allowed as
-digital contacts."* Below the granularity of `ModeClass.digital`; recorded in
-`notes`.
+digital contacts."* ~~Below the granularity of `ModeClass.digital`; recorded in
+`notes`.~~
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`. The
+Mode pickers do not offer them, a typed `FT8` or `FT4` is refused, and a row
+logged in either anyway is an invalid-mode row: no points and no multiplier,
+which is how the sponsor scores it. Of the app's own digital modes that leaves
+RTTY and PSK31 — the sponsor's list less JS8Call, a mode the app does not name.
+The Cabrillo export still writes a barred row, so the `notes` keep telling the
+operator to keep FT8/FT4 out of the log. Re-read the same day: the live rules
+PDF (served Last-Modified 2026-03-14) extracts to the banked text unchanged, and
+the live summary frame (Last-Modified 2026-08-13) still carries both summary
+sentences. No 2027 edition is posted yet.
 
 > "Again this year, **CW and Digital contacts will be scored separately**, so you
 > can work the same station on both CW and PSK and get credit for both modes."
@@ -303,10 +314,11 @@ plainly. Everything maps:
 Two things recorded in `notes` rather than modelled, neither of which changes a
 score:
 
-1. **FT8/FT4 are barred while other digital modes are allowed** — below
+1. ~~**FT8/FT4 are barred while other digital modes are allowed** — below
    `ModeClass.digital`'s granularity. The same limitation ILQP carries, and the
    third party to want it (ILQP, NCQP, OKQP), though NCQP's is a separate-event
-   exclusion rather than a ban.
+   exclusion rather than a ban.~~ **Modelled since 2026-12-02** by the
+   additive `excludedModes` field (§4).
 2. **The Cabrillo `CATEGORY:` line is a single free-text string** here
    (`OKLAHOMA MOBILE ASSISTED LOW MIXED`), where this app writes the split
    `CATEGORY-*` headers. The sponsor's robot accepts standard Cabrillo, so this

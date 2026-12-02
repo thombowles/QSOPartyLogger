@@ -374,6 +374,7 @@ final class PartyLoweringTests: XCTestCase {
     func testTheBundledPartiesThatBarARawModeByName() throws {
         let barring: [String: [String]] = [
             "ncqp": ["FT8", "FT4"],  // "Except for FT-8/4 ..., all other digital modes are allowed"
+            "okqp": ["FT8", "FT4"],  // "Just to be clear, no FT8 or FT4."
         ]
         let bundled = PartyCatalog.loadBundled()
         XCTAssertEqual(Set(bundled.map(\.id)).intersection(barring.keys), Set(barring.keys),
