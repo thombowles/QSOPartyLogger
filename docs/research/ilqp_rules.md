@@ -134,11 +134,17 @@ from the sponsor. Recorded rather than modeled; see §14.~~
 "Other digital modes are encouraged", so RTTY and PSK31 stay, worth 2 points.
 The Mode pickers do not offer FT8 or FT4, typing either is refused, and a row
 logged in one anyway is an invalid-mode row: no points and no multiplier, which
-is the sponsor's "no contact credit". The Cabrillo export still writes such a
-row, so the `notes` say to keep them out of the log. The notes item that
-recorded the gap (KNOWN LIMITATION 2) is gone, and with it the party's second
-`scoreAffecting` caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a
-warning.
+is the sponsor's "no contact credit". The notes item that recorded the gap
+(KNOWN LIMITATION 2) is gone, and with it the party's second `scoreAffecting`
+caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a warning.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. The sponsor's reason for the bar is that
+such a contact cannot make "a log entry conforming to ILQP log submission
+rules", so the file leaves the row out and its derived `CATEGORY-MODE:`
+describes the rows that remain. The claimed score is the same, since the row
+earns nothing either way, and the ADIF keeps every row. Until then the export
+wrote the row and the `notes` said to keep FT8 and FT4 out of the log.
 
 Re-read the same day in the 2026 edition (§1), which gives the passage word for
 word, with the same reason.

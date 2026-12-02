@@ -199,6 +199,10 @@ ilqp = {
     # no contact credit" (see the asserts above).
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # Such a contact cannot make "a log entry conforming to ILQP log submission
+    # rules", which is the sponsor's reason for the bar, so the Cabrillo file
+    # leaves it out; the ADIF keeps it. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "Contacts with/by stations at the border of 2/3/4 counties count as 2/3/4
     # counties and 2/3/4 QSOs." Stated numerically, and the FAQ discusses three-
     # and four-county corners at length.
@@ -247,8 +251,8 @@ ilqp = {
         "no contact credit. Other digital modes are encouraged.' So RTTY and PSK31 stay. The "
         "mode pickers leave FT8 and FT4 out, typing either is refused, and the radio bar warns "
         "while the next contact would be logged in one of them. A contact logged in either "
-        "anyway earns no points and no multiplier, as the sponsor would score it, but the "
-        "Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF THE LOG. Both editions give "
+        "anyway earns no points and no multiplier, as the sponsor would score it, and the "
+        "Cabrillo export leaves it out, while the ADIF export keeps it. Both editions give "
         "the bar word for word, after the same reason: 'Due to the complexity of creating a "
         "log entry conforming to ILQP log submission rules'. "
         "No final-score multiplier; power classes and the new Unlimited class decide awards only, "

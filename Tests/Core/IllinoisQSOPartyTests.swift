@@ -150,12 +150,23 @@ final class IllinoisQSOPartyTests: XCTestCase {
 
         var ft8 = qso(call: "W9FT", mode: .digital, their: "PEOR")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W9RY", mode: .digital, their: "COOK")]),
-                                  party: ilqp)
+        let log = outLog([ft8, qso(call: "W9RY", mode: .digital, their: "COOK")])
+        let s = ScoreEngine.score(log: log, party: ilqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'will receive no contact credit'")
         XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Cook only: a barred contact works no county")
-        XCTAssertTrue(try XCTUnwrap(ilqp.notes).contains("KEEP FT8/FT4 OUT OF THE LOG"))
+
+        // The sponsor's reason is that such a contact cannot make "a log entry
+        // conforming to ILQP log submission rules", so the Cabrillo file leaves
+        // it out (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(ilqp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: ilqp, score: s)
+        XCTAssertFalse(cabrillo.contains("W9FT"), "'will receive no contact credit'")
+        XCTAssertTrue(cabrillo.contains("W9RY"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: ilqp).contains("W9FT"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(ilqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THE LOG"))
     }
 
     // MARK: Multipliers — once each, with a five-entity DX cap

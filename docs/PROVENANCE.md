@@ -533,7 +533,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   page 2 of the site's file browser, which paginates in JavaScript with no link
   href. **FT4 and FT8 are barred by name** (`excludedModes`, 2026-12-02): "FT4
   and FT8 contacts will receive no contact credit. Other digital modes are
-  encouraged." **The 2026 edition** ("Announcing the 2026 Illinois QSO Party",
+  encouraged." Since such a contact cannot make "a log entry conforming to ILQP
+  log submission rules", the sponsor's own reason, the Cabrillo file leaves it
+  out (`cabrilloOmitsExcludedModes`, the same day). **The 2026 edition** ("Announcing the 2026 Illinois QSO Party",
   posted 2026-10-05, `w9awe.org/download/91/2026/2230/…`, reached through the
   download plugin's file list because the page's browser no longer renders) was
   banked and adopted the same day as
