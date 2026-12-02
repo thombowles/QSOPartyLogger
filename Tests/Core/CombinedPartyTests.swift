@@ -38,6 +38,19 @@ final class CombinedPartyTests: XCTestCase {
         }
     }
 
+    /// The bands are the union too, so no member's QSO is refused for being on
+    /// a band the others do not use. Delaware's "any band and mode 6 meters and
+    /// up" reaches 33 cm and 23 cm, so the combined entry does as well.
+    func testItsBandsAreTheUnionOfItsMembers() throws {
+        let members = try ["inqp", "sevenqp", "newenglandqp", "deqp"].map {
+            try XCTUnwrap(PartyCatalog.party(id: $0))
+        }
+        let union = Band.allCases.filter { band in members.contains { $0.validBands.contains(band) } }
+        XCTAssertEqual(combined.validBands, union)
+        XCTAssertTrue(combined.validBands.contains(.cm33), "Delaware's '6 meters and up'")
+        XCTAssertTrue(combined.validBands.contains(.cm23), "Delaware's '6 meters and up'")
+    }
+
     /// No two member contests may claim the same code, or a combined log could
     /// not tell them apart.
     func testTheMemberCodesDoNotCollide() {

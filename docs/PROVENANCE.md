@@ -766,6 +766,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **Bands re-read 2026-12-02** (still the 2024 edition, text unchanged):
   "All HF bands excluding WARC bands" and "any band and mode 6 meters and up",
   so 33 cm and 23 cm joined the list once the app had them (12 bands).
+- IN7QPNE (the combined May-weekend entry) has no sponsor of its own: its
+  counties, bands and modes are generated from the four bundled member
+  definitions by [`gen_in7qpne.py`](research/gen_in7qpne.py), and the shared
+  log rests on the New England rules' own sentence permitting it. Its bands are
+  the members' union, so 33 cm and 23 cm arrived with Delaware's on 2026-12-02;
+  the generator now walks every band the app has and asserts no member band
+  can fall out of the union.
 - FQP: rules, both county lists, the Cabrillo specification and the Spelling Bee
   calls all from the Florida Contest Group's own site, read verbatim
   2026-07-26 — **the first party in six whose Cabrillo header needs no WA7BNM
