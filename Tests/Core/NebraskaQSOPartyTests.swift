@@ -103,6 +103,10 @@ final class NebraskaQSOPartyTests: XCTestCase {
         for uhf in [Band.cm70, .cm33, .cm23] {
             XCTAssertTrue(neqp.validBands.contains(uhf), "'All VHF/UHF bands are allowed'")
         }
+        // The notes count the list too, and still said TEN after 33 cm and 23 cm joined.
+        let notes = neqp.notes ?? ""
+        XCTAssertTrue(notes.contains("TWELVE BANDS"), "the notes' count matches the list")
+        XCTAssertTrue(notes.contains("per-QSO across twelve bands"))
     }
 
     /// "Each unique digital contact is **1** points, Phone is worth **2** points,
@@ -231,7 +235,7 @@ final class NebraskaQSOPartyTests: XCTestCase {
 
     /// **OPEN QUESTION 2, pinned.** "100 bonus points for **any** QSO with…" reads
     /// either as *once, if worked at all* or as *for each such QSO*. `.once`
-    /// ships as the conservative reading — per-QSO across ten bands and three
+    /// ships as the conservative reading — per-QSO across twelve bands and three
     /// modes would dominate the score, which argues the same way.
     func testTheBonusScopeIsOnceAndThatIsAJudgementCall() throws {
         let s = ScoreEngine.score(log: outLog([
