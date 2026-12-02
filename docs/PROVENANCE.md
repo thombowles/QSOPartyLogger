@@ -655,7 +655,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   County. *A retrieval note worth keeping:* the rules PDF is **two-column**, so
   `pdftotext` interleaves the columns once whitespace is normalised — quoted
   assertions have to be fragments that sit inside one column line, and several
-  had to be split after failing.
+  had to be split after failing. **Bands re-read 2026-12-02** (same PDF,
+  `last-modified` 2026-03-04, text unchanged): "160 meters and up, except no
+  WARC band QSO's permitted" is open at the top, so 33 cm and 23 cm joined the
+  list once the app had them (12 bands).
 - LAQP: rules from the Louisiana Contest Club's own pages, read verbatim
   2026-07-26. **Its 2026 date is derived rather than published:** rule 2 still
   carries the 2025 running, the sponsor's "LAQP Dates" page 404s, and its Recent
