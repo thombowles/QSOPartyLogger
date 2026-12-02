@@ -226,7 +226,7 @@ KINDS = {
         (None, "provenance", "Rules read from W2LJ’s blog page (2026-08-04); the qsl.net page still carried 2025. Re-check on the eve — the bonus gimmick can change yearly."),
     ],
     "tnqp": [
-        (0, "provenance", "The rules document is titled 2025 and no 2026 revision exists yet."),
+        (0, "provenance", "Built from the 2025 rules; the 2026 edition is only partly re-read, and its K4TCG bonus wording differs."),
     ],
     "tqp": [],
     # The third item — in-state rovers short the county they work ten stations

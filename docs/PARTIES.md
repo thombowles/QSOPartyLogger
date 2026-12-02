@@ -443,8 +443,9 @@ Entries are in contest-date order.
   so unlike everything else here it is counted once rather than per band, which
   is why the schema makes each party state that scope rather than inherit it.
   Work somebody in the county on any band and the multiplier is forfeit; the
-  bonus still pays. `verified: partial` — the posted rules document is still the
-  2025 edition.
+  bonus still pays. `verified: partial` — built from the 2025 edition; the 2026
+  rules, banked since, have been re-read so far for the bands (which now run to
+  23 cm), the county table and the contest window.
 - **Colorado QSO Party** (Sep 12, 2026) — verified against rules the sponsor
   itself dates "revised as of July 15, 2026". 64 counties with famously
   collision-prone codes (`MON` is Monte**zuma**, not Montrose), flat 2 points,

@@ -134,7 +134,7 @@ final class PartyCatalogTests: XCTestCase {
         )
 
         let tnqp = try loadedParty("tnqp")
-        XCTAssertTrue(try XCTUnwrap(tnqp.openQuestions).contains("late August 2026"))
+        XCTAssertTrue(try XCTUnwrap(tnqp.openQuestions).contains("before the 2027 running"))
 
         // Fully verified parties have provenance but nothing to act on.
         XCTAssertNil(try loadedParty("mdc").openQuestions)

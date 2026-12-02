@@ -1,23 +1,40 @@
 #!/usr/bin/env python3
 """Generate tnqp.json from the official Tennessee county abbreviation list.
 
-Source (committed alongside this script, so the run is reproducible):
+Sources (committed alongside this script, so the run is reproducible):
   tnqp_counties.tsv — extracted from the sponsor's official abbreviation PDF,
   https://tnqp.org/wp-content/uploads/2025/01/tnqp_county_abbreviations.pdf
   ("TNQP Counties List"); the same list is printed in the rules document.
+  tnqp_rules_2026.txt — the sponsor's 2026 rules PDF as text, banked
+  2026-12-02. The definition was built from the 2025 document, which was never
+  banked; the 2026 text is asserted here for what has been re-checked against
+  it so far (the band sentence and the county table).
 
 See tnqp_rules.md for the full rules research, including why this ships
-`verified: partial` (the posted rules document is still the 2025 edition).
+`verified: partial` (built from the 2025 edition; the 2026 one is only partly
+re-read).
 
 Usage:  python3 gen_tnqp.py        (run from docs/research/)
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "tnqp.json")
 SRC = os.path.join(HERE, "tnqp_counties.tsv")
+RULES = os.path.join(HERE, "tnqp_rules_2026.txt")
+
+rules = open(RULES, encoding="utf-8").read()
+flat = " ".join(rules.split())
+assert "Tennessee QSO Party 2026 Rules" in flat, "not the 2026 rules document"
+# The band sentence, word for word as the 2025 document had it.
+assert "All amateur bands are valid, with the exception of 60, 30, 17 and 12 meters." in flat, \
+    "the band sentence changed - re-derive validBands"
+assert "VHF/UHF: 50.195, 144.195, 146.55, 223.50, 446.0" in flat
+assert "1700z Sunday, September 6 until 0300z Monday, September 7, 2026" in flat, \
+    "the 2026 window moved - re-check schedule"
 
 counties = {}
 for line in open(SRC, encoding="utf-8"):
@@ -42,6 +59,11 @@ assert counties["HARN"] == "Hardin", f"HARN should be Hardin, got {counties['HAR
 # Sponsor's own spellings, preserved deliberately (see tnqp_rules.md §13).
 assert counties["DEKA"] == "Dekalb", "official list prints 'Dekalb', not 'DeKalb'"
 assert counties["VANB"] == "Van Buren"
+# The 2026 rules print the same 95 (three columns of "Name ABBR").
+_table = rules.split("List of Tennessee Counties and Abbreviations:")[1]
+_printed = {abbr: name for name, abbr in
+            re.findall(r"([A-Z][A-Za-z]+(?: [A-Z][a-z]+)?) ([A-Z]{4})\b", _table)}
+assert _printed == counties, "the 2026 rules' county table differs from tnqp_counties.tsv"
 
 tnqp = {
     "schemaVersion": 1,
@@ -52,9 +74,11 @@ tnqp = {
     "countyAbbrLength": 4,
     # "All amateur bands are valid, with the exception of 60, 30, 17 and 12
     # meters." That includes 1.25 m, which the suggested-frequency list gives as
-    # 223.50; the app gained the band on 2026-07-24.
+    # 223.50; the app gained the band on 2026-07-24. And 33 cm and 23 cm, which
+    # the app gained, and this list took, on 2026-12-02.
     "validBands": [
         "160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+        "33cm", "23cm",
     ],
     # "3 points per QSO regardless of mode."
     "points": {"phone": 3, "cw": 3, "digital": 3},
@@ -133,10 +157,12 @@ tnqp = {
     "notes": (
         "verified: partial — rules from the Tennessee Contest Group's posted document "
         "(tnqp.org/rules/, embedded DOCX 'Tennessee-QSO-Party-2024-Rule-Revisions-.docx', "
-        "uploaded 2025/09), read 2026-07-23 and re-checked 2026-07-24: the page still "
-        "embeds that same document and announces no 2026 revision. The 2026 date "
-        "(September 6) is confirmed by the tnqp.org home page and is the first Sunday of "
-        "September. Counties generated from the sponsor's official abbreviation PDF via "
+        "titled for 2025, uploaded 2025/09), read 2026-07-23 and re-checked 2026-07-24. The "
+        "2026 date (September 6) is confirmed by the tnqp.org home page and is the first "
+        "Sunday of September. The page has since embedded 'Tennessee QSO Party 2026 Rules' "
+        "(a PDF created 2026-08-27), banked as tnqp_rules_2026.txt on 2026-12-02 and so far "
+        "checked against this definition for its band sentence, county table and contest "
+        "window, all unchanged. Counties generated from the sponsor's official abbreviation PDF via "
         "tnqp_counties.tsv — never hand-typed; note HARD=Hardeman vs HARN=Hardin, and the "
         "official list's own spellings 'Dekalb' and 'Van Buren' are preserved. 3 points per "
         "QSO in every mode. Multipliers accumulate PER BAND for both in-state and "
@@ -156,12 +182,17 @@ tnqp = {
         "four. And 'if they do not earn a multiplier for that county otherwise' is honoured "
         "on ANY band: work somebody in that county on any one band and the activation "
         "multiplier is forfeit. No power or category multiplier. All amateur "
-        "bands are valid except 60, 30, 17 and 12 m — 1.25 m included, shipped since "
-        "2026-07-24 when the app gained the band; the sponsor's rule itself never "
-        "changed. "
-        "OPEN QUESTIONS (why this is partial): (1) the posted rules document is titled for "
-        "2025 and no 2026-specific revision exists yet — re-check tnqp.org/rules/ in late "
-        "August 2026."
+        "bands are valid except 60, 30, 17 and 12 m — 1.25 m included since 2026-07-24, "
+        "and 33 cm and 23 cm since 2026-12-02, each shipped when the app gained the band; "
+        "the sponsor's rule itself never changed. "
+        "OPEN QUESTIONS (why this is partial): (1) this definition was built from the 2025 "
+        "document, and the 2026 rules have been re-read only for the band sentence, the "
+        "county table and the contest window. One sentence is known to differ: the K4TCG "
+        "bonus, 'for each QSO' in 2025, reads 'for each QSO (one per band/mode)' in 2026, "
+        "while this app pays it per QSO - the same thing unless K4TCG runs mobile and is "
+        "worked again from another county on a band and mode already credited. Re-read the "
+        "rest against tnqp_rules_2026.txt, or the 2027 rules once posted, before the 2027 "
+        "running."
     ),
 }
 
