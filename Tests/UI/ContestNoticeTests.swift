@@ -108,10 +108,12 @@ final class ContestNoticeTests: XCTestCase {
     /// left 2026-08-04 when the activation multiplier closed its only scoring
     /// gap, leaving one advisory group; WIQP left 2026-12-02 when 33 cm and
     /// 23 cm joined its band list, closing its only advisory note and leaving
-    /// one scoring group).
+    /// one scoring group; PAQP joined the same day, when its banked 2026 rules
+    /// named a bonus station it does not ship, making that note a scoring one
+    /// beside its advisory band limitation).
     func testTheTwoGroupCaseIsCommon() {
         let mixed = parties.filter { ContestNotice(party: $0).groups.count == 2 }.map(\.id)
-        XCTAssertEqual(mixed.count, 16, "got: \(mixed)")
+        XCTAssertEqual(mixed.count, 17, "got: \(mixed)")
     }
 
     /// Delaware is the worked example: three things the app cannot score, two

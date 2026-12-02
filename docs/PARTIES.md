@@ -533,9 +533,11 @@ Entries are in contest-date order.
   granted outright**, since PA stations send a county so neither is ever
   transmitted. Serial-number exchange with no RST, QRP as a **×2 final-score
   multiplier**, 500 points per county a PA mobile activates with 10+ QSOs, and
-  ten valid bands — the widest list here. `verified: partial` — the rules are the
-  2025 revision and **the 2026 bonus station is not yet announced**, so none
-  ships rather than crediting last year's call.
+  twelve valid bands, every one the app has but the WARC four (33 cm and 23 cm
+  since 2026-12-02). `verified: partial` — built from the 2025 revision, and
+  **no bonus station ships**. The 2026 rules, banked 2026-12-02, name K3ZMC.
+  It is not added, so a 2026 log scored here is short 200 points per K3ZMC QSO,
+  and the setup sheet warns of it.
 
 - **South Dakota QSO Party** (Oct 10–11, 2026) — 66 counties with **mixed 3/4
   character** codes (`DAY` is the lone 3-letter one), several vowel-dropped to

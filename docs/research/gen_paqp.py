@@ -7,7 +7,10 @@ against the quoted text of the rules PDF.
 
 Sources (committed alongside this script, so the run is reproducible):
   paqp_rules_2025.txt      — pdftotext -layout of https://www.paqso.org/files/PAQSO_Rules.pdf
-                             13 pages, footer "Revision: 08/19/25"
+                             13 pages, footer "Revision: 08/19/25"; what this is built from
+  paqp_rules_2026.txt      — the same URL's 2026 edition, 14 pages, footer
+                             "Revision: 09/20/26", fetched 2026-12-02. Read here for the
+                             band rule and the 2026 window only; see the notes.
   paqp_rules_page.txt      — text of https://www.paqso.org/pa-qso-party-rules.html,
                              whose banner carries the 2026 dates the rules body lacks
   paqp_counties.txt        — https://paqso.org/files/PA_QSO_County_Abbreviations.pdf
@@ -17,9 +20,10 @@ Sources (committed alongside this script, so the run is reproducible):
 Both abbreviation PDFs are laid out in columns, so both are parsed with
 column-aware patterns and hard count assertions (67 and 85).
 
-NOTE the rules text is still the 2025 revision and the 2026 bonus station has
-not been announced; the party ships verified: partial for both. See
-paqp_rules.md sections 2 and 7.
+NOTE the definition is still built from the 2025 revision, and ships no bonus
+station; the party ships verified: partial for both. The 2026 edition has been
+re-read for bands only, and it names a 2026 bonus station this file does not
+add. See paqp_rules.md sections 2, 7 and 15.
 
 Usage:  python3 gen_paqp.py        (run from docs/research/)
 """
@@ -31,6 +35,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "paqp.json")
 RULES = os.path.join(HERE, "paqp_rules_2025.txt")
+RULES_2026 = os.path.join(HERE, "paqp_rules_2026.txt")
 PAGE = os.path.join(HERE, "paqp_rules_page.txt")
 COUNTIES = os.path.join(HERE, "paqp_counties.txt")
 SECTIONS = os.path.join(HERE, "paqp_arrl_sections.txt")
@@ -43,6 +48,12 @@ def read(path):
 rules_raw, page_raw = read(RULES), read(PAGE)
 rules = re.sub(r"\s+", " ", rules_raw)
 page = re.sub(r"\s+", " ", page_raw)
+# The 2026 edition, without the '#' provenance header banked above it, so no
+# assertion below can be satisfied by the header instead of the sponsor's text.
+rules_2026 = re.sub(r"\s+", " ", "\n".join(
+    line for line in read(RULES_2026).splitlines() if not line.startswith("#")))
+assert "Pennsylvania QSO Party 2026 Rules" in rules_2026 and "Revision: 09/20/26" in rules_2026, \
+    "paqp_rules_2026.txt is not the 09/20/26 edition of the 2026 rules"
 
 # --- Counties: three "ABBR Name" columns per line. ---
 counties_txt = read(COUNTIES)
@@ -124,15 +135,26 @@ assert "EPA and WPA multipliers are automatically added" in rules, \
     "rule 12.d is gone — re-read the source before keeping grantedMultipliers"
 
 # --- Bands: everything the licensee holds except the four WARC bands. The app's
-# Band enum has no 630 m or 2200 m, which the rules do permit; recorded in notes
-# rather than invented here. ---
-BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
-assert "QSOs are not permitted on the WARC bands (12m, 17m, 30m, or 60m)" in rules, \
-    "the WARC exclusion changed — re-read the source"
+# Band enum has no 630 m or 2200 m, and nothing above 23 cm, all of which the
+# rules do permit; recorded in notes rather than invented here. 33 cm and 23 cm
+# joined on 2026-12-02, once the app had them. Rules 3.a and 3.b are asserted
+# against both editions: the 2026 one says the same, word for word. ---
+BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
+for edition in (rules, rules_2026):
+    assert "QSOs are not permitted on the WARC bands (12m, 17m, 30m, or 60m)" in edition, \
+        "the WARC exclusion changed — re-read the source"
+    assert ("QSOs are permitted on all ham band allocations authorized by station licensee, "
+            "including 630m and 2200m and any VHF/UHF/Microwave frequencies") in edition, \
+        "the 630/2200 m and microwave permission changed — the notes' limitation is now stale"
 for warc in ["12m", "17m", "30m", "60m"]:
     assert warc not in BANDS
-assert "including 630m and 2200m" in rules, \
-    "the 630/2200 m permission is gone — the notes' limitation paragraph is now stale"
+assert ("For the year 2026: 1600Z (1200EDT) October 10 to 0400Z (Midnight EDT) October 11, "
+        "and 1300Z (0900EDT) October 11 to 2200Z (1800EDT) October 11") in rules_2026, \
+    "the 2026 rules no longer give the window this definition ships"
+# What the 2026 edition adds, recorded in the notes and not acted on here.
+assert "The Bonus Station(s) for the 2026 PAQSO Party is the Pottstown Area Amateur Radio " \
+       "Club (PAARC), callsign K3ZMC" in rules_2026, "the 2026 bonus station changed — fix the notes"
 
 # --- The rule sentences this file encodes. ---
 for quote in [
@@ -177,7 +199,8 @@ paqp = {
     "homeState": "PA",
     "countyAbbrLength": 3,
     # "all ham band allocations ... except ... the WARC bands (12m, 17m, 30m, or
-    # 60m)". 630 m and 2200 m are permitted too but absent from Band; see notes.
+    # 60m)". 630 m, 2200 m and microwaves above 23 cm are permitted too but
+    # absent from Band; see notes.
     "validBands": BANDS,
     # "CW: 2 points/QSO" / "Phone: 1 point/QSO"
     "points": {"phone": 1, "cw": 2, "digital": 2},
@@ -274,27 +297,37 @@ paqp = {
         "so the app's ceiling of four applies; a county-line station is fixed for the whole "
         "party, and mobiles, rovers and bonus stations may not be county-line stations. "
         "KNOWN LIMITATION: the rules permit 630 m and 2200 m and any VHF/UHF/microwave "
-        "frequency, but this app's band list stops at 70 cm, so QSOs on 630 m, 2200 m or above "
-        "70 cm cannot be logged. The sponsor itself describes typical activity as 160 m through "
-        "2 m, so this is recorded rather than fixed. Ten bands ship: 160, 80, 40, 20, 15, 10, "
-        "6, 2, 1.25 m and 70 cm - everything but the WARC bands the rules exclude. "
+        "frequency, but this app's band list runs from 160 m and stops at 23 cm, so QSOs on "
+        "630 m, 2200 m or above 23 cm cannot be logged. The sponsor itself describes typical "
+        "activity as 160 m through 2 m, so this is recorded rather than fixed. Twelve bands "
+        "ship: 160, 80, 40, 20, 15, 10, 6, 2, 1.25 m, 70 cm, 33 cm and 23 cm - everything the "
+        "app has but the WARC bands the rules exclude; 33 cm and 23 cm joined on 2026-12-02, "
+        "once the app had them. Rules 3.a and 3.b read the same, word for word, in the 2026 "
+        "edition. "
         "Cabrillo CONTEST value PA-QSO-PARTY per WA7BNM; the sponsor mandates Cabrillo 3.0 and "
         "cites the Cabrillo QSO-data spec but prints no header token. County and section lists "
         "are parsed from the sponsor's own PDFs with hard count assertions (67 and 85, both of "
         "which the rules state independently in 10.b and 16.a). "
-        "OPEN QUESTIONS (why this is partial): (1) The published rules are the 2025 revision "
-        "('Pennsylvania QSO Party 2025 Rules', Revision 08/19/25), so a 2026 rule change would "
-        "not be visible. The DATES are not in doubt - the sponsor's banner says 'October 10 & "
-        "11, 2026', the rules' own formula is 'Always the 2nd Full Weekend in October', and the "
-        "rules' EDT parentheticals (1600Z = 1200EDT, 0400Z = midnight, 1300Z = 0900EDT, 2200Z = "
-        "1800EDT) all still hold in 2026 since DST ends 1 November. Re-check paqso.org before "
-        "10 October 2026 and re-run gen_paqp.py, whose quoted-sentence assertions fail loudly "
-        "if the text moved. (2) THE 2026 BONUS STATION IS NOT ANNOUNCED. Valid QSOs with it are "
-        "worth 200 points each - confirmed by the sponsor's own published arithmetic, the 2025 "
-        "station N3XF reporting '1796 QSO's which results in 359,200 bonus points', exactly 200 "
-        "per QSO - but the rules still name the 2025 station and the bonus-station page still "
-        "describes 2025. NO BONUS STATION SHIPS, because shipping last year's call would credit "
-        "a phantom 200 points per QSO. Add one as a user file (Article 21) once it is named. "
+        "OPEN QUESTIONS (why this is partial): (1) This definition is built from the 2025 "
+        "revision ('Pennsylvania QSO Party 2025 Rules', Revision 08/19/25). The 2026 edition "
+        "(Revision 09/20/26, banked as paqp_rules_2026.txt on 2026-12-02) has been re-read only "
+        "for rules 3.a and 3.b, which it repeats word for word, and for the 2026 window, which "
+        "it confirms: 'For the year 2026: 1600Z (1200EDT) October 10 to 0400Z (Midnight EDT) "
+        "October 11, and 1300Z (0900EDT) October 11 to 2200Z (1800EDT) October 11'. Its change "
+        "log names what else is new for 2026 - the dates, the bonus station in 11.d, a 9.j "
+        "Team Competition, and 5.i, 'A person may not contact for QSO credit any station from "
+        "which they also participate.' - and none of it is read into this definition yet. "
+        "Re-verify the rest against it, and re-run gen_paqp.py, before the 2027 running. "
+        "(2) THE BONUS STATION IS NOT SHIPPED. Valid QSOs with it are worth 200 points each - "
+        "confirmed by the sponsor's own published arithmetic, the 2025 station N3XF reporting "
+        "'1796 QSO's which results in 359,200 bonus points', exactly 200 per QSO. When this "
+        "definition was built the 2026 station was unannounced, and shipping 2025's call would "
+        "have credited a phantom 200 points per QSO. The 2026 rules have since named it in "
+        "11.d, 'the Pottstown Area Amateur Radio Club (PAARC), callsign K3ZMC', in Montgomery "
+        "County (named 2026-08-17 and the club corrected 2026-09-20, per the change log). It "
+        "is not added here, so a 2026 log scored by this app is short 200 points for each "
+        "valid K3ZMC QSO. Add it as a user file (Article 21), and expect each year's station "
+        "to be named late. "
         "(3) No rule states whether a non-PA station may work only PA stations. Rule 1.b frames "
         "the party as 'Non-Pennsylvania Amateurs try to contact as many Pennsylvania Amateurs "
         "as possible' and out-of-state multipliers are PA counties only, but neither is a "
@@ -313,6 +346,6 @@ print(f"paqp.json: {len(counties)} counties, {len(sections)} sections "
 print(f"  in-state: {len(counties)} counties + {len(sections)} sections + 1 DX, counted once,")
 print(f"            plus EPA and WPA granted outright (rule 12.d)")
 print(f"  out-of-state ceiling: {len(counties)} counties (rules say 67)")
-print(f"  bands: {len(BANDS)} — all but WARC; 630 m / 2200 m unavailable, see notes")
+print(f"  bands: {len(BANDS)} — all but WARC; 630 m, 2200 m and above 23 cm unavailable, see notes")
 print(f"  schedule: 12 h + 9 h = 21 h across two windows")
-print(f"  bonus station: NONE — 2026 call unannounced (2025 was N3XF at 200 pts/QSO)")
+print(f"  bonus station: NONE — 2026 named K3ZMC after this was built; not added (200 pts/QSO)")

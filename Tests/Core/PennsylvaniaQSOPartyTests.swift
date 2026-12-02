@@ -94,7 +94,7 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
         XCTAssertEqual(paqp.maxSimultaneousCounties, 4,
                        "'at least two or more adjacent counties', no stated maximum")
         XCTAssertTrue(paqp.outStateWorksHomeStationsOnly)
-        XCTAssertTrue(paqp.isPartiallyVerified, "2025 rules revision + unannounced bonus station")
+        XCTAssertTrue(paqp.isPartiallyVerified, "built from the 2025 revision + no bonus station shipped")
     }
 
     /// "Sequential serial number plus PA county, ARRL section, Canadian section,
@@ -104,20 +104,24 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
         XCTAssertFalse(paqp.exchangeIncludesRST)
     }
 
-    /// Ten bands — everything but the WARC exclusions.
+    /// Twelve bands — everything the app has but the WARC exclusions. 33 cm
+    /// and 23 cm are "any VHF/UHF/Microwave frequencies" and joined 2026-12-02.
     func testValidBands() {
         XCTAssertEqual(
             paqp.validBands,
-            [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70],
-            "the widest band list of any bundled party"
+            [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23]
         )
         for warc in [Band.m12, .m17, .m30, .m60] {
             XCTAssertFalse(paqp.validBands.contains(warc),
                            "rule 3.b excludes \(warc.rawValue)")
         }
-        // The rules also permit 630 m / 2200 m, which Band cannot express — a
-        // limitation recorded in notes rather than silently dropped.
-        XCTAssertTrue(try! XCTUnwrap(paqp.notes).contains("630 m"))
+        XCTAssertEqual(Set(paqp.validBands).union([.m12, .m17, .m30, .m60]), Set(Band.allCases))
+        // The rules also permit 630 m / 2200 m and microwaves above 23 cm, which
+        // Band cannot express — a limitation recorded in notes, not dropped.
+        let limitation = try! XCTUnwrap(paqp.operatorAlerts.first { $0.contains("630 m") })
+        XCTAssertTrue(limitation.contains("above 23 cm"))
+        XCTAssertFalse(try! XCTUnwrap(paqp.notes).contains("stops at 70 cm"),
+                       "the band list stopped at 70 cm only until 2026-12-02")
     }
 
     // MARK: Points
@@ -290,17 +294,23 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
                        "nine does not")
     }
 
-    /// The 2026 bonus station is unannounced, so none ships — shipping the 2025
-    /// call would credit a phantom 200 points per QSO.
-    func testNoBonusStationShipsUntil2026IsAnnounced() throws {
+    /// No bonus station ships. When the definition was built the 2026 station
+    /// was unannounced, and shipping the 2025 call would have credited a phantom
+    /// 200 points per QSO. The 2026 rules banked on 2026-12-02 name K3ZMC; the
+    /// band commit that banked them records it and does not add it, and the
+    /// caveat says so as a scoring warning.
+    func testNoBonusStationShipsAndTheNamedOneIsReported() throws {
         for bonus in paqp.bonuses {
             if case .workStation = bonus {
-                XCTFail("no bonus station may ship while the 2026 call is unknown")
+                XCTFail("adding a bonus station is a scoring change of its own, not part of the band work")
             }
         }
         let notes = try XCTUnwrap(paqp.notes)
         XCTAssertTrue(notes.contains("359,200 bonus points"),
                       "the sponsor's own arithmetic for 200 points per QSO is recorded")
+        XCTAssertTrue(notes.contains("callsign K3ZMC"), "the 2026 station is named in the notes")
+        let caveat = try XCTUnwrap(paqp.caveats.first { $0.summary.contains("K3ZMC") })
+        XCTAssertEqual(caveat.kind, .scoreAffecting, "a known bonus left out moves the total")
         // Working last year's call must earn nothing extra.
         let s = ScoreEngine.score(log: outLog([qso(call: "N3XF", their: "SOM")]), party: paqp)
         XCTAssertEqual(s.bonusPoints, 0)
@@ -415,7 +425,9 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
         XCTAssertTrue(notes.contains("KNOWN LIMITATION"), "630 m / 2200 m are unloggable")
         let questions = try XCTUnwrap(paqp.openQuestions)
         XCTAssertTrue(questions.contains("2025 revision"))
-        XCTAssertTrue(questions.contains("2026 BONUS STATION IS NOT ANNOUNCED"))
+        XCTAssertTrue(questions.contains("paqp_rules_2026.txt"), "the 2026 edition is banked")
+        XCTAssertTrue(questions.contains("before the 2027 running"))
+        XCTAssertTrue(questions.contains("THE BONUS STATION IS NOT SHIPPED"))
         XCTAssertTrue(questions.contains("only PA stations"))
     }
 }

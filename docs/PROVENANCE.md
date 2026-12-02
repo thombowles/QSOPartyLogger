@@ -463,8 +463,16 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   the rules' own formula is "Always the 2nd Full Weekend in October", and their
   EDT parentheticals (1600Z = 1200EDT, 0400Z = midnight, …) still hold in 2026.
   **Known limitation:** the rules permit 630 m, 2200 m and microwave, which
-  `Band` cannot express, so those QSOs cannot be logged; the sponsor itself
-  describes typical activity as 160 m through 2 m.
+  `Band` cannot express above 23 cm, so those QSOs cannot be logged; the sponsor
+  itself describes typical activity as 160 m through 2 m. 33 cm and 23 cm
+  joined on 2026-12-02. **Update 2026-12-02:** the same URL now serves the 2026
+  edition (14 pages, "Revision: 09/20/26"), banked as
+  [`paqp_rules_2026.txt`](research/paqp_rules_2026.txt) and asserted by the
+  generator for rules 3.a/3.b (word for word as in 2025) and the 2026 window.
+  Nothing else in it is read into the definition yet: 5.i, the 9.j team
+  competition, and the 2026 bonus station, "the Pottstown Area Amateur Radio
+  Club (PAARC), callsign K3ZMC" (11.d). That station is recorded, not shipped,
+  and its caveat is now a scoring one.
 - SDQP: rules from the Prairie Dog Amateur Radio Club's current page
   (sdqsoparty.com, headed "October 10 & 11, 2026"), read verbatim 2026-07-24.
   **Provenance hazard worth knowing:** the domain serves *two* rule pages — the

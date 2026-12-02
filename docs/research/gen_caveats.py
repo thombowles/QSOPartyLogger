@@ -195,9 +195,12 @@ KINDS = {
         (1, "scoreAffecting", "The activation bonus can be over-credited, bounded at 300 points per multiplier area."),
         (2, "ruleInference", "Whether 60 m is legal is ambiguous; eight bands ship without it."),
     ],
+    # Item 1 was provenance until 2026-12-02, when the banked 2026 rules named a
+    # bonus station (K3ZMC) that the definition does not ship. A known bonus
+    # left out moves the total, as with vaqp's, so it is scoreAffecting now.
     "paqp": [
-        (0, "cosmetic", "630 m, 2200 m and anything above 70 cm are legal here but cannot be logged."),
-        (1, "provenance", "The rules are the 2025 revision; the dates are confirmed by the sponsor’s banner and formula."),
+        (0, "cosmetic", "630 m, 2200 m and anything above 23 cm are legal here but cannot be logged."),
+        (1, "scoreAffecting", "The 2026 bonus station, K3ZMC (200 points a QSO), is not shipped, and the definition is built from the 2025 rules."),
     ],
     "qcqp": [
         (0, "scoreAffecting", "The mobile activation bonus can be over-credited when one station is worked on three bands."),
