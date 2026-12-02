@@ -140,6 +140,18 @@ assert "Bonus Points for activating dormant counties" in rules and \
     "500 bonus points (or 1000) (or 1500)" in rules, \
     "the dormant-county bonus changed - revisit KNOWN LIMITATION 2"
 
+# --- Modes: FT8 and FT4 barred by name (excludedModes). ---
+#
+# "D. Digital only, these include any digital mode that requires operator input,
+# FT-8 is incompatible with our exchange, so No FT-8 type modes". The ban is on
+# the TYPE, and the reason given - an exchange the mode's fixed messages cannot
+# carry - is FT4's as much as FT8's, so both are barred; every other digital mode
+# the app names (RTTY, PSK31) takes operator input. Re-read 2026-12-02 against the
+# live rules page (Last-Modified 2026-03-25), which still says it word for word.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "these include any digital mode that requires operator input, FT-8 is incompatible " \
+    "with our exchange, so No FT-8 type modes" in rules, "the digital-mode sentence changed"
+
 # The date block's own errors. Asserted so that a corrected page is NOTICED
 # rather than silently absorbed - if any of these disappears, re-read section 2
 # and check whether the reconstruction still holds.
@@ -205,8 +217,9 @@ idqp = {
     # countries individually.
     "dxStyle": "prefix",
     # Phone, CW and digital - "any digital mode that requires operator input",
-    # which excludes FT8. See notes.
+    # so "No FT-8 type modes": FT8 and FT4 are barred by name (see above).
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "may be claimed as a QSO and a multiplier from each county (2 QSO's and 2
     # multipliers)."
     "maxSimultaneousCounties": 2,
@@ -259,10 +272,14 @@ idqp = {
         "the 44 Idaho counties. Idaho itself is reachable only through a county, which the sponsor "
         "states outright. County lines pay '2 QSO's and 2 multipliers', logged as separate lines, "
         "which is what this app writes; county lines are defined by County Hunter rules, by "
-        "reference. Six bands, 160 m through 10 m, stated twice. FT8 is barred and the sponsor "
-        "gives the reason - 'FT-8 is incompatible with our exchange' - since the exchange is a "
-        "county abbreviation; that distinction is below this app's mode-class granularity, so KEEP "
-        "FT8 OUT OF THE LOG. "
+        "reference. Six bands, 160 m through 10 m, stated twice. "
+        "FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM. The sponsor's digital modes are those "
+        "'that require operator input', and it gives the reason for the ban - 'FT-8 is "
+        "incompatible with our exchange, so No FT-8 type modes' - since the exchange is a county "
+        "abbreviation; FT4 is the same type. The mode pickers leave the two out, typing FT8 or "
+        "FT4 is refused, and the radio bar warns while the next contact would be logged in one "
+        "of them. A contact logged in either anyway earns no points and no multiplier, but the "
+        "Cabrillo export still writes it, so KEEP FT8 AND FT4 OUT OF THE LOG. "
         "KNOWN LIMITATION 1 - QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The "
         "rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by "
         "MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S "
