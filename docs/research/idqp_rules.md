@@ -117,9 +117,21 @@ open question.)*
 → `dupeScope: "bandMode"`. "B. No cross-mode contacts are allowed."
 
 **FT8 is barred:** *"FT-8 is incompatible with our exchange, so No FT-8 type
-modes"* — rule 5D. Below `ModeClass.digital`'s granularity, as in ILQP, NCQP and
-OKQP. This sponsor gives the *reason*, which is worth keeping: the exchange is a
-county abbreviation, and FT8 cannot carry one.
+modes"* — rule 5D. ~~Below `ModeClass.digital`'s granularity, as in ILQP, NCQP
+and OKQP.~~ This sponsor gives the *reason*, which is worth keeping: the
+exchange is a county abbreviation, and FT8 cannot carry one.
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`. The
+whole of rule 5D reads *"Digital only, these include any digital mode that
+requires operator input, FT-8 is incompatible with our exchange, so No FT-8 type
+modes"*. The ban is on the *type*, and its reason holds for FT4 as much as for
+FT8, so both are barred. RTTY and PSK31 take operator input and stay. The Mode
+pickers do not offer the two, a typed `FT8` or `FT4` is refused, and a row
+logged in either anyway is an invalid-mode row: no points and no multiplier.
+The Cabrillo export still writes such a row, so the `notes` still say to keep
+them out of the log. Re-read the same day against the live rules page (served
+Last-Modified 2026-03-25), whose text matches the banked copy apart from
+punctuation the banked extraction lost; no 2027 edition is posted yet.
 
 ## 5. Multipliers
 

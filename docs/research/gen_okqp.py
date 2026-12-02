@@ -140,11 +140,18 @@ for quote in [
 assert "The 2026 Oklahoma QSO Party" in rules, \
     "this is not the 2026 edition - re-verify every rule before shipping it"
 
-# FT8/FT4 are barred outright and the sponsor says so repeatedly. Below the
-# granularity of ModeClass.digital; asserted so the note stays true.
+# FT8/FT4 are barred outright and the sponsor says so repeatedly - so they are
+# barred by name (excludedModes). Of the app's own digital modes that leaves RTTY
+# and PSK31, which is exactly the sponsor's list less JS8Call, a mode the app
+# does not name. Re-read 2026-12-02 against the live rules PDF (Last-Modified
+# 2026-03-14, the banked text unchanged) and the live summary frame
+# (Last-Modified 2026-08-13), which still say every sentence below.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "Mixed mode (Phone, CW, Digital (NO FT8 allowed)" in rules
 assert "No FT8/FT4" in rules
+assert "No FT8/FT4. No repeaters" in rules
 assert "Only PSK, RTTY and JS8Call are allowed as digital contacts" in summary, \
-    "the allowed-digital list changed - update the notes"
+    "the allowed-digital list changed - update the notes and excludedModes"
 assert "Just to be clear, no FT8 or FT4" in summary
 # ...and CW and digital are DELIBERATELY separate modes here, unlike ILQP.
 assert "CW and Digital contacts will be scored separately" in summary
@@ -203,8 +210,11 @@ okqp = {
     # "DX stations send signal report and DXCC PREFIX", and OK stations count
     # DXCC countries individually - so the prefix is what tells them apart.
     "dxStyle": "prefix",
-    # Phone, CW and non-FT8/FT4 digital, scored as three separate modes.
+    # Phone, CW and digital, scored as three separate modes - every digital
+    # mode but FT8 and FT4: "Only PSK, RTTY and JS8Call are allowed as digital
+    # contacts. Just to be clear, no FT8 or FT4."
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "operating on a 2, 3, or 4 county line may be counted as 2, 3, or 4 QSO and
     # multipliers" - with each county on its own log line, which is what
     # CountyLineExpander produces.
@@ -265,14 +275,16 @@ okqp = {
         "carrying three counties. Oklahoma mobiles earn 500 points per county in which they make "
         "at least 10 QSOs, which is modelled - the identical rule TnQP has, both numbers included. "
         "No final-score multiplier: power selects the entry class only. "
-        "KNOWN LIMITATION 1 - FT8 AND FT4 ARE BARRED AND THIS APP CANNOT ENFORCE IT. The sponsor "
-        "says so four times over, and names what is allowed: 'Only PSK, RTTY and JS8Call are "
-        "allowed as digital contacts. Just to be clear, no FT8 or FT4.' That distinction is below "
-        "the granularity of this app's mode classes, so an FT8 QSO logs and scores here and earns "
-        "nothing from the sponsor. KEEP FT8/FT4 OUT OF THE LOG. Note by contrast that CW and "
+        "FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM. The sponsor says so four times over, "
+        "and names what is allowed: 'Only PSK, RTTY and JS8Call are allowed as digital contacts. "
+        "Just to be clear, no FT8 or FT4.' The mode pickers leave the two out, typing FT8 or FT4 "
+        "is refused, and the radio bar warns while the next contact would be logged in one of "
+        "them. A contact logged in either anyway earns no points and no multiplier, as the "
+        "sponsor would score it, but the Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF "
+        "THE LOG. Note by contrast that CW and "
         "digital ARE separate modes here - 'you can work the same station on both CW and PSK and "
         "get credit for both' - which is exactly how this app behaves, and the opposite of ILQP. "
-        "KNOWN LIMITATION 2 - the sponsor uses a SINGLE FREE-TEXT Cabrillo CATEGORY: line, such "
+        "KNOWN LIMITATION - the sponsor uses a SINGLE FREE-TEXT Cabrillo CATEGORY: line, such "
         "as 'CATEGORY: OKLAHOMA MOBILE ASSISTED LOW MIXED', where this app writes the standard "
         "split CATEGORY-OPERATOR / CATEGORY-POWER / CATEGORY-MODE headers. The robot accepts "
         "standard Cabrillo so this is cosmetic, but an entrant chasing a specific category award "

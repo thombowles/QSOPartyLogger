@@ -41,3 +41,33 @@ RULES: "If a Texas mobile and/or a portable station is on a county line or junct
 ## Log submission / Cabrillo — CONFIRMED name, robot spec UNCLEAR
 RULES: "NEW FOR 2026: E-mail and paper log submissions will no longer be accepted. Logs must be submmitted [sic] online at https://txqp.contesting.com/ (site coming soon)." Deadline: "within two weeks following contest end date." Club aggregate: "club name and call sign must be identified in the header section of each stations Cabrillo log."
 CONTEST header: WA7BNM (ref=133): "Cabrillo name: TXQP" / "Cabrillo name aliases: TX-QSO-PARTY". The robot site itself is still a placeholder ("Future home of the Texas QSO Party log handling web site"), so its accepted values are not yet published — TXQP is the safe export value (what N1MM/N3FJP produce).
+
+## Update 2026-12-02 — bands re-confirmed on the rebuilt site
+
+The Joomla URL above now redirects (301) to `/rules/operating-rules/`, which
+returns 404. txqp.net has been rebuilt on WordPress, and its Rules page,
+https://www.txqp.net/?page_id=23, is banked verbatim as
+[`tqp_rules_2026.txt`](tqp_rules_2026.txt) (the site records the page as created
+2026-08-03 and last modified 2026-09-17, two days before the 2026 running). It
+repeats the band sentence word for word: "Operation on all Amateur bands is
+permitted, except on 60 meters, 30 meters, 17 meters and 12 meters." `tqp.json`
+now lists every band the app has but those four: 1.25 m, 70 cm, 33 cm and
+23 cm joined on 2026-12-02. The band list is no longer unconfirmed.
+
+The point, multiplier, dupe and bonus sentences also read as they did on
+2026-07-25. A word-by-word comparison against `tqp_operating_rules.txt` turned up
+these other differences. They are recorded here for the current-year
+re-verification and are **not acted on** by the band commit:
+
+- The Digital Only categories (`TX DIG SO`, `NTX DIG SO`, "New for 2026") are
+  gone. The modes sentence now excepts only "the CW Only and Phone Only
+  categories".
+- The digital dupe example drops "or FT8", and "A special fork of WSJT-X that
+  supports this for FT-4/8 will be released prior to the 2026 TQP." is gone.
+  "Digital modes must be capable of sending and receiving the full contest
+  exchange." remains.
+- Suggested frequencies: "VHF—50.200 MHz and 144.200 MHz" is replaced by CW
+  "+/- 50.090 MHz, +/- 144.050" and phone "50.120 – 50.150 MHz".
+- Added: "Note: The spirit of the mobile category is for vehicle-based *or*
+  non-permanent stations who work from multiple counties during the event."
+- "(site coming soon)" is gone from the log-submission sentence.

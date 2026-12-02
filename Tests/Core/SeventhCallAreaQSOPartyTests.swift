@@ -215,15 +215,24 @@ final class SeventhCallAreaQSOPartyTests: XCTestCase {
         XCTAssertEqual(same.workedValues(.dx), ["DL"])
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** "WSJT modes do not support the 7QP
-    /// exchange, so are not allowed" — but RTTY and PSK *are* allowed, and both
-    /// are `.digital`. Fourth user of that gap.
-    func testKnownGapTheWSJTExclusionCannotBeEnforced() throws {
+    /// "WSJT modes do not support the 7QP exchange, so are not allowed." Barred
+    /// by name since 2026-12-02, as FT8 and FT4, the WSJT modes this app names.
+    /// "Any computer-to-computer mode is considered digital", so RTTY and PSK31
+    /// stay. Until then `.digital` covered both, and an FT8 row scored 4.
+    /// Re-read 2026-12-02.
+    func testWSJTModesAreNotAllowed() {
+        XCTAssertEqual(qp.excludedRawModes, ["FT8", "FT4"],
+                       "'WSJT modes do not support the 7QP exchange, so are not allowed.'")
+        XCTAssertEqual(ModeCatalog.offered(for: qp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'Any computer-to-computer mode is considered digital.'")
+
         var ft8 = qso(call: "W7FT", mode: .digital, their: "AZYVP")
         ft8.rawMode = "FT8"
-        XCTAssertEqual(ScoreEngine.score(log: outLog([ft8]), party: qp).qsoPoints, 4,
-                       "it scores as digital, which this party does allow")
-        XCTAssertTrue(try XCTUnwrap(qp.notes).contains("KNOWN LIMITATION 1"))
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W7RY", mode: .digital, their: "ORDES")]),
+                                  party: qp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'so are not allowed'")
+        XCTAssertEqual(s.qsoPoints, 4, "the RTTY contact's 4 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Deschutes only: a barred contact works no county")
     }
 
     // MARK: Credit, county lines, schedule
@@ -314,5 +323,8 @@ final class SeventhCallAreaQSOPartyTests: XCTestCase {
         XCTAssertTrue(notes.contains("EIGHT, NOT SEVEN"))
         XCTAssertTrue(notes.contains("ONE LOG COVERS ALL EIGHT MEMBER STATES"))
         XCTAssertTrue(notes.contains("OPEN QUESTION 1"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the WSJT one closed 2026-12-02")
+        XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))
+        XCTAssertEqual(qp.caveats.map(\.kind), [.ruleInference], "the counties question alone")
     }
 }

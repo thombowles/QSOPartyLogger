@@ -13,7 +13,11 @@
     "15m",
     "10m",
     "6m",
-    "2m"
+    "2m",
+    "1.25m",
+    "70cm",
+    "33cm",
+    "23cm"
   ],
   "points": {
     "phone": 2,
@@ -1077,7 +1081,7 @@
     }
   ],
   "outStateWorksHomeStationsOnly": true,
-  "notes": "verified: partial — out-of-state entrants earn credit only for Texas contacts (operating rules, QSO points, fetched 2026-07-25); points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Confirm band list and current-year rules before submitting.",
+  "notes": "verified: partial — out-of-state entrants earn credit only for Texas contacts (operating rules, QSO points, fetched 2026-07-25); points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Bands: 'Operation on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters and 12 meters.' That sentence is in the 2026-07-25 capture and, word for word, on the sponsor's rebuilt Rules page (txqp.net/?page_id=23, last modified 2026-09-17, banked as tqp_rules_2026.txt on 2026-12-02), so every band the app has but those four: 1.25 m, 70 cm, 33 cm and 23 cm included since 2026-12-02. Confirm the current-year rules before submitting.",
   "hubSpots": {
     "tableURL": "http://qsopartyhub.com/txqp-table.php",
     "postURL": "http://qsopartyhub.com/txqp-spots.php"

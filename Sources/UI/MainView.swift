@@ -238,10 +238,12 @@ struct MainView: View {
         ModeCatalog.loggedRawMode(radio: radio.radioState?.rawMode, manual: manualRawMode, digital: digitalModeInForce)
     }
 
-    /// The station's digital mode (`RadioController.digitalRawMode`), unless
-    /// this contest does not offer it.
+    /// The station's digital mode (`RadioController.digitalRawMode`), as
+    /// declared, in every contest. Where this one bars it, the row earns
+    /// nothing and the radio bar says so (`ModeCatalog.notices`); it is never
+    /// swapped for a mode the contest offers (spec Open question #4, 2026-12-02).
     private var digitalModeInForce: String {
-        ModeCatalog.digitalMode(chosen: radio.digitalRawMode, offered: ModeCatalog.offered(for: party))
+        radio.digitalRawMode.uppercased()
     }
 
     private var currentModeClass: ModeClass {
@@ -439,7 +441,7 @@ struct MainView: View {
             manualBand: $manualBand,
             manualRawMode: $manualRawMode,
             loggedRawMode: currentRawMode,
-            modeNotice: refusedMode.map { ModeCatalog.refusal(of: $0, contestName: party?.name ?? "this contest") }
+            modeNotices: ModeCatalog.notices(refused: refusedMode, logged: currentRawMode, party: party)
         )
         .onChange(of: radio.radioState?.band) { revalidate() }
         .onChange(of: radio.radioState?.rawMode) { modeChanged() }

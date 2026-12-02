@@ -97,15 +97,6 @@ final class ModeCatalogTests: XCTestCase {
                        "the default: nothing changes until the operator says otherwise")
     }
 
-    func testTheDigitalModeInForceFallsBackWhenTheContestDoesNotOfferIt() {
-        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ModeCatalog.offered), "FT8")
-        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "ft4", offered: ModeCatalog.offered), "FT4")
-        let noFT = ModeCatalog.offered(classes: ModeClass.allCases, excluding: ["FT8", "FT4"])
-        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: noFT), "RTTY")
-        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ["CW", "SSB"]), "FT8",
-                       "no digital class at all: nothing to fall back to, and the engine voids the row anyway")
-    }
-
     /// A driver that passes an unknown mode word through (the Flex driver's
     /// default) must not have it replaced: the bar shows what will be logged,
     /// and that is only a guard while it shows the truth.
@@ -156,8 +147,52 @@ final class ModeCatalogTests: XCTestCase {
         let p = try party(excludedModes: "[\"FT8\",\"FT4\"]")
         XCTAssertEqual(p.excludedRawModes, ["FT8", "FT4"])
         XCTAssertEqual(ModeCatalog.offered(for: p), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
-        XCTAssertEqual(ModeCatalog.digitalMode(chosen: "FT8", offered: ModeCatalog.offered(for: p)), "RTTY",
-                       "a digital mode chosen in another contest does not follow the operator into this one")
+    }
+
+    /// Spec Open question #4, answered (a) by Tom on 2026-12-02: "Log what you
+    /// declared (FT8). The row gets no points or mults, which is what those
+    /// sponsors' rules say." The station's digital mode reaches the log as
+    /// declared, even where the contest bars it. It is not swapped for RTTY,
+    /// which would score and export `RY`. The bar says so before the contact
+    /// is made, and the engine voids the row.
+    func testABarredDigitalModeIsLoggedAsDeclaredAndFlagged() throws {
+        let p = try party(excludedModes: "[\"FT8\",\"FT4\"]")
+        let logged = ModeCatalog.loggedRawMode(radio: "RTTY", manual: "CW", digital: "FT8")
+        XCTAssertEqual(logged, "FT8", "a data-mode radio logs the declared mode, barred or not")
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: logged, party: p),
+                       ["FT8 not valid for Excluded Modes Test"],
+                       "the standing note, like the band note, for as long as FT8 is what will be logged")
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "RTTY", party: p), [], "an offered mode says nothing")
+        XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "FT8", party: p), .refused(logged: "FT8"),
+                       "DIGI means the declared mode, and that does not change to suit the contest")
+        var log = ContestLog(partyID: p.id)
+        log.myLocation = .inState(counties: ["ALL"])
+        log.qsos = [QSO(timestampUTC: Date(timeIntervalSince1970: 1_800_000_000),
+                        call: "K0ABC", band: .m20, modeClass: .digital, rawMode: logged,
+                        rstSent: "599", rstRcvd: "599", myLoc: "ALL", theirLoc: "BAR")]
+        let s = ScoreEngine.score(log: log, party: p)
+        XCTAssertEqual(s.qsoPoints, 0, "a barred mode earns nothing")
+        XCTAssertEqual(s.multiplierCount, 0)
+        XCTAssertEqual(s.invalidModeCount, 1)
+    }
+
+    /// The bar's mode notes: a refusal lasts until the radio or picker next
+    /// moves; the standing note lasts as long as the mode. One line when the
+    /// two agree, and nothing at all for a contest that runs everything.
+    func testTheRadioBarsModeNotes() throws {
+        let p = try party(excludedModes: "[\"FT8\",\"FT4\"]")
+        XCTAssertEqual(ModeCatalog.notices(refused: "ft4", logged: "RTTY", party: p),
+                       ["FT4 not valid for Excluded Modes Test"], "a refusal alone, while the logged mode is fine")
+        XCTAssertEqual(ModeCatalog.notices(refused: "FT8", logged: "FT8", party: p),
+                       ["FT8 not valid for Excluded Modes Test"], "said once, not twice")
+        XCTAssertEqual(ModeCatalog.notices(refused: "FT4", logged: "FT8", party: p),
+                       ["FT4 not valid for Excluded Modes Test", "FT8 not valid for Excluded Modes Test"])
+        let naqpcw = try XCTUnwrap(PartyCatalog.party(id: "naqpcw"))
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "USB", party: naqpcw),
+                       ["USB not valid for North American QSO Party, CW"],
+                       "a radio sitting in a mode the contest does not run says so too")
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "FT8", party: nil), [],
+                       "POTA and the general contests run everything")
     }
 
     /// One rule for the typed path: a mode is accepted exactly when the
@@ -187,6 +222,8 @@ final class ModeCatalogTests: XCTestCase {
         XCTAssertEqual(ModeCatalog.typedMode("rtty", digitalInForce: "RTTY", party: barred), .accepted(logged: "RTTY"))
         XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "PSK31", party: barred), .accepted(logged: "PSK31"),
                        "DIGI is the digital mode in force")
+        XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "FT8", party: barred), .refused(logged: "FT8"),
+                       "and refused when that is a barred mode")
         XCTAssertEqual(ModeCatalog.typedMode("USB", digitalInForce: "RTTY", party: barred), .accepted(logged: "USB"))
         let coqp = try XCTUnwrap(PartyCatalog.party(id: "coqp"))
         XCTAssertEqual(ModeCatalog.typedMode("DIGI", digitalInForce: "RTTY", party: coqp), .refused(logged: "RTTY"),

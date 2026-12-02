@@ -58,9 +58,31 @@ unable to log a DX contact at all.
 > "Modes: Phone= (SSB/FM both counts as Phone); CW= (CW counts as CW) and
 > Digital = (RTTY/PSK), **NO FT8**"
 
-→ `allowedModes: ["phone", "cw", "digital"]`, and **the FT8 exclusion cannot be
+→ `allowedModes: ["phone", "cw", "digital"]`, ~~and **the FT8 exclusion cannot be
 expressed** — `ModeClass.digital` is one class covering RTTY, PSK and FT8
-alike. See §12, limitation 2.
+alike. See §12, limitation 2.~~
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8"]`. The Mode
+pickers do not offer FT8, typing it is refused, and a row logged in it anyway
+is an invalid-mode row: no points and no multiplier. The Cabrillo export still
+writes such a row, so the `notes` say to keep FT8 out of the log.
+
+**FT4 is not named, and is this party's open question.** The sentence defines
+digital as "(RTTY/PSK)" and then bars FT8. Read as examples with one mode
+barred, FT4 is allowed; read as the whole list, FT4 earns nothing, and "NO
+FT8" is emphasis. The mode spec's open question 2
+([2026-09-19 design](../superpowers/specs/2026-09-19-mode-and-band-coverage-design.md))
+settles it by default: exclude FT8 alone, because only words that bar a mode
+exclude it. So FT4 is offered and an FT4 contact scores, and the `notes` carry
+the question as a `ruleInference` caveat. The same reading keeps AM offered
+under "SSB/FM both counts as Phone". Of the other nine bundled sponsors that bar
+FT8, seven name FT4 beside it, and Idaho ("FT-8 type modes") and 7QP ("WSJT
+modes") reach it by description. North Dakota's "NO FT8" does neither, and
+`gen_ndqp.py` asserts that the rules still never mention FT4.
+
+Re-read 2026-12-02: the PDF at the same URL, still `Last-Modified: 2026-03-06`,
+extracts to the banked text unchanged. The section's home page (Last-Modified
+2026-10-26) shows 2026 results and no 2027 rules.
 
 Note also, in the same breath as the mode list:
 
@@ -202,7 +224,7 @@ header.
    multiplier and every mode pays the same one point. *The gate itself is
    correct policy; North Dakota is simply the first party where it costs
    anything.*
-2. **"NO FT8" cannot be enforced.** §4. `ModeClass.digital` is one class, and
+2. ~~**"NO FT8" cannot be enforced.** §4. `ModeClass.digital` is one class, and
    the party admits RTTY and PSK under it. A logged FT8 row will score. This is
    **not a new gap — Illinois got there first** ("FT4 and FT8 contacts will
    receive no contact credit. Other digital modes are encouraged"), and North
@@ -210,14 +232,16 @@ header.
    makes it buildable. `QSO.rawMode` already carries the concrete mode, so the
    fix is a party-level list of excluded raw modes. Mississippi (FT4/FT8
    first-class) and New Mexico (FT8 permitted but requiring manual log editing)
-   show the same axis being cut three different ways.
+   show the same axis being cut three different ways.~~ **Closed 2026-12-02**:
+   that list shipped as `excludedModes`, and North Dakota's is `["FT8"]` (§4).
+   FT4, which the rules do not name, is the open question left in its place.
 
 Everything else maps cleanly:
 
 | Rule | Field |
 | --- | --- |
 | 1 point, all modes | `points` |
-| "NO FT8" | **cannot be expressed — limitation 2** |
+| "NO FT8" | `excludedModes: ["FT8"]` (2026-12-02; FT4 not named — §4) |
 | "once per band and mode" | `dupeScope: "bandMode"` |
 | "count once overall, not once per band or mode" | `countScope: "once"`, both sides |
 | "49 states **excluding** North Dakota" | `homeStateCountsViaCounty: false` |

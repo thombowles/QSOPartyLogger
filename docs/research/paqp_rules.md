@@ -18,6 +18,9 @@ Written to the [Article 15](../CONSTITUTION.md#article-15--research-before-code)
 - **Official rules PDF**, 13 pages, footer `Revision: 08/19/25`:
   https://www.paqso.org/files/PAQSO_Rules.pdf — extracted to
   [`paqp_rules_2025.txt`](paqp_rules_2025.txt).
+- **The same URL's 2026 edition**, 14 pages, footer `Revision: 09/20/26`,
+  fetched 2026-12-02 — extracted to [`paqp_rules_2026.txt`](paqp_rules_2026.txt).
+  Re-read for bands and the 2026 window only; see §15.
 - **Official county list** (67, with abbreviations):
   https://paqso.org/files/PA_QSO_County_Abbreviations.pdf — extracted to
   [`paqp_counties.txt`](paqp_counties.txt).
@@ -73,6 +76,8 @@ rhythm — every year's first entry is "Updated dates in header, 2.a and 17.a", 
 The party still ships `verified: partial`: the rules text is a 2025 revision, so
 a 2026 rule change would not be visible, and **the 2026 bonus station is not yet
 announced** (§7). This is the AZQP/TnQP/IAQP situation with one extra unknown.
+(Both have since moved: the 2026 edition is banked and names its bonus station.
+See §15.)
 
 ## 3. Exchange
 
@@ -207,6 +212,7 @@ Be Your Group Next Year?". The change log shows the annual pattern — set 11.d 
 TBD, then update it in July or August. **Shipping last year's N3XF would credit a
 phantom bonus**, so no bonus station ships; it is an open question, and an
 operator can add one via a user file (Article 21) the moment it is announced.
+(It was announced on 2026-08-17: K3ZMC. See §15.)
 
 **PA mobile/rover activation — 500 points per county:**
 
@@ -273,12 +279,14 @@ and mobiles/rovers move county-to-county instead (5.e).
 > "3.c. QSOs are not permitted via repeaters, satellites, EchoLink, IRLP, or
 > similar VoIP services."
 
-This is the widest band list of any bundled party. From the app's `Band`
-enumeration, that is **160, 80, 40, 20, 15, 10, 6, 2, 1.25 m and 70 cm** — ten
-bands, everything except the four WARC exclusions.
+From the app's `Band` enumeration, that is **160, 80, 40, 20, 15, 10, 6, 2,
+1.25 m, 70 cm, 33 cm and 23 cm** — twelve bands, everything except the four WARC
+exclusions. (Ten until 2026-12-02, when the app gained 33 cm and 23 cm and this
+list took them: they are "VHF/UHF/Microwave frequencies".) The 2026 edition
+repeats 3.a and 3.b word for word (§15).
 
 **Known limitation:** `Band` has no **630 m or 2200 m** case, and no microwave
-bands above 70 cm, so QSOs there cannot be logged. Unlike the 1.25 m gap this is
+bands above 23 cm, so QSOs there cannot be logged. Unlike the 1.25 m gap this is
 not worth closing on spec — 2200 m and 630 m are LF/MF bands with essentially no
 QSO-party activity, and the sponsor itself lists "typical" activity as 160 m
 through 2 m. Recorded in `notes` rather than fixed, the same way the 1.25 m gap
@@ -369,7 +377,38 @@ tokens, and `NT`/`NU`/`YT` do not exist — they are `TER`.
 5. **QRP as a final-score multiplier** (×2 on QSO points) — `scoreMultipliers`.
 6. **500 points per activated county with ≥10 QSOs** — `activatedCountyCount`.
 7. **Bonus station at 200 per QSO, but the 2026 call is unknown** — ships with no
-   bonus station and an open question rather than last year's call.
+   bonus station and an open question rather than last year's call. (The 2026
+   rules have since named K3ZMC; recorded, not shipped — §15.)
 8. **Ten valid bands**, the widest yet; 630 m and 2200 m are permitted by the
    rules but absent from `Band`, and are recorded as a limitation rather than
-   built.
+   built. (Twelve since 2026-12-02, with 33 cm and 23 cm.)
+
+## 15. Update 2026-12-02 — the 2026 edition
+
+Re-fetched for the 33 cm / 23 cm band work. The rules URL now serves
+"Pennsylvania QSO Party 2026 Rules", 14 pages, footer `Revision: 09/20/26`
+(created and served 2026-09-20), banked as
+[`paqp_rules_2026.txt`](paqp_rules_2026.txt). A word-by-word comparison with the
+2025 text, ignoring page footers, finds:
+
+- **3.a and 3.b word for word as in 2025.** `gen_paqp.py` asserts both against
+  both editions. 33 cm and 23 cm join on that sentence.
+- **The 2026 window**, already shipped, stated directly in 2.a: "For the year
+  2026: 1600Z (1200EDT) October 10 to 0400Z (Midnight EDT) October 11, and 1300Z
+  (0900EDT) October 11 to 2200Z (1800EDT) October 11". Also asserted.
+- New for 2026 and **not read into the definition**:
+  - "5.i. A person may not contact for QSO credit any station from which they
+    also participate."
+  - 9.j, a Team Competition in four categories.
+  - 11.d, the bonus station: "the Pottstown Area Amateur Radio Club (PAARC),
+    callsign K3ZMC", in Montgomery County. The change log dates it 2026-08-17
+    ("Updated Bonus Station in 11.d"), and on 2026-09-20 "Corrected Bonus
+    Station club in 11.d."
+
+The bonus station is the one that moves a score. It is **recorded and not
+shipped**. The band commit that banked these rules re-verifies bands only, and
+adding a bonus is a scoring change of its own. Until it lands, a 2026 log scored
+here is short 200 points for each valid K3ZMC QSO. The notes say so, and the
+caveat that carries open questions (1)–(3) is now `scoreAffecting`, so the setup
+sheet warns. Open question (1) now says what was and was not re-read, and asks
+for the rest before the 2027 running.

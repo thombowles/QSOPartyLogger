@@ -129,13 +129,18 @@ final class VirginiaQSOPartyTests: XCTestCase {
         }
     }
 
-    func testTenBands() {
+    /// "160 meters and up, except no WARC band QSO's permitted" — open at the
+    /// top, so 33 cm and 23 cm are in as soon as the app has them.
+    func testTwelveBands() {
         XCTAssertEqual(vaqp.validBands,
-                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70])
+                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertFalse(vaqp.validBands.contains(warc), "no WARC band QSO's permitted")
         }
         XCTAssertFalse(vaqp.validBands.contains(.m60))
+        for upper in [Band.cm33, .cm23] {
+            XCTAssertTrue(vaqp.validBands.contains(upper), "'160 meters and up'")
+        }
     }
 
     // MARK: Points

@@ -281,7 +281,9 @@ two modes from it. Default `RTTY`; set by a typed `RTTY` / `FT8` / `FT4` /
 `PSK31` and by choosing a digital entry in a Mode picker; read through
 `ModeCatalog.digitalMode`, so each contest falls back to a mode it offers
 without overwriting the station's choice. Not persisted, and a disconnect does
-not reset it.
+not reset it. *(Superseded 2026-12-02: there is no fallback. The declared mode
+is logged in every contest, and a barred one is flagged; see Open question
+#4.)*
 
 `RadioBar`'s live display shows the mode that will be logged (so `FT8`, not the
 driver's `RTTY`), passed in as a value — the bar still never inspects the radio
@@ -611,8 +613,10 @@ Unit, no hardware or network, red first wherever the test pins a fix:
 
 - `ModeCatalogTests` — list per class set and exclusion; `pickerToken` for every
   offered mode, `USB`/`LSB`, and an unknown word; `loggedRawMode` truth table;
-  `digitalMode` fallback; `editList` keeps a `USB` row's `USB` and a barred
-  row's `FT8`, and adds nothing when the row's mode is already offered.
+  `digitalMode` fallback (replaced 2026-12-02 by the bar's `notices` and a
+  barred declared mode logged as itself; Open question #4); `editList` keeps a
+  `USB` row's `USB` and a barred row's `FT8`, and adds nothing when the row's
+  mode is already offered.
 - `EntryCommandTests` — the three new tokens; `146.52`, `446.0`, `223.5`,
   `902.1`, `1296.1`; `1825.5` still 160 m; `599` and `14` still not commands;
   `902`, `1296`, `33cm`, `23cm`.
@@ -735,6 +739,24 @@ cannot fire in Phase A, because no file sets the key):
    - **(c) Keep the fallback and document it** in the README's POTA section: a
      party that bars a digital mode bars it for the whole log, so a POTA
      contact in that mode belongs in its own POTA log.
+
+   **Decided 2026-12-02: (a).** Tom chose it when the question was put to him
+   in the session that owns this effort, which relayed his choice to Phase B.
+   The option he picked read: "Log what you declared (FT8). The row gets no
+   points or mults, which is what those sponsors' rules say. The radio bar
+   shows a standing 'FT8 not valid for Idaho QSO Party' note, like the one it
+   already shows for a band the party doesn't run." It landed as one
+   party-free commit ahead of the ten `excludedModes` commits:
+   - `ModeCatalog.digitalMode(chosen:offered:)` is deleted, so nothing stands
+     between the station's digital mode and the log. `MainView` passes
+     `RadioController.digitalRawMode` as declared.
+   - `ModeCatalog.notices(refused:logged:party:)` gives the bar its mode
+     notes: a refused typed mode, as before, then the standing note for the
+     mode the next contact will be logged in, said once when the two agree.
+     The cost named under (a) is accepted: the note also shows for a radio in
+     any mode the contest does not run (USB during NAQP CW).
+   - A typed `DIGI` resolves to the declared mode, so it is refused where that
+     mode is barred. It no longer resolves to a stand-in.
 
 **Found in passing and scheduled, not fixed here** (one concern per commit):
 - `Band.from(freqKHz: Int(x.rounded()))` is unguarded seven times across

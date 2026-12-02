@@ -255,17 +255,41 @@ final class NorthDakotaQSOPartyTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(ndqp.notes).contains("CAN NOW LOG THE DX COUNTRY"))
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** "Digital = (RTTY/PSK), **NO FT8**" cannot
-    /// be enforced: `digital` is one mode class and the party admits RTTY and
-    /// PSK under it, so an FT8 row scores. **Illinois wants the same thing** —
-    /// second user of that gap, which meets the repo's two-user bar.
-    func testKnownGapFT8CannotBeRefused() throws {
+    /// "Digital = (RTTY/PSK), **NO FT8**" — barred by name since 2026-12-02.
+    /// Until then `digital` was one mode class, so an FT8 row scored; now it is
+    /// not offered, the bar says so, and a row logged in it anyway earns
+    /// nothing. Re-read 2026-12-02.
+    func testFT8IsBarredByName() {
+        XCTAssertEqual(ndqp.excludedRawModes, ["FT8"], "'Digital = (RTTY/PSK), NO FT8'")
+        XCTAssertFalse(ModeCatalog.isOffered("FT8", for: ndqp))
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "FT8", party: ndqp),
+                       ["FT8 not valid for North Dakota QSO Party"])
+
         var ft8 = qso(call: "W0FT", mode: .digital, their: "CSS")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8]), party: ndqp)
-        XCTAssertEqual(s.validQSOs, 1, "the sponsor forbids it; the app cannot tell")
-        XCTAssertEqual(s.qsoPoints, 1)
-        XCTAssertTrue(try XCTUnwrap(ndqp.notes).contains("KNOWN LIMITATION 1"))
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W0RY", mode: .digital, their: "BRN")]),
+                                  party: ndqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'NO FT8'")
+        XCTAssertEqual(s.qsoPoints, 1, "the RTTY contact's 1 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Barnes only: a barred contact works no county")
+    }
+
+    /// **The open question, pinned as shipped.** The rules bar FT8 and do not
+    /// name FT4. Read as examples with one mode barred, "(RTTY/PSK)" leaves FT4
+    /// allowed; read as the whole list, it does not. This app bars only what
+    /// the sponsor names — the mode spec's default for its open question 2 —
+    /// so FT4 is offered, draws no warning, and scores.
+    func testFT4IsNotNamedSoItIsOffered() {
+        XCTAssertEqual(ModeCatalog.offered(for: ndqp), ["CW", "SSB", "FM", "AM", "RTTY", "FT4", "PSK31"])
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "FT4", party: ndqp), [])
+
+        var ft4 = qso(call: "W0FU", mode: .digital, their: "CSS")
+        ft4.rawMode = "FT4"
+        let s = ScoreEngine.score(log: outLog([ft4]), party: ndqp)
+        XCTAssertEqual(s.invalidModeCount, 0)
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.multiplierCount, 1)
+        XCTAssertEqual(ndqp.caveats.map(\.kind), [.ruleInference], "the inference, and nothing else")
     }
 
     // MARK: County lines and credit
@@ -364,12 +388,13 @@ final class NorthDakotaQSOPartyTests: XCTestCase {
         XCTAssertEqual(gaqp.schedule?.first?.start, opening, "Georgia opens at the same minute")
     }
 
-    func testNotesRecordTheRemainingLimitationAndTheSponsorsOwnErrors() throws {
+    func testNotesRecordTheFT4QuestionAndTheSponsorsOwnErrors() throws {
         let notes = try XCTUnwrap(ndqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"),
-                       "the DX-country limitation closed, leaving only the FT8 one")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"),
+                       "the DX-country limitation closed 2026-08-01, and the FT8 one 2026-12-02")
+        XCTAssertTrue(notes.contains("FT8 IS BARRED, AND THIS APP BARS IT"))
+        XCTAssertTrue(notes.contains("OPEN QUESTION (why this is partial): THE RULES BAR FT8 AND DO NOT NAME FT4."))
         XCTAssertTrue(notes.contains("THE CANADIAN LIST IS NOT THE STANDARD THIRTEEN"))
         XCTAssertTrue(notes.contains("SPONSOR ERRORS SHIPPED AS PRINTED"))
     }

@@ -94,15 +94,12 @@ enum ModeCatalog {
         return radio.uppercased() == "RTTY" ? digital : radio
     }
 
-    /// The digital mode in force: `chosen` while the contest offers it, else
-    /// the first digital mode it does offer. With no digital mode offered at
-    /// all there is nothing to fall back to and `chosen` stands — the engine
-    /// voids such a row whatever it is called.
-    static func digitalMode(chosen: String, offered: [String]) -> String {
-        let digital = offered.filter { ModeClass.classify(rawMode: $0) == .digital }
-        let wanted = chosen.uppercased()
-        return digital.contains(wanted) ? wanted : (digital.first ?? wanted)
-    }
+    // There is deliberately no step between the station's digital mode and the
+    // log. One used to stand here, `digitalMode(chosen:offered:)`, swapping a
+    // mode the contest bars for the first digital mode it offers. That logged
+    // an FT8 contact as RTTY: scored, and exported `RY`. Tom's answer to the
+    // spec's Open question #4 (2026-12-02) was to log what was declared: a
+    // barred mode makes an invalid-mode row, and `notices` says so in the bar.
 
     /// What a typed mode means for the log. `DIGI` names the radio's data mode,
     /// so it keeps whatever digital mode is already in force; every other typed
@@ -127,6 +124,28 @@ enum ModeCatalog {
     /// its "not valid" note for a band, inline and never a modal.
     static func refusal(of rawMode: String, contestName: String) -> String {
         "\(rawMode.uppercased()) not valid for \(contestName)"
+    }
+
+    /// The radio bar's mode notes, in order. First, a typed mode just refused,
+    /// which lasts until the radio or the picker next moves. Then the standing
+    /// note for the mode the next contact will be logged in, while the contest
+    /// does not offer it. That is the band note's twin, and it lasts as long
+    /// as the mode does. Both read "FT8 not valid for Idaho QSO Party", and
+    /// when they say the same thing the bar says it once.
+    ///
+    /// The standing note is half of Tom's answer to the spec's Open question
+    /// #4 (2026-12-02). The station's digital mode is logged as declared, so a
+    /// barred mode makes a row with no points and no multipliers, which is
+    /// what those sponsors' rules say. The bar says so before the contact is
+    /// made, not after. It shows for any mode the contest does not run, such
+    /// as a radio sitting in USB during a CW-only contest.
+    static func notices(refused: String?, logged: String, party: PartyDefinition?) -> [String] {
+        var notes = refused.map { [refusal(of: $0, contestName: party?.name ?? "this contest")] } ?? []
+        if let party, !isOffered(logged, for: party) {
+            let standing = refusal(of: logged, contestName: party.name)
+            if !notes.contains(standing) { notes.append(standing) }
+        }
+        return notes
     }
 
     /// What a typed mode command comes to.

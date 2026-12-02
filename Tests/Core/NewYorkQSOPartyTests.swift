@@ -3,7 +3,9 @@ import XCTest
 
 /// New York QSO Party — Rochester (NY) DX Association rules PDF, `v1.2 FINAL
 /// 2025-10-01`, with county codes cross-checked against the sponsor's official
-/// CSV. Both read verbatim 2026-07-24. See docs/research/nyqp_rules.md.
+/// CSV. Both read verbatim 2026-07-24. The 2026 edition, `v1.1 2026-09-25`,
+/// was banked and compared 2026-12-02 and changes no encoded rule. See
+/// docs/research/nyqp_rules.md.
 ///
 /// The first party where digital outscores CW, the first to state its own
 /// Cabrillo `CONTEST:` value, and the first to put a numeric maximum on
@@ -102,10 +104,11 @@ final class NewYorkQSOPartyTests: XCTestCase {
         XCTAssertTrue(nyqp.exchangeIncludesRST)
         XCTAssertFalse(nyqp.exchangeIncludesSerial)
         XCTAssertEqual(nyqp.dupeScope, .bandMode)
-        XCTAssertTrue(nyqp.bonuses.isEmpty, "no bonus station anywhere in 17 pages")
+        XCTAssertTrue(nyqp.bonuses.isEmpty, "no bonus station in either edition")
         XCTAssertNil(nyqp.scoreMultipliers, "power decides the award, not the score")
         XCTAssertTrue(nyqp.outStateWorksHomeStationsOnly)
-        XCTAssertTrue(nyqp.isPartiallyVerified, "the rules are the 2025 edition")
+        XCTAssertTrue(nyqp.isPartiallyVerified,
+                      "whether stations outside New York may work only New York stations is inferred")
     }
 
     // MARK: Points — digital outscores CW here, uniquely
@@ -216,26 +219,39 @@ final class NewYorkQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 0)
     }
 
-    // MARK: Bands — eleven, including 60 m
+    // MARK: Bands — thirteen, including 60 m
 
-    func testElevenBandsIncluding60m() {
+    /// Every band the app has but the three WARC exclusions. 33 cm and 23 cm
+    /// joined 2026-12-02, once the app had them.
+    func testThirteenBandsIncluding60m() {
         XCTAssertEqual(
             nyqp.validBands,
-            [.m160, .m80, .m60, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70],
+            [.m160, .m80, .m60, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23],
             "'All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter bands)'"
         )
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertFalse(nyqp.validBands.contains(warc), "\(warc.rawValue) is excluded")
         }
+        XCTAssertEqual(Set(nyqp.validBands).union([.m30, .m17, .m12]), Set(Band.allCases),
+                       "only three bands are excluded")
         XCTAssertTrue(nyqp.validBands.contains(.m60),
                       "only three bands are excluded, so 60 m is in on a literal reading")
     }
 
-    /// The sponsor's own sample log has 902 MHz, 1.2 GHz and 10 GHz QSOs, which
-    /// this app cannot express — recorded in notes rather than silently dropped.
+    /// The sponsor's own sample log has 902 MHz, 1.2 GHz and 10 GHz QSOs. The
+    /// first two are 33 cm and 23 cm and loggable; 10 GHz is not, and that is
+    /// recorded in notes rather than silently dropped.
     func testMicrowaveLimitationIsRecorded() throws {
-        XCTAssertTrue(try XCTUnwrap(nyqp.notes).contains("KNOWN LIMITATION"))
-        XCTAssertTrue(try XCTUnwrap(nyqp.notes).contains("10 GHz"))
+        let notes = try XCTUnwrap(nyqp.notes)
+        XCTAssertTrue(notes.contains("KNOWN LIMITATION"))
+        XCTAssertFalse(notes.contains("stops at 70 cm"),
+                       "the band list stopped at 70 cm only until 2026-12-02")
+        let limitation = try XCTUnwrap(nyqp.operatorAlerts.first { $0.contains("10 GHz") })
+        XCTAssertTrue(limitation.contains("stops at 23 cm"))
+        // `caveats` comes sorted by severity, so find it by kind, not position.
+        let caveat = try XCTUnwrap(nyqp.caveats.first { $0.kind == .cosmetic })
+        XCTAssertTrue(caveat.summary.contains("10 GHz"))
+        XCTAssertFalse(caveat.summary.contains("70 cm"))
     }
 
     // MARK: County lines — a stated maximum of two
@@ -335,16 +351,27 @@ final class NewYorkQSOPartyTests: XCTestCase {
         edt.timeZone = eastern
         XCTAssertEqual(edt.component(.hour, from: windows[0].start), 10, "10 AM Eastern")
         XCTAssertEqual(edt.component(.hour, from: windows[0].end), 22,
-                       "the rules' 01:59:59 UTC end, stored as the exclusive 02:00 instant")
+                       "the rules' 01:59 UTC end (01:59:59 in 2025), stored as the exclusive 02:00 instant")
     }
 
-    func testNotesRecordBothOpenQuestionsAndThe60mReading() throws {
+    /// The 2026 edition closed the old "no 2026 revision has been posted"
+    /// question; what keeps the party partial is the out-of-state inference.
+    func testNotesRecordTheOpenQuestionThe2026EditionAndThe60mReading() throws {
         let notes = try XCTUnwrap(nyqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("60 M IS INCLUDED"),
                       "no other bundled party permits 60 m — the reading must be visible")
+        XCTAssertTrue(notes.contains("THE 2026 EDITION CHANGES NO RULE THIS DEFINITION ENCODES"))
+        XCTAssertTrue(notes.contains("nyqp_rules_2026.txt"))
+        XCTAssertTrue(notes.contains("'no substantial changes'"), "the sponsor's own summary")
         let questions = try XCTUnwrap(nyqp.openQuestions)
-        XCTAssertTrue(questions.contains("2025 edition"))
         XCTAssertTrue(questions.contains("only New York stations"))
+        XCTAssertTrue(questions.contains("the 60 m reading"))
+        XCTAssertFalse(questions.contains("no 2026 revision has been posted"),
+                       "the 2026 edition was banked 2026-12-02")
+        XCTAssertEqual(nyqp.caveats.map(\.kind), [.ruleInference, .cosmetic],
+                       "the edition caveat is gone; neither kind raises a warning")
+        let inference = try XCTUnwrap(nyqp.caveats.first { $0.kind == .ruleInference })
+        XCTAssertTrue(inference.summary.contains("only New York stations"))
     }
 }

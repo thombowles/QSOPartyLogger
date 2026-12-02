@@ -65,13 +65,16 @@ final class ModelTests: XCTestCase {
     /// A picker's selection must be one of its own entries, or SwiftUI renders
     /// it blank while the value still applies. A typed `432.15` with no radio,
     /// in a party whose file stops at 2 m, left the Band picker empty
-    /// (2026-09-21, Texas QSO Party) — the band the operator asked for shows,
-    /// and the bar says it is not valid for the party, rather than nothing.
+    /// (2026-09-21, Texas QSO Party, whose file stopped at 2 m until
+    /// 2026-12-02; Arkansas's "160, 80, 40, 20, 15, 10, 6, and 2 meter bands
+    /// only" is that same list) — the band the operator asked for shows, and
+    /// the bar says it is not valid for the party, rather than nothing.
     func testBandPickerListKeepsTheSelectedBand() {
-        let tqp: [Band] = [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2]
-        XCTAssertEqual(Band.pickerList(offered: tqp, current: .cm70), [.cm70] + tqp,
-                       "70 cm is not in Texas's file: it still shows, first, so the picker is never blank")
-        XCTAssertEqual(Band.pickerList(offered: tqp, current: .m20), tqp, "nothing added when it is already there")
+        let stopsAt2m: [Band] = [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2]
+        XCTAssertEqual(Band.pickerList(offered: stopsAt2m, current: .cm70), [.cm70] + stopsAt2m,
+                       "70 cm is not in the file: it still shows, first, so the picker is never blank")
+        XCTAssertEqual(Band.pickerList(offered: stopsAt2m, current: .m20), stopsAt2m,
+                       "nothing added when it is already there")
         XCTAssertEqual(Band.pickerList(offered: Band.allCases, current: .cm23), Band.allCases, "no party: every band")
     }
 

@@ -99,11 +99,17 @@ for s in ["IN", "DE", "AZ", "WA", "MA", "CT"]:
     assert s in home_states, s
 
 # Bands: the union, so no member's QSO is refused for being on a band the
-# others do not use.
-bands = []
-for b in ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]:
-    if any(b in members[p]["validBands"] for p in MEMBERS):
-        bands.append(b)
+# others do not use. Every band the app has, in its own order - a member band
+# missing here would silently drop out of the union, so that is asserted. (The
+# list stopped at 70 cm until 2026-12-02, when Delaware's "any band and mode
+# 6 meters and up" reached 33 cm and 23 cm.)
+ALL_BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m",
+             "6m", "2m", "1.25m", "70cm", "33cm", "23cm"]
+for p in MEMBERS:
+    for b in members[p]["validBands"]:
+        assert b in ALL_BANDS, f"{p} lists {b}, which ALL_BANDS does not know"
+bands = [b for b in ALL_BANDS if any(b in members[p]["validBands"] for p in MEMBERS)]
+assert "33cm" in bands and "23cm" in bands, "Delaware's '6 meters and up' reaches 23 cm"
 
 # Modes: the union too. Delaware and 7QP allow digital; Indiana and New England
 # do not, and a digital QSO simply will not count for those two.

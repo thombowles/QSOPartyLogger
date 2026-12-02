@@ -95,6 +95,9 @@ final class TennesseeQSOPartyTests: XCTestCase {
         XCTAssertTrue(tnqp.validBands.contains(.cm70))
         XCTAssertTrue(tnqp.validBands.contains(.cm125),
                       "1.25 m is valid — the suggested-frequency list gives 223.50")
+        XCTAssertEqual(tnqp.validBands,
+                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23],
+                       "'All amateur bands are valid' — 33 cm and 23 cm included (2026 rules, banked)")
     }
 
     // MARK: Points — flat 3 regardless of mode
@@ -417,9 +420,14 @@ final class TennesseeQSOPartyTests: XCTestCase {
     func testNotesRecordThePartialVerification() {
         let notes = tnqp.notes ?? ""
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("late August 2026"),
-                      "notes must say when to re-check for a 2026 revision")
-        // The stale rules document is now the *only* open question: the
+        // The 2026 rules were banked on 2026-12-02 and re-read only in part, so
+        // the notes say what is left and by when — and name the one sentence
+        // already known to differ.
+        XCTAssertTrue(notes.contains("before the 2027 running"),
+                      "notes must say when the rest of the 2026 rules is to be re-read")
+        XCTAssertTrue(notes.contains("tnqp_rules_2026.txt"), "and where the banked text is")
+        XCTAssertTrue(notes.contains("(one per band/mode)"), "the K4TCG wording that differs")
+        // The partly re-read rules are the *only* open question: the
         // self-activation multiplier landed 2026-08-04.
         XCTAssertFalse(notes.contains("(2)"))
         XCTAssertTrue(notes.contains("NOTE THE WORD 'ONE'"),

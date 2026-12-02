@@ -19,8 +19,10 @@ score, in-state and out, and neither fitted the schema when this was written.
 | Log robot | ncqsoparty.org → "Logs"; **Cabrillo only, paper no longer accepted** |
 | Deadline | 2026-03-15 |
 | Fetched | **2026-07-26** |
+| 2027 rules | <https://ncqsoparty.org/wp-content/uploads/2026/11/Rules_2027_261115a.pdf> — "2027 North Carolina QSO Party Contest Rules", `Updated 11/07/2026`, served Last-Modified 2026-11-15, fetched **2026-12-02**. Read to re-verify the FT-8/4 exclusion (§4); the party file still encodes 2026 |
 
 Banked verbatim: [`ncqp_rules_2026.txt`](ncqp_rules_2026.txt),
+[`ncqp_rules_2027.txt`](ncqp_rules_2027.txt),
 [`ncqp_counties.txt`](ncqp_counties.txt), and
 [`ncqp_abbreviations.html`](ncqp_abbreviations.html) — see §13 for why the last
 one exists.
@@ -98,6 +100,17 @@ FT8/FT4 belong to a separate, separately-scored **Weak Signal Showcase** with it
 own ADIF log, its own grid-square multipliers and its own awards. That event is
 out of scope for this party definition — it is not the NCQP contest — and is
 recorded in `notes` so an operator does not put those QSOs in the wrong log.
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`. The
+Mode pickers do not offer them, a typed `FT8` or `FT4` is refused, and a row
+logged in either anyway is an invalid-mode row: no points and no county, which
+is the sponsor's "should not be included". Every other digital mode stays, as
+"all other digital modes are allowed" says. The Cabrillo export still writes
+such a row, so the `notes` keep telling the operator to keep these QSOs out of
+the log. Re-verified the same day against the **2027 edition** (§1), which
+repeats both sentences above word for word; `gen_ncqp.py` asserts them, and the
+Showcase's own "Only weak-signal (FT8/FT4) digital QSOs are included", in both
+editions.
 
 ## 5. Dupe rule
 

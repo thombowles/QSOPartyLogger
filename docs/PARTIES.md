@@ -113,7 +113,9 @@ Entries are in contest-date order.
   than a floor**, in state and out; it stays `verified: partial` on a question
   that costs no points, the Cabrillo `CONTEST:` header coming from the WA7BNM
   registry because the sponsor's rules state none. FT8/FT4 belong to a separate
-  Weak Signal Showcase and must be kept out of this log.
+  Weak Signal Showcase and must be kept out of this log; since 2026-12-02 the
+  app bars both by name (`excludedModes`), so they are not offered and a row in
+  either scores nothing.
 - **Oklahoma QSO Party** (Mar 14–15, 2026) — 20 hours in two windows. 77
   counties, and **the sponsor names its own traps**: seven pairs it says "cause
   considerable confusion" (`GAR`/`GRV`, `GRA`/`GNT`, `HAR`/`HRP`, `MCL`/`MCU`,
@@ -122,7 +124,9 @@ Entries are in contest-date order.
   overall, with **uncapped DXCC** for Oklahoma stations. County lines pay up to
   **four**, each on its own log line — the sponsor names a real three-county
   junction. Oklahoma mobiles earn 500 points per county with ≥10 QSOs, which is
-  modelled. **`verified: partial`** on whether Oklahoma itself counts via a
+  modelled. "Just to be clear, no FT8 or FT4": since 2026-12-02 the app bars
+  both by name (`excludedModes`), so they are not offered and a row in either
+  scores nothing. **`verified: partial`** on whether Oklahoma itself counts via a
   county — and note that `qsl.net/okdxa/OKQP.htm`, still the top search result,
   is the **2003** rules and wrong four ways.
 - **Idaho QSO Party** (Mar 14–15, 2026) — "The SPUD RUN", 24 hours in two
@@ -134,7 +138,9 @@ Entries are in contest-date order.
   in the exchange; multipliers once **per mode**; Idaho itself counts through a
   county. 44 counties, and the `B` cluster is the worst in the app — ten counties
   begin with B and **`BON` is not a code at all**, since Bonner (`BNR`) and
-  Bonneville (`BNV`) would both claim it. `verified: partial`: QRP QSOs are worth
+  Bonneville (`BNV`) would both claim it. "No FT-8 type modes": since 2026-12-02
+  the app bars FT8 and FT4 by name (`excludedModes`), so they are not offered
+  and a row in either scores nothing. `verified: partial`: QRP QSOs are worth
   5 points and this app pays the normal rate, and the tiered dormant-county bonus
   can't be expressed. Also one of 7QP's seven states.
 - **Wisconsin QSO Party** (Mar 15, 2026) — seven hours, the **shortest total
@@ -142,13 +148,16 @@ Entries are in contest-date order.
   three `Mar-` counties of which only Marathon is `MAR`, three `Gr-` counties
   including `GRE` Green against `GRL` Green Lake, and six `W-` counties.
   Multipliers count once overall to the sponsor's stated 135; Wisconsin itself
-  counts through a county; DX earns points but no multiplier. Ten bands — the
-  largest list here — derived from the suggested-frequency table, since the rules
-  publish none. **Reading the sponsor's Cabrillo guide changed a field:** its
+  counts through a county; DX earns points but no multiplier. Twelve bands,
+  derived from the suggested-frequency table and the calling frequencies it asks
+  you not to use (906.50 and 1294.50 MHz among them), since the rules publish
+  none. **Reading the sponsor's Cabrillo guide changed a field:** its
   rules say DX sends "Country", but its own example logs `DL6QK` as the literal
   token `DX`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is
-  the same table Vermont prints, and **is applied in full**. `verified: partial`,
-  for two bonus rules that over-credit a narrow case.
+  the same table Vermont prints, and **is applied in full**. "FT8/FT4 QSO's are
+  not accepted": since 2026-12-02 the app bars both by name (`excludedModes`),
+  so they are not offered and a row in either scores nothing. `verified:
+  partial`, for two bonus rules that over-credit a narrow case.
 - **Virginia QSO Party** (Mar 21–22, 2026) — 26 hours, and **the first bundled
   party whose entities are not all counties**: 95 counties *and* 38 independent
   cities, 133 in all. **Four names appear twice** — Fairfax, Franklin, Richmond
@@ -198,7 +207,9 @@ Entries are in contest-date order.
   `verified: partial`, and one of its open questions is that rule: it names
   "mobile or portable", MOQP defines a third roving class it does not name, and
   Expedition ships covered on the strength of the same rule paying "from a
-  county or *county lines*".
+  county or *county lines*". "FT4/FT8 or similar modes that do not allow free
+  text sending will not be allowed": since 2026-12-02 the app bars both by name
+  (`excludedModes`), so they are not offered and a row in either scores nothing.
 - **New Mexico QSO Party** (Apr 11, 2026) — 12 hours, sharing Missouri's day,
   and **the first bundled party whose power multiplier fit a whole number**: QRP
   ×5, Low ×2, High ×1, where Vermont's and Wisconsin's are the same shape with a
@@ -229,10 +240,12 @@ Entries are in contest-date order.
   needs a `provinces` override. **North Dakota is not a state multiplier** ("49
   states excluding North Dakota"); ND stations count all 53 of their own
   counties instead, which is why the in-state ceiling is 116 rather than 63.
-  Flat one point for every mode. Two limitations are recorded rather than
-  papered over: an ND station must log `DX` rather than the country prefix the
-  rules ask for (the score is unaffected — DX is never a multiplier), and the
-  sponsor's "NO FT8" cannot be enforced, since `digital` is one mode class.
+  Flat one point for every mode. Both limitations it shipped with are closed:
+  an ND station logs the country prefix the rules ask for (since 2026-08-01,
+  with the ARRL DXCC table; the score was never affected), and "Digital =
+  (RTTY/PSK), NO FT8" is barred by name (`excludedModes`, since 2026-12-02), so
+  FT8 is not offered and an FT8 row scores nothing. **FT4 is not named**, so it
+  stays offered and scores — the open question that keeps it
   `verified: partial`.
 - **Michigan QSO Party** (Apr 18, 2026) — 12 hours, 83 counties, and **the
   narrowest band list in the app**: CW and SSB on 80/40/20/15/10 only, no 160,
@@ -273,8 +286,11 @@ Entries are in contest-date order.
   six at 50), and a power multiplier that fits — QRP ×5, low ×2, high ×1. **The
   only bundled party where digital pays less than phone.** Three things are
   deliberately not modelled: the FT8/FT4 *second contest* with its own
-  grid-square multipliers, satellite QSOs, and the rare-grid bonus.
-  `verified: partial`, with the start hour an open question.
+  grid-square multipliers, satellite QSOs, and the rare-grid bonus. Inside the
+  main contest, "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)"
+  is enforced since 2026-12-02 (`excludedModes`): neither is offered, and a row
+  in either scores nothing. `verified: partial`, with the start hour an open
+  question.
 - **Florida QSO Party** (Apr 25–26, 2026) — 20 hours in two 10-hour legs, and
   **the narrowest band list in the app**: 40/20/15/10 only, which the sponsor's
   own arithmetic confirms ("worked once per mode per band for a total of **8
@@ -293,7 +309,10 @@ Entries are in contest-date order.
   5-letter `state+county` (`AZYVP` is Yavapai, Arizona), so county *names*
   repeat freely while codes stay unique, and a county line can cross a state
   line (`UTRIC/IDBEA`). Eighteen hours, one window; digital pays most (SSB 2,
-  CW 3, digital 4). `verified: partial`.
+  CW 3, digital 4). "WSJT modes do not support the 7QP exchange, so are not
+  allowed": since 2026-12-02 the app bars FT8 and FT4 by name
+  (`excludedModes`), so they are not offered and a row in either scores
+  nothing. RTTY and PSK31 stay. `verified: partial`.
 - **Indiana QSO Party** (May 2, 2026) — 12 hours, 92 counties, and a
   **five-character `IN`+county exchange** (`INMRN` is Marion; `INMAR` doesn't
   exist) — the same code shape 7QP uses, for a single state. **QSO points
@@ -433,7 +452,11 @@ Entries are in contest-date order.
   entry the way the sponsor's official list requires. The rules' own "150
   multipliers for Ohio stations" is asserted end-to-end.
 - **Kansas QSO Party** (Aug 29–30, 2026) — verified against the official 2026
-  rules; 1×1 word tracker included.
+  rules; 1×1 word tracker included. "Don’t include FT4/8 contacts in your
+  regular KSQP log": since 2026-12-02 the app bars FT8 and FT4 by name
+  (`excludedModes`), so they are not offered and a row in either scores
+  nothing. RTTY and PSK31 stay. The FT4/8 category itself, with its separate
+  `YOURCALL_FT.LOG` and count-only scoring, is not modelled.
 - **Tennessee QSO Party** (Sep 6, 2026) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
   allowed, DC counts as Maryland, K4TCG pays 100 bonus **per QSO** and TN
@@ -442,8 +465,9 @@ Entries are in contest-date order.
   so unlike everything else here it is counted once rather than per band, which
   is why the schema makes each party state that scope rather than inherit it.
   Work somebody in the county on any band and the multiplier is forfeit; the
-  bonus still pays. `verified: partial` — the posted rules document is still the
-  2025 edition.
+  bonus still pays. `verified: partial` — built from the 2025 edition; the 2026
+  rules, banked since, have been re-read so far for the bands (which now run to
+  23 cm), the county table and the contest window.
 - **Colorado QSO Party** (Sep 12, 2026) — verified against rules the sponsor
   itself dates "revised as of July 15, 2026". 64 counties with famously
   collision-prone codes (`MON` is Monte**zuma**, not Montrose), flat 2 points,
@@ -462,7 +486,8 @@ Entries are in contest-date order.
   only** by explicit rule, **four-county junctions** claimed in a single
   exchange, DC counts as Maryland, and Iowa itself is a multiplier earned via a
   county. First party where **DX scores points but is never a multiplier**.
-  `verified: partial` — the posted rules are still the 2025 edition.
+  Every band but 60, 30, 17 and 12 m, 33 cm and 23 cm included. `verified:
+  partial` — no rule says whether out-of-state stations may work only Iowa.
 - **New Hampshire QSO Party** (Sep 19–20, 2026) — only 10 counties, and the
   multiplier scope runs **opposite** to most parties: out-of-state count NH
   counties **per band** (stated ceiling 50 = 10 × 5), while NH stations count one
@@ -472,8 +497,9 @@ Entries are in contest-date order.
   from the worked callsign**, so the ten-entity allowance counts properly (see
   provenance below).
 - **Texas QSO Party** (Sep 19–20, 2026) — rules verified against txqp.net
-  2026 (bands: all except 60/30/17/12; Cabrillo name `TXQP` per WA7BNM;
-  robot site not yet live).
+  2026 (bands: all except 60/30/17/12, so 160 m through 23 cm, re-confirmed
+  2026-12-02 on the rebuilt site; Cabrillo name `TXQP` per WA7BNM; robot site
+  not yet live).
 - **Washington Salmon Run** (Sep 19–20, 2026) — fully verified against WWDXC's
   rules. 39 counties with **mixed-length abbreviations** (3 *and* 4 chars, so
   `CLAL`/`CLAR` and `KITS`/`KITT` stay distinct), phone 2 / CW 3, no digital,
@@ -529,9 +555,11 @@ Entries are in contest-date order.
   granted outright**, since PA stations send a county so neither is ever
   transmitted. Serial-number exchange with no RST, QRP as a **×2 final-score
   multiplier**, 500 points per county a PA mobile activates with 10+ QSOs, and
-  ten valid bands — the widest list here. `verified: partial` — the rules are the
-  2025 revision and **the 2026 bonus station is not yet announced**, so none
-  ships rather than crediting last year's call.
+  twelve valid bands, every one the app has but the WARC four (33 cm and 23 cm
+  since 2026-12-02). `verified: partial` — built from the 2025 revision, and
+  **no bonus station ships**. The 2026 rules, banked 2026-12-02, name K3ZMC.
+  It is not added, so a 2026 log scored here is short 200 points per K3ZMC QSO,
+  and the setup sheet warns of it.
 
 - **South Dakota QSO Party** (Oct 10–11, 2026) — 66 counties with **mixed 3/4
   character** codes (`DAY` is the lone 3-letter one), several vowel-dropped to
@@ -554,9 +582,11 @@ Entries are in contest-date order.
   York". DX scores points but never multiplies. County lines have a **stated
   maximum of two** counties, `/`-separated and logged as two QSOs. 62 counties
   with dense near-collisions (`CHA`/`CHE`/**`CGO`**, three Sch- counties,
-  `STE`/`STL`) plus the five NYC boroughs. Eleven bands — the widest list here,
-  and the only party permitting **60 m**. `verified: partial` — the rules are the
-  2025 edition.
+  `STE`/`STL`) plus the five NYC boroughs. Thirteen bands — every band the app
+  has but the three WARC exclusions, 33 cm and 23 cm included — and the only
+  party permitting **60 m**. Built from the 2025 edition; the 2026 edition (v1.1,
+  banked 2026-12-02) changes no rule it encodes. `verified: partial` — whether
+  stations outside New York may work only New York stations is inferred.
 
 - **Illinois QSO Party** (Oct 18, 2026) — the season's last, and its shortest:
   **8 hours, Sunday only**. 102 counties with mixed 3/4 codes (`LEE` alone is
@@ -566,9 +596,13 @@ Entries are in contest-date order.
   corners worth **2/3/4 counties as 2/3/4 QSOs**, and both club calls (`W9AWE`,
   `W9OAB`) paying 100 once each for 200 maximum. Eight bands — and unlike NYQP
   the sponsor **excludes 60 m**, counting it among the WARC bands.
-  `verified: partial`, with two limitations recorded: ILQP's mode split is
-  two-way (CW and digital are one mode for dupes, which this app doesn't flag),
-  and FT4/FT8 earn no sponsor credit.
+  `verified: partial`, with one limitation recorded: ILQP's mode split is
+  two-way (CW and digital are one mode for dupes, which this app doesn't flag).
+  "FT4 and FT8 contacts will receive no contact credit": since 2026-12-02 the
+  app bars both by name (`excludedModes`), so they are not offered and a row in
+  either scores nothing. RTTY and PSK31 stay. The 2026 edition, posted
+  2026-10-05, gives that sentence word for word; the rest of the definition
+  still rests on the 2025 edition.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

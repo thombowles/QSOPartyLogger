@@ -125,6 +125,28 @@ final class IdahoQSOPartyTests: XCTestCase {
         XCTAssertEqual(idqp.points.points(for: .digital), 2)
     }
 
+    // MARK: Modes — "No FT-8 type modes"
+
+    /// Rule 5D: "Digital only, these include any digital mode that requires
+    /// operator input, FT-8 is incompatible with our exchange, so No FT-8 type
+    /// modes". Re-read 2026-12-02. FT4 is the same type, so both are barred and
+    /// RTTY and PSK31 stay. The radio bar's standing note is the one the spec
+    /// put to Tom, word for word.
+    func testFT8TypeModesAreBarred() {
+        XCTAssertEqual(idqp.excludedRawModes, ["FT8", "FT4"], "'so No FT-8 type modes'")
+        XCTAssertEqual(ModeCatalog.offered(for: idqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'any digital mode that requires operator input'")
+        XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "FT8", party: idqp),
+                       ["FT8 not valid for Idaho QSO Party"])
+
+        var ft8 = qso(call: "K7A", mode: .digital, their: "ADA")
+        ft8.rawMode = "FT8"
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "K7B", mode: .digital, their: "BNR")]), party: idqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'FT-8 is incompatible with our exchange'")
+        XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Bonner only: a barred contact works no county")
+    }
+
     /// **KNOWN LIMITATION 1, pinned.** "ALL QRP QSO's count 5 points. voice, CW,
     /// digital." `PointsTable` is keyed by mode and knows nothing of the
     /// entrant's power class at scoring time, so a QRP entrant is understated by
@@ -339,7 +361,11 @@ final class IdahoQSOPartyTests: XCTestCase {
         XCTAssertTrue(notes.contains("THE DATES ARE RECONSTRUCTED, NOT COPIED"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"))
-        XCTAssertTrue(notes.contains("KEEP FT8 OUT OF THE LOG"))
+        XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))
+        XCTAssertTrue(notes.contains("KEEP FT8 AND FT4 OUT OF THE LOG"),
+                      "the Cabrillo export still writes a barred row")
+        XCTAssertFalse(notes.contains("below this app's mode-class granularity"),
+                       "excludedModes bars them now")
         let questions = try XCTUnwrap(idqp.openQuestions)
         XCTAssertTrue(questions.contains("idahoqso@gmail.com"))
     }

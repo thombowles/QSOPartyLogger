@@ -5,6 +5,10 @@ Sources (committed alongside this script, so the run is reproducible):
   ncqp_rules_2026.txt      — pdftotext -layout of Rules_2026_251013.pdf,
                              "2026 North Carolina QSO Party Contest Rules",
                              "Updated 10/13/2025". THE AUTHORITY.
+  ncqp_rules_2027.txt      — pdftotext -layout of Rules_2027_261115a.pdf,
+                             "Updated 11/07/2026", fetched 2026-12-02. Read only
+                             to re-verify the FT-8/4 exclusion, which it repeats
+                             word for word; this file still encodes 2026.
   ncqp_abbreviations.html  — pdftohtml -c of NCQP_Abbreviations_221121.pdf, the
                              sponsor's official county sheet. THIS is what the
                              counties are parsed from; see below.
@@ -57,6 +61,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "ncqp.json")
 RULES = os.path.join(HERE, "ncqp_rules_2026.txt")
+RULES_2027 = os.path.join(HERE, "ncqp_rules_2027.txt")
 ABBR_HTML = os.path.join(HERE, "ncqp_abbreviations.html")
 COUNTIES_TXT = os.path.join(HERE, "ncqp_counties.txt")
 
@@ -69,6 +74,9 @@ def read(path):
 
 
 rules = re.sub(r"\s+", " ", read(RULES))
+# The 2027 edition, without its '#' provenance lines.
+rules_2027 = re.sub(r"\s+", " ", "\n".join(
+    line for line in read(RULES_2027).splitlines() if not line.startswith("#")))
 html = read(ABBR_HTML)
 
 # --- Which CSS classes are dark red (#cc0000)? pdftohtml emits one class per
@@ -236,8 +244,6 @@ for quote in [
     "Count each multiplier worked only once across all modes, bands, and operating location",
     "A maximum of two counties may be worked simultaneously",
     "A two county QSO must be logged as separate QSOs with two lines in the log",
-    "QSO's made using FT-8/4 should not be included",
-    "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log",
     "NC stations may include the county from which operation takes place in the Multiplier count",
     # The threshold half of the same rule. It is what `minCount: 1` encodes, and
     # the only half of the sentence that can discriminate one county from
@@ -248,6 +254,28 @@ for quote in [
 
 assert "Updated 10/13/2025" in rules, \
     "this is not the 10/13/2025 revision - re-verify every rule before shipping it"
+
+# --- Modes: FT8 and FT4 are barred by name (excludedModes). ---
+#
+# "Digital - Except for FT-8/4 as noted below in Weak Signal Showcase, all other
+# digital modes are allowed and considered one mode. (Note: QSO's made using
+# FT-8/4 should not be included.)" FT8 and FT4 have their own, separately scored
+# event, and the sponsor says twice that they stay out of this one. Every other
+# digital mode is one mode here, so the list is exactly the two it names.
+# Asserted in the 2026 edition this file encodes AND in the 2027 edition, which
+# repeats every one of these sentences (re-verified 2026-12-02).
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "Updated 11/07/2026" in rules_2027, "not the 11/07/2026 revision of the 2027 rules"
+for edition, text in [("2026", rules), ("2027", rules_2027)]:
+    for quote in [
+        "Except for FT-8/4 as noted below in Weak Signal Showcase, all other digital modes "
+        "are allowed and considered one mode",
+        "QSO's made using FT-8/4 should not be included",
+        "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log",
+        "Only weak-signal (FT8/FT4) digital QSOs are included in this competition",
+        "weak-signal QSOs may only appear in the Weak Signal Showcase log",
+    ]:
+        assert quote in text, f"the {edition} rules no longer contain: {quote!r}"
 
 # The sponsor's stated multiplier total must equal what the schema produces:
 # 100 counties + 50 state-class tokens (51 accepted, less the home state NC)
@@ -396,8 +424,11 @@ ncqp = {
     # is considered DX. This includes US Territories, Mexican provinces, and DXCC
     # countries" - and all of it is worth exactly one multiplier.
     "dxStyle": "token",
-    # Phone, CW and non-FT8/4 digital.
+    # Phone, CW and digital - every digital mode but FT8 and FT4, which belong
+    # to the Weak Signal Showcase. The engine voids a row in either, and the
+    # pickers and typed commands do not offer them.
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "A maximum of two counties may be worked simultaneously under this provision."
     "maxSimultaneousCounties": 2,
     # "Sending signal report (i.e., 59) is optional", and the definition of a
@@ -434,8 +465,11 @@ ncqp = {
         "FT8 AND FT4 ARE NOT PART OF THIS CONTEST: they belong to the separate Weak Signal "
         "Showcase, which is scored on its own, submitted as its own ADIF file, and multiplied by "
         "grid squares rather than counties. The rules say 'DO NOT INCLUDE FT-8/4 QSOS in the "
-        "regular Cabrillo log'. This app cannot tell FT8 from other digital modes when scoring, "
-        "so KEEP FT8/FT4 OUT OF THIS LOG ENTIRELY and use the sponsor's separate Showcase form. "
+        "regular Cabrillo log'. This app bars both: the mode pickers leave them out, typing FT8 "
+        "or FT4 is refused, and the radio bar warns while the next contact would be logged in "
+        "one of them. A contact logged in either anyway earns no points and works no county, "
+        "but it is still a row in the log and the Cabrillo export still writes it, so KEEP "
+        "FT8/FT4 OUT OF THIS LOG ENTIRELY and use the sponsor's separate Showcase form. "
         "Multipliers count ONCE overall - not per band, not per mode. NC stations count the 100 "
         "counties, 49 states (explicitly NOT North Carolina), DC, the 13 provinces and "
         "territories and ONE DX for any and all DX worked, which is the sponsor's stated 164 "
@@ -498,6 +532,7 @@ print(f"  NEW Hanover -> NEW (the capital H is black; a case parse would say NEW
 print(f"  points: phone 2, CW 3, digital 5 - the only party where digital beats CW")
 print(f"  multipliers: once overall; in-state 100+50+13+1 = 164 (sponsor's own total)")
 print(f"  bands: {len(BANDS)} - 80 m up, 160 m explicitly excluded")
+print(f"  modes: phone, CW, digital; barred by name: {', '.join(EXCLUDED_MODES)} (2026 and 2027 rules)")
 print(f"  schedule: 1 window, 10 h Sunday-only (1500Z -> 0100Z, 1-2 Mar 2026)")
 print(f"  Rarest of NC: {len(RAREST)} counties at {FACTOR}x QSO points, BEFORE multiplication")
 print(f"    parsed table: " + ", ".join(f"{m} {POINTS[m]}->{RARE_POINTS[m]}" for m in POINTS))

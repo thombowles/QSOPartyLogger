@@ -7,6 +7,31 @@ Researched 2026-07-23. Sponsor: Tennessee Contest Group (TCG). Official site: ht
 As of 2026-07-23 no 2026-specific revision is posted. All rule quotes below are from that document unless noted.
 The 2026 date is confirmed by the tnqp.org home page.
 
+**Update 2026-12-02 — the 2026 rules exist and are banked.** The rules page now embeds
+<https://tnqp.org/wp-content/uploads/2026/08/Tennessee-QSO-Party-2026-Rules.pdf> ("Tennessee QSO Party 2026
+Rules", PDF created 2026-08-27, served `Last-Modified: Thu, 27 Aug 2026 16:04:23 GMT`), banked verbatim as
+[`tnqp_rules_2026.txt`](tnqp_rules_2026.txt) — the first raw sponsor capture for this party (the 2025 DOCX never
+was). Every 2025 quote below was checked against it by phrase. What it showed:
+
+- **Unchanged, word for word:** the band sentence, the exchange, the dupe rule, the multiplier paragraphs (per
+  band; 95/49/13; DXCC less USA/Canada/AK/HI), the mobile/rover activation multiplier, the 500-point county
+  bonus, "3 points per QSO regardless of mode", the repeater rule, and "NOT ARRL section" for the station
+  location. The **county table** prints the same 95 codes and names as `tnqp_counties.tsv`, and
+  `gen_tnqp.py` now asserts that.
+- **Dates:** "1700z Sunday, September 6 until 0300z Monday, September 7, 2026" — the window the definition
+  already ships; deadline "15 September 2026".
+- **Reworded, same meaning:** "Stations outside of Tennessee work only Tennessee stations"; "All voice modes
+  are considered Phone and therefore equivalent"; "such as N1MM" for "like N1MM".
+- **One substantive difference — the K4TCG bonus:** "All entrants may claim 100 bonus points for each QSO
+  **(one per band/mode)** with TCG headquarters station K4TCG." The 2025 sentence had no parenthesis, and this
+  app pays the bonus per valid QSO. The two agree whenever K4TCG is a fixed station (a band/mode can only be
+  worked once). They part only if K4TCG runs mobile and is worked again from another county on a band and mode
+  already credited, which the dupe rule allows and the 2026 bonus does not pay. Not changed here — this update
+  re-verified the band list only. Recorded as the open question in the party's notes.
+
+Only the bands were changed on the strength of this edition. The rest is a full re-read still to do before
+2027, so the party stays `verified: partial`.
+
 ## Dates / times (2026)
 
 - **Sunday 2026-09-06 17:00 UTC through Monday 2026-09-07 03:00 UTC** (10 hours, single period, no off-time rule).
@@ -23,6 +48,9 @@ The 2026 date is confirmed by the tnqp.org home page.
 
 > "All amateur bands are valid, with the exception of 60, 30, 17 and 12 meters."
 - I.e. 160/80/40/20/15/10/6/2 m, 1.25 m, 70 cm, etc. Suggested frequencies list VHF/UHF: 50.195, 144.195, 146.55, 223.50, 446.0.
+- **33 cm and 23 cm joined 2026-12-02**, when the app gained the bands — "all amateur bands" covers them, and
+  the sentence is word for word the same in the 2026 rules. Twelve bands; nothing above 23 cm can be logged,
+  since the app has no 13 cm or higher band.
 
 ## Modes
 

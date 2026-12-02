@@ -148,6 +148,19 @@ for quote in [
 assert "2026 Missouri QSO Party Rules" in rules, \
     "this is not the 2026 edition - re-verify every rule before shipping it"
 
+# --- Modes: FT8 and FT4 barred by name (excludedModes). ---
+#
+# Rule 8: "FT4/FT8 or similar modes that do not allow free text sending will not
+# be allowed." Rule 7 makes every other digital mode one: "Any digital mode
+# contact counts as a valid QSO for digital." So RTTY and PSK31 stay, and the
+# app names no other mode that rule 8 reaches. Re-read 2026-12-02: the w0ma.org
+# PDF (Last-Modified 2026-02-23) extracts to the banked text unchanged, and the
+# sponsor's new site, moqp.org, posts no later edition.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "FT4/FT8 or similar modes that do not allow free text sending will not be allowed" \
+    in rules, "rule 8 changed - re-read the modes"
+assert "Any digital mode contact counts as a valid QSO for digital" in rules
+
 # The two bonuses that DO ship, and the two that do not.
 assert "valid contact with the W0MA special event station will count as a single" in rules
 assert "valid contact with special event station K0GQ will count as a single" in rules
@@ -229,7 +242,10 @@ moqp = {
     ],
     # 'the exchange "DX"', and one multiplier for any and all DX worked.
     "dxStyle": "token",
+    # Phone, CW and digital, less rule 8's "FT4/FT8 or similar modes that do
+    # not allow free text sending" (see the asserts above).
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "the intersection of two or more counties", with NO stated cap - so this is
     # this app's own maximum rather than a sponsor's number. Open question.
     "maxSimultaneousCounties": 4,
@@ -272,6 +288,12 @@ moqp = {
         "listed outright - the joint-largest list here with Wisconsin and Virginia. County-line "
         "operation is allowed at 'the intersection of two or more counties' with each contact "
         "logged as a separate QSO, which is what this app writes. "
+        "FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM: 'FT4/FT8 or similar modes that do not "
+        "allow free text sending will not be allowed.' Every other digital mode counts as one, "
+        "so RTTY and PSK31 stay. The mode pickers leave FT8 and FT4 out, typing either is "
+        "refused, and the radio bar warns while the next contact would be logged in one of "
+        "them. A contact logged in either anyway earns no points and no multiplier, but the "
+        "Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF THE LOG. "
         "THE SPONSOR HAS FIVE BONUS RULES AND ONLY TWO OF THEM FIT. Modelled: WOMA and KOGQ each "
         "pay a single 100-point bonus for at least one valid contact. NOT modelled, and both "
         "affect your claimed score: "

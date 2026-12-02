@@ -6,8 +6,13 @@ Sources (committed alongside this script, so the run is reproducible):
                          (Updated: 08 JUNE 2018), 99 counties in 3 columns
   iaqp_state_prov.txt  — the sponsor's "State and Province List"
                          (Updated: 12 AUG 2018)
-  iaqp_page.txt        — https://www.w0yl.com/IAQP rules page, fetched
-                         2026-07-23; re-checked live 2026-07-24
+  iaqp_page_2026.txt   — https://www.w0yl.com/IAQP, the 2026 rules page ("There
+                         are no rule changes for 2026."), fetched 2026-12-02.
+                         Read here: the band, scoring and date sentences are
+                         asserted against it.
+  iaqp_page.txt        — the same page as it stood for 2025, fetched
+                         2026-07-23 and re-checked live 2026-07-24; what the
+                         definition was first built from. Not read here.
 
 See iaqp_rules.md for the full rules research, including why this ships
 `verified: partial`.
@@ -23,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "iaqp.json")
 SRC = os.path.join(HERE, "iaqp_county_list.txt")
 STATES = os.path.join(HERE, "iaqp_state_prov.txt")
+PAGE = os.path.join(HERE, "iaqp_page_2026.txt")
 
 text = open(SRC, encoding="utf-8").read()
 
@@ -69,6 +75,33 @@ assert "Maryland and DC" in state_text, "sponsor's list must still fold DC into 
 assert re.search(r"\bNL\s+Newfoundland", state_text), "sponsor uses NL, not NJQP's NF"
 assert re.search(r"\bIA\s+Iowa\b", state_text), "Iowa is itself a listed multiplier"
 
+# The 2026 rules page. Whitespace is folded so a re-capture with different line
+# breaks still matches; every sentence the definition below rests on must still
+# be there word for word, or the run stops.
+page = " ".join(open(PAGE, encoding="utf-8").read().split())
+for sentence in [
+    "Iowa QSO Party — 2026 Rules",
+    "There are no rule changes for 2026.",
+    "Saturday, September 19, 2026 from 9AM – 9PM US Central Time "
+    "(1400Z, September 19 – 0200Z, September 20)",
+    "Contacts may be made on any amateur band EXCEPT the 60m, 30m, 17m, and 12m bands.",
+    "This table lists some suggested frequencies (plus or minus).",
+    "Each phone contact is worth one (1) point.",
+    "Each CW contact is worth two (2) points.",
+    "Each digital mode contact is worth two (2) points.",
+    "Non-Iowa stations may be worked ONCE per MODE per BAND.",
+    "Iowa stations may be worked ONCE per MODE per BAND per COUNTY.",
+    "Stations Outside Iowa: One multiplier for each Iowa county worked",
+    "Iowa Stations: One multiplier for each Iowa county worked, and one multiplier "
+    "for each state (including Iowa) or Canadian province worked",
+    "Iowa Stations: No multiplier for working DX stations.",
+    "Multipliers are applied one time only, NOT per Band, and NOT per Mode.",
+    "represent all counties at the intersection simultaneously.",
+    "DX Stations (outside US and Canada): send RS/T and “DX”",
+]:
+    assert sentence in page, f"IAQP 2026 page no longer says: {sentence!r}"
+assert "bonus" not in page.lower(), "the 2026 page has no bonus section; re-read it"
+
 iaqp = {
     "schemaVersion": 1,
     "id": "iaqp",
@@ -77,10 +110,13 @@ iaqp = {
     "homeState": "IA",
     "countyAbbrLength": 3,
     # "any amateur band EXCEPT the 60m, 30m, 17m, and 12m bands." That includes
-    # 1.25 m, for which the rules tabulate 222.150/223.450; the app gained the
-    # band on 2026-07-24.
+    # 1.25 m, for which the rules tabulate 222.150/223.450 (the app gained the
+    # band on 2026-07-24), and 33 cm and 23 cm (gained 2026-12-02). The table
+    # stops at 70 cm, but it "lists some suggested frequencies"; it does not
+    # bound the bands.
     "validBands": [
         "160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+        "33cm", "23cm",
     ],
     # phone 1, CW 2, digital 2
     "points": {"phone": 1, "cw": 2, "digital": 2},
@@ -105,7 +141,8 @@ iaqp = {
             "countScope": "once",
         },
     },
-    # "No bonus points this year" / "No Bonus Stations this year".
+    # The 2026 page has no bonus section at all; the 2025 page's read "No bonus
+    # points this year" / "No Bonus Stations this year".
     "bonuses": [],
     # DX stations send the literal token. They score QSO points but never a
     # multiplier, which falls out of omitting dx from the class lists above.
@@ -123,7 +160,16 @@ iaqp = {
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Story County Amateur Radio Club's page "
-        "(w0yl.com/IAQP, captured 2026-07-23, re-checked live 2026-07-24). Counties "
+        "(w0yl.com/IAQP), built from its 2025 edition (captured 2026-07-23, re-checked "
+        "live 2026-07-24) and re-read against the 2026 edition, banked as "
+        "iaqp_page_2026.txt (fetched 2026-12-02; the site records the page as last "
+        "modified 2026-11-13T00:54Z). The 2026 page opens 'There are no rule changes for "
+        "2026.', and a word-by-word comparison of its rules with the 2025 capture finds no "
+        "rule changed: beyond the dates, it adds a suggestion that mobiles post their "
+        "locations via APRS, plaque sponsors and one logging program, and drops the 2025 "
+        "page's 'no bonus' lines and its mention of a 2018 rules PDF, with no bonus "
+        "section in their place. The generator asserts the 2026 page's band, scoring and "
+        "date sentences. Counties "
         "generated from the sponsor's official county list (iaqp_county_list.txt, updated 08 "
         "JUNE 2018) — never hand-typed; Iowa's codes cluster badly and the generator pins 32 "
         "of them, including BTL Butler (not BUT), HDN Hardin, CLR/CLA/CLT/CLN "
@@ -141,13 +187,11 @@ iaqp = {
         "and portables may sit on a county line or junction and claim ALL intersecting "
         "counties in a single exchange, up to four. No bonus points and no bonus stations. "
         "No power or category multiplier. Cabrillo CONTEST value IAQP per WA7BNM. Any "
-        "amateur band except 60, 30, 17 and 12 m — 1.25 m included, shipped since "
-        "2026-07-24 when the app gained the band; the sponsor's rule itself never "
-        "changed. "
-        "OPEN QUESTIONS (why this is partial): (1) The published rules page is still titled "
-        "for 2025 and its rules PDF is dated 12 AUG 2018; only the 2026 DATE (September 19, "
-        "third weekend, 1400Z-0200Z) is announced, so re-check w0yl.com/IAQP in early "
-        "September for a 2026 revision. (2) No rule states whether stations outside Iowa may "
+        "amateur band except 60, 30, 17 and 12 m — 1.25 m included since 2026-07-24, and "
+        "33 cm and 23 cm since 2026-12-02, each shipped when the app gained the band; the "
+        "sponsor's rule itself never changed. Its frequency table stops at 70 cm, but it "
+        "'lists some suggested frequencies' rather than bounding the bands. "
+        "OPEN QUESTION (why this is partial): No rule states whether stations outside Iowa may "
         "work only Iowa stations. The Objective says 'Stations outside Iowa work as many "
         "Iowa stations as possible' — an aim, not a limit — and the dupe list's 'Non-Iowa "
         "stations may be worked ONCE per MODE per BAND' is not scoped to Iowa entrants, "

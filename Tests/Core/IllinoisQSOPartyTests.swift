@@ -136,6 +136,27 @@ final class IllinoisQSOPartyTests: XCTestCase {
         XCTAssertEqual(ilqp.points.points(for: .digital), 2, "'CW/digital QSO 2 points'")
     }
 
+    /// "FT4 and FT8 contacts will receive no contact credit. Other digital
+    /// modes are encouraged." Word for word, with the same reason, in the 2025
+    /// edition this definition is built from and in the 2026 one, re-read
+    /// 2026-12-02. RTTY and PSK31 stay. A contact logged in FT8 or FT4 anyway
+    /// earns nothing, as the sponsor would score it.
+    func testFT4AndFT8ReceiveNoContactCredit() throws {
+        XCTAssertEqual(ilqp.excludedRawModes, ["FT8", "FT4"],
+                       "'FT4 and FT8 contacts will receive no contact credit.'")
+        XCTAssertEqual(ModeCatalog.offered(for: ilqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'Other digital modes are encouraged.'")
+
+        var ft8 = qso(call: "W9FT", mode: .digital, their: "PEOR")
+        ft8.rawMode = "FT8"
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W9RY", mode: .digital, their: "COOK")]),
+                                  party: ilqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'will receive no contact credit'")
+        XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Cook only: a barred contact works no county")
+        XCTAssertTrue(try XCTUnwrap(ilqp.notes).contains("KEEP FT8/FT4 OUT OF THE LOG"))
+    }
+
     // MARK: Multipliers — once each, with a five-entity DX cap
 
     func testMultipliersCountOnce() {
@@ -350,13 +371,18 @@ final class IllinoisQSOPartyTests: XCTestCase {
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 10)
     }
 
-    func testNotesRecordBothLimitationsAndTheStaleSecondarySource() throws {
+    func testNotesRecordTheDupeLimitationAndTheStaleSecondarySource() throws {
         let notes = try XCTUnwrap(ilqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("NO SUCH RULE IS IN THE SPONSOR'S RULES"),
                       "the invented per-eight-QSOs multiplier must stay recorded")
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"), "FT4/FT8 earn no credit")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"),
+                       "FT4/FT8 earn no credit, and since 2026-12-02 the app bars them")
+        XCTAssertTrue(notes.contains("FT8 AND FT4 EARN NO CREDIT, AND THIS APP BARS THEM"))
+        XCTAssertTrue(notes.contains("'Announcing the 2026 Illinois QSO Party'"),
+                      "the 2026 edition, re-read 2026-12-02, which this definition does not yet rest on")
+        XCTAssertEqual(ilqp.caveats.map(\.kind), [.scoreAffecting, .provenance])
         let questions = try XCTUnwrap(ilqp.openQuestions)
         XCTAssertTrue(questions.contains("2025 edition"))
         XCTAssertTrue(questions.contains("NEW FOR 2025"), "the bonus stations have run once")

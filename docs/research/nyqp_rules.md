@@ -10,7 +10,13 @@ Written to the [Article 15](../CONSTITUTION.md#article-15--research-before-code)
 - Rules page (fetched 2026-07-24): https://nyqp.org/wordpress/nyqp-rules/
 - **Official rules PDF**, 17 pages, footer `v1.2 FINAL 2025-10-01`:
   `nyqp.org/wordpress/wp-content/uploads/2025/10/2025-New-York-QSO-Party-Rules-v1.2-2025-10-01-FINAL.pdf`
-  — extracted to [`nyqp_rules_2025.txt`](nyqp_rules_2025.txt).
+  — extracted to [`nyqp_rules_2025.txt`](nyqp_rules_2025.txt). The definition is
+  built from this edition.
+- **2026 edition** (fetched 2026-12-02), 18 pages, footer `v1.1 2026-09-25`:
+  `nyqp.org/wordpress/wp-content/uploads/2026/09/2026-New-York-QSO-Party-Rules-v1.1-2026-09-25.pdf`
+  — extracted to [`nyqp_rules_2026.txt`](nyqp_rules_2026.txt), with its URL, dates
+  and sha256 in a `#` header. Compared word for word with 2025 in §15; it changes
+  no rule the definition encodes.
 - **Official county CSV**, abbreviations only:
   `nyqp.org/wordpress/wp-content/uploads/2025/04/NYQP-Counties-Sheet1.csv` —
   committed as [`nyqp_counties.csv`](nyqp_counties.csv).
@@ -36,15 +42,16 @@ table's own `Name  Abbreviation` header row instead.)*
 
 ## 2. Dates and times for 2026, in UTC
 
-The published rules are the **2025** edition:
+When this was researched (2026-07-24) the published rules were the **2025**
+edition:
 
 > "**Third Saturday in October**: October 18, 2025 1400 UTC (10 AM Eastern) —
 > **12 Hours**"
 > "12-hour Contest Period: October 18, 2025, from **14:00:00 UTC through
 > 01:59:59 UTC**. (10:00 AM Eastern Time through 9:59:59 PM Eastern Time)."
 
-The sponsor has not yet posted a 2026 revision — the same situation as AZQP and
-PAQP. But the **formula is stated in the document's own title block**, and it
+The sponsor had not yet posted a 2026 revision — the same situation as AZQP and
+PAQP then. But the **formula is stated in the document's own title block**, and it
 settles 2026 without ambiguity:
 
 - "Third Saturday in October" → October 2026's Saturdays are 3, 10, **17**, 24,
@@ -61,6 +68,15 @@ settles 2026 without ambiguity:
 The rules write the end as `01:59:59 UTC`; the schedule stores the exclusive
 02:00:00 instant, which is the same window and how every other party in this repo
 is stored.
+
+**Confirmed 2026-12-02.** The 2026 edition states the date the formula gave:
+
+> "Third Saturday in October: October 17, 2026 1400 UTC (10 AM Eastern)"
+> "12-hour Contest Period: October 17, 2026, from 14:00 UTC through 01:59 UTC.
+> (10:00 AM Eastern Time through 9:59 PM Eastern Time)."
+
+It writes the window to the minute rather than the second; both editions end
+where the stored exclusive 02:00 does. `gen_nyqp.py` asserts both 2026 sentences.
 
 ## 3. Exchange
 
@@ -161,7 +177,8 @@ only. **Open question**, resolved as for NJQP, IAQP, NHQP, PAQP and SDQP: ship
 
 ## 7. Bonus stations and bonus points
 
-**NONE.** No bonus station, no bonus points, nowhere in the 17 pages.
+**NONE.** No bonus station, no bonus points, nowhere in the 17 pages — nor in the
+2026 edition's 18. The generator asserts the word "bonus" is absent from both.
 
 ## 8. Final-score multipliers
 
@@ -204,9 +221,10 @@ Exactly three exclusions, all WARC. Everything else the FCC allocates counts, an
 the sponsor's sample Cabrillo file proves they mean it — it contains QSOs on
 `50`, `144`, `222`, `432`, `902`, `1.2G` and `10G`.
 
-From the app's `Band` enumeration that is **eleven bands**: 160, 80, **60**, 40,
-20, 15, 10, 6, 2, 1.25 m and 70 cm — the widest list in the repo, beating PAQP
-and SDQP by one.
+From the app's `Band` enumeration that is **thirteen bands**: 160, 80, **60**, 40,
+20, 15, 10, 6, 2, 1.25 m, 70 cm, 33 cm and 23 cm — every band the app has but
+the three exclusions. (Eleven until 2026-12-02, when `Band` gained 33 cm and
+23 cm; see §15.)
 
 **Two things to flag:**
 
@@ -215,10 +233,11 @@ and SDQP by one.
   other bundled party permits 60 m, and many sponsors ban it by convention, so
   this is called out in `notes` as a literal reading rather than presented as
   certain.
-- **Microwave cannot be logged.** `Band` stops at 70 cm, so the 902 MHz, 1.2 GHz
-  and 10 GHz contacts in the sponsor's own sample log have nowhere to go. Same
-  limitation as PAQP's 630 m/2200 m, and recorded the same way rather than built
-  on spec.
+- **10 GHz cannot be logged.** `Band` stops at 23 cm, so the three 10 GHz
+  contacts in the sponsor's own sample log have nowhere to go. Same limitation
+  as PAQP's 630 m/2200 m, and recorded the same way rather than built on spec.
+  (The same log's 902 MHz and 1.2 GHz contacts are 33 cm and 23 cm, loggable
+  since 2026-12-02.)
 
 ## 11. Categories (for Cabrillo `CATEGORY-*` headers)
 
@@ -284,9 +303,59 @@ parser keeps.
    + 62 + 13 = 125 only closes if New York is reachable via a county.
 4. **DX scores points but is never a multiplier**, for either side — the IAQP
    shape, stated outright here.
-5. **Eleven valid bands including 60 m** (§10), the widest list in the repo, with
-   microwave unloggable and recorded as a limitation.
+5. **Thirteen valid bands including 60 m** (§10) — all but the three WARC
+   exclusions — with 10 GHz unloggable and recorded as a limitation.
 6. **The sponsor publishes the Cabrillo `CONTEST:` value** — the first party where
    Article 1's WA7BNM exception is not needed at all.
 7. Nothing else is new: no bonus, no score multiplier, no serial, `once` scope
    both sides. This is the second data-only party in a row.
+
+## 15. Update 2026-12-02 — the 2026 edition, and 33 cm / 23 cm
+
+Re-fetched for the 33 cm / 23 cm band work. The rules page now links "2026 New
+York QSO Party Rules v1.1 2026-09-25", 18 pages, served Last-Modified 2026-09-25,
+banked as [`nyqp_rules_2026.txt`](nyqp_rules_2026.txt). The page sums it up as
+"Revised for 2026 dates", "Minor updates and clarifications to Overlay rules and
+category rules — no substantial changes", added cross-references, and a
+"Corrected New York club definition under Awards".
+
+A word-by-word comparison with the 2025 text, ignoring the table of contents'
+leader dots, bears that out:
+
+- **Unchanged:** the band sentence (§10), QSO points, the dupe rule,
+  multipliers and the 125/62 maxima, scoring, the county-line rules, the county
+  table, the Canadian list, the Cabrillo specification (including `CONTEST:
+  NY-QSO-PARTY` and the `LOCATION` guidance) and the sample log, microwave rows
+  and all. No bonus in either edition.
+- **Changed:**
+  - the dates: 17 October 2026, which the definition already ships, and logs due
+    "November 1, 2026, at 0200 UTC";
+  - the window written to the minute, "from 14:00 UTC through 01:59 UTC" (§2);
+  - category wording: colons for dashes, the fixed multi-operator single-signal
+    class called "Multi-Single" in one place and "Multi-One" elsewhere, and the
+    Mobile power and antenna sentence ("and/or antennas affixed to the ground or
+    any other local structure are not permitted");
+  - overlays: an `OVERLAYS` heading, the Rookie licensed-after date moved to
+    January 1, 2023, and a new "Additional Overlay Details" section (overlays open
+    inside and outside New York, School excepted; Low Power or QRP only; one
+    overlay award a year);
+  - the New York club definition for awards: "both" a club center and a mailing
+    address within New York State.
+
+None of these is a rule the definition encodes. `gen_nyqp.py` asserts the band
+sentence and the sample log's microwave rows against both editions, and the 2026
+date and window and the absence of any bonus against the 2026 one.
+
+**What changed in the app:**
+
+- `validBands` gains **33 cm and 23 cm** (thirteen bands). The sample log's 902
+  and 1.2G rows now have somewhere to go; its three 10G rows still do not.
+- The KNOWN LIMITATION now says the band list stops at 23 cm, and names 10 GHz.
+  Its caveat stays `cosmetic`.
+- Open question (1), "no 2026 revision has been posted", is closed by the bank
+  above and moved into the notes' provenance. What keeps the party
+  `verified: partial` is the one left: whether stations outside New York may work
+  only New York stations (§6), with the 60 m reading (§10) to confirm alongside
+  it. Its caveat is reclassified from `provenance` to `ruleInference`, which, like
+  `provenance`, raises no warning.
+- Scoring, the golden corpus and the export fixtures are unchanged.

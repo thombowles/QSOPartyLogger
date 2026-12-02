@@ -695,8 +695,10 @@ documents its wiring or network setup.
 Standing debts against these articles. Fix on contact; do not let them become
 precedent.
 
-1. **TQP is `verified: partial`** — band list and current-year details
-   unconfirmed against txqp.net. Separately, `tqp.json` ships
+1. **TQP is `verified: partial`** — current-year details unconfirmed against
+   txqp.net. (The band list was confirmed on 2026-12-02 against the sponsor's
+   rebuilt Rules page, [`tqp_rules_2026.txt`](research/tqp_rules_2026.txt).)
+   Separately, `tqp.json` ships
    `cabrilloContest: "TX-QSO-PARTY"`, which WA7BNM lists only as an *alias*,
    while [`tqp_verify.md`](research/tqp_verify.md) concludes `TXQP` is the safe
    export value and the sponsor's log robot is still a placeholder with no

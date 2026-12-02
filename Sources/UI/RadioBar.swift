@@ -16,9 +16,11 @@ struct RadioBar: View {
     /// (`ModeCatalog.loggedRawMode`). Decided by the caller: the bar never
     /// inspects the radio or the party to work it out.
     let loggedRawMode: String
-    /// A refused typed mode, in words — shown inline in the radio bar, never a
-    /// modal. Handed in ready-made: the bar does not know why.
-    let modeNotice: String?
+    /// The mode notes, in words (`ModeCatalog.notices`): a typed mode just
+    /// refused, and the standing "FT8 not valid for …" for the mode the next
+    /// contact will be logged in. Shown inline, never a modal. Handed in
+    /// ready-made: the bar does not know why.
+    let modeNotices: [String]
 
     private var descriptor: RadioDescriptor? {
         RadioRegistry.descriptor(id: settings.radioID)
@@ -54,8 +56,9 @@ struct RadioBar: View {
                 modeGroup
                 invalidBandNote(manualBand)
             }
-            if let modeNotice {
-                Label(modeNotice, systemImage: "exclamationmark.triangle.fill")
+            // Unique by construction: `notices` says a shared line once.
+            ForEach(modeNotices, id: \.self) { notice in
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize()
@@ -314,7 +317,7 @@ struct RadioBar: View {
         }
     }
 
-    /// "70cm not valid for Texas QSO Party" — beside the live frequency when
+    /// "70cm not valid for Arkansas QSO Party" — beside the live frequency when
     /// the radio sits on a band the party's file does not list, and beside the
     /// Band picker when the operator typed one with no radio. The same words
     /// either way: the app does what was asked and says what the party thinks.

@@ -92,7 +92,22 @@ the arithmetic rather than the text.
 > "Any computer-to-computer mode is considered digital. **WSJT modes do not
 > support the 7QP exchange, so are not allowed.**"
 
-That exclusion cannot be enforced — see §9.
+~~That exclusion cannot be enforced — see §9.~~
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`, the
+WSJT modes this app names. Every other computer-to-computer mode counts as
+digital, so RTTY and PSK31 stay. The Mode pickers do not offer FT8 or FT4,
+typing either is refused, and a row logged in one anyway is an invalid-mode
+row: no points and no multiplier. The Cabrillo export still writes such a row,
+so the `notes` say to keep them out of the log. In the combined IN7QPNE log the
+bar is 7QP's alone: the 7QP line ignores an FT8 row, and the shared file bars
+nothing, because Delaware admits FT8.
+
+Re-read the same day: the rules tab is still headed "7th Call Area QSO Party --
+2026 Rules" and dated 02/09/2026, and its text matches the banked copy apart
+from extraction differences. The banked copy kept a commented-out paper-log
+passage that the live render hides. Only the footer moved, to "Site last
+updated on: September 10, 2026". No 2027 edition is posted.
 
 ## 6. Multipliers
 
@@ -133,10 +148,10 @@ That exclusion cannot be enforced — see §9.
    `DX`, so every entity collapses to one multiplier and the count never
    approaches ten. Same shape as New Hampshire's, and the **fourth** party
    wanting a DXCC prefix table.
-2. **"WSJT modes … are not allowed" cannot be enforced.** §5. `ModeClass.digital`
+2. ~~**"WSJT modes … are not allowed" cannot be enforced.** §5. `ModeClass.digital`
    covers RTTY and PSK, which this party *does* allow, alongside FT8, which it
    does not. **Fourth user** of that gap, after Illinois, North Dakota and
-   Nebraska.
+   Nebraska.~~ **Closed 2026-12-02**: `excludedModes` bars FT8 and FT4 (§5).
 3. **The county-line shorthand is not accepted.** The sponsor allows `ORDES/JEF`,
    where the second county reuses the first's state; this app wants
    `ORDES/ORJEF`. A keystroke difference, not a scoring one.

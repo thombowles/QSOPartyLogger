@@ -329,10 +329,10 @@ Rule 8, verbatim:
 > in the following areas…"
 
 **This party has no band list.** It has one prohibition and one permission, which
-is the opposite of how every other bundled party words it. Derived list — 13
+is the opposite of how every other bundled party words it. Derived list — 15
 bands:
 
-`160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m, 1.25m, 70cm`
+`160m, 80m, 40m, 30m, 20m, 17m, 15m, 12m, 10m, 6m, 2m, 1.25m, 70cm, 33cm, 23cm`
 
 - **160–10 m** — suggested frequencies are given for 160 m (1850–1875 kHz),
   "80-15 meters" phone, 10 m (28.400–28.425), and CW "25 KHz above the lower band
@@ -345,7 +345,15 @@ bands:
   rules regardless). Recorded as KNOWN LIMITATION 4.
 - **VHF/UHF are IN** — "VHF and UHF frequencies are allowed", with suggested
   frequencies 50.130 / 144.200 / 146.520 MHz. 1.25 m and 70 cm follow from "VHF
-  and UHF" as a class; the sponsor names no upper bound.
+  and UHF" as a class; the sponsor names no upper bound. **33 cm and 23 cm**
+  follow the same way — 902 MHz and 1.24 GHz are both UHF, which runs to 3 GHz —
+  and joined the list on 2026-12-02, once the app had the bands. Nothing above
+  23 cm can be logged: the app has no 13 cm or higher band.
+- **Re-read 2026-12-02** in the next edition of the same document
+  (<https://www.ranv.org/vtqso.doc>, the 2027 rules, footer `30-OCT-2026`,
+  served `Last-Modified: Sun, 01 Nov 2026 03:30:08 GMT`): rule 8's sentence
+  above is word for word the same. Only the band sentence was re-verified
+  then; the rest of this file still rests on the 2026 document.
 - **60 m is OUT — and this is an OPEN QUESTION.** "Any frequency allowed by their
   license" would admit it; the sponsor neither lists it, suggests a frequency for
   it, nor prohibits it. US 60 m is five fixed channels and no state party

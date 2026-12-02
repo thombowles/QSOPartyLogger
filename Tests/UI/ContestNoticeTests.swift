@@ -100,13 +100,17 @@ final class ContestNoticeTests: XCTestCase {
         }
     }
 
-    /// 17 of 48 bundled parties carry both kinds, so the two-group case is not
+    /// 16 of 50 bundled parties carry both kinds, so the two-group case is not
     /// an edge case — it is what most warned-about parties look like. A change
     /// here means a party's caveats were reclassified (the NAQP pair arrived
     /// carrying both kinds; MNQP left when its export blocker closed; NDQP and
     /// NMQP left when the DXCC entity table closed their scoring gaps; SCQP
     /// left 2026-08-04 when the activation multiplier closed its only scoring
-    /// gap, leaving one advisory group).
+    /// gap, leaving one advisory group; WIQP left 2026-12-02 when 33 cm and
+    /// 23 cm joined its band list, closing its only advisory note and leaving
+    /// one scoring group; PAQP joined the same day, when its banked 2026 rules
+    /// named a bonus station it does not ship, making that note a scoring one
+    /// beside its advisory band limitation).
     func testTheTwoGroupCaseIsCommon() {
         let mixed = parties.filter { ContestNotice(party: $0).groups.count == 2 }.map(\.id)
         XCTAssertEqual(mixed.count, 17, "got: \(mixed)")
@@ -177,8 +181,8 @@ final class ContestNoticeTests: XCTestCase {
         let notice = ContestNotice(party: try party("okqp"))
 
         XCTAssertNil(notice.warning)
-        XCTAssertEqual(notice.informational?.header, "3 notes on how this app handles this party.")
-        XCTAssertEqual(notice.informational?.lines.count, 3)
+        XCTAssertEqual(notice.informational?.header, "2 notes on how this app handles this party.")
+        XCTAssertEqual(notice.informational?.lines.count, 2)
     }
 
     /// Nothing to say draws nothing — no empty heading, no stray bullet.

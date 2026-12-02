@@ -182,15 +182,18 @@ final class VermontQSOPartyTests: XCTestCase {
     /// No band list is published — rule 8 gives one prohibition and one blanket
     /// permission. 30/17/12 are IN because the sponsor explicitly allows FT8/FT4
     /// there and `validBands` is not mode-scoped; 60 m is OUT as an open question.
-    func testThirteenBandsDerivedFromAProhibitionRatherThanAList() throws {
+    /// "VHF and UHF frequencies are allowed" names no upper bound, so 33 cm and
+    /// 23 cm — both UHF — are IN too (unchanged in the 2027 edition, re-read
+    /// 2026-12-02).
+    func testFifteenBandsDerivedFromAProhibitionRatherThanAList() throws {
         XCTAssertEqual(vtqp.validBands,
                        [.m160, .m80, .m40, .m30, .m20, .m17, .m15, .m12, .m10,
-                        .m6, .m2, .cm125, .cm70])
+                        .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertTrue(vtqp.validBands.contains(warc),
                           "\(warc.rawValue) is allowed for FT8/FT4 — KNOWN LIMITATION 4")
         }
-        for vhf in [Band.m6, .m2, .cm125, .cm70] {
+        for vhf in [Band.m6, .m2, .cm125, .cm70, .cm33, .cm23] {
             XCTAssertTrue(vtqp.validBands.contains(vhf), "'VHF and UHF frequencies are allowed'")
         }
         XCTAssertFalse(vtqp.validBands.contains(.m60), "60 m is excluded — open question 2")

@@ -49,6 +49,12 @@ ksqp = {
     "validBands": ["80m", "40m", "20m", "15m", "10m", "6m"],
     "points": {"phone": 2, "cw": 3, "digital": 3},
     "dupeScope": "bandMode",
+    # Miscellaneous rule 16 (ksqp_rules_2026.txt): "Don’t include FT4/8
+    # contacts in your regular KSQP log." They belong to the FT4/8 category,
+    # with a separate log and count-only scoring, which is not modelled. RTTY
+    # stays ("complete non-duplicate CW or RTTY contacts are worth 3 points"),
+    # and so does PSK31, which the rules never name. Added 2026-12-02.
+    "excludedModes": ["FT8", "FT4"],
     "multipliers": {
         "inState": {
             "classes": ["state", "province", "dx"],
@@ -73,7 +79,26 @@ ksqp = {
         {"start": "2026-08-30T14:00:00Z", "end": "2026-08-30T20:00:00Z"},
     ],
     "counties": counties(ks),
-    "notes": "Verified against official 2026 rules (ksqsoparty.org, fetched 2026-07-23). Counties from official KSQP-Mults PDF.",
+    # The rules' OBJECT, b6c98a4 (2026-07-25); see ksqp_out_of_state_credit.md.
+    "outStateWorksHomeStationsOnly": True,
+    "notes": (
+        "Verified against official 2026 rules (ksqsoparty.org, fetched 2026-07-23). "
+        "Counties from official KSQP-Mults PDF. Out-of-state entrants work Kansas "
+        "stations only, per the rules OBJECT (2026 rules PDF, fetched 2026-07-25). "
+        "FT8 AND FT4 ARE KEPT OUT OF THE REGULAR LOG, AND THIS APP BARS THEM: "
+        "'Don’t include FT4/8 contacts in your regular KSQP log.' They have a "
+        "category of their own, FT4/8 Single-Op, entered beside a regular entry with "
+        "'a separate log (text file, ADIF or Cabrillo format) named YOURCALL_FT.LOG' "
+        "and scored by 'counting non-duplicate contacts (no multipliers)'; this app "
+        "does not model it. RTTY stays - 'complete non-duplicate CW or RTTY contacts "
+        "are worth 3 points' - and so does PSK31, which the rules never name. The mode "
+        "pickers leave FT8 and FT4 out, typing either is refused, and the radio bar "
+        "warns while the next contact would be logged in one of them. A contact logged "
+        "in either anyway earns no points and no multiplier, but the Cabrillo export "
+        "still writes it, so KEEP FT8/FT4 OUT OF THIS LOG. Re-read 2026-12-02: the "
+        "2026 rules PDF (Last-Modified 2026-07-18) extracts to the banked text "
+        "unchanged, and no 2027 edition is posted."
+    ),
 }
 
 tqp = {
@@ -83,7 +108,12 @@ tqp = {
     "cabrilloContest": "TX-QSO-PARTY",
     "homeState": "TX",
     "countyAbbrLength": 4,
-    "validBands": ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m"],
+    # "Operation on all Amateur bands is permitted, except on 60 meters, 30
+    # meters, 17 meters and 12 meters." (tqp_operating_rules.txt, 2026-07-25;
+    # word for word on the rebuilt Rules page, tqp_rules_2026.txt, 2026-12-02).
+    # Every band the app has but those four: 1.25 m to 23 cm joined 2026-12-02.
+    "validBands": ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m",
+                   "1.25m", "70cm", "33cm", "23cm"],
     "points": {"phone": 2, "cw": 3, "digital": 3},
     "dupeScope": "bandMode",
     "multipliers": {
@@ -110,7 +140,10 @@ tqp = {
         {"start": "2026-09-20T14:00:00Z", "end": "2026-09-20T20:00:00Z"},
     ],
     "counties": counties(tx),
-    "notes": "verified: partial — points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Confirm band list and current-year rules before submitting.",
+    # Added to tqp.json directly in e7655bc (2026-07-25); see
+    # tqp_out_of_state_credit.md. Mirrored here so this block matches the file.
+    "outStateWorksHomeStationsOnly": True,
+    "notes": "verified: partial — out-of-state entrants earn credit only for Texas contacts (operating rules, QSO points, fetched 2026-07-25); points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Bands: 'Operation on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters and 12 meters.' That sentence is in the 2026-07-25 capture and, word for word, on the sponsor's rebuilt Rules page (txqp.net/?page_id=23, last modified 2026-09-17, banked as tqp_rules_2026.txt on 2026-12-02), so every band the app has but those four: 1.25 m, 70 cm, 33 cm and 23 cm included since 2026-12-02. Confirm the current-year rules before submitting.",
 }
 
 for obj, fname in [(ksqp, "ksqp.json"), (tqp, "tqp.json")]:

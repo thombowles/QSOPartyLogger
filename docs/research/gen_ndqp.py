@@ -141,8 +141,15 @@ assert ("Starts at 1800Z (1:00 PM CDST) April 11th, 2026 until 1800Z "
 # Bands, with the exclusion stated outright.
 assert "Bands: 160 through 10 meters, 6 & 2 meters, (Excluding the WARC Bands)" in flat_body
 
-# Modes - and the FT8 exclusion this app cannot express (see ndqp_rules.md 12).
+# Modes: FT8 barred by name (excludedModes), and FT4 not named at all. The mode
+# spec's open question 2 settles it by default: exclude FT8 alone, and record
+# FT4 as this party's open question (ndqp_rules.md 4). Re-read 2026-12-02: the
+# PDF at the same URL, still Last-Modified 2026-03-06, extracts to the banked
+# text unchanged.
+EXCLUDED_MODES = ["FT8"]
 assert "Digital = (RTTY/PSK), NO FT8" in flat_body
+assert "ft4" not in flat_body.lower().replace("-", ""), \
+    "the sponsor names FT4 now - re-read the modes and close the open question"
 assert ("You are allowed to make a Phone, CW and a Digital contact with the same "
         "station on the same band in each mode.") in flat_body
 
@@ -229,18 +236,22 @@ NOTES = (
     "list instead of guessing, so the gate is gone: dxStyle 'prefix' now accepts DL, and "
     "acceptsDXToken keeps the literal DX for a country the operator did not catch. THE "
     "SCORE IS UNAFFECTED EITHER WAY - DX is never a multiplier here and every mode pays "
-    "the same one point; only the log's fidelity to the rules changes. KNOWN "
-    "LIMITATION 1 - 'NO FT8' CANNOT BE ENFORCED. ModeClass.digital is one class and this "
-    "party admits RTTY and PSK under it, so a logged FT8 row will score. SECOND USER of "
-    "that gap after Illinois ('FT4 and FT8 contacts will receive no contact credit'), which "
-    "meets the repo's two-user bar and makes it buildable: QSO.rawMode already carries the "
-    "concrete mode, so the fix is a party-level list of excluded raw modes. The Cabrillo CONTEST header "
-    "is the one thing not from the sponsor - its five pages never state one, though they "
-    "do ask for Cabrillo logs - so ND-QSO-PARTY comes from WA7BNM's Cabrillo Names table "
-    "under Article 1's exception. SPONSOR ERRORS SHIPPED AS PRINTED: a 'May 15th, 2025' "
-    "deadline two lines above the 2026 one, 'January 2025' immediately before 'Revised "
-    "January 2026', a CW frequency printed '3705' without its decimal point, 'Northwest "
-    "Territory' singular, and 'La Moure' for the county that spells itself LaMoure."
+    "the same one point; only the log's fidelity to the rules changes. FT8 IS BARRED, AND "
+    "THIS APP BARS IT: 'Digital = (RTTY/PSK), NO FT8'. The mode pickers leave FT8 out, "
+    "typing it is refused, and the radio bar warns while the next contact would be logged "
+    "in it. A contact logged in FT8 anyway earns no points and no multiplier, but the "
+    "Cabrillo export still writes it, so KEEP FT8 OUT OF THE LOG. The Cabrillo CONTEST "
+    "header is the one thing not from the sponsor - its five pages never state one, though "
+    "they do ask for Cabrillo logs - so ND-QSO-PARTY comes from WA7BNM's Cabrillo Names "
+    "table under Article 1's exception. SPONSOR ERRORS SHIPPED AS PRINTED: a 'May 15th, "
+    "2025' deadline two lines above the 2026 one, 'January 2025' immediately before "
+    "'Revised January 2026', a CW frequency printed '3705' without its decimal point, "
+    "'Northwest Territory' singular, and 'La Moure' for the county that spells itself "
+    "LaMoure. OPEN QUESTION (why this is partial): THE RULES BAR FT8 AND DO NOT NAME FT4. "
+    "They define digital as '(RTTY/PSK)' and then add 'NO FT8'. Read as examples with one "
+    "mode barred, FT4 is allowed; read as the whole list, an FT4 contact earns nothing. "
+    "This app bars only the mode the sponsor names, so FT4 is offered and an FT4 contact "
+    "scores; if the sponsor meant the whole list, that contact will not count."
 )
 
 party = {
@@ -275,6 +286,9 @@ party = {
     # ...and the literal DX stays loggable, for a country not caught.
     "acceptsDXToken": True,
     "allowedModes": ["phone", "cw", "digital"],
+    # "Digital = (RTTY/PSK), NO FT8": FT8 alone. FT4 is not named, so it stays
+    # offered - the open question in the notes (see the asserts above).
+    "excludedModes": EXCLUDED_MODES,
     "maxSimultaneousCounties": 1,
     "provinces": sorted(provinces),
     "exchangeIncludesRST": True,
@@ -305,5 +319,6 @@ print(f"  multipliers ONCE OVERALL: in-state {len(counties)} + 63 = 116, "
 print("    North Dakota is NOT a state multiplier; ND stations count their own counties")
 print("  county lines: each county must be a separate contact, so max is 1")
 print("  schedule: 1 window, 24 h unbroken - as Maine and South Dakota also are")
-print("  NOT shipped: the 'NO FT8' exclusion, and DX country prefixes (see notes)")
+print(f"  modes: {', '.join(EXCLUDED_MODES)} barred by name; FT4 not named, so offered "
+      "(the open question)")
 print(f"  wrote {os.path.normpath(OUT)}")

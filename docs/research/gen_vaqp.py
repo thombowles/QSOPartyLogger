@@ -131,9 +131,13 @@ assert len(set(rendered.values())) == 133, "rendered display names must be uniqu
 assert sum(1 for v in rendered.values() if v.endswith(" (City)")) == 38
 assert rendered["FRA"] == "Franklin" and rendered["FRX"] == "Franklin (City)"
 
-# --- Bands: "160 meters and up, except no WARC", with the suggested-frequency
-# list fixing the top end at 70 cm. Same ten as WIQP. ---
-BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
+# --- Bands: "160 meters and up, except no WARC" - open at the top. The
+# suggested-frequency list stops at UHF 446.00 MHz, but it only suggests;
+# 33 cm and 23 cm are "and up" and joined on 2026-12-02, once the app had them.
+# 60 m stays out as before: the rules never name it and suggest no frequency
+# there, a standing ambiguity (vaqp_rules.md section 9). ---
+BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
 assert "160 meters and up, except no WARC band QSO's permitted" in rules, \
     "the band sentence changed - re-derive from the suggested frequencies"
 # NOTE the rules PDF is TWO-COLUMN, so pdftotext interleaves the columns and a
@@ -218,8 +222,8 @@ vaqp = {
     "cabrilloContest": "VA-QSO-PARTY",
     "homeState": "VA",
     "countyAbbrLength": 3,
-    # "160 meters and up, except no WARC band QSO's permitted", with the
-    # suggested-frequency list fixing the top at 70 cm. Same ten as WIQP.
+    # "160 meters and up, except no WARC band QSO's permitted" - open at the
+    # top; 60 m, named nowhere, stays out.
     "validBands": BANDS,
     # "1 point per Phone, 2 points per CW, 2 points per digital mode". The
     # 3-point rule for VA mobiles/expeditions/rovers cannot be expressed; see
@@ -327,10 +331,12 @@ vaqp = {
         "band, not per mode. Virginia stations count the 133 counties and cities plus the states "
         "EXCEPT VIRGINIA plus provinces plus DX entities; everyone else counts the 133. Virginia "
         "itself is explicitly excluded, stated twice. Alaska and Hawaii are states, not DX. DC is "
-        "never mentioned and stays its own multiplier. Ten bands, 160 m and up excluding WARC, "
-        "derived from the suggested-frequency list, which reaches 223.50 MHz and 446.00 MHz - note "
-        "those are the very frequencies Wisconsin's rules tell operators to avoid, so the two "
-        "sponsors' conventions genuinely differ. "
+        "never mentioned and stays its own multiplier. Twelve bands: '160 meters and up, except "
+        "no WARC band QSO's permitted' is open at the top, so the list runs to 23 cm, the highest "
+        "band this app has; 30/17/12 are out, and so is 60 m, which appears nowhere. The "
+        "suggested-frequency list reaches 223.50 MHz and 446.00 MHz - note those are the very "
+        "frequencies Wisconsin's rules tell operators to avoid, so the two sponsors' conventions "
+        "genuinely differ. "
         "COUNTY-LINE OPERATION IS PERMITTED BUT PAYS FOR ONE: 'Stations on County or Independent "
         "City lines count as one QSO and one County/Independent City multiplier.' That is neither "
         "of the usual shapes - it is not forbidden as in Alabama and Wisconsin, and it does not "

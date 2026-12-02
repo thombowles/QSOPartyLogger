@@ -186,9 +186,19 @@ two multipliers where the sponsor gives one. The operator picks which.
 > 1805 kHz and 50 kHz up from each band edge; phone 1845, 3860, 7260, 14270,
 > 21370, 28370; **VHF 50.130, 144.200, 146.580 and 223.50 MHz; UHF 446.00 MHz.**
 
-**Ten bands:** `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm` — the same
-set as WIQP, and derived the same way, from the suggested-frequency list. "No
-WARC" excludes 30/17/12; 60 m appears nowhere.
+**Twelve bands:** `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm, 33cm, 23cm`.
+"160 meters and up" is open at the top, so the list runs to 23 cm, the highest
+band this app has. "No WARC" excludes 30/17/12; 60 m appears nowhere and stays
+out, a standing ambiguity left as it was. Until 2026-12-02 the list stopped at
+70 cm, where both the suggested frequencies (UHF 446.00 MHz) and the app's own
+bands ended. The suggestions only suggest, so 33 cm and 23 cm, which are "and
+up", joined once the app had them. Nothing above 23 cm can be logged: the app
+has no 13 cm or higher band.
+
+**Re-read 2026-12-02**
+(<https://www.qsl.net/sterling/VA_QSO_Party/2026_VQP/2026_VAQP_Rules.pdf>, still
+the 2026 rules, served `last-modified: Wed, 04 Mar 2026 19:19:57 GMT`): its
+text is word for word the banked `vaqp_rules_2026.txt`.
 
 *(The sponsor suggests 223.50 and 446.00 MHz, which WIQP's rules explicitly tell
 operators to avoid as national calling frequencies. Two sponsors, opposite

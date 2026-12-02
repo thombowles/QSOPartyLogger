@@ -172,8 +172,11 @@ party = {
     "cabrilloContest": "DE-QSO-PARTY",
     "homeState": "DE",
     "countyAbbrLength": 3,
+    # "All HF bands excluding WARC bands", and "any band and mode 6 meters and
+    # up" - so every band the app has from 6 m up: 33 cm and 23 cm joined on
+    # 2026-12-02, once the app had them.
     "validBands": ["160m", "80m", "40m", "20m", "15m", "10m",
-                   "6m", "2m", "1.25m", "70cm"],
+                   "6m", "2m", "1.25m", "70cm", "33cm", "23cm"],
     # The DELAWARE-station table. homeStationPoints below carries the
     # out-of-state one - see KNOWN LIMITATION 1.
     "points": INSIDE,

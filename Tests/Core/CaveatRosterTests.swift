@@ -7,9 +7,15 @@ final class CaveatRosterTests: XCTestCase {
 
     private var parties: [PartyDefinition] { PartyCatalog.loadBundled() }
 
-    /// The 18 parties where this app will mis-score or mis-export, as against
+    /// The 19 parties where this app will mis-score or mis-export, as against
     /// the 39 that `verified: partial` used to warn about. A new entry here
     /// means a real scoring gap was found; a departure means one was closed.
+    ///
+    /// **`paqp` joined 2026-12-02.** Banking its 2026 rules for the band work
+    /// showed they name a bonus station, K3ZMC at 200 points a QSO, that the
+    /// definition does not ship. Before, no 2026 station was known, so shipping
+    /// none cost nothing; now a 2026 log is short by it, as `vaqp`'s is by its
+    /// unshipped bonus stations.
     ///
     /// **Three left on 2026-08-01**, when the ARRL DXCC entity table landed:
     /// `ndqp` (its DX country is loggable now), `nmqp` (DX entities count one
@@ -33,7 +39,7 @@ final class CaveatRosterTests: XCTestCase {
     private static let badges: Set<String> = [
         "arqp", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
         "moqp", "msqp", "naqpcw", "naqpssb", "neqp",
-        "oqp", "qcqp", "vaqp", "vtqp", "wiqp",
+        "oqp", "paqp", "qcqp", "vaqp", "vtqp", "wiqp",
     ]
 
     func testBadgeRosterIsExactlyAsExpected() {

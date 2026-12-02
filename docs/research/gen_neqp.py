@@ -97,9 +97,25 @@ assert "only once per contest" in flat, "the once-per-contest scope moved"
 
 # --------------------------------------------------------------------- bands
 # "All VHF/UHF bands are allowed. WARC band contacts do not count."
+# ALL of them: 33 cm (902 MHz) and 23 cm (1.24 GHz) are UHF, and joined on
+# 2026-12-02 once the app had them. Nothing above 23 cm exists in the app.
 assert "All VHF/UHF bands are allowed. WARC band contacts do not count." in flat, \
     "the band sentence moved"
-BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
+BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
+
+# --------------------------------------------------------------------- modes
+# "For the regularly scored contest, modes are CW, Phone (SSB, AM, FM) and
+# Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)." So FT8 and FT4
+# are barred by name from the one contest this app scores (excludedModes). They
+# have a grid-square competition of their own, with its own log, which is
+# KNOWN LIMITATION 1. Re-read 2026-12-02 in the browser: unchanged.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert ("For the regularly scored contest, modes are CW, Phone (SSB, AM, FM) and "
+        "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4).") in flat, \
+    "the modes sentence moved"
+assert ("A separate log with FT8/FT4 QSOs needs to be submitted to be considered "
+        "for the FT8/FT4 competition.") in flat, "the separate-log sentence moved"
 
 # ------------------------------------------------------------------- bonuses
 # Seven ARRL section appointees, parsed from the sponsor's own list rather than
@@ -172,6 +188,7 @@ party = {
     "bonuses": bonuses,
     "dxStyle": "prefix",
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     "maxSimultaneousCounties": MAX_COUNTIES,
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
@@ -191,4 +208,5 @@ with open(OUT, "w", encoding="utf-8") as f:
 print(f"neqp.json: {len(counties)} counties, {len(bonuses)} bonus stations")
 print(f"  points {POINTS}, power {POWER}")
 print(f"  {len(BANDS)} bands, 36 h in one window, county lines max {MAX_COUNTIES}")
+print(f"  modes: {' and '.join(EXCLUDED_MODES)} barred from the regularly scored contest")
 print(f"  wrote {os.path.normpath(OUT)}")

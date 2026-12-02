@@ -78,17 +78,18 @@ KINDS = {
         (0, "provenance", "The sponsor’s stated 36 hours and its own local times disagree; the shipped window matches both."),
     ],
     "iaqp": [
-        (0, "ruleInference", "The rules page is still titled 2025, and whether outside stations may work only Iowa is inferred."),
+        (0, "ruleInference", "Whether stations outside Iowa may work only Iowa stations is inferred; no rule says either way."),
     ],
     "idqp": [
         (0, "scoreAffecting", "QRP QSOs are worth 5 points to the sponsor and are paid the normal rate here."),
         (1, "scoreAffecting", "The dormant-county bonus is not applied."),
         (2, "ruleInference", "The sponsor’s own date block contradicts itself; three derivations agree on the shipped window."),
     ],
+    # ILQP's FT4/FT8 bar is enforced since 2026-12-02 (excludedModes), which
+    # closed its second scoreAffecting caveat; the open questions moved up to 1.
     "ilqp": [
         (0, "scoreAffecting", "Dupes across CW and digital are not flagged."),
-        (1, "scoreAffecting", "FT4/FT8 contacts earn no credit from the sponsor but are scored here."),
-        (2, "provenance", "The rules are the 2025 edition; the date follows the sponsor’s own printed formula."),
+        (1, "provenance", "The rules are the 2025 edition; the date follows the sponsor’s own printed formula."),
     ],
     "in7qpne": [
         (0, "scoreAffecting", "The score here is indicative only — the four sponsors score differently. Logging and export are correct."),
@@ -158,8 +159,10 @@ KINDS = {
     "ncqp": [
         (0, "provenance", "The Cabrillo CONTEST header comes from the WA7BNM registry; the sponsor's rules never state one."),
     ],
+    # NDQP's FT8 bar is enforced since 2026-12-02 (excludedModes), which closed
+    # its only caveat. What is left is the mode the rules do not name.
     "ndqp": [
-        (0, "cosmetic", "The “no FT8” rule cannot be enforced by this app."),
+        (0, "ruleInference", "Whether FT4 is barred with FT8 is not stated; shipped as allowed."),
     ],
     "neqp": [
         (0, "provenance", "The rules’ UTC figures and their local-time glosses are an hour apart; the sponsor’s UTC ships."),
@@ -180,24 +183,32 @@ KINDS = {
     "nmqp": [
         (0, "provenance", "The W1AW/5 bonus is 2026-only and must be removed when the 2027 rules are read."),
     ],
+    # 2026-12-02: 33 cm and 23 cm joined, so of the sample log's microwave only
+    # 10 GHz is left unloggable. The 2026 edition, banked the same day, changes
+    # no encoded rule, so item 1 is no longer "the rules are the 2025 edition"
+    # (provenance) but the two readings the definition infers (ruleInference).
     "nyqp": [
-        (0, "cosmetic", "The sponsor’s own sample log uses bands above 70 cm, which cannot be logged here."),
-        (1, "provenance", "The rules are the 2025 edition; the date comes from the formula in their own title block."),
+        (0, "cosmetic", "The sponsor’s own sample log has 10 GHz contacts, which cannot be logged here."),
+        (1, "ruleInference", "Inferred: stations outside New York may work only New York stations, and 60 m is legal on the band sentence's literal reading."),
     ],
     "ohqp": [],
+    # 2026-12-02: FT8 and FT4 are barred by name (excludedModes), so the
+    # limitation that the app could not enforce the ban is gone, not reworded.
     "okqp": [
-        (0, "cosmetic", "FT8 and FT4 are barred by the sponsor and this app cannot enforce it."),
-        (1, "cosmetic", "The sponsor wants a single free-text Cabrillo CATEGORY line; this app writes the standard split headers."),
-        (2, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
+        (0, "cosmetic", "The sponsor wants a single free-text Cabrillo CATEGORY line; this app writes the standard split headers."),
+        (1, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
     ],
     "oqp": [
         (0, "scoreAffecting", "The five 10-point club stations are not modelled."),
         (1, "scoreAffecting", "The activation bonus can be over-credited, bounded at 300 points per multiplier area."),
         (2, "ruleInference", "Whether 60 m is legal is ambiguous; eight bands ship without it."),
     ],
+    # Item 1 was provenance until 2026-12-02, when the banked 2026 rules named a
+    # bonus station (K3ZMC) that the definition does not ship. A known bonus
+    # left out moves the total, as with vaqp's, so it is scoreAffecting now.
     "paqp": [
-        (0, "cosmetic", "630 m, 2200 m and anything above 70 cm are legal here but cannot be logged."),
-        (1, "provenance", "The rules are the 2025 revision; the dates are confirmed by the sponsor’s banner and formula."),
+        (0, "cosmetic", "630 m, 2200 m and anything above 23 cm are legal here but cannot be logged."),
+        (1, "scoreAffecting", "The 2026 bonus station, K3ZMC (200 points a QSO), is not shipped, and the definition is built from the 2025 rules."),
     ],
     "qcqp": [
         (0, "scoreAffecting", "The mobile activation bonus can be over-credited when one station is worked on three bands."),
@@ -213,9 +224,10 @@ KINDS = {
     "sdqp": [
         (0, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
     ],
+    # 7QP's WSJT bar is enforced since 2026-12-02 (excludedModes), which closed
+    # its cosmetic caveat; the counties question moved up to item 0.
     "sevenqp": [
-        (0, "cosmetic", "The sponsor bars WSJT modes and this app cannot enforce it."),
-        (1, "ruleInference", "No maximum for simultaneous counties is stated; the schema default of four ships."),
+        (0, "ruleInference", "No maximum for simultaneous counties is stated; the schema default of four ships."),
     ],
     "skeeter": [
         (0, "ruleInference", "A Mixed entry working one station on CW and SSB of the same band is credited twice — the sponsor names only bands."),
@@ -226,7 +238,7 @@ KINDS = {
         (None, "provenance", "Rules read from W2LJ’s blog page (2026-08-04); the qsl.net page still carried 2025. Re-check on the eve — the bonus gimmick can change yearly."),
     ],
     "tnqp": [
-        (0, "provenance", "The rules document is titled 2025 and no 2026 revision exists yet."),
+        (0, "provenance", "Built from the 2025 rules; the 2026 edition is only partly re-read, and its K4TCG bonus wording differs."),
     ],
     "tqp": [],
     # The third item — in-state rovers short the county they work ten stations
@@ -255,7 +267,9 @@ KINDS = {
     "wiqp": [
         (0, "scoreAffecting", "The 500-point county bonus is credited for your home county too; subtract it."),
         (1, "scoreAffecting", "The W9FK bonus is credited above 50 MHz, where the sponsor pays nothing; subtract it."),
-        (2, "cosmetic", "33 cm and 23 cm are plausibly legal here and cannot be logged at all."),
+        # Item 2 is the OPEN QUESTIONS recap of items 0 and 1. Its one extra
+        # sentence, that 33 cm and 23 cm could not be logged, went 2026-12-02
+        # when the two bands joined this party's list.
     ],
 }
 

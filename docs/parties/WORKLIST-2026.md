@@ -640,7 +640,8 @@ its own commit (Article 4).
   its own commit (Article 4).
 - **TQP's notes have no `OPEN QUESTION` section.** It is marked
   `verified: partial`, so the setup sheet warns on it, but its caveat ("Confirm
-  band list and current-year details before submitting") is written as prose
+  the current-year rules before submitting"; the band list was confirmed
+  2026-12-02) is written as prose
   inside the provenance paragraph rather than under the marker Article 3 now
   requires. The operator therefore sees a warning with nothing actionable beside
   it. Fix when resolving the Cabrillo question below, in the same commit.
