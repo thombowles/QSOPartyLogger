@@ -631,6 +631,14 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `verified: partial` is no longer a scoring gap at all: the Cabrillo
   `CONTEST:` value is the WA7BNM registry's, because the rules enumerate the
   `CATEGORY` headers an entrant must set and omit `CONTEST:` entirely.
+  **FT8 and FT4 are barred by name** (`excludedModes`, 2026-12-02): "Except for
+  FT-8/4 as noted below in Weak Signal Showcase, all other digital modes are
+  allowed" and "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log". The
+  generator asserts both in the 2026 rules and in the 2027 edition
+  (`Rules_2027_261115a.pdf`, "Updated 11/07/2026", served Last-Modified
+  2026-11-15, fetched 2026-12-02 and banked as
+  [`ncqp_rules_2027.txt`](research/ncqp_rules_2027.txt)), which repeats them
+  word for word. The party itself still encodes the 2026 running.
 - OKQP: rules from the sponsor's official 2026 PDF (`k5cm.com/okqp2026rules.pdf`)
   with its county locator page and its own 2026 summary, read verbatim
   2026-07-26. **The first search result for this party is the 2003 rules** —

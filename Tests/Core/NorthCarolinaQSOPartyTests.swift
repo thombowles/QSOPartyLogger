@@ -160,6 +160,27 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertNil(ncqp.homeStationPoints, "points are by mode, not by who was worked")
     }
 
+    // MARK: Modes — FT8 and FT4 belong to the Weak Signal Showcase
+
+    /// "Digital - Except for FT-8/4 as noted below in Weak Signal Showcase, all
+    /// other digital modes are allowed and considered one mode. (Note: QSO's
+    /// made using FT-8/4 should not be included.)" The 2026 rules, and the 2027
+    /// edition word for word (re-read 2026-12-02). The pickers drop the two and
+    /// keep every other digital mode. A contact logged in either anyway earns
+    /// nothing: no points, no county, and it is counted as an invalid-mode row.
+    func testFT8AndFT4AreBarredAndEveryOtherDigitalModeIsAllowed() {
+        XCTAssertEqual(ncqp.excludedRawModes, ["FT8", "FT4"],
+                       "'Except for FT-8/4 ..., all other digital modes are allowed'")
+        XCTAssertEqual(ModeCatalog.offered(for: ncqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
+
+        var ft8 = qso(mode: .digital, their: "CAB")
+        ft8.rawMode = "FT8"
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "K4XYZ", mode: .digital, their: "WAK")]), party: ncqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'QSO's made using FT-8/4 should not be included'")
+        XCTAssertEqual(s.qsoPoints, 5, "the RTTY contact's 5 alone; Cabarrus at 10X would have paid 50 more")
+        XCTAssertEqual(s.multiplierCount, 1, "Wake only: a barred contact works no county")
+    }
+
     // MARK: The "Rarest of NC" — 10× before the multiplier, 500 after it
 
     /// The party file designates exactly the ten codes the rules PDF prints in

@@ -113,7 +113,9 @@ Entries are in contest-date order.
   than a floor**, in state and out; it stays `verified: partial` on a question
   that costs no points, the Cabrillo `CONTEST:` header coming from the WA7BNM
   registry because the sponsor's rules state none. FT8/FT4 belong to a separate
-  Weak Signal Showcase and must be kept out of this log.
+  Weak Signal Showcase and must be kept out of this log; since 2026-12-02 the
+  app bars both by name (`excludedModes`), so they are not offered and a row in
+  either scores nothing.
 - **Oklahoma QSO Party** (Mar 14–15, 2026) — 20 hours in two windows. 77
   counties, and **the sponsor names its own traps**: seven pairs it says "cause
   considerable confusion" (`GAR`/`GRV`, `GRA`/`GNT`, `HAR`/`HRP`, `MCL`/`MCU`,

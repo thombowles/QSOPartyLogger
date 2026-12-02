@@ -318,7 +318,8 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   mode is accepted exactly when the Mode picker would offer it, so `RTTY` in a
   party with no digital class is refused with the same note, where it used to
   be applied and logged as rows worth nothing. The radio's own mode knob is
-  still there for operating outside the contest on purpose.
+  still there for operating outside the contest on purpose. The bundled
+  parties that bar modes by name: North Carolina (FT8 and FT4).
 - **A barred digital mode is logged as declared, and the bar says so.** With
   `FT8` as the station's digital mode in a party that bars it, a contact is
   logged FT8 and earns nothing, which is what those sponsors' rules say. It is
@@ -1377,7 +1378,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3472 unit tests**, none of which need hardware, a network or a microphone —
+**3473 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

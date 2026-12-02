@@ -367,13 +367,20 @@ final class PartyLoweringTests: XCTestCase {
         XCTAssertEqual(PartyLowering.lowered(p).name, p.name)
     }
 
-    /// No bundled party bars a raw mode yet — each one that does gets its own
-    /// commit with its sponsor's sentence — so lowering carries an empty list
-    /// for all of them, and the golden corpus cannot notice the field.
-    func testNoBundledPartyBarsARawModeYet() throws {
-        for p in PartyCatalog.loadBundled() {
-            XCTAssertEqual(p.excludedRawModes, [], p.id)
-            XCTAssertEqual(try PartyLowering.lower(p).excludedRawModes, [], p.id)
+    /// The bundled parties that bar a raw mode by name. Each one arrived in its
+    /// own commit with its sponsor's sentence, and lowering carries each list
+    /// unchanged. Every other party bars nothing, so the golden corpus moves
+    /// only for the parties named here.
+    func testTheBundledPartiesThatBarARawModeByName() throws {
+        let barring: [String: [String]] = [
+            "ncqp": ["FT8", "FT4"],  // "Except for FT-8/4 ..., all other digital modes are allowed"
+        ]
+        let bundled = PartyCatalog.loadBundled()
+        XCTAssertEqual(Set(bundled.map(\.id)).intersection(barring.keys), Set(barring.keys),
+                       "every party in the roster is bundled")
+        for p in bundled {
+            XCTAssertEqual(p.excludedRawModes, barring[p.id] ?? [], p.id)
+            XCTAssertEqual(try PartyLowering.lower(p).excludedRawModes, barring[p.id] ?? [], p.id)
         }
     }
 }
