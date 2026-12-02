@@ -71,7 +71,7 @@ enum HubSelfSpot {
             return .tooLong(field: "frequency", limit: limits["frequency"]!)
         }
 
-        guard let band = Band.from(freqKHz: Int(fields.frequencyKHz.rounded())),
+        guard let band = Band.from(freqKHz: fields.frequencyKHz),
               party.validBands.contains(band) else {
             return .frequencyNotOnAPartyBand
         }

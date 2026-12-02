@@ -85,7 +85,7 @@ enum HubSpotParser {
         // The hub invites "General" announcements with a frequency of "00";
         // they are messages, not somewhere to tune.
         guard let frequency = HubFrequency.normalize(fields[2]),
-              let band = Band.from(freqKHz: Int(frequency.kHz.rounded())),
+              let band = Band.from(freqKHz: frequency.kHz),
               bands.contains(band) else { return nil }
 
         let comment = fields[4]

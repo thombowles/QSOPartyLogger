@@ -7,6 +7,8 @@ import Foundation
 ///
 /// Everything that isn't a well-formed spot on a known amateur band is nil —
 /// cluster chatter (WWV, talk, prompts, column headers) never reaches the store.
+/// A frequency that is no number a band can hold is on no band: "nan", "inf"
+/// and "1e30" all parse as `Double`, and the line is dropped like any other.
 enum SpotParser {
 
     static func parse(_ line: String, receivedAt: Date) -> Spot? {
@@ -20,7 +22,7 @@ enum SpotParser {
 
         let spotter = tokens[2].hasSuffix(":") ? String(tokens[2].dropLast()) : tokens[2]
         guard let freqKHz = Double(tokens[3]),
-              Band.from(freqKHz: Int(freqKHz.rounded())) != nil else { return nil }
+              Band.from(freqKHz: freqKHz) != nil else { return nil }
 
         let call = tokens[4].uppercased()
         guard call.count >= 3, call.contains(where: \.isNumber) else { return nil }
@@ -54,7 +56,7 @@ enum SpotParser {
         guard !spotter.isEmpty else { return nil }
 
         guard let freqKHz = Double(tokens[0]),
-              Band.from(freqKHz: Int(freqKHz.rounded())) != nil else { return nil }
+              Band.from(freqKHz: freqKHz) != nil else { return nil }
 
         let call = tokens[1].uppercased()
         guard call.count >= 3, call.contains(where: \.isNumber) else { return nil }

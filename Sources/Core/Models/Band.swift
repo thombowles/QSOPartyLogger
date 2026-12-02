@@ -51,6 +51,25 @@ enum Band: String, Codable, CaseIterable, Sendable, Identifiable {
         edges.first { $0.1.contains(freqKHz) }?.0
     }
 
+    /// A frequency in kilohertz as the whole number the band edges are written
+    /// in, to the nearest kilohertz — `nil` when it has none: NaN, ±infinity,
+    /// or a magnitude `Int` cannot hold.
+    ///
+    /// `Int(_:)` traps on all three, and `Double(_:)` reads "nan", "inf" and
+    /// "1e30" as numbers. So a frequency that came from outside — a cluster
+    /// line, a hub page, a board row, the spot sheet's field — becomes an
+    /// integer here, never through `Int(x.rounded())`.
+    static func wholeKHz(_ kHz: Double) -> Int? {
+        Int(exactly: kHz.rounded())
+    }
+
+    /// The band a frequency in kilohertz is on, to the nearest kilohertz.
+    /// `nil` when it is on none — and when it is no frequency at all
+    /// (`wholeKHz`), which is the same answer a frequency no band owns gets.
+    static func from(freqKHz: Double) -> Band? {
+        wholeKHz(freqKHz).flatMap { from(freqKHz: $0) }
+    }
+
     /// US band edges in kHz — the band map's vertical extent.
     var rangeKHz: ClosedRange<Int> {
         Self.edges.first { $0.0 == self }!.1

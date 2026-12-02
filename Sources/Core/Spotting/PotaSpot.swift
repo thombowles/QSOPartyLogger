@@ -88,8 +88,10 @@ enum PotaSpot {
         guard reference(from: rawReference) != nil else {
             return .badReference(rawReference.uppercased())
         }
-        // "Frequency in kHz (> 1000)" — the form's third frequency rule.
-        guard fields.frequencyKHz > 1000 else { return .frequencyNotKHz }
+        // "Frequency in kHz (> 1000)" — the form's third frequency rule. And
+        // ours: infinity is above 1000, and is no frequency to post.
+        guard fields.frequencyKHz > 1000,
+              Band.wholeKHz(fields.frequencyKHz) != nil else { return .frequencyNotKHz }
         return nil
     }
 
@@ -139,9 +141,15 @@ enum PotaSpot {
     /// live, SOURCES.md); a row whose frequency does not parse above the
     /// board's own 1000 kHz floor is dropped, and the mode rides the comment
     /// so the map's existing mode inference reads it without a new field.
+    ///
+    /// So is a row whose frequency parses to no frequency at all — "inf", or
+    /// "1e30", which is not a whole number of kilohertz `Int` can hold. The
+    /// board takes spots with no authentication, so the string is whatever
+    /// the poster sent; kept, it would trap the store on the next add.
     static func mapToSpots(_ rows: [BoardSpot], now: Date) -> [Spot] {
         rows.compactMap { row in
-            guard let kHz = Double(row.frequency ?? ""), kHz > 1000 else { return nil }
+            guard let kHz = Double(row.frequency ?? ""), kHz > 1000,
+                  Band.wholeKHz(kHz) != nil else { return nil }
             return Spot(
                 call: row.activator.uppercased(),
                 freqKHz: kHz,
