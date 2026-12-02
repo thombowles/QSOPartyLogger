@@ -314,7 +314,7 @@ struct RadioBar: View {
         }
     }
 
-    /// "70cm not valid for Texas QSO Party" — beside the live frequency when
+    /// "70cm not valid for Arkansas QSO Party" — beside the live frequency when
     /// the radio sits on a band the party's file does not list, and beside the
     /// Band picker when the operator typed one with no radio. The same words
     /// either way: the app does what was asked and says what the party thinks.

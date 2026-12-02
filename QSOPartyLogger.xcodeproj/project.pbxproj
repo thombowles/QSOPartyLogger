@@ -22,6 +22,7 @@
 		03BBE5CC8E7D73FD68269F42 /* HubSpotParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC4FB2912638C4B5052ED72 /* HubSpotParser.swift */; };
 		0422C3FFC563470A6E880A7A /* PotaRefTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6494352FEF3C42EC27F6120C /* PotaRefTests.swift */; };
 		04860FF18E630448799E4436 /* MichiganQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96C1CC73171B49CEFB01A99E /* MichiganQSOPartyTests.swift */; };
+		04A21FDD1CA9DD49D5E774B6 /* TexasQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40439A627BAFAFFF60971EBD /* TexasQSOPartyTests.swift */; };
 		055D3A97B1138108C3F5FD92 /* pota_spots_sample.json in Resources */ = {isa = PBXBuildFile; fileRef = 5A4D360EB58E2CF775FCCB15 /* pota_spots_sample.json */; };
 		05706123FF00EC217D54C97F /* PotaParkPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFC407B6F7601B9C0FD01DD1 /* PotaParkPicker.swift */; };
 		0589789400D49E118C812D8E /* KeyMonitorGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F8DCDD9B83142A28657268 /* KeyMonitorGate.swift */; };
@@ -725,6 +726,7 @@
 		3EF36ECEA568E47C2F9D6778 /* ClusterHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClusterHistoryTests.swift; sourceTree = "<group>"; };
 		3F5C24707F61E7C6C6E1122F /* HubSpotSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSpotSource.swift; sourceTree = "<group>"; };
 		3FD300005CA528B8CA373476 /* Spot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Spot.swift; sourceTree = "<group>"; };
+		40439A627BAFAFFF60971EBD /* TexasQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TexasQSOPartyTests.swift; sourceTree = "<group>"; };
 		408667BE1651951B8F1F653E /* ContestExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestExportTests.swift; sourceTree = "<group>"; };
 		41280766B8E0202F2FCDAE83 /* WorkedBeforeTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkedBeforeTable.swift; sourceTree = "<group>"; };
 		42368D9706B3F36B3537C216 /* BritishColumbiaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BritishColumbiaQSOPartyTests.swift; sourceTree = "<group>"; };
@@ -1506,6 +1508,7 @@
 				71E49449BB9A7AE6DB367D27 /* StationProfileNormalizationTests.swift */,
 				56703F612637DAECE11B2661 /* SuperCheckTests.swift */,
 				FFEC9FB88DA24155AF297AC2 /* TennesseeQSOPartyTests.swift */,
+				40439A627BAFAFFF60971EBD /* TexasQSOPartyTests.swift */,
 				08CF1A3E5A619F09371EECA1 /* TokenSetTests.swift */,
 				A73361DBD51B22D648CB7B35 /* TuningPolicyTests.swift */,
 				B49AC8D775ABBA76B9D43CD0 /* UpcomingContestsTests.swift */,
@@ -2415,6 +2418,7 @@
 				711C59041490CC39A6027902 /* SuperCheckTests.swift in Sources */,
 				0F87B0740AE33C79FF082253 /* TennesseeQSOPartyTests.swift in Sources */,
 				EEFDEF1FDBA0BAC08E4F5BA7 /* TestBundleSetup.swift in Sources */,
+				04A21FDD1CA9DD49D5E774B6 /* TexasQSOPartyTests.swift in Sources */,
 				DA1C748640209773737D2202 /* TokenSetTests.swift in Sources */,
 				B0A27BE21DD4642BE3BB7351 /* TuningPolicyTests.swift in Sources */,
 				718965D97870A40FA7844B38 /* TuningPreferenceTests.swift in Sources */,

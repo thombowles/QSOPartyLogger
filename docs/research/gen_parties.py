@@ -83,7 +83,12 @@ tqp = {
     "cabrilloContest": "TX-QSO-PARTY",
     "homeState": "TX",
     "countyAbbrLength": 4,
-    "validBands": ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m"],
+    # "Operation on all Amateur bands is permitted, except on 60 meters, 30
+    # meters, 17 meters and 12 meters." (tqp_operating_rules.txt, 2026-07-25;
+    # word for word on the rebuilt Rules page, tqp_rules_2026.txt, 2026-12-02).
+    # Every band the app has but those four: 1.25 m to 23 cm joined 2026-12-02.
+    "validBands": ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m",
+                   "1.25m", "70cm", "33cm", "23cm"],
     "points": {"phone": 2, "cw": 3, "digital": 3},
     "dupeScope": "bandMode",
     "multipliers": {
@@ -110,7 +115,10 @@ tqp = {
         {"start": "2026-09-20T14:00:00Z", "end": "2026-09-20T20:00:00Z"},
     ],
     "counties": counties(tx),
-    "notes": "verified: partial — points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Confirm band list and current-year rules before submitting.",
+    # Added to tqp.json directly in e7655bc (2026-07-25); see
+    # tqp_out_of_state_credit.md. Mirrored here so this block matches the file.
+    "outStateWorksHomeStationsOnly": True,
+    "notes": "verified: partial — out-of-state entrants earn credit only for Texas contacts (operating rules, QSO points, fetched 2026-07-25); points/mults/bonus from txqp.net rules; counties from official txcounty.zip (2014 file, fetched 2026-07-23). Bands: 'Operation on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters and 12 meters.' That sentence is in the 2026-07-25 capture and, word for word, on the sponsor's rebuilt Rules page (txqp.net/?page_id=23, last modified 2026-09-17, banked as tqp_rules_2026.txt on 2026-12-02), so every band the app has but those four: 1.25 m, 70 cm, 33 cm and 23 cm included since 2026-12-02. Confirm the current-year rules before submitting.",
 }
 
 for obj, fname in [(ksqp, "ksqp.json"), (tqp, "tqp.json")]:

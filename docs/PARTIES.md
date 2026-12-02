@@ -475,8 +475,9 @@ Entries are in contest-date order.
   from the worked callsign**, so the ten-entity allowance counts properly (see
   provenance below).
 - **Texas QSO Party** (Sep 19–20, 2026) — rules verified against txqp.net
-  2026 (bands: all except 60/30/17/12; Cabrillo name `TXQP` per WA7BNM;
-  robot site not yet live).
+  2026 (bands: all except 60/30/17/12, so 160 m through 23 cm, re-confirmed
+  2026-12-02 on the rebuilt site; Cabrillo name `TXQP` per WA7BNM; robot site
+  not yet live).
 - **Washington Salmon Run** (Sep 19–20, 2026) — fully verified against WWDXC's
   rules. 39 counties with **mixed-length abbreviations** (3 *and* 4 chars, so
   `CLAL`/`CLAR` and `KITS`/`KITT` stay distinct), phone 2 / CW 3, no digital,

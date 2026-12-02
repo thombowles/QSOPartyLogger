@@ -188,7 +188,12 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   from the official file — never hand-typed.
 - TQP: rules from txqp.net; counties from the official `txcounty.zip`
   (2014 revision, current as of fetch). Marked `verified: partial` — confirm
-  band list and current-year details before submitting.
+  current-year details before submitting. The band list is confirmed: "Operation
+  on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters
+  and 12 meters." It appears in the 2026-07-25 capture and, word for word, on
+  the sponsor's rebuilt Rules page (txqp.net/?page_id=23, last modified
+  2026-09-17), banked as [`tqp_rules_2026.txt`](research/tqp_rules_2026.txt) on
+  2026-12-02. So 1.25 m, 70 cm, 33 cm and 23 cm joined that day: 12 bands.
 - MDC: rules + Table 1 entities from the sponsor's official PDF
   ("The Fun Contest Maryland-DC QSO Party Rules", rev. 06 AUG 2024 v.5,
   w3vpr.org) fetched 2026-07-23, sponsor page re-checked 2026-07-24. Entities
@@ -294,7 +299,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   nothing for working another non-Texas station. Best-evidenced instance of that
   rule in the catalogue after MDC 10b; analysis in
   [`tqp_out_of_state_credit.md`](research/tqp_out_of_state_credit.md). Note
-  `txqp.net/rules/` 404s; the rules live under the Joomla `index.php` path.
+  `txqp.net/rules/` 404s; the rules lived under the Joomla `index.php` path
+  until the site was rebuilt. That path now redirects to a 404 as well, and the
+  rules are at `txqp.net/?page_id=23` (see
+  [`tqp_verify.md`](research/tqp_verify.md), update of 2026-12-02).
 - **DXCC entities, all parties.** `Resources/DXCC/dxcc_entities.json` is the
   **ARRL DXCC List, Current Entities, January 2026 Edition**
   (`www2.arrl.org/files/file/DXCC/DXCC_Current.pdf`, fetched 2026-07-27),
