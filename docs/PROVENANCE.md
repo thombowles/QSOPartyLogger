@@ -696,8 +696,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   Referer. **FT8 and FT4 are barred by name** (`excludedModes`, 2026-12-02)
   under rule 5D, "any digital mode that requires operator input, FT-8 is
   incompatible with our exchange, so No FT-8 type modes", which the generator
-  asserts whole. Re-read that day against the live rules page (Last-Modified
-  2026-03-25), still the 2026 text.
+  asserts whole, and the Cabrillo file leaves such a row out
+  (`cabrilloOmitsExcludedModes`, the same day). Re-read that day against the
+  live rules page (Last-Modified 2026-03-25), still the 2026 text.
 - WIQP: rules from the West Allis Radio Amateur Club's 2026 page, with the
   sponsor's official Multiplier List and its Cabrillo guide, read verbatim
   2026-07-26. **The Cabrillo guide was not optional reading:** the rules say

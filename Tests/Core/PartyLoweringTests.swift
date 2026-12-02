@@ -382,7 +382,7 @@ final class PartyLoweringTests: XCTestCase {
             flagged.append(p.id)
             XCTAssertFalse(p.excludedRawModes.isEmpty, "\(p.id) leaves barred rows out but bars no mode")
         }
-        XCTAssertEqual(flagged, [])
+        XCTAssertEqual(flagged, ["idqp"])
     }
 
     func testLoweredIsCachedByValue() throws {

@@ -128,10 +128,17 @@ modes"*. The ban is on the *type*, and its reason holds for FT4 as much as for
 FT8, so both are barred. RTTY and PSK31 take operator input and stay. The Mode
 pickers do not offer the two, a typed `FT8` or `FT4` is refused, and a row
 logged in either anyway is an invalid-mode row: no points and no multiplier.
-The Cabrillo export still writes such a row, so the `notes` still say to keep
-them out of the log. Re-read the same day against the live rules page (served
-Last-Modified 2026-03-25), whose text matches the banked copy apart from
-punctuation the banked extraction lost; no 2027 edition is posted yet.
+Re-read the same day against the live rules page (served Last-Modified
+2026-03-25), whose text matches the banked copy apart from punctuation the
+banked extraction lost; no 2027 edition is posted yet.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. A contact in a mode the sponsor rules out
+is not a contest QSO, and the rules ask for nothing but Cabrillo ("ALL Logs
+must be Cabrillo files"), so the file leaves such a row out and its derived
+`CATEGORY-MODE:` describes the rows that remain. The ADIF keeps every row.
+Until then the export wrote the row and the `notes` said to keep FT8 and FT4
+out of the log.
 
 ## 5. Multipliers
 
