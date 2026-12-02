@@ -98,7 +98,12 @@ KINDS = {
         (1, "cosmetic", "Bands and modes are the union of four contests, so a QSO one member would ignore can still be logged."),
     ],
     "inqp": [],
-    "ksqp": [],
+    # Its FT4/8 Single-Op category joined 2026-12-02 as NEQP's FT8/FT4
+    # competition did: a second entry with its own log and count, recorded but
+    # costing the regular log nothing, so it raises no warning.
+    "ksqp": [
+        (0, "cosmetic", "The FT4/8 category is a separate entry with its own log and scoring, and is out of scope."),
+    ],
     "kyqp": [
         (0, "scoreAffecting", "The 100-point log-submission bonus is not applied."),
         (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),

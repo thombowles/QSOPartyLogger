@@ -190,6 +190,22 @@ final class PartyCatalogTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(ksqp.notes).contains("KEEP FT8/FT4 OUT OF THIS LOG"))
     }
 
+    /// FT4/8 Single-Op is a second entry beside the regular one, "Only one
+    /// entry per call sign is allowed plus one FT4/8 entry", with its own log
+    /// and its own count, which one party definition cannot hold. It is
+    /// recorded as a quiet caveat, as NEQP's FT8/FT4 competition is: it costs
+    /// the regular log nothing, so it raises no warning (Tom, 2026-12-02).
+    func testKSQPRecordsItsFT4And8CategoryAsAQuietCaveat() throws {
+        let ksqp = try loadedParty("ksqp")
+        XCTAssertEqual(ksqp.caveats.map(\.kind), [.cosmetic])
+        XCTAssertTrue(ksqp.blockingCaveats.isEmpty, "a second entry costs the regular log nothing")
+        let detail = try XCTUnwrap(ksqp.caveats.first?.detail)
+        XCTAssertTrue(detail.contains("'Only one entry per call sign is allowed plus one FT4/8 entry'"))
+        XCTAssertTrue(detail.contains("named YOURCALL_FT.LOG'"))
+        XCTAssertTrue(detail.contains("'counting non-duplicate contacts (no multipliers)'"))
+        XCTAssertFalse(ksqp.isPartiallyVerified, "a recorded limitation is not an unconfirmed rule")
+    }
+
     func testTQPCountyData() throws {
         let tqp = try loadedParty("tqp")
         XCTAssertEqual(tqp.counties.count, 254)

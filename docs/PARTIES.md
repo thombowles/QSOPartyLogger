@@ -456,7 +456,9 @@ Entries are in contest-date order.
   regular KSQP log": since 2026-12-02 the app bars FT8 and FT4 by name
   (`excludedModes`), so they are not offered and a row in either scores
   nothing. RTTY and PSK31 stay. The FT4/8 category itself, with its separate
-  `YOURCALL_FT.LOG` and count-only scoring, is not modelled.
+  `YOURCALL_FT.LOG` and count-only scoring, is not modelled; the setup sheet
+  says so in a grey note (one `cosmetic` caveat, as for Nebraska's FT8/FT4
+  competition) and raises no warning.
 - **Tennessee QSO Party** (Sep 6, 2026) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
   allowed, DC counts as Maryland, K4TCG pays 100 bonus **per QSO** and TN

@@ -108,11 +108,17 @@ final class CaveatRosterTests: XCTestCase {
     /// independent. The Salmon Run used to be the other example and left the
     /// list on 2026-08-01: its prefix-collision caveat is fixed, not
     /// reclassified, so it is now verified *and* caveat-free.
+    ///
+    /// **`ksqp` joined 2026-12-02** with one `cosmetic` caveat: its FT4/8
+    /// Single-Op category is a second entry with its own log and its own
+    /// count, which one party definition cannot hold. Like NAQP's, it records
+    /// a gap in coverage rather than a rule left unconfirmed, so the party
+    /// stays verified.
     func testVerifiedPartiesMayStillCarryCaveats() {
         let verifiedWithCaveats = parties
             .filter { !$0.isPartiallyVerified && !$0.caveats.isEmpty }
             .map(\.id)
-        XCTAssertEqual(verifiedWithCaveats, ["naqpcw", "naqpssb"])
+        XCTAssertEqual(verifiedWithCaveats, ["ksqp", "naqpcw", "naqpssb"])
 
         let warun = parties.first { $0.id == "warun" }
         XCTAssertFalse(warun?.isPartiallyVerified ?? true)

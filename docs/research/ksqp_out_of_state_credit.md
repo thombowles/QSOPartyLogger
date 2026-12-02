@@ -81,6 +81,16 @@ of the log. RTTY stays ("complete non-duplicate CW or RTTY contacts are worth
 its once-on-FT4-and-once-on-FT8 dupe rule, its separate log and its count-only
 scoring. One party file describes one contest.
 
+**Recorded as a caveat 2026-12-02.** The notes now end with KNOWN LIMITATION 1,
+"THE FT4/8 CATEGORY IS A WHOLE SECOND ENTRY", and `gen_caveats.py` copies it
+into one `cosmetic` caveat, as NEQP's FT8/FT4 competition is recorded. The
+setup sheet shows it as a grey note and raises no warning, because the regular
+log loses nothing by it: the rules make the category a second entry, "Only one
+entry per call sign is allowed plus one FT4/8 entry", not part of the first.
+Its detail quotes rule 16 and that ENTRIES line, and every quote is checked
+against the banked text. KSQP stays verified; a recorded gap in coverage is not
+an unconfirmed rule.
+
 **Re-read 2026-12-02.** The PDF at the same URL (Last-Modified 2026-07-18)
 extracts to the banked text unchanged: a word-level diff of its 2295 words
 finds nothing. The home page still links "Official 2026 Rules", and no 2027
