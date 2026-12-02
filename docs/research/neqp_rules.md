@@ -58,6 +58,15 @@ next reader does not repeat the mistake.
 | Bonus | "100 bonus points for any QSO with Nebraska SM KAØBOJ and 50 bonus points for all other appointees" |
 | Logs | "Only Cabrillo format will be accepted for electronic logs"; deadline "May 7th, 2026" |
 
+**All VHF/UHF bands means all of them.** 33 cm (902 MHz) and 23 cm (1.24 GHz)
+are UHF, so they joined the list on 2026-12-02, once the app had them: twelve
+bands, `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm, 33cm, 23cm`. Nothing
+above 23 cm can be logged: the app has no 13 cm or higher band. 60 m, which the
+rules never name, stays out as before. **Re-read 2026-12-02** in the browser
+(the page needs JavaScript): the post at `…/f/rules-for-2022-nebraska-qso-party`
+is still titled "Rules for 2026 Nebraska QSO Party", and its band sentence is
+unchanged.
+
 **Nebraska is inside the fifty.** "The maximum number of states worked is 50" —
 fifty, not forty-nine — and Nebraska stations always send a county, so
 `homeStateCountsViaCounty` is `true`. That is the same arithmetic that settles
@@ -88,7 +97,7 @@ Nebraska is Monday in UTC.
 
 **2. Are the bonuses once or per QSO?** "100 bonus points for ANY QSO with…" is
 ambiguous. Scope `once` ships as the conservative reading, and per-QSO across
-eleven bands and three modes would dominate the score, which argues the same way.
+twelve bands and three modes would dominate the score, which argues the same way.
 
 ## 4. Not modelled
 

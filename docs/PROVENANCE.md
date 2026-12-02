@@ -756,7 +756,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **The sponsor also contradicts itself about the start hour**: 1400 UTC is 9 AM
   CDT, but the rules gloss it "8:00 AM CDT" — WA7BNM trusted the local times and
   publishes 1300Z. The sponsor's own UTC ships, per Article 19, recorded as an
-  open question.
+  open question. **Bands re-read 2026-12-02** (same post, still titled for
+  2026): "All VHF/UHF bands are allowed" is unchanged, so 33 cm and 23 cm —
+  both UHF — joined the list once the app had them (12 bands).
 - FQP: rules, both county lists, the Cabrillo specification and the Spelling Bee
   calls all from the Florida Contest Group's own site, read verbatim
   2026-07-26 — **the first party in six whose Cabrillo header needs no WA7BNM

@@ -93,11 +93,15 @@ final class NebraskaQSOPartyTests: XCTestCase {
     }
 
     /// "All **VHF/UHF** bands are allowed. **WARC band contacts do not count**."
-    func testTenBandsWithWARCExcluded() {
+    /// All of them — 33 cm and 23 cm are UHF.
+    func testTwelveBandsWithWARCExcluded() {
         XCTAssertEqual(neqp.validBands,
-                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70])
+                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertFalse(neqp.validBands.contains(warc))
+        }
+        for uhf in [Band.cm70, .cm33, .cm23] {
+            XCTAssertTrue(neqp.validBands.contains(uhf), "'All VHF/UHF bands are allowed'")
         }
     }
 

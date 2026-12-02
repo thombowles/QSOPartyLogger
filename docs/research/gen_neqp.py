@@ -97,9 +97,12 @@ assert "only once per contest" in flat, "the once-per-contest scope moved"
 
 # --------------------------------------------------------------------- bands
 # "All VHF/UHF bands are allowed. WARC band contacts do not count."
+# ALL of them: 33 cm (902 MHz) and 23 cm (1.24 GHz) are UHF, and joined on
+# 2026-12-02 once the app had them. Nothing above 23 cm exists in the app.
 assert "All VHF/UHF bands are allowed. WARC band contacts do not count." in flat, \
     "the band sentence moved"
-BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
+BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
 
 # ------------------------------------------------------------------- bonuses
 # Seven ARRL section appointees, parsed from the sponsor's own list rather than
