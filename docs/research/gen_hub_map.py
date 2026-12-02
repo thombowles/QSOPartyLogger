@@ -4,10 +4,11 @@ live qsopartyhub.com pages.
 
 Source: http://qsopartyhub.com/{prefix}-spots.php  (fetched 2026-07-25)
 
-RUN THIS AFTER ANY PARTY GENERATOR THAT DOES NOT WRITE `hubSpots` ITSELF —
-gen_tnqp.py is the one, since it predates the hub map. A `gen_<party>.py`
-rewrites its JSON file whole, so it silently drops any block it does not know
-about, exactly as with gen_caveats.py and gen_callhistory.py.
+RUN THIS AFTER ANY GENERATOR FOR A PARTY IN `HUB_PREFIX` BELOW — none of
+them writes `hubSpots` itself (the generators of the hub-served parties not
+listed there write it inline). A `gen_<party>.py` rewrites its JSON file whole,
+so it silently drops any block it does not know about, exactly as with
+gen_caveats.py and gen_callhistory.py.
 `HubSpotSourceTests.testExactlyThirtyNinePartiesAreServedByTheHub` catches it.
 
 Two things here are deliberate and load-bearing:
@@ -30,6 +31,15 @@ Re-run after any hub change:
 
 Writes the mapping into the party files and banks a compact record in
 docs/research/qsopartyhub_map.json. Provenance: docs/research/qsopartyhub.md
+
+After a party generator, when the hub itself has not changed, replay the
+banked mapping instead:
+
+    python3 docs/research/gen_hub_map.py --offline
+
+That restores exactly the `served` entries banked in qsopartyhub_map.json —
+no network, and the banked record is left as it is — so regenerating one
+party's file cannot move where any other party polls.
 """
 import json
 import os
@@ -89,7 +99,71 @@ def has_self_spot_form(html):
     return bool(re.search(r"<form id=subForm", html))
 
 
+def check(served):
+    """A change here moves where the app polls, so it stops the generator
+    rather than quietly rewriting the mapping."""
+    aliased = {p for p, v in served.items() if v.get("countyAliases")}
+    assert aliased == EXPECTED_ALIAS_PARTIES, (
+        f"expected county aliases only for {sorted(EXPECTED_ALIAS_PARTIES)}, "
+        f"got {sorted(aliased)}"
+    )
+    for party_id, entry in served.items():
+        assert entry["tableURL"].endswith("-table.php"), (
+            f"{party_id}: unexpected table URL {entry['tableURL']}"
+        )
+
+
+def write_party_files(served):
+    """Write the mapping into the party files; return the ids whose file changed."""
+    changed = []
+    for party_id in sorted(HUB_PREFIX):
+        path = os.path.join(PARTY_DIR, f"{party_id}.json")
+        with open(path, encoding="utf-8") as f:
+            party = json.load(f)
+        before = json.dumps(party, sort_keys=True)
+        if party_id in served:
+            party["hubSpots"] = served[party_id]
+        else:
+            party.pop("hubSpots", None)
+        if json.dumps(party, sort_keys=True) != before:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(party, f, indent=2, ensure_ascii=False)
+                f.write("\n")
+            changed.append(party_id)
+    return changed
+
+
+def replay_banked():
+    with open(MAP_OUT, encoding="utf-8") as f:
+        banked = json.load(f)["served"]
+    # The banked record is key-sorted; rebuild each entry in the order main()
+    # builds it, so a replayed block lands in a party file exactly as a live
+    # run would write it.
+    served = {}
+    for party_id, entry in banked.items():
+        assert set(entry) <= {"tableURL", "postURL", "countyAliases"}, (
+            f"{party_id}: unexpected banked keys {sorted(entry)}"
+        )
+        served[party_id] = {"tableURL": entry["tableURL"], "postURL": entry["postURL"]}
+        if entry.get("countyAliases"):
+            served[party_id]["countyAliases"] = entry["countyAliases"]
+    assert len(served) == EXPECTED_SERVED, (
+        f"banked map serves {len(served)} parties, expected {EXPECTED_SERVED}"
+    )
+    assert set(served) <= set(HUB_PREFIX), (
+        f"banked map serves parties outside HUB_PREFIX: {sorted(set(served) - set(HUB_PREFIX))}"
+    )
+    check(served)
+    changed = write_party_files(served)
+    print(f"replayed the banked mapping: {len(served)} served parties (no network)")
+    print(f"updated {len(changed)} party files: {', '.join(changed) or '(none)'}")
+
+
 def main():
+    if "--offline" in sys.argv[1:]:
+        replay_banked()
+        return
+
     served, skipped, records = {}, {}, {}
 
     for party_id, prefix in sorted(HUB_PREFIX.items()):
@@ -155,32 +229,9 @@ def main():
         f"expected {EXPECTED_SERVED} served parties, got {len(served)}: "
         f"{sorted(served)}\nskipped: {json.dumps(skipped, indent=2)}"
     )
-    aliased = {p for p, v in served.items() if v.get("countyAliases")}
-    assert aliased == EXPECTED_ALIAS_PARTIES, (
-        f"expected county aliases only for {sorted(EXPECTED_ALIAS_PARTIES)}, "
-        f"got {sorted(aliased)}"
-    )
-    for party_id, entry in served.items():
-        assert entry["tableURL"].endswith("-table.php"), (
-            f"{party_id}: unexpected table URL {entry['tableURL']}"
-        )
+    check(served)
 
-    # --- Write the mapping into the party files.
-    changed = []
-    for party_id in sorted(HUB_PREFIX):
-        path = os.path.join(PARTY_DIR, f"{party_id}.json")
-        with open(path, encoding="utf-8") as f:
-            party = json.load(f)
-        before = json.dumps(party, sort_keys=True)
-        if party_id in served:
-            party["hubSpots"] = served[party_id]
-        else:
-            party.pop("hubSpots", None)
-        if json.dumps(party, sort_keys=True) != before:
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(party, f, indent=2, ensure_ascii=False)
-                f.write("\n")
-            changed.append(party_id)
+    changed = write_party_files(served)
 
     with open(MAP_OUT, "w", encoding="utf-8") as f:
         json.dump(

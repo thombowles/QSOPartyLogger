@@ -66,7 +66,10 @@ forever, never errors, and shows nothing.
 ## 3. Coverage
 
 **17 of 19 bundled parties.** Generated and asserted by
-`docs/research/gen_hub_map.py`; banked in `qsopartyhub_map.json`.
+`docs/research/gen_hub_map.py`; banked in `qsopartyhub_map.json`. After a party
+generator, `gen_hub_map.py --offline` restores the banked blocks without
+fetching anything (added 2026-12-02), so regenerating one party cannot move
+where another polls.
 
 Not served:
 
