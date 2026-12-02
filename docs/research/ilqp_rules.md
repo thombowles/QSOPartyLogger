@@ -16,6 +16,27 @@ Written to the [Article 15](../CONSTITUTION.md#article-15--research-before-code)
 - **Official rules PDF**, 4 pages, "Announcing the **2025** Illinois QSO Party":
   `w9awe.org/download/86/2025/2064/2025-illinois-qso-party-rules` — extracted to
   [`ilqp_rules_2025.txt`](ilqp_rules_2025.txt).
+- **2026 edition**, 4 pages, "Announcing the **2026** Illinois QSO Party":
+  `w9awe.org/download/91/2026/2230/announcing-the-2026-illinois-qso-party`,
+  posted 2026-10-05, fetched 2026-12-02 (123,824 bytes, sha256
+  `093749b4d736f049c3f221bebbd842206d30ddb5c0d1ee4e17554810e2f18247`).
+  **Read, not banked, not yet adopted.** It was read for the FT4/FT8 bar (§4),
+  whose passage it gives word for word. A word-level diff against
+  `ilqp_rules_2025.txt` finds these changes, none to a rule this definition
+  encodes:
+  - the date, "1700 UTC October 18, 2026 to 0100 UTC October 19, 2026", which
+    the formula had already given (§2);
+  - "NEW FOR 2025/2026 BONUS STATIONS!!", "used during the 2026 event", and
+    W9AWE's mode now "TBD" (it was "primarily CW"); W9OAB is still "primarily
+    phone";
+  - the QRP limit, now "5 watts CW/DIGITAL or 10 watts SSB" (it was "5 watts");
+  - the log deadline, now November 4, 2026;
+  - the abbreviation paragraph, reworded, without its "great leniency" sentence.
+
+  Adopting it means banking it, pointing `gen_ilqp.py` at it (whose assert on
+  "Announcing the 2025 Illinois QSO Party" stops the run until then), and
+  rewriting the notes' open question (1), which was written before it was
+  posted.
 - **Official county abbreviation PDF**:
   `w9awe.org/download/68/ilqp/1919/ilqp-counties-abbreviations` — extracted to
   [`ilqp_counties.txt`](ilqp_counties.txt).
@@ -26,6 +47,13 @@ site's file browser, which paginates in JavaScript with no `href` on the "Next"
 control, so a plain fetch of `w9awe.org/ilqp/` never reveals it. It was reached
 by driving the page in a browser and clicking through. The counties PDF is on
 page 1 of the Resources folder and fetches normally.
+
+**Retrieval, 2026-12-02:** the page now names the file category "ILQP---2026",
+but the shortcode no longer renders: it shows as raw text, with no file list.
+The list came from the file-download plugin's own endpoint,
+`w9awe.org/wp-admin/admin-ajax.php?juwpfisadmin=false&action=wpfd&task=files.display&view=files&id=91&rootcat=91`,
+which answers with JSON naming each file in the 2026 folder and its download
+link. It holds two: the 2026 rules and "2026 ILQP logs received final".
 
 ### A secondary source was wrong, and it matters
 
@@ -89,11 +117,24 @@ Digital is legal and pays the same as CW — but with a carve-out:
 > entry conforming to ILQP log submission rules, **FT4 and FT8 contacts will
 > receive no contact credit.** Other digital modes are encouraged."
 
-**KNOWN LIMITATION:** `allowedModeClasses` works at the class level — phone / CW /
+~~**KNOWN LIMITATION:** `allowedModeClasses` works at the class level — phone / CW /
 digital — so it cannot admit RTTY while excluding FT8, both of which are
 `.digital`. Digital ships as legal and worth 2 points, and the notes state
 plainly that FT4/FT8 QSOs will be logged and scored by this app but earn nothing
-from the sponsor. Recorded rather than modeled; see §14.
+from the sponsor. Recorded rather than modeled; see §14.~~
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`.
+"Other digital modes are encouraged", so RTTY and PSK31 stay, worth 2 points.
+The Mode pickers do not offer FT8 or FT4, typing either is refused, and a row
+logged in one anyway is an invalid-mode row: no points and no multiplier, which
+is the sponsor's "no contact credit". The Cabrillo export still writes such a
+row, so the `notes` say to keep them out of the log. The notes item that
+recorded the gap (KNOWN LIMITATION 2) is gone, and with it the party's second
+`scoreAffecting` caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a
+warning.
+
+Re-read the same day in the 2026 edition (§1), which gives the passage word for
+word, with the same reason.
 
 ## 5. Dupe rule
 
@@ -281,8 +322,9 @@ for Santa Clara, in a different party.
    "digital"]]` consulted by `DupeChecker` — and it would want a second user
    before the shape is fixed. Scoring is otherwise unaffected: multipliers count
    once regardless, and the sponsor's stated penalty is loss of the QSO only.
-2. **FT4/FT8 earn no credit while other digital modes do** — a distinction below
-   the granularity of `ModeClass`. Recorded, not modeled.
+2. ~~**FT4/FT8 earn no credit while other digital modes do** — a distinction below
+   the granularity of `ModeClass`. Recorded, not modeled.~~ **Closed
+   2026-12-02**: `excludedModes` bars FT8 and FT4 (§4).
 3. **`dxMultCap: 5`** — the lowest cap after PAQP's 1, and one this app can
    actually honour, because ILQP's DX exchange is a prefix.
 4. **`maxSimultaneousCounties: 4`**, stated numerically ("2/3/4 counties and

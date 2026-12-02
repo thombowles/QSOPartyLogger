@@ -525,6 +525,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   sponsor documents, since the site's FAQ says Macon is `MCON` while the county
   list and the rules both say `MACN`. *Retrieval note:* the rules PDF is on page 2
   of the site's file browser, which paginates in JavaScript with no link href.
+  **FT4 and FT8 are barred by name** (`excludedModes`, 2026-12-02): "FT4 and FT8
+  contacts will receive no contact credit. Other digital modes are encouraged."
+  Re-read that day: the 2026 edition ("Announcing the 2026 Illinois QSO Party",
+  posted 2026-10-05 in the file browser's 2026 folder,
+  `w9awe.org/download/91/2026/2230/…`) gives that passage word for word. It is
+  not banked, and the rest of the definition still rests on the 2025 edition;
+  its differences are listed in [`ilqp_rules.md`](research/ilqp_rules.md) §1.
 - VTQP: rules from the Radio Amateurs of Northern Vermont's **official 2026 rules
   document** (`ranv.org/vtqso.doc`, titled "VERMONT QSO Party Rules", created
   2026-01-13, footer `13-JAN-2026`) with the RANV summary page

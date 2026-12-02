@@ -596,9 +596,13 @@ Entries are in contest-date order.
   corners worth **2/3/4 counties as 2/3/4 QSOs**, and both club calls (`W9AWE`,
   `W9OAB`) paying 100 once each for 200 maximum. Eight bands — and unlike NYQP
   the sponsor **excludes 60 m**, counting it among the WARC bands.
-  `verified: partial`, with two limitations recorded: ILQP's mode split is
-  two-way (CW and digital are one mode for dupes, which this app doesn't flag),
-  and FT4/FT8 earn no sponsor credit.
+  `verified: partial`, with one limitation recorded: ILQP's mode split is
+  two-way (CW and digital are one mode for dupes, which this app doesn't flag).
+  "FT4 and FT8 contacts will receive no contact credit": since 2026-12-02 the
+  app bars both by name (`excludedModes`), so they are not offered and a row in
+  either scores nothing. RTTY and PSK31 stay. The 2026 edition, posted
+  2026-10-05, gives that sentence word for word; the rest of the definition
+  still rests on the 2025 edition.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

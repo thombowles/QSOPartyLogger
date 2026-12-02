@@ -382,6 +382,7 @@ final class PartyLoweringTests: XCTestCase {
             "neqp": ["FT8", "FT4"],  // "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)"
             "sevenqp": ["FT8", "FT4"],  // "WSJT modes do not support the 7QP exchange, so are not allowed."
             "ksqp": ["FT8", "FT4"],  // "Don’t include FT4/8 contacts in your regular KSQP log."
+            "ilqp": ["FT8", "FT4"],  // "FT4 and FT8 contacts will receive no contact credit."
         ]
         let bundled = PartyCatalog.loadBundled()
         XCTAssertEqual(Set(bundled.map(\.id)).intersection(barring.keys), Set(barring.keys),

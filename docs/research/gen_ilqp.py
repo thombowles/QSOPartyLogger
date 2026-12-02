@@ -121,6 +121,17 @@ assert "Sunday the third full weekend of October" in page, \
 assert "eight QSOs" not in rules and "every eight" not in rules, \
     "a per-eight-QSOs multiplier rule now exists — see ilqp_rules.md §1 and model it"
 
+# --- Modes: FT8 and FT4 barred by name (excludedModes). ---
+#
+# "Due to the complexity of creating a log entry conforming to ILQP log
+# submission rules, FT4 and FT8 contacts will receive no contact credit. Other
+# digital modes are encouraged." So RTTY and PSK31 stay. Re-read 2026-12-02:
+# the 2026 edition ("Announcing the 2026 Illinois QSO Party", posted
+# 2026-10-05) carries the passage word for word; see ilqp_rules.md §4.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "FT4 and FT8 contacts will receive no contact credit. Other digital modes are encouraged." \
+    in rules, "the digital-modes note changed - re-read the modes"
+
 ilqp = {
     "schemaVersion": 1,
     "id": "ilqp",
@@ -176,9 +187,10 @@ ilqp = {
     # "others give RS/T and state, province or country" — in-state counts DXCC
     # countries separately, so the prefix is what distinguishes them.
     "dxStyle": "prefix",
-    # Phone and CW/digital are all legal; FT4/FT8 earn no credit, which is below
-    # the granularity of ModeClass. See notes.
+    # Phone and CW/digital are all legal, less FT4 and FT8, which "will receive
+    # no contact credit" (see the asserts above).
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "Contacts with/by stations at the border of 2/3/4 counties count as 2/3/4
     # counties and 2/3/4 QSOs." Stated numerically, and the FAQ discusses three-
     # and four-county corners at length.
@@ -215,16 +227,17 @@ ilqp = {
         "counties as 2, 3 or 4 QSOs, stated numerically, so the county-line limit is four; county "
         "lines formed by waterways may not be activated. Both club callsigns, W9AWE and W9OAB, "
         "pay a 100-point bonus once each for a maximum of 200. "
-        "KNOWN LIMITATION 1 - DUPES ACROSS CW AND DIGITAL ARE NOT FLAGGED. The sponsor's mode "
-        "split is TWO-WAY: 'Stations may be worked once per band and mode (phone and CW/digital)'. "
-        "This app keys dupes on three mode classes, so working one station on CW and again on "
-        "RTTY on the same band shows as two valid QSOs when ILQP counts the second as a "
-        "duplicate. Multipliers are unaffected - they count once regardless - and the sponsor's "
-        "stated penalty is loss of the QSO with no further deduction, but the extra QSO points "
-        "will not survive adjudication. KNOWN LIMITATION 2 - 'FT4 and FT8 contacts will receive "
-        "no contact credit. Other digital modes are encouraged.' That distinction is below the "
-        "granularity of this app's mode classes, so an FT8 QSO logs and scores here and earns "
-        "nothing from the sponsor. "
+        "FT8 AND FT4 EARN NO CREDIT, AND THIS APP BARS THEM: 'FT4 and FT8 contacts will receive "
+        "no contact credit. Other digital modes are encouraged.' So RTTY and PSK31 stay. The "
+        "mode pickers leave FT8 and FT4 out, typing either is refused, and the radio bar warns "
+        "while the next contact would be logged in one of them. A contact logged in either "
+        "anyway earns no points and no multiplier, as the sponsor would score it, but the "
+        "Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF THE LOG. Re-read 2026-12-02: "
+        "the sponsor posted the 2026 edition, 'Announcing the 2026 Illinois QSO Party', on "
+        "2026-10-05. It gives that sentence word for word, after the reason the 2025 edition "
+        "also gives: 'Due to the complexity of creating a log entry conforming to ILQP log "
+        "submission rules'. Everything else here still rests on the 2025 edition, including "
+        "item (1) below, which was written before the 2026 edition was posted. "
         "No final-score multiplier; power classes and the new Unlimited class decide awards only, "
         "and the high/low boundary moved to 100 W for 2025 (it was 200 W). Cabrillo CONTEST value "
         "IL-QSO-PARTY per WA7BNM; the sponsor prefers Cabrillo but explicitly accepts an Excel or "
@@ -235,6 +248,13 @@ ilqp = {
         "Whiteside (WTSD)' and 'Mason (MASN) and Macon (MACN)'. That second pair also settles a "
         "conflict between two sponsor documents - the website FAQ says Macon should be MCON, "
         "while the county list and the rules both say MACN, so MACN ships. "
+        "KNOWN LIMITATION 1 - DUPES ACROSS CW AND DIGITAL ARE NOT FLAGGED. The sponsor's mode "
+        "split is TWO-WAY: 'Stations may be worked once per band and mode (phone and CW/digital)'. "
+        "This app keys dupes on three mode classes, so working one station on CW and again on "
+        "RTTY on the same band shows as two valid QSOs when ILQP counts the second as a "
+        "duplicate. Multipliers are unaffected - they count once regardless - and the sponsor's "
+        "stated penalty is loss of the QSO with no further deduction, but the extra QSO points "
+        "will not survive adjudication. "
         "OPEN QUESTIONS (why this is partial): (1) The published rules are the 2025 edition and "
         "the site's banner still reads 'Next Date for the ILQP: October 19, 2025'. The DATE is "
         "not in doubt - the sponsor's page prints the formula 'Held Annually on Sunday the third "

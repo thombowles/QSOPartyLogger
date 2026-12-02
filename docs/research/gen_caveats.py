@@ -85,10 +85,11 @@ KINDS = {
         (1, "scoreAffecting", "The dormant-county bonus is not applied."),
         (2, "ruleInference", "The sponsor’s own date block contradicts itself; three derivations agree on the shipped window."),
     ],
+    # ILQP's FT4/FT8 bar is enforced since 2026-12-02 (excludedModes), which
+    # closed its second scoreAffecting caveat; the open questions moved up to 1.
     "ilqp": [
         (0, "scoreAffecting", "Dupes across CW and digital are not flagged."),
-        (1, "scoreAffecting", "FT4/FT8 contacts earn no credit from the sponsor but are scored here."),
-        (2, "provenance", "The rules are the 2025 edition; the date follows the sponsor’s own printed formula."),
+        (1, "provenance", "The rules are the 2025 edition; the date follows the sponsor’s own printed formula."),
     ],
     "in7qpne": [
         (0, "scoreAffecting", "The score here is indicative only — the four sponsors score differently. Logging and export are correct."),
