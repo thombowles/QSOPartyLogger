@@ -55,6 +55,9 @@ ksqp = {
     # stays ("complete non-duplicate CW or RTTY contacts are worth 3 points"),
     # and so does PSK31, which the rules never name. Added 2026-12-02.
     "excludedModes": ["FT8", "FT4"],
+    # "Don’t include FT4/8 contacts in your regular KSQP log", so the Cabrillo
+    # file leaves them out; the ADIF keeps them. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     "multipliers": {
         "inState": {
             "classes": ["state", "province", "dx"],
@@ -91,10 +94,10 @@ ksqp = {
         "PSK31, which the rules never name. The mode pickers leave FT8 and FT4 out, "
         "typing either is refused, and the radio bar warns while the next contact "
         "would be logged in one of them. A contact logged in either anyway earns no "
-        "points and no multiplier, but the Cabrillo export still writes it, so KEEP "
-        "FT8/FT4 OUT OF THIS LOG. Re-read 2026-12-02: the 2026 rules PDF "
-        "(Last-Modified 2026-07-18) extracts to the banked text unchanged, and no "
-        "2027 edition is posted. "
+        "points and no multiplier, and the Cabrillo export leaves it out, as the "
+        "sponsor asks, while the ADIF export keeps it. Re-read 2026-12-02: the 2026 "
+        "rules PDF (Last-Modified 2026-07-18) extracts to the banked text unchanged, "
+        "and no 2027 edition is posted. "
         # The marked item stays last: a KNOWN LIMITATION runs to the next marker
         # or the end of the notes (extract_caveats.items), and gen_caveats copies
         # it as the detail of KSQP's one cosmetic caveat. Moved here 2026-12-02.

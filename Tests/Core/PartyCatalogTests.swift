@@ -187,7 +187,17 @@ final class PartyCatalogTests: XCTestCase {
         XCTAssertEqual(s.invalidModeCount, 1, "'Don’t include FT4/8 contacts in your regular KSQP log.'")
         XCTAssertEqual(s.qsoPoints, 3, "the RTTY contact's 3 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Sedgwick only: a barred contact works no county")
-        XCTAssertTrue(try XCTUnwrap(ksqp.notes).contains("KEEP FT8/FT4 OUT OF THIS LOG"))
+
+        // And out of the Cabrillo file, which is what the sentence asks
+        // (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(ksqp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: ksqp, score: s)
+        XCTAssertFalse(cabrillo.contains("W0FT"), "'Don’t include FT4/8 contacts in your regular KSQP log.'")
+        XCTAssertTrue(cabrillo.contains("W0RY"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: ksqp).contains("W0FT"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(ksqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out, as the sponsor asks"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THIS LOG"))
     }
 
     /// FT4/8 Single-Op is a second entry beside the regular one, "Only one

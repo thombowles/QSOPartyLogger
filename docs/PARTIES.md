@@ -455,8 +455,9 @@ Entries are in contest-date order.
 - **Kansas QSO Party** (Aug 29–30, 2026) — verified against the official 2026
   rules; 1×1 word tracker included. "Don’t include FT4/8 contacts in your
   regular KSQP log": since 2026-12-02 the app bars FT8 and FT4 by name
-  (`excludedModes`), so they are not offered and a row in either scores
-  nothing. RTTY and PSK31 stay. The FT4/8 category itself, with its separate
+  (`excludedModes`), so they are not offered, a row in either scores nothing,
+  and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the ADIF
+  keeps it). RTTY and PSK31 stay. The FT4/8 category itself, with its separate
   `YOURCALL_FT.LOG` and count-only scoring, is not modelled; the setup sheet
   says so in a grey note (one `cosmetic` caveat, as for Nebraska's FT8/FT4
   competition) and raises no warning.

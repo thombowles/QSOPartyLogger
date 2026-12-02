@@ -73,9 +73,15 @@ Miscellaneous rule 16 is the whole of it:
 `"excludedModes": ["FT8", "FT4"]`. The pickers leave both out, typing either
 is refused, and the radio bar warns while the next contact would be logged in
 one of them. A row logged in either anyway earns no points and no multiplier.
-The Cabrillo export still writes such a row, so the notes say to keep them out
-of the log. RTTY stays ("complete non-duplicate CW or RTTY contacts are worth
-3 points"), and so does PSK31, which the rules never name.
+RTTY stays ("complete non-duplicate CW or RTTY contacts are worth 3 points"),
+and so does PSK31, which the rules never name.
+
+**Out of the Cabrillo file too, later on 2026-12-02.** `ksqp.json` gains
+`"cabrilloOmitsExcludedModes": true`, since the sentence asks for exactly that:
+"Don’t include FT4/8 contacts in your regular KSQP log." The Cabrillo file
+leaves such a row out and its derived `CATEGORY-MODE:` describes the rows that
+remain; the ADIF keeps every row. Until then the export wrote the row and the
+notes said to keep FT8 and FT4 out of the log.
 
 **Still not modelled:** the category itself, meaning its grid-square exchange,
 its once-on-FT4-and-once-on-FT8 dupe rule, its separate log and its count-only
