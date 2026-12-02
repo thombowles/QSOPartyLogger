@@ -74,6 +74,30 @@ exactly one multiplier however many entities are worked (§6).
 | CW | 2 |
 | Digital | 2 |
 
+**FT8 and FT4 are barred** — rule 8 of the operating rules, with rule 7 beside
+it:
+
+> "7. Any digital mode contact counts as a valid QSO for digital. You can only
+> work the same digital station once per band. …
+> 8. FT4/FT8 or similar modes that do not allow free text sending will not be
+> allowed."
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`. Every
+other digital mode is one mode here, so RTTY and PSK31 stay, and the app names
+no other mode that "or similar modes" reaches. The Mode pickers do not offer
+FT8 or FT4, typing either is refused, and a row logged in either anyway is an
+invalid-mode row: no points and no multiplier. The Cabrillo export still writes
+such a row, so the `notes` say to keep them out of the log. This sentence was
+missing from this note and from the generator's asserts until that day.
+
+Re-read the same day. The w0ma.org copy of the 2026 PDF (served Last-Modified
+2026-02-23) extracts to the banked text unchanged. **The sponsor has moved**:
+`https://www.w0ma.org/mo_qso_party/` (Last-Modified 2026-08-14) now says "The
+Missouri QSO Party has moved to its own website" and forwards to
+<https://moqp.org>. That site still links "2026 MOQP Rules", at the same
+`./results/thisyear/` path, and it **404s** there, as does `./results/2026/reports/`.
+No 2027 edition is posted. Next season's re-read starts at moqp.org.
+
 ## 5. Dupe rule
 
 > "All Missouri stations may work any other Missouri station **once per mode on

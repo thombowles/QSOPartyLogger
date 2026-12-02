@@ -131,6 +131,24 @@ final class MissouriQSOPartyTests: XCTestCase {
         XCTAssertEqual(moqp.points.points(for: .digital), 2)
     }
 
+    /// Rule 8: "FT4/FT8 or similar modes that do not allow free text sending
+    /// will not be allowed." Rule 7 makes every other digital mode one, so RTTY
+    /// and PSK31 stay. Re-read 2026-12-02. A contact logged in FT8 or FT4
+    /// anyway earns nothing.
+    func testFT4AndFT8AreNotAllowed() {
+        XCTAssertEqual(moqp.excludedRawModes, ["FT8", "FT4"],
+                       "'FT4/FT8 or similar modes that do not allow free text sending will not be allowed.'")
+        XCTAssertEqual(ModeCatalog.offered(for: moqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'Any digital mode contact counts as a valid QSO for digital.'")
+
+        var ft4 = qso(call: "W0A", mode: .digital, their: "SLC")
+        ft4.rawMode = "FT4"
+        let s = ScoreEngine.score(log: outLog([ft4, qso(call: "W0B", mode: .digital, their: "STL")]), party: moqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "rule 8")
+        XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "St. Louis City only: a barred contact works no county")
+    }
+
     // MARK: Multipliers — once overall, fixed by the sponsor's maxima
 
     func testMultipliersCountOnceOverall() {
@@ -406,5 +424,7 @@ final class MissouriQSOPartyTests: XCTestCase {
         XCTAssertFalse(notes.contains("KNOWN LIMITATION 3"))
         XCTAssertTrue(notes.contains("FIFTY IS THE HIGHEST THRESHOLD OF ANY PARTY"))
         XCTAssertTrue(notes.contains("THE TRAP THIS PARTY TURNS ON IS STL versus SLC"))
+        XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"),
+                      "rule 8, which the notes did not mention before 2026-12-02")
     }
 }

@@ -745,7 +745,14 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   session cannot re-derive it wrongly. *Retrieval note:* the site's own "2026
   MOQP Rules" link 403s; the identical file is served from a different path, and
   a session stopping at the advertised link would have fallen back to the 2025
-  edition, which is still the top search result.
+  edition, which is still the top search result. **FT8 and FT4 are barred by
+  name** (`excludedModes`, 2026-12-02) under rule 8, "FT4/FT8 or similar modes
+  that do not allow free text sending will not be allowed", which the generator
+  now asserts with rule 7's "Any digital mode contact counts as a valid QSO for
+  digital". Re-read that day: the w0ma.org PDF (Last-Modified 2026-02-23)
+  extracts to the banked text unchanged. The sponsor's page there now forwards
+  to its own site, `moqp.org`, whose "2026 MOQP Rules" link 404s; no 2027
+  edition is posted.
 - NMQP: rules from the New Mexico QSO Party's own "2026 New Mexico QSO Party
   Form Packet" (last modified 09 April 2026), read verbatim 2026-07-26. **The
   packet keeps its own change log**, and it matters: the W1AW/5 bonus was

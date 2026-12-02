@@ -207,7 +207,9 @@ Entries are in contest-date order.
   `verified: partial`, and one of its open questions is that rule: it names
   "mobile or portable", MOQP defines a third roving class it does not name, and
   Expedition ships covered on the strength of the same rule paying "from a
-  county or *county lines*".
+  county or *county lines*". "FT4/FT8 or similar modes that do not allow free
+  text sending will not be allowed": since 2026-12-02 the app bars both by name
+  (`excludedModes`), so they are not offered and a row in either scores nothing.
 - **New Mexico QSO Party** (Apr 11, 2026) — 12 hours, sharing Missouri's day,
   and **the first bundled party whose power multiplier fit a whole number**: QRP
   ×5, Low ×2, High ×1, where Vermont's and Wisconsin's are the same shape with a
