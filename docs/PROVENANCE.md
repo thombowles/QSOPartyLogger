@@ -829,7 +829,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   publishes 1300Z. The sponsor's own UTC ships, per Article 19, recorded as an
   open question. **Bands re-read 2026-12-02** (same post, still titled for
   2026): "All VHF/UHF bands are allowed" is unchanged, so 33 cm and 23 cm —
-  both UHF — joined the list once the app had them (12 bands).
+  both UHF — joined the list once the app had them (12 bands). **FT8 and FT4
+  are barred by name** (`excludedModes`, re-read the same day): "Digital (RTTY,
+  PSK, and other digital modes, but not FT8/FT4)" for the regularly scored
+  contest, with "a separate log with FT8/FT4 QSOs" for the grid-square
+  competition. The generator asserts both sentences.
 - DEQP: rules from the First State Amateur Radio Club's newest edition,
   `fsarc.org/qsoparty/rules-2024.html` (`rules-2025` and `rules-2026` 404),
   read verbatim 2026-07-26; the full record, including the redirect chain that

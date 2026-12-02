@@ -67,6 +67,24 @@ rules never name, stays out as before. **Re-read 2026-12-02** in the browser
 is still titled "Rules for 2026 Nebraska QSO Party", and its band sentence is
 unchanged.
 
+**FT8 and FT4 are barred from the regularly scored contest**:
+
+> "For the regularly scored contest, modes are CW, Phone (SSB, AM, FM) and
+> Digital (RTTY, PSK, and other digital modes, but not FT8/FT4). We encourage
+> FT8/FT4 participation exchanging grid square, but it will be scored
+> separately."
+
+and "A separate log with FT8/FT4 QSOs needs to be submitted to be considered
+for the FT8/FT4 competition." **Barred by name since 2026-12-02** —
+`"excludedModes": ["FT8", "FT4"]`. The Mode pickers do not offer either, typing
+either is refused, and a row logged in one anyway is an invalid-mode row: no
+points and no multiplier. Until then an FT8 row scored as a 1-point digital
+contact. The Cabrillo export still
+writes such a row, so the `notes` say to keep FT8 and FT4 out of this log, which
+is also what the sponsor's separate log asks. The competition itself stays out
+of scope (§4). Re-read the same day in the browser: the mode and separate-log
+sentences are unchanged.
+
 **Nebraska is inside the fifty.** "The maximum number of states worked is 50" —
 fifty, not forty-nine — and Nebraska stations always send a county, so
 `homeStateCountsViaCounty` is `true`. That is the same arithmetic that settles
@@ -106,7 +124,9 @@ Recorded as caveats on the party, so an operator sees them in the setup sheet:
 - **The FT8/FT4 competition is a whole second contest** — its own 2 points per
   QSO, its own multiplier class (grid squares, capped at 13 for out-of-state
   entrants), its own power multiplier fixed at 1, its own log and its own
-  final-score formula. The schema describes one contest per party.
+  final-score formula. The schema describes one contest per party. Its two
+  modes are barred from the main contest by name (§2), so they cannot leak
+  into this log's score.
 - **Satellite QSOs cannot be scored.** `ModeClass` has phone, CW and digital;
   satellite is a fourth thing here worth 4 points, so a satellite QSO scores as
   whichever mode it is logged under.

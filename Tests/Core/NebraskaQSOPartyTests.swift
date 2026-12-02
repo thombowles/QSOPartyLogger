@@ -258,11 +258,27 @@ final class NebraskaQSOPartyTests: XCTestCase {
         let notes = try XCTUnwrap(neqp.notes)
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
         XCTAssertTrue(notes.contains("WHOLE SECOND CONTEST"))
-        // And the exclusion inside the main contest is the Illinois/North Dakota
-        // gap again — an FT8 row still scores as digital.
+    }
+
+    /// "For the regularly scored contest, modes are CW, Phone (SSB, AM, FM) and
+    /// Digital (RTTY, PSK, and other digital modes, **but not FT8/FT4**)." Barred
+    /// by name since 2026-12-02. Until then an FT8 row scored as digital, the
+    /// Illinois/North Dakota gap again. The sponsor wants those contacts in the
+    /// competition's own log: "A separate log with FT8/FT4 QSOs needs to be
+    /// submitted". Re-read 2026-12-02.
+    func testFT8AndFT4AreNotInTheRegularlyScoredContest() throws {
+        XCTAssertEqual(neqp.excludedRawModes, ["FT8", "FT4"], "'but not FT8/FT4'")
+        XCTAssertEqual(ModeCatalog.offered(for: neqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'RTTY, PSK, and other digital modes'")
+
         var ft8 = qso(call: "W0FT", mode: .digital, their: "DGLS")
         ft8.rawMode = "FT8"
-        XCTAssertEqual(ScoreEngine.score(log: outLog([ft8]), party: neqp).qsoPoints, 1)
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W0RY", mode: .digital, their: "CASS")]),
+                                  party: neqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'but not FT8/FT4'")
+        XCTAssertEqual(s.qsoPoints, 1, "the RTTY contact's 1 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Cass only: a barred contact works no county")
+        XCTAssertTrue(try XCTUnwrap(neqp.notes).contains("KEEP FT8/FT4 OUT OF THIS LOG"))
     }
 
     /// **KNOWN LIMITATION 2, pinned.** Satellite is a fourth mode worth 4 points,
