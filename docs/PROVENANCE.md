@@ -759,6 +759,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   open question. **Bands re-read 2026-12-02** (same post, still titled for
   2026): "All VHF/UHF bands are allowed" is unchanged, so 33 cm and 23 cm —
   both UHF — joined the list once the app had them (12 bands).
+- DEQP: rules from the First State Amateur Radio Club's newest edition,
+  `fsarc.org/qsoparty/rules-2024.html` (`rules-2025` and `rules-2026` 404),
+  read verbatim 2026-07-26; the full record, including the redirect chain that
+  lands two editions short, is [`deqp_rules.md`](research/deqp_rules.md).
+  **Bands re-read 2026-12-02** (still the 2024 edition, text unchanged):
+  "All HF bands excluding WARC bands" and "any band and mode 6 meters and up",
+  so 33 cm and 23 cm joined the list once the app had them (12 bands).
 - FQP: rules, both county lists, the Cabrillo specification and the Spelling Bee
   calls all from the Florida Contest Group's own site, read verbatim
   2026-07-26 — **the first party in six whose Cabrillo header needs no WA7BNM

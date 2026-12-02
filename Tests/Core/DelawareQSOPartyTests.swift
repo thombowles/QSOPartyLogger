@@ -159,6 +159,20 @@ final class DelawareQSOPartyTests: XCTestCase {
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 4"))
     }
 
+    /// "Suggested frequencies: **All HF bands excluding WARC bands**", and
+    /// "contacts on **any band and mode 6 meters and up**" — so the list runs
+    /// to the top of the app's bands, 33 cm and 23 cm included.
+    func testBandsAreHFLessWARCAndAnyBandFromSixMetresUp() {
+        XCTAssertEqual(deqp.validBands,
+                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23])
+        for warc in [Band.m30, .m17, .m12] {
+            XCTAssertFalse(deqp.validBands.contains(warc), "excluding WARC bands")
+        }
+        for upper in [Band.cm33, .cm23] {
+            XCTAssertTrue(deqp.validBands.contains(upper), "'any band and mode 6 meters and up'")
+        }
+    }
+
     // MARK: Multipliers
 
     /// "**Multipliers are by Band.**"

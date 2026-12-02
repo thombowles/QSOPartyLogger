@@ -120,6 +120,17 @@ The submission bonus does not; see §8.
 VHF and up have their own point values — §8, limitation 2 — and are the only
 place in the app where a sponsor permits repeater contacts.
 
+**Twelve bands:** `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm, 33cm, 23cm`
+— the HF bands less WARC, then **any band 6 m and up**, which takes every band
+the app has from 6 m up. Until 2026-12-02 that stopped at 70 cm because the
+app's own bands did. 33 cm and 23 cm joined once the app had them; nothing
+above 23 cm can be logged. 60 m (HF, though not a WARC band) stays out as
+before, a standing ambiguity left as it was.
+
+**Re-read 2026-12-02:** `rules-2024.html` is still the newest edition
+(`rules-2026.html` and `rules-2027.html` both 404), and its text is word for
+word the banked `deqp_rules_2024.txt`.
+
 > "Work stations **once per band per mode**. The three valid mode categories are
 > **CW, Phone, and Digital**."
 >
