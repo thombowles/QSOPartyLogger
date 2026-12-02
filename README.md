@@ -295,7 +295,8 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   you type `FT8`, `FT4` or `PSK31` (or `RTTY` to go back). The radio bar shows
   the mode the next contact will be logged in, and the radio is put in its data
   mode for all of them. It matters at the end: Cabrillo says `RY` for RTTY and
-  `DG` for every other digital mode.
+  `DG` for every other digital mode. That holds in every contest: a party that
+  bars your digital mode does not swap it for one it allows (see below).
 - **Type VHF the way you say it.** `146.52`, `446.0`, `223.5` are QSYs. Below
   100 a decimal has always meant MHz (`14.025`), and above it a number is still
   kHz first (`1825.5` is 160 m), so nothing you already type changes meaning.
@@ -318,6 +319,14 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   party with no digital class is refused with the same note, where it used to
   be applied and logged as rows worth nothing. The radio's own mode knob is
   still there for operating outside the contest on purpose.
+- **A barred digital mode is logged as declared, and the bar says so.** With
+  `FT8` as the station's digital mode in a party that bars it, a contact is
+  logged FT8 and earns nothing, which is what those sponsors' rules say. It is
+  not quietly scored and exported as RTTY. For as long as FT8 is what the next
+  contact will be logged in, the radio bar reads "FT8 not valid for …", the
+  way it does for a band. Type `RTTY` or `PSK31` to change it. The same note
+  shows for a radio sitting in any mode the contest does not run, such as USB
+  during NAQP CW.
 
 ## Scoring
 
@@ -1368,7 +1377,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3471 unit tests**, none of which need hardware, a network or a microphone —
+**3472 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -83,7 +83,8 @@ final class RadioController {
     /// what the sound card is sending). It lives here, beside the shared
     /// connection, because it is a fact about the station and not about a log:
     /// two contest tabs on one radio must not log two different modes from it.
-    /// Each contest still clamps it to what it offers (`ModeCatalog.digitalMode`).
+    /// Logged as declared in every contest: one that bars it gets a row worth
+    /// nothing and the radio bar's standing note (`ModeCatalog.notices`).
     /// Not persisted; "RTTY" until the operator types otherwise.
     var digitalRawMode = "RTTY"
     /// How long a silent radio gets before `.unresponsive` — app-layer

@@ -16,9 +16,11 @@ struct RadioBar: View {
     /// (`ModeCatalog.loggedRawMode`). Decided by the caller: the bar never
     /// inspects the radio or the party to work it out.
     let loggedRawMode: String
-    /// A refused typed mode, in words — shown inline in the radio bar, never a
-    /// modal. Handed in ready-made: the bar does not know why.
-    let modeNotice: String?
+    /// The mode notes, in words (`ModeCatalog.notices`): a typed mode just
+    /// refused, and the standing "FT8 not valid for …" for the mode the next
+    /// contact will be logged in. Shown inline, never a modal. Handed in
+    /// ready-made: the bar does not know why.
+    let modeNotices: [String]
 
     private var descriptor: RadioDescriptor? {
         RadioRegistry.descriptor(id: settings.radioID)
@@ -54,8 +56,9 @@ struct RadioBar: View {
                 modeGroup
                 invalidBandNote(manualBand)
             }
-            if let modeNotice {
-                Label(modeNotice, systemImage: "exclamationmark.triangle.fill")
+            // Unique by construction: `notices` says a shared line once.
+            ForEach(modeNotices, id: \.self) { notice in
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize()
