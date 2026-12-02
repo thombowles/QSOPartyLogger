@@ -50,9 +50,10 @@ and you have everything; nothing important lives only in a chat log.
   pass* under Deferred engine gaps. Nearest are Hawaii (Aug 22, and its window
   question needs an email) and Tennessee (Sep 6, rules still the 2025 edition).
   **Five parties now ship against a stale-year rules document** — TnQP, IAQP, AZQP,
-  PAQP, SDQP's sub-site hazard, NYQP and ILQP — and two carry a bonus-station
-  question: PAQP's 2026 station is unannounced (worth 200 points per QSO), and
-  ILQP's two club calls are marked "NEW FOR 2025" and have run only once.
+  PAQP, SDQP's sub-site hazard, NYQP and ~~ILQP~~ (2026 edition adopted
+  2026-12-02) — and two carry a bonus-station question: PAQP's 2026 station is
+  unannounced (worth 200 points per QSO), and ~~ILQP's two club calls are marked
+  "NEW FOR 2025" and have run only once~~ (the 2026 edition says both ran in 2026).
 
 **The 2026 season runs Saturday 7 February → Sunday 18 October 2026.** Two
 independent calendars agree there is no state or provincial QSO party in
@@ -250,7 +251,7 @@ Every row below is struck.
 | ~~Pennsylvania~~ | Oct 10 1600Z → Oct 11 0400Z; Oct 11 1300–2200Z | [`paqp_rules.md`](../research/paqp_rules.md) + [`paqp_counties.txt`](../research/paqp_counties.txt) + [`paqp_arrl_sections.txt`](../research/paqp_arrl_sections.txt) | **done** (`verified: partial`) |
 | ~~South Dakota~~ | Oct 10 1800Z → Oct 11 1800Z | [`sdqp_rules.md`](../research/sdqp_rules.md) + [`sdqp_rules_page.txt`](../research/sdqp_rules_page.txt) + [`sdqp_counties.txt`](../research/sdqp_counties.txt) | **done** (`verified: partial`) |
 | ~~New York~~ | Oct 17 1400Z → Oct 18 0200Z | [`nyqp_rules.md`](../research/nyqp_rules.md) + [`nyqp_rules_2025.txt`](../research/nyqp_rules_2025.txt) + [`nyqp_counties.csv`](../research/nyqp_counties.csv) | **done** (`verified: partial`) |
-| ~~Illinois~~ | Oct 18 1700Z → Oct 19 0100Z | [`ilqp_rules.md`](../research/ilqp_rules.md) + [`ilqp_rules_2025.txt`](../research/ilqp_rules_2025.txt) + [`ilqp_counties.txt`](../research/ilqp_counties.txt) | **done** (`verified: partial`) |
+| ~~Illinois~~ | Oct 18 1700Z → Oct 19 0100Z | [`ilqp_rules.md`](../research/ilqp_rules.md) + [`ilqp_rules_2025.txt`](../research/ilqp_rules_2025.txt) + [`ilqp_rules_2026.txt`](../research/ilqp_rules_2026.txt) + [`ilqp_counties.txt`](../research/ilqp_counties.txt) | **done** (`verified: partial`) |
 
 ## Open questions carried by this worklist
 

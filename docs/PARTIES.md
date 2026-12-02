@@ -604,9 +604,9 @@ Entries are in contest-date order.
   two-way (CW and digital are one mode for dupes, which this app doesn't flag).
   "FT4 and FT8 contacts will receive no contact credit": since 2026-12-02 the
   app bars both by name (`excludedModes`), so they are not offered and a row in
-  either scores nothing. RTTY and PSK31 stay. The 2026 edition, posted
-  2026-10-05, gives that sentence word for word; the rest of the definition
-  still rests on the 2025 edition.
+  either scores nothing. RTTY and PSK31 stay. Built from the 2025 edition and
+  moved to the 2026 one (posted 2026-10-05, adopted 2026-12-02), which changes
+  no rule it encodes; two inferences keep it partial.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in
