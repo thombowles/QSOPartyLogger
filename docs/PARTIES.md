@@ -126,8 +126,9 @@ Entries are in contest-date order.
   **four**, each on its own log line — the sponsor names a real three-county
   junction. Oklahoma mobiles earn 500 points per county with ≥10 QSOs, which is
   modelled. "Just to be clear, no FT8 or FT4": since 2026-12-02 the app bars
-  both by name (`excludedModes`), so they are not offered and a row in either
-  scores nothing. **`verified: partial`** on whether Oklahoma itself counts via a
+  both by name (`excludedModes`), so they are not offered, a row in either scores
+  nothing, and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the
+  ADIF keeps it). **`verified: partial`** on whether Oklahoma itself counts via a
   county — and note that `qsl.net/okdxa/OKQP.htm`, still the top search result,
   is the **2003** rules and wrong four ways.
 - **Idaho QSO Party** (Mar 14–15, 2026) — "The SPUD RUN", 24 hours in two
