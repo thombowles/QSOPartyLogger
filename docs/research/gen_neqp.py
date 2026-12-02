@@ -189,6 +189,10 @@ party = {
     "dxStyle": "prefix",
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # FT8 and FT4 are not modes of "the regularly scored contest", and their
+    # contacts belong in "A separate log with FT8/FT4 QSOs", so the regular
+    # Cabrillo file leaves them out; the ADIF keeps them. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     "maxSimultaneousCounties": MAX_COUNTIES,
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,

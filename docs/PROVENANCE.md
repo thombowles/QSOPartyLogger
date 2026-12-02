@@ -870,7 +870,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   are barred by name** (`excludedModes`, re-read the same day): "Digital (RTTY,
   PSK, and other digital modes, but not FT8/FT4)" for the regularly scored
   contest, with "a separate log with FT8/FT4 QSOs" for the grid-square
-  competition. The generator asserts both sentences.
+  competition. The generator asserts both sentences. Since such a contact
+  belongs in that separate log, the regular Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`, the same day; the ADIF keeps it).
 - DEQP: rules from the First State Amateur Radio Club's newest edition,
   `fsarc.org/qsoparty/rules-2024.html` (`rules-2025` and `rules-2026` 404),
   read verbatim 2026-07-26; the full record, including the redirect chain that

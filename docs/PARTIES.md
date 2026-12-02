@@ -293,9 +293,10 @@ Entries are in contest-date order.
   deliberately not modelled: the FT8/FT4 *second contest* with its own
   grid-square multipliers, satellite QSOs, and the rare-grid bonus. Inside the
   main contest, "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)"
-  is enforced since 2026-12-02 (`excludedModes`): neither is offered, and a row
-  in either scores nothing. `verified: partial`, with the start hour an open
-  question.
+  is enforced since 2026-12-02 (`excludedModes`): neither is offered, a row in
+  either scores nothing, and the regular Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`, with
+  the start hour an open question.
 - **Florida QSO Party** (Apr 25–26, 2026) — 20 hours in two 10-hour legs, and
   **the narrowest band list in the app**: 40/20/15/10 only, which the sponsor's
   own arithmetic confirms ("worked once per mode per band for a total of **8

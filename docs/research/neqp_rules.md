@@ -79,11 +79,16 @@ for the FT8/FT4 competition." **Barred by name since 2026-12-02** —
 `"excludedModes": ["FT8", "FT4"]`. The Mode pickers do not offer either, typing
 either is refused, and a row logged in one anyway is an invalid-mode row: no
 points and no multiplier. Until then an FT8 row scored as a 1-point digital
-contact. The Cabrillo export still
-writes such a row, so the `notes` say to keep FT8 and FT4 out of this log, which
-is also what the sponsor's separate log asks. The competition itself stays out
-of scope (§4). Re-read the same day in the browser: the mode and separate-log
-sentences are unchanged.
+contact. The competition itself stays out of scope (§4). Re-read the same day
+in the browser: the mode and separate-log sentences are unchanged.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. FT8 and FT4 are not modes of "the
+regularly scored contest", and their contacts belong in "A separate log with
+FT8/FT4 QSOs", so the regular Cabrillo file leaves such a row out and its
+derived `CATEGORY-MODE:` describes the rows that remain; the ADIF keeps every
+row. Until then the export wrote the row and the `notes` said to keep FT8 and
+FT4 out of this log.
 
 **Nebraska is inside the fifty.** "The maximum number of states worked is 50" —
 fifty, not forty-nine — and Nebraska stations always send a county, so
