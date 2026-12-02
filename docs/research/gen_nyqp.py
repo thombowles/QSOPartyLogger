@@ -9,7 +9,10 @@ either shows up as a set difference rather than as a wrong county.
 Sources (committed alongside this script, so the run is reproducible):
   nyqp_rules_2025.txt  — pdftotext -layout of the official rules PDF,
                          footer "v1.2 FINAL 2025-10-01", from
-                         nyqp.org/wordpress/nyqp-rules/
+                         nyqp.org/wordpress/nyqp-rules/; what this is built from
+  nyqp_rules_2026.txt  — the same page's 2026 edition, "v1.1 2026-09-25",
+                         fetched 2026-12-02. Read here for the band sentence,
+                         the sample log's microwave rows and the 2026 window.
   nyqp_counties.csv    — nyqp.org/.../2025/04/NYQP-Counties-Sheet1.csv
   nyqp_rules.md        — full rules research; both fetched 2026-07-24
 
@@ -17,9 +20,11 @@ PARSING NOTE: "New York County List" and "SCORING" both appear in the PDF's tabl
 of contents before they appear as headings, so anchoring on those strings alone
 captures the TOC. This anchors on the table's own "Name  Abbreviation" header row.
 
-NOTE the rules are the 2025 edition; the 2026 dates come from the formula printed
-in the document's own title block ("Third Saturday in October"). See
-nyqp_rules.md §2. The party ships verified: partial for that.
+NOTE the definition was built from the 2025 edition, with the 2026 date taken
+from the formula printed in the document's own title block ("Third Saturday in
+October"). The 2026 edition, banked 2026-12-02, was compared word for word and
+changes no rule this file encodes; see nyqp_rules.md §2 and §15. The party ships
+verified: partial for its remaining open question.
 
 Sponsor: Rochester (NY) DX Association, https://nyqp.org
 
@@ -33,10 +38,27 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "nyqp.json")
 RULES = os.path.join(HERE, "nyqp_rules_2025.txt")
+RULES_2026 = os.path.join(HERE, "nyqp_rules_2026.txt")
 CSV = os.path.join(HERE, "nyqp_counties.csv")
 
 rules_raw = open(RULES, encoding="utf-8").read().replace("’", "'").replace("“", '"').replace("”", '"')
 rules = re.sub(r"\s+", " ", rules_raw)
+# The 2026 edition, without the '#' provenance header banked above it, so no
+# assertion below can be satisfied by the header instead of the sponsor's text.
+rules_2026_raw = "\n".join(
+    line for line in open(RULES_2026, encoding="utf-8").read().splitlines()
+    if not line.startswith("#")).replace("’", "'").replace("“", '"').replace("”", '"')
+rules_2026 = re.sub(r"\s+", " ", rules_2026_raw)
+assert "2026 New York QSO Party" in rules_2026 and "v1.1 2026-09-25" in rules_2026, \
+    "nyqp_rules_2026.txt is not v1.1 of the 2026 rules"
+assert "Third Saturday in October: October 17, 2026 1400 UTC (10 AM Eastern)" in rules_2026, \
+    "the 2026 edition no longer gives the date this definition ships"
+# 2025 wrote the window to the second ("14:00:00 UTC through 01:59:59 UTC"),
+# 2026 to the minute; both end where the stored exclusive 02:00 does.
+assert "12-hour Contest Period: October 17, 2026, from 14:00 UTC through 01:59 UTC." in rules_2026, \
+    "the 2026 edition no longer gives the window this definition ships"
+for edition in (rules, rules_2026):
+    assert "bonus" not in edition.lower(), "a bonus appeared — re-read the source"
 
 # --- Counties: the PDF's own table, anchored on its header row. ---
 m = re.search(r"Name\s+Abbreviation(.*?)^SCORING", rules_raw, re.S | re.M)
@@ -96,15 +118,22 @@ assert "DX counts as QSO points but not multipliers" in rules
 
 # --- Bands: "All FCC allocated amateur frequencies (excluding the 30, 17, and 12
 # meter bands)". Only three exclusions, all WARC — so 60 m is included on a
-# literal reading, and microwave above 70 cm has nowhere to go in Band. ---
-BANDS = ["160m", "80m", "60m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
-assert "All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter bands)" in rules, \
-    "the band sentence changed — re-read the source and revisit 60 m"
+# literal reading. 33 cm and 23 cm joined on 2026-12-02, once the app had them;
+# above 23 cm (the sample log's 10G) has nowhere to go in Band. Both editions
+# carry the sentence and the sample log word for word. ---
+BANDS = ["160m", "80m", "60m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
+for edition in (rules, rules_2026):
+    assert "All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter bands)" in edition, \
+        "the band sentence changed — re-read the source and revisit 60 m"
 for warc in ["30m", "17m", "12m"]:
     assert warc not in BANDS
 assert "60m" in BANDS, "60 m is included by the literal reading; see nyqp_rules.md §10"
-# The sponsor's sample log proves microwave is really in use.
-assert "10G" in rules_raw, "the sample Cabrillo no longer shows microwave QSOs"
+# The sponsor's sample log proves microwave is really in use: 902 MHz and 1.2 GHz
+# (33 cm and 23 cm, loggable now) and 10 GHz (not).
+for edition in (rules_raw, rules_2026_raw):
+    for row in ["QSO: 1.2G FM", "QSO:   902 FM", "QSO:   10G CW"]:
+        assert row in edition, f"the sample Cabrillo no longer has a {row!r} row"
 
 # --- The rule sentences this file encodes. ---
 for quote in [
@@ -123,7 +152,8 @@ for quote in [
 ]:
     assert quote in rules, f"rules text no longer contains: {quote!r}"
 
-# The rules are still the 2025 edition; the 2026 dates come from the formula.
+# Built from the 2025 edition, whose sentences are asserted above; the 2026
+# edition is asserted for the band sentence, sample log, window and no bonus.
 assert "2025 New York QSO Party" in rules and "v1.2 FINAL 2025-10-01" in rules, \
     "the rules PDF is no longer the 2025 v1.2 revision — re-verify and revisit the partial marker"
 
@@ -137,7 +167,7 @@ nyqp = {
     "homeState": "NY",
     "countyAbbrLength": 3,
     # "All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter
-    # bands)". 60 m is included on that literal reading; microwave above 70 cm
+    # bands)". 60 m is included on that literal reading; microwave above 23 cm
     # cannot be expressed by Band. See notes and nyqp_rules.md §10.
     "validBands": BANDS,
     # Phone 1, CW 2, RTTY/digital 3 — the first party where digital outscores CW.
@@ -164,7 +194,8 @@ nyqp = {
             "countScope": "once",
         },
     },
-    # No bonus station and no bonus points anywhere in the 17 pages.
+    # No bonus station and no bonus points in either edition (17 pages in
+    # 2025, 18 in 2026); asserted above.
     "bonuses": [],
     # 'send signal report and "DX."' — the literal token.
     "dxStyle": "token",
@@ -214,27 +245,33 @@ nyqp = {
         "stations may operate a county line; a moving mobile changes county instead, and a New "
         "York station that changes county is a new station for points and multiplier credit. "
         "No bonus station, no bonus points, no final-score multiplier. "
-        "ELEVEN VALID BANDS, the widest list of any bundled party: 'All FCC allocated amateur "
-        "frequencies (excluding the 30, 17, and 12 meter bands)'. Note two consequences. First, "
+        "THE 2026 EDITION CHANGES NO RULE THIS DEFINITION ENCODES. The definition was built from "
+        "the 2025 edition, with the 2026 date from the formula in its own title block ('Third "
+        "Saturday in October'). The sponsor has since posted '2026 New York QSO Party Rules v1.1 "
+        "2026-09-25', banked as nyqp_rules_2026.txt on 2026-12-02 and introduced on its rules "
+        "page as 'no substantial changes'. A word-by-word comparison with the 2025 text bears that "
+        "out: the frequencies, QSO points, multipliers, scoring, county list and sample log are "
+        "unchanged. What differs is the dates (October 17, 2026, which this definition already "
+        "ships, and the 1 November log deadline), the window written to the minute ('from 14:00 "
+        "UTC through 01:59 UTC') rather than to the second, category and overlay wording, a new "
+        "'Additional Overlay Details' section, the Rookie licence year and the New York club "
+        "definition used for awards. The generator asserts the band sentence, the sample log's "
+        "microwave rows, the 2026 date and window, and the absence of any bonus against it. "
+        "THIRTEEN VALID BANDS: 'All FCC allocated amateur frequencies (excluding the 30, 17, "
+        "and 12 meter bands)'. Note two consequences. First, "
         "60 M IS INCLUDED on that literal reading - the rules exclude only the three WARC bands "
         "and 60 m is an FCC amateur allocation - which no other bundled party permits, so treat "
         "it as the sponsor's words rather than as settled convention. Second, KNOWN LIMITATION: "
-        "the sponsor's own sample log contains QSOs on 902 MHz, 1.2 GHz and 10 GHz, and this "
-        "app's band list stops at 70 cm, so microwave contacts cannot be logged. Recorded "
-        "rather than built, as PAQP's 630 m and 2200 m are. "
-        "OPEN QUESTIONS (why this is partial): (1) The published rules are the 2025 edition and "
-        "no 2026 revision has been posted. The DATE is not in doubt: the formula is printed in "
-        "the document's own title block ('Third Saturday in October'), 17 October 2026 is the "
-        "third Saturday, and the rules' own parentheticals pin the offset - 1400 UTC = 10 AM "
-        "Eastern and 01:59:59 UTC = 9:59:59 PM Eastern, both still true in 2026 since DST ends "
-        "1 November. What is unverified is whether any RULE changed for 2026. Re-check nyqp.org "
-        "before 17 October 2026 and re-run gen_nyqp.py, whose quoted-sentence assertions fail "
-        "loudly if the text moved. (2) No rule states whether stations outside New York may work "
-        "only New York stations. The Objective reads 'Work as many New York stations and as many "
-        "New York counties as possible', which is an aim rather than a limit, and out-of-state "
+        "this app's band list stops at 23 cm, so the 10 GHz contacts in the sponsor's own sample "
+        "log cannot be logged. The same log's 902 MHz and 1.2 GHz rows are 33 cm and 23 cm, "
+        "which the app gained, and this list took, on 2026-12-02. Recorded rather than built, "
+        "as PAQP's 630 m and 2200 m are. "
+        "OPEN QUESTION (why this is partial): No rule states whether stations outside New York may "
+        "work only New York stations. The Objective reads 'Work as many New York stations and as "
+        "many New York counties as possible', which is an aim rather than a limit, and out-of-state "
         "multipliers are NY counties only. Shipped with the restriction ON, as for NJQP, IAQP, "
         "NHQP, PAQP and SDQP, so a stray non-NY contact is visibly flagged NO CREDIT rather "
-        "than silently adding points. Confirm both, and the 60 m reading, with the sponsor "
+        "than silently adding points. Confirm it, and the 60 m reading, with the sponsor "
         "before submitting a log."
     ),
 }
@@ -249,5 +286,5 @@ print(f"  in-state ceiling: {US_STATES} states + {len(counties)} counties + "
       f"{PROVINCES} provinces = {IN_STATE_MAX} (rules say 125)")
 print(f"  out-of-state ceiling: {len(counties)} counties (rules say 62)")
 print(f"  points: phone 1, CW 2, digital 3 — digital outscores CW here")
-print(f"  bands: {len(BANDS)} — all but WARC, including 60 m; microwave unloggable")
+print(f"  bands: {len(BANDS)} — all but WARC, including 60 m and 33/23 cm; 10 GHz unloggable")
 print(f"  schedule: 1 window, 12 h (1400Z Sat 17 Oct -> 0200Z Sun 18 Oct 2026)")

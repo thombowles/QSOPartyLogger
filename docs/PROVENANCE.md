@@ -489,13 +489,21 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **names** come from the PDF's table — [`gen_nyqp.py`](research/gen_nyqp.py)
   asserts the two sets agree exactly. The sponsor also states its Cabrillo
   `CONTEST:` value and its in-state multiplier maximum, both of which the
-  generator asserts (50 + 62 + 13 = 125). `verified: partial` — no 2026 revision
-  is posted, though the date is settled by the formula printed in the document's
-  own title block ("Third Saturday in October") plus its EDT parentheticals.
-  **Two readings worth knowing:** 60 m is included because the rules exclude only
-  30/17/12 m, which no other bundled party does; and the sponsor's sample log
-  contains 902 MHz, 1.2 GHz and 10 GHz QSOs, which `Band` cannot express, so
-  microwave contacts cannot be logged.
+  generator asserts (50 + 62 + 13 = 125). The 2026 date was first settled by the
+  formula printed in the document's own title block ("Third Saturday in
+  October") plus its EDT parentheticals. **The 2026 edition**, "2026 New York QSO
+  Party Rules v1.1 2026-09-25", was banked 2026-12-02 as
+  [`nyqp_rules_2026.txt`](research/nyqp_rules_2026.txt) with its URL, dates and
+  sha256, and compared word for word: it states that date and changes no rule the
+  definition encodes (dates, category and overlay wording, the Rookie year and the
+  club definition differ; `nyqp_rules.md` §15). The generator asserts its band
+  sentence, sample log rows, date, window and lack of any bonus. `verified:
+  partial` — whether stations outside New York may work only New York stations is
+  inferred. **Two readings worth knowing:** 60 m is included because the rules
+  exclude only 30/17/12 m, which no other bundled party does; and the sponsor's
+  sample log contains 902 MHz, 1.2 GHz and 10 GHz QSOs. The first two are 33 cm
+  and 23 cm, in the band list since 2026-12-02; `Band` cannot express 10 GHz, so
+  those contacts cannot be logged.
 - ILQP: rules from the Western Illinois ARC's official PDF ("Announcing the 2025
   Illinois QSO Party") plus the club's official county abbreviation PDF, both read
   verbatim 2026-07-24. **A secondary source was wrong and it mattered:** a web

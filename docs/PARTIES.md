@@ -560,9 +560,11 @@ Entries are in contest-date order.
   York". DX scores points but never multiplies. County lines have a **stated
   maximum of two** counties, `/`-separated and logged as two QSOs. 62 counties
   with dense near-collisions (`CHA`/`CHE`/**`CGO`**, three Sch- counties,
-  `STE`/`STL`) plus the five NYC boroughs. Eleven bands — the widest list here,
-  and the only party permitting **60 m**. `verified: partial` — the rules are the
-  2025 edition.
+  `STE`/`STL`) plus the five NYC boroughs. Thirteen bands — every band the app
+  has but the three WARC exclusions, 33 cm and 23 cm included — and the only
+  party permitting **60 m**. Built from the 2025 edition; the 2026 edition (v1.1,
+  banked 2026-12-02) changes no rule it encodes. `verified: partial` — whether
+  stations outside New York may work only New York stations is inferred.
 
 - **Illinois QSO Party** (Oct 18, 2026) — the season's last, and its shortest:
   **8 hours, Sunday only**. 102 counties with mixed 3/4 codes (`LEE` alone is

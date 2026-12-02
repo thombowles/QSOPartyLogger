@@ -180,9 +180,13 @@ KINDS = {
     "nmqp": [
         (0, "provenance", "The W1AW/5 bonus is 2026-only and must be removed when the 2027 rules are read."),
     ],
+    # 2026-12-02: 33 cm and 23 cm joined, so of the sample log's microwave only
+    # 10 GHz is left unloggable. The 2026 edition, banked the same day, changes
+    # no encoded rule, so item 1 is no longer "the rules are the 2025 edition"
+    # (provenance) but the two readings the definition infers (ruleInference).
     "nyqp": [
-        (0, "cosmetic", "The sponsor’s own sample log uses bands above 70 cm, which cannot be logged here."),
-        (1, "provenance", "The rules are the 2025 edition; the date comes from the formula in their own title block."),
+        (0, "cosmetic", "The sponsor’s own sample log has 10 GHz contacts, which cannot be logged here."),
+        (1, "ruleInference", "Inferred: stations outside New York may work only New York stations, and 60 m is legal on the band sentence's literal reading."),
     ],
     "ohqp": [],
     "okqp": [
