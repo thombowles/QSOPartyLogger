@@ -57,6 +57,16 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var excludedRawModes: [String] { excludedRawModesRaw ?? [] }
     private let excludedRawModesRaw: [String]?
 
+    /// Whether the Cabrillo file leaves out the rows in `excludedRawModes`,
+    /// for a sponsor who wants them out of the log and not merely unscored:
+    /// NCQP, "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log"; KSQP,
+    /// "Don’t include FT4/8 contacts in your regular KSQP log." The file's
+    /// derived `CATEGORY-MODE:` follows the rows it keeps. Cabrillo only:
+    /// the ADIF keeps every row. Set it only beside `excludedModes`, and only
+    /// with the sponsor's sentence. Absent = every row is written.
+    var cabrilloOmitsExcludedModes: Bool { cabrilloOmitsExcludedModesRaw ?? false }
+    private let cabrilloOmitsExcludedModesRaw: Bool?
+
     /// Max counties one station may claim simultaneously (county lines).
     /// ALQP forbids line sitting (1); TnQP/WA/COQP allow 2; IAQP junctions 4.
     var maxSimultaneousCounties: Int { maxSimultaneousCountiesRaw ?? 4 }
@@ -980,6 +990,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case dxTokenAliasesRaw = "dxTokenAliases"
         case allowedModeClassesRaw = "allowedModes"
         case excludedRawModesRaw = "excludedModes"
+        case cabrilloOmitsExcludedModesRaw = "cabrilloOmitsExcludedModes"
         case maxSimultaneousCountiesRaw = "maxSimultaneousCounties"
         case stateAliasesRaw = "stateAliases"
         case excludedStateTokensRaw = "excludedStateTokens"

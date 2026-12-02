@@ -17,6 +17,7 @@ enum CabrilloExporter {
         var lines: [String] = []
         let s = log.station
         let side = contest.resolvedSideID(log.sideID)
+        let rows = writtenRows(log, contest: contest)
 
         lines.append("START-OF-LOG: 3.0")
         lines.append("CREATED-BY: \(creator)")
@@ -26,7 +27,7 @@ enum CabrilloExporter {
         lines.append("CATEGORY-OPERATOR: \(s.categoryOperator.rawValue)")
         lines.append("CATEGORY-ASSISTED: \(s.categoryAssisted.rawValue)")
         lines.append("CATEGORY-BAND: \(s.categoryBand ?? "ALL")")
-        lines.append("CATEGORY-MODE: \(contest.cabrillo.categoryMode ?? categoryMode(log.qsos))")
+        lines.append("CATEGORY-MODE: \(contest.cabrillo.categoryMode ?? categoryMode(rows))")
         lines.append("CATEGORY-POWER: \(s.categoryPower.rawValue)")
         lines.append("CATEGORY-STATION: \(s.categoryStation.rawValue)")
         lines.append("CATEGORY-TRANSMITTER: \(s.categoryTransmitter.rawValue)")
@@ -53,11 +54,23 @@ enum CabrilloExporter {
         }
 
         let myCall = s.callsign.uppercased()
-        for q in log.qsos.sortedChronologically() {
+        for q in rows {
             lines.append(qsoLine(q, myCall: myCall, contest: contest, side: side))
         }
         lines.append("END-OF-LOG:")
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The rows the file lists, in time order: every row, or, where
+    /// `CabrilloSpec.omitsExcludedRawModes` is set, every row but those in a
+    /// raw mode the contest bars by name, matched as the engine matches them
+    /// (`ContestDefinition.barredRawModes`). Such a row scores nothing either
+    /// way, so the claimed score is the same.
+    static func writtenRows(_ log: ContestLog, contest: ContestDefinition) -> [QSO] {
+        let rows = log.qsos.sortedChronologically()
+        guard contest.cabrillo.omitsExcludedRawModes else { return rows }
+        let barred = contest.barredRawModes
+        return rows.filter { !barred.contains($0.rawMode.uppercased()) }
     }
 
     /// The `PartyDefinition` overload: lower, then export on the model.

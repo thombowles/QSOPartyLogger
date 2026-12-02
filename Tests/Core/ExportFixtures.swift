@@ -195,6 +195,21 @@ enum ExportFixtures {
             ]
             out.append(Fixture(name: "nyqp-inside-vhf-fm-digital", party: p, log: log))
         }
+        // 13 on. Every party that bars a raw mode by name, in id order, from
+        //     outside (TX): a CW row, then an FT8 row and an FT4 row. Its file
+        //     lists the barred rows until the party sets
+        //     `cabrilloOmitsExcludedModes`, which each does in its own commit
+        //     with its sponsor's words, re-recording this fixture without
+        //     them. North Dakota bars FT8 alone, so its FT4 row stays.
+        let barring = PartyCatalog.loadBundled().filter { !$0.excludedRawModes.isEmpty }.sorted { $0.id < $1.id }
+        for p in barring {
+            let c = p.counties.map(\.abbr)
+            var log = ContestLog(partyID: p.id, station: station(), myLocation: .outOfState(location: "TX"))
+            log.qsos = [row(1, call: "W0BH", my: "TX", their: c[0]),
+                        row(2, call: "K0AA", mode: .digital, freq: 14_074, my: "TX", their: c[1], rawMode: "FT8"),
+                        row(3, call: "N0XYZ", mode: .digital, freq: 14_080, my: "TX", their: c[2], rawMode: "FT4")]
+            out.append(Fixture(name: "\(p.id)-outside-barred-modes", party: p, log: log))
+        }
         return out
     }
 }

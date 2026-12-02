@@ -24,6 +24,11 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// every raw word a log can hold (`USB`, `LSB`, `PH`…) and would silently
     /// void the ones it forgot. Empty = nothing barred.
     let excludedRawModes: [String]
+    /// `excludedRawModes` upper-cased: a row is barred when its raw mode,
+    /// upper-cased, is in here. One definition for the engine, which scores
+    /// such a row as an invalid mode, and the Cabrillo export, which can
+    /// leave it out (`CabrilloSpec.omitsExcludedRawModes`).
+    var barredRawModes: Set<String> { Set(excludedRawModes.map { $0.uppercased() }) }
     let tokenSets: [TokenSet]
     let sides: [Side]
     let exchange: [ExchangeElement]

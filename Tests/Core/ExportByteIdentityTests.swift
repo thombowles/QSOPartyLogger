@@ -73,6 +73,10 @@ final class ExportByteIdentityTests: XCTestCase {
             "ksqp-inside-county-line", "ksqp-outside", "ksqp-outside-dx", "cqp-inside-serials", "naqpcw-name",
             "skeeter-member", "paqp-inside-sections", "sevenqp-inside-multistate", "warun-inside-prefix-dx", "mdc-inside-no-rst",
             "ksqp-outside-phone", "nyqp-inside-vhf-fm-digital",
+            "idqp-outside-barred-modes", "ilqp-outside-barred-modes", "ksqp-outside-barred-modes",
+            "moqp-outside-barred-modes", "ncqp-outside-barred-modes", "ndqp-outside-barred-modes",
+            "neqp-outside-barred-modes", "okqp-outside-barred-modes", "sevenqp-outside-barred-modes",
+            "wiqp-outside-barred-modes",
         ])
     }
 }

@@ -40,7 +40,7 @@ extension ScoreEngine {
         let rawModes = contest.allowedRawModes.map { Set($0.map { $0.uppercased() }) }
         // …and neither is a raw mode the sponsor bars inside a class it runs
         // (ILQP: "FT4 and FT8 contacts will receive no contact credit").
-        let barredModes = Set(contest.excludedRawModes.map { $0.uppercased() })
+        let barredModes = contest.barredRawModes
         let inAllowedMode = rows.filter {
             allowedModes.contains($0.modeClass)
                 && (rawModes?.contains($0.rawMode.uppercased()) ?? true)

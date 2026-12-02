@@ -583,6 +583,7 @@ question under Article 3, not an invitation to infer.
 | DX stations send their country prefix | `dxStyle: "prefix"` |
 | No digital category | `allowedModes: ["phone", "cw"]` |
 | "No FT8 or FT4", though digital is allowed | `excludedModes: ["FT8", "FT4"]` — only a sentence that *bars* a mode; a condition ("must carry the full exchange") bars nothing |
+| The sponsor wants barred contacts out of the log, not just unscored ("DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log") | `cabrilloOmitsExcludedModes: true` beside `excludedModes` — Cabrillo only; the ADIF keeps every row |
 | County-line sitting forbidden / 2 allowed / junctions | `maxSimultaneousCounties` |
 | "DC counts as Maryland" | `stateAliases: {"DC": "MD"}` |
 | Home state's own token never sent | `excludedStateTokens` (defaults to `[homeState]`) |

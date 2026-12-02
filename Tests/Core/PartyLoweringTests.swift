@@ -369,6 +369,22 @@ final class PartyLoweringTests: XCTestCase {
         }
     }
 
+    /// The parties whose Cabrillo file leaves out the rows they bar by name.
+    /// Each sets the switch in its own commit with its sponsor's words, so
+    /// this list grows one party at a time, and it can never name a party
+    /// that bars nothing, where the switch would mean nothing.
+    func testTheCabrilloLeavesOutBarredRowsOnlyWhereThePartySaysSo() throws {
+        var flagged: [String] = []
+        for p in PartyCatalog.loadBundled().sorted(by: { $0.id < $1.id }) {
+            let omits = try PartyLowering.lower(p).cabrillo.omitsExcludedRawModes
+            XCTAssertEqual(omits, p.cabrilloOmitsExcludedModes, p.id)
+            guard omits else { continue }
+            flagged.append(p.id)
+            XCTAssertFalse(p.excludedRawModes.isEmpty, "\(p.id) leaves barred rows out but bars no mode")
+        }
+        XCTAssertEqual(flagged, [])
+    }
+
     func testLoweredIsCachedByValue() throws {
         let p = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
         let a = PartyLowering.lowered(p), b = PartyLowering.lowered(p)

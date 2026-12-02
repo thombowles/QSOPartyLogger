@@ -139,11 +139,20 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
     /// which is why this is a switch beside `.state` rather than
     /// `.entrantToken`. Default false.
     let homeSideWritesSentToken: Bool
+    /// Leave out of the QSO lines every row in a raw mode the contest bars by
+    /// name (`ContestDefinition.barredRawModes`, matched as the engine matches
+    /// it), and derive an unpinned `CATEGORY-MODE:` from the rows that remain.
+    /// For a sponsor who wants such contacts out of the log, not merely
+    /// unscored: "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log"
+    /// (NCQP). ADIF keeps every row: it is the station's record, not the
+    /// submission. Default false: every row is written.
+    let omitsExcludedRawModes: Bool
 
     init(contest: String, location: Location, transmitterColumn: Bool = false,
          serialSequence: SerialSequence = .contest, categoryMode: String? = nil,
          homeLocation: String? = nil, reportColumn: Bool = false,
-         submittable: Bool = true, homeSideWritesSentToken: Bool = false) {
+         submittable: Bool = true, homeSideWritesSentToken: Bool = false,
+         omitsExcludedRawModes: Bool = false) {
         self.contest = contest
         self.location = location
         self.transmitterColumn = transmitterColumn
@@ -153,11 +162,12 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
         self.reportColumn = reportColumn
         self.submittable = submittable
         self.homeSideWritesSentToken = homeSideWritesSentToken
+        self.omitsExcludedRawModes = omitsExcludedRawModes
     }
 
     private enum CodingKeys: String, CodingKey {
         case contest, location, transmitterColumn, serialSequence, categoryMode, homeLocation, reportColumn
-        case submittable, homeSideWritesSentToken
+        case submittable, homeSideWritesSentToken, omitsExcludedRawModes
     }
 
     init(from decoder: Decoder) throws {
@@ -170,7 +180,8 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
                   homeLocation: try c.decodeIfPresent(String.self, forKey: .homeLocation),
                   reportColumn: try c.decodeIfPresent(Bool.self, forKey: .reportColumn) ?? false,
                   submittable: try c.decodeIfPresent(Bool.self, forKey: .submittable) ?? true,
-                  homeSideWritesSentToken: try c.decodeIfPresent(Bool.self, forKey: .homeSideWritesSentToken) ?? false)
+                  homeSideWritesSentToken: try c.decodeIfPresent(Bool.self, forKey: .homeSideWritesSentToken) ?? false,
+                  omitsExcludedRawModes: try c.decodeIfPresent(Bool.self, forKey: .omitsExcludedRawModes) ?? false)
     }
 }
 

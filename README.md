@@ -328,7 +328,9 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   lists that second entry as a grey note, as it does Nebraska's FT8/FT4
   competition. The combined Indiana + 7QP + New England + Delaware log bars
   nothing, since Delaware admits FT8, but its per-sponsor lines leave a barred
-  contact out of that sponsor's count.
+  contact out of that sponsor's count. A party whose sponsor wants those
+  contacts out of the log, not just unscored, can also leave them out of its
+  Cabrillo file (`cabrilloOmitsExcludedModes`); the ADIF keeps every row.
 - **A barred digital mode is logged as declared, and the bar says so.** With
   `FT8` as the station's digital mode in a party that bars it, a contact is
   logged FT8 and earns nothing, which is what those sponsors' rules say. It is
@@ -1347,6 +1349,14 @@ Leave it out unless a sentence bars the mode: a condition such as "digital modes
 must carry the full exchange" bars nothing, and neither does a list that merely
 says "SSB" where another sponsor says "phone".
 
+`cabrilloOmitsExcludedModes: true` leaves the rows in those modes out of the
+Cabrillo file, and a derived `CATEGORY-MODE:` then describes the rows that are
+left, so a CW log with a stray FT8 row in it is a CW entry. The claimed score is
+the same either way, since such a row scores nothing, and the ADIF file keeps
+every row. Set it beside `excludedModes`, and only where a sponsor's sentence
+wants those contacts out of the log, as NCQP's "DO NOT INCLUDE FT-8/4 QSOS in
+the regular Cabrillo log" does. Without it, every row is written.
+
 `cabrilloInStateLocation: "county"` puts an in-state entrant's county, the one
 their first contact sent, in the Cabrillo `LOCATION:` header instead of the
 party's state. Set it only where the sponsor asks: NYQP does ("For fixed
@@ -1397,7 +1407,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3486 unit tests**, none of which need hardware, a network or a microphone —
+**3490 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
