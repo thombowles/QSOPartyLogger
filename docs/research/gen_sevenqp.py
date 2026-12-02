@@ -128,7 +128,12 @@ assert ("7th-area stations multiply total QSO points by the total of states (50)
 assert "Non-7th-area stations multiply total QSO points by 7th-area counties (259) worked." in flat
 assert 'Non-7th-area stations send signal report plus state/province/"DX" two-letter codes.' in flat
 
-# WSJT is excluded by name - the same gap Illinois, North Dakota and Nebraska have.
+# WSJT modes are barred by name (excludedModes). FT8 and FT4 are the WSJT modes
+# this app names, and every other computer-to-computer mode is digital, so RTTY
+# and PSK31 stay. Re-read 2026-12-02: the rules tab is unchanged - still '2026
+# Rules', dated 02/09/2026 - and only the footer moved, to 'Site last updated
+# on: September 10, 2026'.
+EXCLUDED_MODES = ["FT8", "FT4"]
 assert "WSJT modes do not support the 7QP exchange, so are not allowed." in flat
 assert "Any computer-to-computer mode is considered digital." in flat
 
@@ -168,11 +173,14 @@ NOTES = (
     "the count never reached ten; as of 2026-08-01 the entity is resolved from the WORKED "
     "CALLSIGN against the ARRL DXCC List (January 2026 edition, Resources/DXCC, generated "
     "by gen_dxcc.py), the same split N1MM makes, so twelve entities offered pay the ten "
-    "the sponsor allows. KNOWN LIMITATION 1 - "
-    "'WSJT modes do not support the 7QP exchange, so are not allowed' cannot be enforced, "
-    "since ModeClass.digital covers RTTY and PSK, which this party does allow, alongside "
-    "FT8, which it does not. FOURTH USER of that gap after Illinois, North Dakota and "
-    "Nebraska. OPEN QUESTION 1: NO MAXIMUM IS STATED FOR SIMULTANEOUS COUNTIES. The rules "
+    "the sponsor allows. FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM: 'WSJT modes do "
+    "not support the 7QP exchange, so are not allowed', and FT8 and FT4 are the WSJT modes "
+    "this app names. 'Any computer-to-computer mode is considered digital', so RTTY and "
+    "PSK31 stay. The mode pickers leave FT8 and FT4 out, typing either is refused, and the "
+    "radio bar warns while the next contact would be logged in one of them. A contact "
+    "logged in either anyway earns no points and no multiplier, but the Cabrillo export "
+    "still writes it, so KEEP FT8/FT4 OUT OF THE LOG. "
+    "OPEN QUESTION 1: NO MAXIMUM IS STATED FOR SIMULTANEOUS COUNTIES. The rules "
     "require county-line operation within 500 feet of the line and print a two-county "
     "example (UTRIC/IDBEA), but cap nothing; the schema default of 4 ships, which never "
     "refuses a legal exchange. NOTE ALSO the sponsor's county-line shorthand 'ORDES/JEF', "
@@ -218,6 +226,8 @@ party = {
     "bonuses": [],
     "dxStyle": "token",
     "allowedModes": ["phone", "cw", "digital"],
+    # "WSJT modes do not support the 7QP exchange, so are not allowed."
+    "excludedModes": EXCLUDED_MODES,
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
@@ -246,6 +256,7 @@ print(f"  county NAMES repeat across states ({len(lincolns)} Lincolns); only cod
 print("  points: SSB 2, CW 3, DIGITAL 4 - digital pays most here")
 print("  multipliers ONCE overall; DXCC capped at 10 (a cap that can never bind)")
 print("  schedule: 1 window, 18 h, first Saturday in May")
-print("  NOT shipped: the WSJT exclusion; the ORDES/JEF county-line shorthand")
+print(f"  modes: WSJT barred by name, as {' and '.join(EXCLUDED_MODES)}")
+print("  NOT shipped: the ORDES/JEF county-line shorthand")
 print("  NO HUB SOURCE: 7qp-table.php 302s to a login page")
 print(f"  wrote {os.path.normpath(OUT)}")

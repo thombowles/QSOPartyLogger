@@ -223,9 +223,10 @@ KINDS = {
     "sdqp": [
         (0, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
     ],
+    # 7QP's WSJT bar is enforced since 2026-12-02 (excludedModes), which closed
+    # its cosmetic caveat; the counties question moved up to item 0.
     "sevenqp": [
-        (0, "cosmetic", "The sponsor bars WSJT modes and this app cannot enforce it."),
-        (1, "ruleInference", "No maximum for simultaneous counties is stated; the schema default of four ships."),
+        (0, "ruleInference", "No maximum for simultaneous counties is stated; the schema default of four ships."),
     ],
     "skeeter": [
         (0, "ruleInference", "A Mixed entry working one station on CW and SSB of the same band is credited twice — the sponsor names only bands."),

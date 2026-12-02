@@ -841,6 +841,15 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **Bands re-read 2026-12-02** (still the 2024 edition, text unchanged):
   "All HF bands excluding WARC bands" and "any band and mode 6 meters and up",
   so 33 cm and 23 cm joined the list once the app had them (12 bands).
+- 7QP: rules and the State/County list from the 7QP consortium's own site
+  (`7qp.org/new/Page.asp?content=rules`, coordinated by the Central Oregon DX
+  Club), read verbatim 2026-07-26 — headed "2026 Rules", dated 02/09/2026; the
+  full record is [`sevenqp_rules.md`](research/sevenqp_rules.md). The Cabrillo
+  `CONTEST:` header comes from WA7BNM under Article 1's exception. **WSJT modes
+  are barred by name** (`excludedModes` FT8 and FT4, 2026-12-02): "WSJT modes
+  do not support the 7QP exchange, so are not allowed". Re-read that day: the
+  rules are unchanged, the footer now reads "Site last updated on: September
+  10, 2026", and no 2027 edition is posted.
 - IN7QPNE (the combined May-weekend entry) has no sponsor of its own: its
   counties, bands and modes are generated from the four bundled member
   definitions by [`gen_in7qpne.py`](research/gen_in7qpne.py), and the shared

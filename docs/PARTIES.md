@@ -309,7 +309,10 @@ Entries are in contest-date order.
   5-letter `state+county` (`AZYVP` is Yavapai, Arizona), so county *names*
   repeat freely while codes stay unique, and a county line can cross a state
   line (`UTRIC/IDBEA`). Eighteen hours, one window; digital pays most (SSB 2,
-  CW 3, digital 4). `verified: partial`.
+  CW 3, digital 4). "WSJT modes do not support the 7QP exchange, so are not
+  allowed": since 2026-12-02 the app bars FT8 and FT4 by name
+  (`excludedModes`), so they are not offered and a row in either scores
+  nothing. RTTY and PSK31 stay. `verified: partial`.
 - **Indiana QSO Party** (May 2, 2026) — 12 hours, 92 counties, and a
   **five-character `IN`+county exchange** (`INMRN` is Marion; `INMAR` doesn't
   exist) — the same code shape 7QP uses, for a single state. **QSO points
