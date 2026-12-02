@@ -57,6 +57,16 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var excludedRawModes: [String] { excludedRawModesRaw ?? [] }
     private let excludedRawModesRaw: [String]?
 
+    /// Whether the Cabrillo file leaves out the rows in `excludedRawModes`,
+    /// for a sponsor who wants them out of the log and not merely unscored:
+    /// NCQP, "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log"; KSQP,
+    /// "Don’t include FT4/8 contacts in your regular KSQP log." The file's
+    /// derived `CATEGORY-MODE:` follows the rows it keeps. Cabrillo only:
+    /// the ADIF keeps every row. Set it only beside `excludedModes`, and only
+    /// with the sponsor's sentence. Absent = every row is written.
+    var cabrilloOmitsExcludedModes: Bool { cabrilloOmitsExcludedModesRaw ?? false }
+    private let cabrilloOmitsExcludedModesRaw: Bool?
+
     /// Max counties one station may claim simultaneously (county lines).
     /// ALQP forbids line sitting (1); TnQP/WA/COQP allow 2; IAQP junctions 4.
     var maxSimultaneousCounties: Int { maxSimultaneousCountiesRaw ?? 4 }
@@ -143,6 +153,18 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// the exports read the entrant's own token.
     var hasHomeRegion: Bool { hasHomeRegionRaw ?? true }
     private let hasHomeRegionRaw: Bool?
+
+    /// What an in-state entrant writes in the Cabrillo `LOCATION:` header.
+    /// The default, `.state`, is the party's own state — what most sponsors
+    /// ask for, or leave unsaid. `.county` is the county of the entrant's
+    /// first contact, falling back to their location setting. NYQP's rules
+    /// ask for it: "For fixed stations in New York, use your NYQP-approved
+    /// three-letter county abbreviation", and a mobile uses "any county
+    /// activated during the contest". WIQP's forbid it ("It should never
+    /// contain county information"). Cabrillo only: ADIF's `MY_STATE` still
+    /// names the state.
+    var cabrilloInStateLocation: CabrilloInStateLocation { cabrilloInStateLocationRaw ?? .state }
+    private let cabrilloInStateLocationRaw: CabrilloInStateLocation?
 
     /// State tokens that are not valid in this party beyond the home state
     /// (MDC: DC arrives as the WDC county entity, so both MD and DC are out).
@@ -337,6 +359,14 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     enum DXStyle: String, Codable, Sendable {
         case token
         case prefix
+    }
+
+    /// What an in-state entrant's Cabrillo `LOCATION:` names.
+    enum CabrilloInStateLocation: String, Codable, Sendable {
+        /// The party's own state, `homeState`.
+        case state
+        /// The county the entrant sent on their first contact.
+        case county
     }
 
     /// Final-score factors by entry category. Values are whole numbers in most
@@ -952,6 +982,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case homeStatesRaw = "homeStates"
         case inStateLabelRaw = "inStateLabel"
         case hasHomeRegionRaw = "hasHomeRegion"
+        case cabrilloInStateLocationRaw = "cabrilloInStateLocation"
         case countyTermRaw = "countyTerm"
         case countyTermPluralRaw = "countyTermPlural"
         case dxStyleRaw = "dxStyle"
@@ -959,6 +990,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case dxTokenAliasesRaw = "dxTokenAliases"
         case allowedModeClassesRaw = "allowedModes"
         case excludedRawModesRaw = "excludedModes"
+        case cabrilloOmitsExcludedModesRaw = "cabrilloOmitsExcludedModes"
         case maxSimultaneousCountiesRaw = "maxSimultaneousCounties"
         case stateAliasesRaw = "stateAliases"
         case excludedStateTokensRaw = "excludedStateTokens"

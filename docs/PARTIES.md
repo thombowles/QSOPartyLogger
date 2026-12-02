@@ -114,8 +114,9 @@ Entries are in contest-date order.
   that costs no points, the Cabrillo `CONTEST:` header coming from the WA7BNM
   registry because the sponsor's rules state none. FT8/FT4 belong to a separate
   Weak Signal Showcase and must be kept out of this log; since 2026-12-02 the
-  app bars both by name (`excludedModes`), so they are not offered and a row in
-  either scores nothing.
+  app bars both by name (`excludedModes`), so they are not offered, a row in
+  either scores nothing, and the Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it).
 - **Oklahoma QSO Party** (Mar 14–15, 2026) — 20 hours in two windows. 77
   counties, and **the sponsor names its own traps**: seven pairs it says "cause
   considerable confusion" (`GAR`/`GRV`, `GRA`/`GNT`, `HAR`/`HRP`, `MCL`/`MCU`,
@@ -125,8 +126,9 @@ Entries are in contest-date order.
   **four**, each on its own log line — the sponsor names a real three-county
   junction. Oklahoma mobiles earn 500 points per county with ≥10 QSOs, which is
   modelled. "Just to be clear, no FT8 or FT4": since 2026-12-02 the app bars
-  both by name (`excludedModes`), so they are not offered and a row in either
-  scores nothing. **`verified: partial`** on whether Oklahoma itself counts via a
+  both by name (`excludedModes`), so they are not offered, a row in either scores
+  nothing, and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the
+  ADIF keeps it). **`verified: partial`** on whether Oklahoma itself counts via a
   county — and note that `qsl.net/okdxa/OKQP.htm`, still the top search result,
   is the **2003** rules and wrong four ways.
 - **Idaho QSO Party** (Mar 14–15, 2026) — "The SPUD RUN", 24 hours in two
@@ -139,10 +141,11 @@ Entries are in contest-date order.
   county. 44 counties, and the `B` cluster is the worst in the app — ten counties
   begin with B and **`BON` is not a code at all**, since Bonner (`BNR`) and
   Bonneville (`BNV`) would both claim it. "No FT-8 type modes": since 2026-12-02
-  the app bars FT8 and FT4 by name (`excludedModes`), so they are not offered
-  and a row in either scores nothing. `verified: partial`: QRP QSOs are worth
-  5 points and this app pays the normal rate, and the tiered dormant-county bonus
-  can't be expressed. Also one of 7QP's seven states.
+  the app bars FT8 and FT4 by name (`excludedModes`), so they are not offered,
+  a row in either scores nothing, and the Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`: QRP
+  QSOs are worth 5 points and this app pays the normal rate, and the tiered
+  dormant-county bonus can't be expressed. Also one of 7QP's seven states.
 - **Wisconsin QSO Party** (Mar 15, 2026) — seven hours, the **shortest total
   operating time** of any bundled party. 72 counties with three dense clusters:
   three `Mar-` counties of which only Marathon is `MAR`, three `Gr-` counties
@@ -156,7 +159,8 @@ Entries are in contest-date order.
   token `DX`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is
   the same table Vermont prints, and **is applied in full**. "FT8/FT4 QSO's are
   not accepted": since 2026-12-02 the app bars both by name (`excludedModes`),
-  so they are not offered and a row in either scores nothing. `verified:
+  so they are not offered, a row in either scores nothing, and the Cabrillo file
+  leaves it out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified:
   partial`, for two bonus rules that over-credit a narrow case.
 - **Virginia QSO Party** (Mar 21–22, 2026) — 26 hours, and **the first bundled
   party whose entities are not all counties**: 95 counties *and* 38 independent
@@ -209,7 +213,9 @@ Entries are in contest-date order.
   Expedition ships covered on the strength of the same rule paying "from a
   county or *county lines*". "FT4/FT8 or similar modes that do not allow free
   text sending will not be allowed": since 2026-12-02 the app bars both by name
-  (`excludedModes`), so they are not offered and a row in either scores nothing.
+  (`excludedModes`), so they are not offered, a row in either scores nothing,
+  and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the ADIF
+  keeps it).
 - **New Mexico QSO Party** (Apr 11, 2026) — 12 hours, sharing Missouri's day,
   and **the first bundled party whose power multiplier fit a whole number**: QRP
   ×5, Low ×2, High ×1, where Vermont's and Wisconsin's are the same shape with a
@@ -244,8 +250,9 @@ Entries are in contest-date order.
   an ND station logs the country prefix the rules ask for (since 2026-08-01,
   with the ARRL DXCC table; the score was never affected), and "Digital =
   (RTTY/PSK), NO FT8" is barred by name (`excludedModes`, since 2026-12-02), so
-  FT8 is not offered and an FT8 row scores nothing. **FT4 is not named**, so it
-  stays offered and scores — the open question that keeps it
+  FT8 is not offered, an FT8 row scores nothing, and the Cabrillo file leaves it
+  out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). **FT4 is not named**,
+  so it stays offered, scores and is written — the open question that keeps it
   `verified: partial`.
 - **Michigan QSO Party** (Apr 18, 2026) — 12 hours, 83 counties, and **the
   narrowest band list in the app**: CW and SSB on 80/40/20/15/10 only, no 160,
@@ -288,9 +295,10 @@ Entries are in contest-date order.
   deliberately not modelled: the FT8/FT4 *second contest* with its own
   grid-square multipliers, satellite QSOs, and the rare-grid bonus. Inside the
   main contest, "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)"
-  is enforced since 2026-12-02 (`excludedModes`): neither is offered, and a row
-  in either scores nothing. `verified: partial`, with the start hour an open
-  question.
+  is enforced since 2026-12-02 (`excludedModes`): neither is offered, a row in
+  either scores nothing, and the regular Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`, with
+  the start hour an open question.
 - **Florida QSO Party** (Apr 25–26, 2026) — 20 hours in two 10-hour legs, and
   **the narrowest band list in the app**: 40/20/15/10 only, which the sponsor's
   own arithmetic confirms ("worked once per mode per band for a total of **8
@@ -311,8 +319,10 @@ Entries are in contest-date order.
   line (`UTRIC/IDBEA`). Eighteen hours, one window; digital pays most (SSB 2,
   CW 3, digital 4). "WSJT modes do not support the 7QP exchange, so are not
   allowed": since 2026-12-02 the app bars FT8 and FT4 by name
-  (`excludedModes`), so they are not offered and a row in either scores
-  nothing. RTTY and PSK31 stay. `verified: partial`.
+  (`excludedModes`), so they are not offered, a row in either scores nothing,
+  and 7QP's own Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the
+  ADIF keeps it, and so does the combined IN7QPNE file, since Delaware admits
+  FT8). RTTY and PSK31 stay. `verified: partial`.
 - **Indiana QSO Party** (May 2, 2026) — 12 hours, 92 counties, and a
   **five-character `IN`+county exchange** (`INMRN` is Marion; `INMAR` doesn't
   exist) — the same code shape 7QP uses, for a single state. **QSO points
@@ -454,9 +464,12 @@ Entries are in contest-date order.
 - **Kansas QSO Party** (Aug 29–30, 2026) — verified against the official 2026
   rules; 1×1 word tracker included. "Don’t include FT4/8 contacts in your
   regular KSQP log": since 2026-12-02 the app bars FT8 and FT4 by name
-  (`excludedModes`), so they are not offered and a row in either scores
-  nothing. RTTY and PSK31 stay. The FT4/8 category itself, with its separate
-  `YOURCALL_FT.LOG` and count-only scoring, is not modelled.
+  (`excludedModes`), so they are not offered, a row in either scores nothing,
+  and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the ADIF
+  keeps it). RTTY and PSK31 stay. The FT4/8 category itself, with its separate
+  `YOURCALL_FT.LOG` and count-only scoring, is not modelled; the setup sheet
+  says so in a grey note (one `cosmetic` caveat, as for Nebraska's FT8/FT4
+  competition) and raises no warning.
 - **Tennessee QSO Party** (Sep 6, 2026) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
   allowed, DC counts as Maryland, K4TCG pays 100 bonus **per QSO** and TN
@@ -575,8 +588,12 @@ Entries are in contest-date order.
 - **New York QSO Party** (Oct 17, 2026) — the best-documented party here: the
   sponsor's rules carry a county table, a Canadian list **and a full Cabrillo
   spec**, so `NY-QSO-PARTY` comes from the sponsor rather than from WA7BNM — the
-  first party needing no fallback. **Digital pays 3 points, more than CW's 2** —
-  also a first. The sponsor's arithmetic closes exactly: 50 states + 62 counties
+  first party needing no fallback. The same spec asks an in-state entrant for a
+  **county in `LOCATION:`** ("use your NYQP-approved three-letter county
+  abbreviation"), the only sponsor here that does: the header names the county
+  of the first contact, while ADIF still names the state. **Digital pays 3
+  points, more than CW's 2** — also a first. The sponsor's arithmetic closes
+  exactly: 50 states + 62 counties
   + 13 provinces = the stated **125** in-state maximum, which only works because
   "the first valid New York county logged will count as the multiplier for New
   York". DX scores points but never multiplies. County lines have a **stated
@@ -599,10 +616,11 @@ Entries are in contest-date order.
   `verified: partial`, with one limitation recorded: ILQP's mode split is
   two-way (CW and digital are one mode for dupes, which this app doesn't flag).
   "FT4 and FT8 contacts will receive no contact credit": since 2026-12-02 the
-  app bars both by name (`excludedModes`), so they are not offered and a row in
-  either scores nothing. RTTY and PSK31 stay. The 2026 edition, posted
-  2026-10-05, gives that sentence word for word; the rest of the definition
-  still rests on the 2025 edition.
+  app bars both by name (`excludedModes`), so they are not offered, a row in
+  either scores nothing, and the Cabrillo file leaves it out
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). RTTY and PSK31 stay. Built
+  from the 2025 edition and moved to the 2026 one (posted 2026-10-05, adopted
+  2026-12-02), which changes no rule it encodes; two inferences keep it partial.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

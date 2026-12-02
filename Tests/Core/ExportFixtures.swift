@@ -170,14 +170,13 @@ enum ExportFixtures {
         //     York is the sponsor whose own sample log carries FM rows on 902 and
         //     1.2G, and whose rules name the Cabrillo tokens "FM, PH, CW, RY, DG".
         //
-        //     What this fixture pins is the QSO lines and the ADIF mode fields.
-        //     Its `LOCATION: NY` header is NOT sponsor-verified: NYQP says "For
-        //     fixed stations in New York, use your NYQP-approved three-letter
-        //     county abbreviation" (`docs/research/nyqp_rules_2025.txt`, LOCATION
-        //     field; both sponsor samples read `LOCATION: MON`). The state there
-        //     is this app's cross-party convention (`PartyLowering`), a known
-        //     divergence that pre-dates this fixture. New York's own commit fixes
-        //     it, and re-records this file on purpose when it does.
+        //     What this fixture pins is the QSO lines and the ADIF mode fields,
+        //     and since 2026-12-02 the header's `LOCATION: ALB`: "For fixed
+        //     stations in New York, use your NYQP-approved three-letter county
+        //     abbreviation" (`docs/research/nyqp_rules_2025.txt` and `_2026.txt`,
+        //     LOCATION field; both sponsor samples read `LOCATION: MON`). It read
+        //     `NY`, the cross-party convention, until NYQP set
+        //     `cabrilloInStateLocation`; the `.adi`'s `my_state` is still `NY`.
         do {
             let p = try party("nyqp"); let c = p.counties.map(\.abbr)
             var log = ContestLog(partyID: p.id, station: station { $0.city = "Albany"; $0.stateProvince = "NY" },
@@ -195,6 +194,21 @@ enum ExportFixtures {
                 row(10, call: "W0BH", mode: .digital, freq: 14_070, my: c[0], their: "KS", rawMode: "PSK31"),
             ]
             out.append(Fixture(name: "nyqp-inside-vhf-fm-digital", party: p, log: log))
+        }
+        // 13 on. Every party that bars a raw mode by name, in id order, from
+        //     outside (TX): a CW row, then an FT8 row and an FT4 row. Its file
+        //     lists the barred rows until the party sets
+        //     `cabrilloOmitsExcludedModes`, which each does in its own commit
+        //     with its sponsor's words, re-recording this fixture without
+        //     them. North Dakota bars FT8 alone, so its FT4 row stays.
+        let barring = PartyCatalog.loadBundled().filter { !$0.excludedRawModes.isEmpty }.sorted { $0.id < $1.id }
+        for p in barring {
+            let c = p.counties.map(\.abbr)
+            var log = ContestLog(partyID: p.id, station: station(), myLocation: .outOfState(location: "TX"))
+            log.qsos = [row(1, call: "W0BH", my: "TX", their: c[0]),
+                        row(2, call: "K0AA", mode: .digital, freq: 14_074, my: "TX", their: c[1], rawMode: "FT8"),
+                        row(3, call: "N0XYZ", mode: .digital, freq: 14_080, my: "TX", their: c[2], rawMode: "FT4")]
+            out.append(Fixture(name: "\(p.id)-outside-barred-modes", party: p, log: log))
         }
         return out
     }

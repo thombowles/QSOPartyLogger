@@ -174,4 +174,63 @@ final class CabrilloExporterTests: XCTestCase {
         let line = CabrilloExporter.qsoLine(row(.m10, "FM", freq: 29_600), myCall: "KE5CW", contest: contest, side: "outside")
         XCTAssertTrue(line.hasPrefix("QSO: 29600 FM "), "below 50 MHz the column is the frequency")
     }
+
+    // MARK: Rows in a raw mode the party bars
+
+    /// The KSQP log with a barred FT8 row and a barred FT4 row after its CW
+    /// row. The FT4 row's mode is lower case: the file matches a row's mode
+    /// as the engine does, ignoring case.
+    private func barredLog() -> ContestLog {
+        var log = makeLog()
+        log.qsos += [
+            QSO(timestampUTC: t.addingTimeInterval(60), call: "K0AA", band: .m20, modeClass: .digital, rawMode: "FT8",
+                freqKHz: 14074, rstSent: "599", rstRcvd: "599", myLoc: "TX", theirLoc: "SHA"),
+            QSO(timestampUTC: t.addingTimeInterval(120), call: "N0XYZ", band: .m20, modeClass: .digital, rawMode: "ft4",
+                freqKHz: 14080, rstSent: "599", rstRcvd: "599", myLoc: "TX", theirLoc: "SED"),
+        ]
+        return log
+    }
+
+    /// KSQP with `cabrilloOmitsExcludedModes` set or left out, so these tests
+    /// stay about the exporter whatever the bundled file says.
+    private func ksqp(omittingBarredRows omits: Bool?) throws -> PartyDefinition {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "ksqp", withExtension: "json", subdirectory: "Parties"))
+        var json = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        if let omits {
+            json["cabrilloOmitsExcludedModes"] = omits
+        } else {
+            json.removeValue(forKey: "cabrilloOmitsExcludedModes")
+        }
+        return try PartyCatalog.decode(try JSONSerialization.data(withJSONObject: json))
+    }
+
+    /// Where the party says so, the Cabrillo file lists only the rows the
+    /// sponsor takes, and its CATEGORY-MODE describes those rows: a CW log
+    /// with barred FT8 in it is a CW entry. The claimed score is the same,
+    /// since a barred row scores nothing either way, and the ADIF keeps every
+    /// row: it is the station's record, not the submission.
+    func testAPartyThatOmitsBarredModesLeavesThemOutOfTheCabrilloFile() throws {
+        let party = try ksqp(omittingBarredRows: true)
+        let log = barredLog()
+        let score = ScoreEngine.score(log: log, party: party)
+        XCTAssertEqual(score.invalidModeCount, 2, "both rows are barred, FT4 whatever its case")
+        let lines = CabrilloExporter.export(log: log, party: party, score: score).components(separatedBy: "\n")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("QSO:") }.count, 1, "the CW row alone")
+        XCTAssertFalse(lines.contains { $0.contains("K0AA") || $0.contains("N0XYZ") })
+        XCTAssertTrue(lines.contains("CATEGORY-MODE: CW"))
+        XCTAssertTrue(lines.contains("CLAIMED-SCORE: \(score.total)"))
+        let adif = AdifExporter.export(log: log, party: party)
+        XCTAssertTrue(adif.contains("K0AA") && adif.contains("N0XYZ"), "the ADIF keeps every row")
+    }
+
+    /// Left out, the file lists every row, barred or not, as it always has.
+    func testAPartyThatDoesNotOmitBarredModesStillWritesThem() throws {
+        let party = try ksqp(omittingBarredRows: nil)
+        XCTAssertFalse(party.cabrilloOmitsExcludedModes)
+        let log = barredLog()
+        let lines = CabrilloExporter.export(log: log, party: party, score: ScoreEngine.score(log: log, party: party))
+            .components(separatedBy: "\n")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("QSO:") }.count, 3)
+        XCTAssertTrue(lines.contains("CATEGORY-MODE: MIXED"))
+    }
 }

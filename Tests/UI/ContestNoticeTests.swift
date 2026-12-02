@@ -187,7 +187,7 @@ final class ContestNoticeTests: XCTestCase {
 
     /// Nothing to say draws nothing — no empty heading, no stray bullet.
     func testFullyModelledPartyDrawsNoGroups() throws {
-        let notice = ContestNotice(party: try party("ksqp"))
+        let notice = ContestNotice(party: try party("alqp"))
 
         XCTAssertNil(notice.warning)
         XCTAssertNil(notice.informational)

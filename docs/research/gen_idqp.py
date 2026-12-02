@@ -220,6 +220,9 @@ idqp = {
     # so "No FT-8 type modes": FT8 and FT4 are barred by name (see above).
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # A contact in a mode the sponsor rules out is not a contest QSO, so the
+    # Cabrillo file leaves it out; the ADIF keeps it. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "may be claimed as a QSO and a multiplier from each county (2 QSO's and 2
     # multipliers)."
     "maxSimultaneousCounties": 2,
@@ -278,8 +281,8 @@ idqp = {
         "incompatible with our exchange, so No FT-8 type modes' - since the exchange is a county "
         "abbreviation; FT4 is the same type. The mode pickers leave the two out, typing FT8 or "
         "FT4 is refused, and the radio bar warns while the next contact would be logged in one "
-        "of them. A contact logged in either anyway earns no points and no multiplier, but the "
-        "Cabrillo export still writes it, so KEEP FT8 AND FT4 OUT OF THE LOG. "
+        "of them. A contact logged in either anyway earns no points and no multiplier, and the "
+        "Cabrillo export leaves it out, while the ADIF export keeps it. "
         "KNOWN LIMITATION 1 - QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The "
         "rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by "
         "MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S "

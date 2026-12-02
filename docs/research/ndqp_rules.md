@@ -64,8 +64,14 @@ alike. See §12, limitation 2.~~
 
 **Barred by name since 2026-12-02** — `"excludedModes": ["FT8"]`. The Mode
 pickers do not offer FT8, typing it is refused, and a row logged in it anyway
-is an invalid-mode row: no points and no multiplier. The Cabrillo export still
-writes such a row, so the `notes` say to keep FT8 out of the log.
+is an invalid-mode row: no points and no multiplier.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. A contact in a mode the rules bar is not
+a contest QSO, so the file leaves an FT8 row out and its derived
+`CATEGORY-MODE:` describes the rows that remain; the ADIF keeps every row. An
+FT4 row is still written, since FT4 is not barred. Until then the export wrote
+the FT8 row and the `notes` said to keep FT8 out of the log.
 
 **FT4 is not named, and is this party's open question.** The sentence defines
 digital as "(RTTY/PSK)" and then bars FT8. Read as examples with one mode

@@ -86,9 +86,15 @@ it:
 other digital mode is one mode here, so RTTY and PSK31 stay, and the app names
 no other mode that "or similar modes" reaches. The Mode pickers do not offer
 FT8 or FT4, typing either is refused, and a row logged in either anyway is an
-invalid-mode row: no points and no multiplier. The Cabrillo export still writes
-such a row, so the `notes` say to keep them out of the log. This sentence was
-missing from this note and from the generator's asserts until that day.
+invalid-mode row: no points and no multiplier. This sentence was missing from
+this note and from the generator's asserts until that day.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. A contact in a mode that "will not be
+allowed" is not a contest QSO, and entries go in "electronically in Cabrillo
+format", so the file leaves such a row out and its derived `CATEGORY-MODE:`
+describes the rows that remain. The ADIF keeps every row. Until then the export
+wrote the row and the `notes` said to keep FT8 and FT4 out of the log.
 
 Re-read the same day. The w0ma.org copy of the 2026 PDF (served Last-Modified
 2026-02-23) extracts to the banked text unchanged. **The sponsor has moved**:

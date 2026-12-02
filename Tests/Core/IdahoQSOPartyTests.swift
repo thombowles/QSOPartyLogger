@@ -141,10 +141,19 @@ final class IdahoQSOPartyTests: XCTestCase {
 
         var ft8 = qso(call: "K7A", mode: .digital, their: "ADA")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "K7B", mode: .digital, their: "BNR")]), party: idqp)
+        let log = outLog([ft8, qso(call: "K7B", mode: .digital, their: "BNR")])
+        let s = ScoreEngine.score(log: log, party: idqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'FT-8 is incompatible with our exchange'")
         XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Bonner only: a barred contact works no county")
+
+        // Not a contest QSO, so not in the Cabrillo file either (2026-12-02).
+        // The ADIF keeps it: that file is the station's record.
+        XCTAssertTrue(idqp.cabrilloOmitsExcludedModes, "'so No FT-8 type modes'")
+        let cabrillo = CabrilloExporter.export(log: log, party: idqp, score: s)
+        XCTAssertFalse(cabrillo.contains("K7A"), "'so No FT-8 type modes'")
+        XCTAssertTrue(cabrillo.contains("K7B"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: idqp).contains("K7A"), "the ADIF keeps every row")
     }
 
     /// **KNOWN LIMITATION 1, pinned.** "ALL QRP QSO's count 5 points. voice, CW,
@@ -362,8 +371,9 @@ final class IdahoQSOPartyTests: XCTestCase {
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"))
         XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))
-        XCTAssertTrue(notes.contains("KEEP FT8 AND FT4 OUT OF THE LOG"),
-                      "the Cabrillo export still writes a barred row")
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"),
+                      "a barred row stays out of the Cabrillo file since 2026-12-02")
+        XCTAssertFalse(notes.contains("KEEP FT8 AND FT4 OUT OF THE LOG"))
         XCTAssertFalse(notes.contains("below this app's mode-class granularity"),
                        "excludedModes bars them now")
         let questions = try XCTUnwrap(idqp.openQuestions)

@@ -17,6 +17,7 @@ enum CabrilloExporter {
         var lines: [String] = []
         let s = log.station
         let side = contest.resolvedSideID(log.sideID)
+        let rows = writtenRows(log, contest: contest)
 
         lines.append("START-OF-LOG: 3.0")
         lines.append("CREATED-BY: \(creator)")
@@ -26,7 +27,7 @@ enum CabrilloExporter {
         lines.append("CATEGORY-OPERATOR: \(s.categoryOperator.rawValue)")
         lines.append("CATEGORY-ASSISTED: \(s.categoryAssisted.rawValue)")
         lines.append("CATEGORY-BAND: \(s.categoryBand ?? "ALL")")
-        lines.append("CATEGORY-MODE: \(contest.cabrillo.categoryMode ?? categoryMode(log.qsos))")
+        lines.append("CATEGORY-MODE: \(contest.cabrillo.categoryMode ?? categoryMode(rows))")
         lines.append("CATEGORY-POWER: \(s.categoryPower.rawValue)")
         lines.append("CATEGORY-STATION: \(s.categoryStation.rawValue)")
         lines.append("CATEGORY-TRANSMITTER: \(s.categoryTransmitter.rawValue)")
@@ -53,11 +54,23 @@ enum CabrilloExporter {
         }
 
         let myCall = s.callsign.uppercased()
-        for q in log.qsos.sortedChronologically() {
+        for q in rows {
             lines.append(qsoLine(q, myCall: myCall, contest: contest, side: side))
         }
         lines.append("END-OF-LOG:")
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The rows the file lists, in time order: every row, or, where
+    /// `CabrilloSpec.omitsExcludedRawModes` is set, every row but those in a
+    /// raw mode the contest bars by name, matched as the engine matches them
+    /// (`ContestDefinition.barredRawModes`). Such a row scores nothing either
+    /// way, so the claimed score is the same.
+    static func writtenRows(_ log: ContestLog, contest: ContestDefinition) -> [QSO] {
+        let rows = log.qsos.sortedChronologically()
+        guard contest.cabrillo.omitsExcludedRawModes else { return rows }
+        let barred = contest.barredRawModes
+        return rows.filter { !barred.contains($0.rawMode.uppercased()) }
     }
 
     /// The `PartyDefinition` overload: lower, then export on the model.
@@ -67,12 +80,14 @@ enum CabrilloExporter {
 
     /// `LOCATION:` per `CabrilloSpec.location`. `.state`: `homeLocation` for
     /// an entrant on the first-listed side (a party's primary state, however
-    /// many counties they sit on), else the entrant's sent location token —
-    /// resolved to its group where the token has one (a county to its state)
-    /// — else `exchangeDefaults["state"]`, else `DX`. `.entrantToken`: the
-    /// sent token verbatim, else `DX`. `.section`: the sent section, else
-    /// `exchangeDefaults["section"]`, else `DX`. Byte-identical to
-    /// `MyLocation.entrantToken` for every party.
+    /// many counties they sit on) — or, where `homeSideWritesSentToken` is
+    /// set, that entrant's own token: the one their first contact sent, else
+    /// their location setting's (NYQP's county) — else the entrant's sent
+    /// location token, resolved to its group where the token has one (a
+    /// county to its state), else `exchangeDefaults["state"]`, else `DX`.
+    /// `.entrantToken`: the sent token verbatim, else `DX`. `.section`: the
+    /// sent section, else `exchangeDefaults["section"]`, else `DX`.
+    /// Byte-identical to `MyLocation.entrantToken` for every party but NYQP.
     static func location(log: ContestLog, contest: ContestDefinition) -> String {
         let side = contest.resolvedSideID(log.sideID)
         let sentLocation = log.sentExchange[ExchangeElementID.location]?.first?.uppercased()
@@ -80,7 +95,11 @@ enum CabrilloExporter {
         case .entrantToken:
             return sentLocation ?? "DX"
         case .state:
-            if let home = contest.cabrillo.homeLocation, side == contest.sides.first?.id { return home }
+            let onHomeSide = side == contest.sides.first?.id
+            if onHomeSide, contest.cabrillo.homeSideWritesSentToken, let token = firstContactLocation(log) ?? sentLocation {
+                return token
+            }
+            if onHomeSide, let home = contest.cabrillo.homeLocation { return home }
             if let token = sentLocation { return group(of: token, contest: contest, side: side) ?? token }
             if let state = log.station.exchangeDefaults["state"], !state.isEmpty { return state.uppercased() }
             return "DX"
@@ -89,6 +108,15 @@ enum CabrilloExporter {
             if let section = log.station.exchangeDefaults["section"], !section.isEmpty { return section.uppercased() }
             return "DX"
         }
+    }
+
+    /// The location token the log's first contact sent, in time order — the
+    /// first county a mobile activated. Nil for a log with no contacts.
+    private static func firstContactLocation(_ log: ContestLog) -> String? {
+        guard let token = log.qsos.sortedChronologically().first?.sent[ExchangeElementID.location], !token.isEmpty else {
+            return nil
+        }
+        return token.uppercased()
     }
 
     /// The group of a sent location token — a county's state — if the set that

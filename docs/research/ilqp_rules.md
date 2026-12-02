@@ -15,13 +15,17 @@ Written to the [Article 15](../CONSTITUTION.md#article-15--research-before-code)
   October" formula and a long FAQ.
 - **Official rules PDF**, 4 pages, "Announcing the **2025** Illinois QSO Party":
   `w9awe.org/download/86/2025/2064/2025-illinois-qso-party-rules` — extracted to
-  [`ilqp_rules_2025.txt`](ilqp_rules_2025.txt).
+  [`ilqp_rules_2025.txt`](ilqp_rules_2025.txt). The definition was built from it
+  on 2026-07-24.
 - **2026 edition**, 4 pages, "Announcing the **2026** Illinois QSO Party":
   `w9awe.org/download/91/2026/2230/announcing-the-2026-illinois-qso-party`,
   posted 2026-10-05, fetched 2026-12-02 (123,824 bytes, sha256
-  `093749b4d736f049c3f221bebbd842206d30ddb5c0d1ee4e17554810e2f18247`).
-  **Read, not banked, not yet adopted.** It was read for the FT4/FT8 bar (§4),
-  whose passage it gives word for word. A word-level diff against
+  `093749b4d736f049c3f221bebbd842206d30ddb5c0d1ee4e17554810e2f18247`) —
+  extracted to [`ilqp_rules_2026.txt`](ilqp_rules_2026.txt) with that
+  provenance in a `#` header. **Adopted 2026-12-02:** `gen_ilqp.py` asserts
+  against it now, the notes' open question about the edition is gone, and the
+  provenance caveat drawn from it with it. It was first read for the FT4/FT8 bar
+  (§4), whose passage it gives word for word. A word-level diff against
   `ilqp_rules_2025.txt` finds these changes, none to a rule this definition
   encodes:
   - the date, "1700 UTC October 18, 2026 to 0100 UTC October 19, 2026", which
@@ -33,10 +37,8 @@ Written to the [Article 15](../CONSTITUTION.md#article-15--research-before-code)
   - the log deadline, now November 4, 2026;
   - the abbreviation paragraph, reworded, without its "great leniency" sentence.
 
-  Adopting it means banking it, pointing `gen_ilqp.py` at it (whose assert on
-  "Announcing the 2025 Illinois QSO Party" stops the run until then), and
-  rewriting the notes' open question (1), which was written before it was
-  posted.
+  Every sentence `gen_ilqp.py` asserted against the 2025 text is in it,
+  except the two that carried the year: the title and the date line.
 - **Official county abbreviation PDF**:
   `w9awe.org/download/68/ilqp/1919/ilqp-counties-abbreviations` — extracted to
   [`ilqp_counties.txt`](ilqp_counties.txt).
@@ -59,8 +61,8 @@ link. It holds two: the 2026 rules and "2026 ILQP logs received final".
 
 A web search reported that in ILQP "**all stations may earn one extra multiplier
 for every eight QSOs made with the same Illinois county**". **That rule is not in
-the sponsor's current rules** — it appears nowhere in the 2025 PDF, and the
-multiplier paragraph (§6) is a plain sum with a DX cap. It is presumably a
+the sponsor's current rules** — it appears nowhere in the 2025 PDF or the 2026
+one, and the multiplier paragraph (§6) is a plain sum with a DX cap. It is presumably a
 recollection of a RAMS-era rule.
 
 Had it been taken on trust, every ILQP score would have been inflated by a
@@ -71,7 +73,12 @@ source to read, never authority.
 
 ## 2. Dates and times for 2026, in UTC
 
-The published rules are the **2025** edition:
+**Since 2026-12-02 the date is the 2026 edition's own:** "Date/Time: **1700 UTC
+October 18, 2026 to 0100 UTC October 19, 2026**", the window the formula below
+had already given, which `gen_ilqp.py` asserts. What follows is how it was
+settled before that edition was posted.
+
+The published rules were the **2025** edition:
 
 > "Date/Time: **1700 UTC October 19, 2025 to 0100 UTC October 20, 2025**"
 
@@ -127,11 +134,17 @@ from the sponsor. Recorded rather than modeled; see §14.~~
 "Other digital modes are encouraged", so RTTY and PSK31 stay, worth 2 points.
 The Mode pickers do not offer FT8 or FT4, typing either is refused, and a row
 logged in one anyway is an invalid-mode row: no points and no multiplier, which
-is the sponsor's "no contact credit". The Cabrillo export still writes such a
-row, so the `notes` say to keep them out of the log. The notes item that
-recorded the gap (KNOWN LIMITATION 2) is gone, and with it the party's second
-`scoreAffecting` caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a
-warning.
+is the sponsor's "no contact credit". The notes item that recorded the gap
+(KNOWN LIMITATION 2) is gone, and with it the party's second `scoreAffecting`
+caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a warning.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. The sponsor's reason for the bar is that
+such a contact cannot make "a log entry conforming to ILQP log submission
+rules", so the file leaves the row out and its derived `CATEGORY-MODE:`
+describes the rows that remain. The claimed score is the same, since the row
+earns nothing either way, and the ADIF keeps every row. Until then the export
+wrote the row and the `notes` said to keep FT8 and FT4 out of the log.
 
 Re-read the same day in the 2026 edition (§1), which gives the passage word for
 word, with the same reason.
@@ -211,13 +224,16 @@ points possible" fixes the scope: one payment per station, not per band or mode.
 
 Unlike PAQP — whose bonus station is a different group each year and so was
 omitted — these are the **sponsoring club's own two callsigns**, so they ship.
-The "NEW FOR 2025" marker means they have only run once, so the notes flag them
-for the same late re-check as the dates.
+The "NEW FOR 2025" marker meant they had only run once, so the notes flagged
+them for a late re-check. The 2026 edition settled it: "NEW FOR 2025/2026
+BONUS STATIONS!!", "Both of these calls will be used during the 2026 event",
+the same 100 points each and 200 total; only W9AWE's mode changed, to "TBD".
 
 ## 8. Final-score multipliers
 
 **NONE.** Power classes (High >100 W, Low ≤100 W — both reduced from 200 W for
-2025 — and QRP ≤5 W) and the new "Unlimited" class decide awards, not score.
+2025 — and QRP, ≤5 W in 2025 and "5 watts CW/DIGITAL or 10 watts SSB" in
+2026) and the new "Unlimited" class decide awards, not score.
 
 Score is QSO points × multipliers, with the bonus added after — the engine's
 formula.

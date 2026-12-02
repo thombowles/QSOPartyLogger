@@ -131,11 +131,28 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
     /// has no Cabrillo submission; `contest` stays non-empty because the
     /// validator (and ADIF's `contest_id`) still want a name. Default true.
     let submittable: Bool
+    /// `.state` only: an entrant on the first-listed side writes the
+    /// location token they sent — on their first contact, else in their
+    /// location setting — where `homeLocation` would go. NYQP's county:
+    /// "For fixed stations in New York, use your NYQP-approved three-letter
+    /// county abbreviation." ADIF's `my_state` still reads `homeLocation`,
+    /// which is why this is a switch beside `.state` rather than
+    /// `.entrantToken`. Default false.
+    let homeSideWritesSentToken: Bool
+    /// Leave out of the QSO lines every row in a raw mode the contest bars by
+    /// name (`ContestDefinition.barredRawModes`, matched as the engine matches
+    /// it), and derive an unpinned `CATEGORY-MODE:` from the rows that remain.
+    /// For a sponsor who wants such contacts out of the log, not merely
+    /// unscored: "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log"
+    /// (NCQP). ADIF keeps every row: it is the station's record, not the
+    /// submission. Default false: every row is written.
+    let omitsExcludedRawModes: Bool
 
     init(contest: String, location: Location, transmitterColumn: Bool = false,
          serialSequence: SerialSequence = .contest, categoryMode: String? = nil,
          homeLocation: String? = nil, reportColumn: Bool = false,
-         submittable: Bool = true) {
+         submittable: Bool = true, homeSideWritesSentToken: Bool = false,
+         omitsExcludedRawModes: Bool = false) {
         self.contest = contest
         self.location = location
         self.transmitterColumn = transmitterColumn
@@ -144,11 +161,13 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
         self.homeLocation = homeLocation
         self.reportColumn = reportColumn
         self.submittable = submittable
+        self.homeSideWritesSentToken = homeSideWritesSentToken
+        self.omitsExcludedRawModes = omitsExcludedRawModes
     }
 
     private enum CodingKeys: String, CodingKey {
         case contest, location, transmitterColumn, serialSequence, categoryMode, homeLocation, reportColumn
-        case submittable
+        case submittable, homeSideWritesSentToken, omitsExcludedRawModes
     }
 
     init(from decoder: Decoder) throws {
@@ -160,7 +179,9 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
                   categoryMode: try c.decodeIfPresent(String.self, forKey: .categoryMode),
                   homeLocation: try c.decodeIfPresent(String.self, forKey: .homeLocation),
                   reportColumn: try c.decodeIfPresent(Bool.self, forKey: .reportColumn) ?? false,
-                  submittable: try c.decodeIfPresent(Bool.self, forKey: .submittable) ?? true)
+                  submittable: try c.decodeIfPresent(Bool.self, forKey: .submittable) ?? true,
+                  homeSideWritesSentToken: try c.decodeIfPresent(Bool.self, forKey: .homeSideWritesSentToken) ?? false,
+                  omitsExcludedRawModes: try c.decodeIfPresent(Bool.self, forKey: .omitsExcludedRawModes) ?? false)
     }
 }
 

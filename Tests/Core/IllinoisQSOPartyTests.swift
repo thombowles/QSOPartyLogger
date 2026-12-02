@@ -1,9 +1,10 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Illinois QSO Party — Western Illinois ARC rules, "Announcing the 2025 Illinois
-/// QSO Party", with the club's official county abbreviation list. Both read
-/// verbatim 2026-07-24. See docs/research/ilqp_rules.md.
+/// Illinois QSO Party — Western Illinois ARC rules, "Announcing the 2026 Illinois
+/// QSO Party" (banked 2026-12-02; the 2025 edition the definition was first
+/// built from was read verbatim 2026-07-24), with the club's official county
+/// abbreviation list. See docs/research/ilqp_rules.md.
 ///
 /// The last party of the 2026 season: the shortest window (8 hours), the only
 /// Sunday-only party, and the only one whose rules name their own worst
@@ -138,8 +139,8 @@ final class IllinoisQSOPartyTests: XCTestCase {
 
     /// "FT4 and FT8 contacts will receive no contact credit. Other digital
     /// modes are encouraged." Word for word, with the same reason, in the 2025
-    /// edition this definition is built from and in the 2026 one, re-read
-    /// 2026-12-02. RTTY and PSK31 stay. A contact logged in FT8 or FT4 anyway
+    /// edition and in the 2026 one the definition rests on since 2026-12-02.
+    /// RTTY and PSK31 stay. A contact logged in FT8 or FT4 anyway
     /// earns nothing, as the sponsor would score it.
     func testFT4AndFT8ReceiveNoContactCredit() throws {
         XCTAssertEqual(ilqp.excludedRawModes, ["FT8", "FT4"],
@@ -149,12 +150,23 @@ final class IllinoisQSOPartyTests: XCTestCase {
 
         var ft8 = qso(call: "W9FT", mode: .digital, their: "PEOR")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W9RY", mode: .digital, their: "COOK")]),
-                                  party: ilqp)
+        let log = outLog([ft8, qso(call: "W9RY", mode: .digital, their: "COOK")])
+        let s = ScoreEngine.score(log: log, party: ilqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'will receive no contact credit'")
         XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Cook only: a barred contact works no county")
-        XCTAssertTrue(try XCTUnwrap(ilqp.notes).contains("KEEP FT8/FT4 OUT OF THE LOG"))
+
+        // The sponsor's reason is that such a contact cannot make "a log entry
+        // conforming to ILQP log submission rules", so the Cabrillo file leaves
+        // it out (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(ilqp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: ilqp, score: s)
+        XCTAssertFalse(cabrillo.contains("W9FT"), "'will receive no contact credit'")
+        XCTAssertTrue(cabrillo.contains("W9RY"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: ilqp).contains("W9FT"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(ilqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THE LOG"))
     }
 
     // MARK: Multipliers — once each, with a five-entity DX cap
@@ -371,6 +383,11 @@ final class IllinoisQSOPartyTests: XCTestCase {
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 10)
     }
 
+    /// Since 2026-12-02 the definition rests on the 2026 edition, "Announcing
+    /// the 2026 Illinois QSO Party", banked as `ilqp_rules_2026.txt`. It
+    /// states the date the formula gave and changes no encoded rule, so the
+    /// open question about the edition, and the provenance caveat drawn from
+    /// it, are gone. Two inferences remain, and neither raises a warning.
     func testNotesRecordTheDupeLimitationAndTheStaleSecondarySource() throws {
         let notes = try XCTUnwrap(ilqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
@@ -380,11 +397,14 @@ final class IllinoisQSOPartyTests: XCTestCase {
         XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"),
                        "FT4/FT8 earn no credit, and since 2026-12-02 the app bars them")
         XCTAssertTrue(notes.contains("FT8 AND FT4 EARN NO CREDIT, AND THIS APP BARS THEM"))
-        XCTAssertTrue(notes.contains("'Announcing the 2026 Illinois QSO Party'"),
-                      "the 2026 edition, re-read 2026-12-02, which this definition does not yet rest on")
-        XCTAssertEqual(ilqp.caveats.map(\.kind), [.scoreAffecting, .provenance])
+        XCTAssertTrue(notes.contains("'Announcing the 2026 Illinois QSO Party'"), "the edition the definition rests on")
+        XCTAssertTrue(notes.contains("ilqp_rules_2026.txt"))
+        XCTAssertFalse(notes.contains("still rests on the 2025 edition"))
+        XCTAssertEqual(ilqp.caveats.map(\.kind), [.scoreAffecting, .ruleInference],
+                       "the edition caveat is gone with its open question")
         let questions = try XCTUnwrap(ilqp.openQuestions)
-        XCTAssertTrue(questions.contains("2025 edition"))
-        XCTAssertTrue(questions.contains("NEW FOR 2025"), "the bonus stations have run once")
+        XCTAssertFalse(questions.contains("no 2026 rule revision has been posted"), "the 2026 edition was banked 2026-12-02")
+        XCTAssertTrue(questions.contains("Whether Illinois itself counts as a state multiplier"))
+        XCTAssertTrue(questions.contains("may work only Illinois stations"))
     }
 }

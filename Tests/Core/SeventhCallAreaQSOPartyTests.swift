@@ -220,7 +220,7 @@ final class SeventhCallAreaQSOPartyTests: XCTestCase {
     /// "Any computer-to-computer mode is considered digital", so RTTY and PSK31
     /// stay. Until then `.digital` covered both, and an FT8 row scored 4.
     /// Re-read 2026-12-02.
-    func testWSJTModesAreNotAllowed() {
+    func testWSJTModesAreNotAllowed() throws {
         XCTAssertEqual(qp.excludedRawModes, ["FT8", "FT4"],
                        "'WSJT modes do not support the 7QP exchange, so are not allowed.'")
         XCTAssertEqual(ModeCatalog.offered(for: qp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
@@ -228,11 +228,22 @@ final class SeventhCallAreaQSOPartyTests: XCTestCase {
 
         var ft8 = qso(call: "W7FT", mode: .digital, their: "AZYVP")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W7RY", mode: .digital, their: "ORDES")]),
-                                  party: qp)
+        let log = outLog([ft8, qso(call: "W7RY", mode: .digital, their: "ORDES")])
+        let s = ScoreEngine.score(log: log, party: qp)
         XCTAssertEqual(s.invalidModeCount, 1, "'so are not allowed'")
         XCTAssertEqual(s.qsoPoints, 4, "the RTTY contact's 4 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Deschutes only: a barred contact works no county")
+
+        // A contact in a mode that is "not allowed" is not a contest QSO, so the
+        // Cabrillo file leaves it out (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(qp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: qp, score: s)
+        XCTAssertFalse(cabrillo.contains("W7FT"), "'so are not allowed'")
+        XCTAssertTrue(cabrillo.contains("W7RY"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: qp).contains("W7FT"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(qp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THE LOG"))
     }
 
     // MARK: Credit, county lines, schedule

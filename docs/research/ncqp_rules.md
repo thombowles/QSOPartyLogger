@@ -105,12 +105,17 @@ recorded in `notes` so an operator does not put those QSOs in the wrong log.
 Mode pickers do not offer them, a typed `FT8` or `FT4` is refused, and a row
 logged in either anyway is an invalid-mode row: no points and no county, which
 is the sponsor's "should not be included". Every other digital mode stays, as
-"all other digital modes are allowed" says. The Cabrillo export still writes
-such a row, so the `notes` keep telling the operator to keep these QSOs out of
-the log. Re-verified the same day against the **2027 edition** (§1), which
-repeats both sentences above word for word; `gen_ncqp.py` asserts them, and the
-Showcase's own "Only weak-signal (FT8/FT4) digital QSOs are included", in both
-editions.
+"all other digital modes are allowed" says. Re-verified the same day against the
+**2027 edition** (§1), which repeats both sentences above word for word;
+`gen_ncqp.py` asserts them, and the Showcase's own "Only weak-signal (FT8/FT4)
+digital QSOs are included", in both editions.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`, since the sponsor asks for exactly that:
+"DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log". The file leaves such
+a row out and its derived `CATEGORY-MODE:` describes the rows that remain; the
+ADIF keeps every row. Until then the export wrote the row and the `notes` told
+the operator to keep these QSOs out of the log.
 
 ## 5. Dupe rule
 

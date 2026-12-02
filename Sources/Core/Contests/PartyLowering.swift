@@ -33,7 +33,9 @@ enum PartyLowering {
                                    homeLocation: p.hasHomeRegion ? p.homeState : nil,
                                    // The generic Cabrillo template's ex1 slot: today's exporter always writes
                                    // one (name → number → report), so a party with none of the three writes the report.
-                                   reportColumn: !p.exchangeIncludesRST && !p.exchangeIncludesSerial && !p.exchangeIncludesName),
+                                   reportColumn: !p.exchangeIncludesRST && !p.exchangeIncludesSerial && !p.exchangeIncludesName,
+                                   homeSideWritesSentToken: p.hasHomeRegion && p.cabrilloInStateLocation == .county,
+                                   omitsExcludedRawModes: p.cabrilloOmitsExcludedModes),
             sources: ContestSources(hubSpots: p.hubSpots, callHistory: p.callHistory, oneByOne: p.oneByOne, combines: p.combines)
         )
         try contest.validate()

@@ -234,6 +234,9 @@ wiqp = {
     # not accepted." - so FT8 and FT4 are barred by name (see the asserts).
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # A QSO that is "not accepted" is not a contest QSO, so the Cabrillo file
+    # leaves it out; the ADIF keeps it. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "Mobiles or portables may not sit on a county line."
     "maxSimultaneousCounties": 1,
     # "MD Maryland/(D.C.)" - from the multiplier list, the only place DC appears.
@@ -297,8 +300,8 @@ wiqp = {
         "ACCEPTED, AND THIS APP BARS THEM, while RTTY, PSK, Olivia and Feld-Hell are accepted. "
         "The mode pickers leave FT8 and FT4 out, typing either is refused, and the radio bar "
         "warns while the next contact would be logged in one of them. A contact logged in "
-        "either anyway earns no points and no multiplier, but the Cabrillo export still writes "
-        "it, so KEEP FT8/FT4 OUT OF THE LOG. All digital modes count as one, "
+        "either anyway earns no points and no multiplier, and the Cabrillo export leaves it "
+        "out, while the ADIF export keeps it. All digital modes count as one, "
         "stated outright ('Cannot work the same station on more than one Digital mode on the "
         "same band'), which is exactly how this app behaves. THE POWER MULTIPLIER IS APPLIED IN "
         "FULL, INCLUDING ITS HALF. The POWER LEVEL table gives QRP (under 5 W) x2, LOW POWER "

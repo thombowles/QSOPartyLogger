@@ -259,7 +259,7 @@ final class NorthDakotaQSOPartyTests: XCTestCase {
     /// Until then `digital` was one mode class, so an FT8 row scored; now it is
     /// not offered, the bar says so, and a row logged in it anyway earns
     /// nothing. Re-read 2026-12-02.
-    func testFT8IsBarredByName() {
+    func testFT8IsBarredByName() throws {
         XCTAssertEqual(ndqp.excludedRawModes, ["FT8"], "'Digital = (RTTY/PSK), NO FT8'")
         XCTAssertFalse(ModeCatalog.isOffered("FT8", for: ndqp))
         XCTAssertEqual(ModeCatalog.notices(refused: nil, logged: "FT8", party: ndqp),
@@ -267,11 +267,22 @@ final class NorthDakotaQSOPartyTests: XCTestCase {
 
         var ft8 = qso(call: "W0FT", mode: .digital, their: "CSS")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W0RY", mode: .digital, their: "BRN")]),
-                                  party: ndqp)
+        let log = outLog([ft8, qso(call: "W0RY", mode: .digital, their: "BRN")])
+        let s = ScoreEngine.score(log: log, party: ndqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'NO FT8'")
         XCTAssertEqual(s.qsoPoints, 1, "the RTTY contact's 1 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Barnes only: a barred contact works no county")
+
+        // A contact in the mode the rules bar is not a contest QSO, so the
+        // Cabrillo file leaves it out (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(ndqp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: ndqp, score: s)
+        XCTAssertFalse(cabrillo.contains("W0FT"), "'NO FT8'")
+        XCTAssertTrue(cabrillo.contains("W0RY"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: ndqp).contains("W0FT"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(ndqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8 OUT OF THE LOG"))
     }
 
     /// **The open question, pinned as shipped.** The rules bar FT8 and do not
@@ -285,10 +296,13 @@ final class NorthDakotaQSOPartyTests: XCTestCase {
 
         var ft4 = qso(call: "W0FU", mode: .digital, their: "CSS")
         ft4.rawMode = "FT4"
-        let s = ScoreEngine.score(log: outLog([ft4]), party: ndqp)
+        let log = outLog([ft4])
+        let s = ScoreEngine.score(log: log, party: ndqp)
         XCTAssertEqual(s.invalidModeCount, 0)
         XCTAssertEqual(s.validQSOs, 1)
         XCTAssertEqual(s.multiplierCount, 1)
+        XCTAssertTrue(CabrilloExporter.export(log: log, party: ndqp, score: s).contains("W0FU"),
+                      "only the barred FT8 leaves the Cabrillo file; an FT4 row stays")
         XCTAssertEqual(ndqp.caveats.map(\.kind), [.ruleInference], "the inference, and nothing else")
     }
 

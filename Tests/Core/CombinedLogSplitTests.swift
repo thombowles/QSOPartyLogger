@@ -368,4 +368,19 @@ final class CombinedLogSplitTests: XCTestCase {
         XCTAssertTrue(seventh.countiesWorked.isEmpty, "a county is not worked by a contact the sponsor does not accept")
         XCTAssertEqual(seventh.ignored, 1)
     }
+
+    /// 7QP's own Cabrillo file leaves a barred row out (2026-12-02), and that
+    /// stays 7QP's alone: the shared file is the combined party's, which bars
+    /// nothing because Delaware admits FT8, so it still writes the row.
+    func testTheSharedCabrilloStillWritesARowOneMemberBars() throws {
+        let member = try XCTUnwrap(members.first { $0.id == "sevenqp" })
+        XCTAssertTrue(member.cabrilloOmitsExcludedModes)
+        XCTAssertFalse(combined.cabrilloOmitsExcludedModes)
+
+        // The fixture's digital rows are FT8.
+        let shared = log([qso(call: "W7FT", mode: .digital, their: "AZAPH")])
+        let cabrillo = CabrilloExporter.export(
+            log: shared, party: combined, score: ScoreEngine.score(log: shared, party: combined))
+        XCTAssertTrue(cabrillo.contains("W7FT"), "Delaware admits FT8, so the shared file writes the row")
+    }
 }

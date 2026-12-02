@@ -215,6 +215,10 @@ okqp = {
     # contacts. Just to be clear, no FT8 or FT4."
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # A contact the sponsor rules out ("Just to be clear, no FT8 or FT4") is not
+    # a contest QSO, so the Cabrillo file leaves it out; the ADIF keeps it.
+    # Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "operating on a 2, 3, or 4 county line may be counted as 2, 3, or 4 QSO and
     # multipliers" - with each county on its own log line, which is what
     # CountyLineExpander produces.
@@ -280,8 +284,8 @@ okqp = {
         "Just to be clear, no FT8 or FT4.' The mode pickers leave the two out, typing FT8 or FT4 "
         "is refused, and the radio bar warns while the next contact would be logged in one of "
         "them. A contact logged in either anyway earns no points and no multiplier, as the "
-        "sponsor would score it, but the Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF "
-        "THE LOG. Note by contrast that CW and "
+        "sponsor would score it, and the Cabrillo export leaves it out, while the ADIF export "
+        "keeps it. Note by contrast that CW and "
         "digital ARE separate modes here - 'you can work the same station on both CW and PSK and "
         "get credit for both' - which is exactly how this app behaves, and the opposite of ILQP. "
         "KNOWN LIMITATION - the sponsor uses a SINGLE FREE-TEXT Cabrillo CATEGORY: line, such "

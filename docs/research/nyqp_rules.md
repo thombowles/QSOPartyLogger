@@ -263,6 +263,31 @@ The rules also specify the permitted mode tokens (`FM`, `PH`, `CW`, `RY`, `DG`;
 `RY` = RTTY, `DG` = all other digital) and Cabrillo-standard band designators
 including the microwave `…G` forms.
 
+### `LOCATION:` — a county inside New York
+
+Both editions' *LOCATION field*, word for word:
+
+> - For fixed stations outside New York, use your state abbreviation, Canadian
+>   province abbreviation, or DX.
+> - For fixed stations in New York, use your NYQP-approved three-letter county
+>   abbreviation.
+> - For mobile and portable stations in New York, use the NYQP-approved
+>   three-letter county abbreviation of any county activated during the contest.
+
+Both sample headers read `LOCATION: MON`. Until 2026-12-02 the app wrote
+`LOCATION: NY` for every in-state entrant — the cross-party convention, which
+`PartyLowering` applies to every party with a home region. NYQP now sets
+`cabrilloInStateLocation: "county"`: an in-state header names the county of the
+first contact, which is a county a mobile activated, and falls back to the
+location setting in a log with no contacts. Out-of-state entrants were already
+right. ADIF's `MY_STATE` still names New York, because a county is not a state.
+
+Of the other bundled sponsors, none asks an in-state entrant for a county, and
+WIQP forbids one ("It should never contain county information."). NMQP, OKQP
+and GAQP name their state; SCQP and TNQP ask for state, province or DX; MIQP
+ignores the headers. BCQP and NCQP ask for an `ARRL-SECTION:` header, which the
+app writes for nobody (a follow-up, not this fix). The rest are silent.
+
 ## 13. County list
 
 **62 counties, 3-letter abbreviations**, cross-checked between the rules PDF's

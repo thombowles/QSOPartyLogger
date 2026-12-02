@@ -157,17 +157,31 @@ final class OklahomaQSOPartyTests: XCTestCase {
     /// three more times ("No FT8/FT4"), and both were re-read 2026-12-02. Of
     /// the app's own digital modes that leaves RTTY and PSK31. A contact logged
     /// in a barred one anyway earns nothing.
-    func testFT8AndFT4AreBarredWhileRTTYAndPSKAreNot() {
+    func testFT8AndFT4AreBarredWhileRTTYAndPSKAreNot() throws {
         XCTAssertEqual(okqp.excludedRawModes, ["FT8", "FT4"], "'Just to be clear, no FT8 or FT4.'")
         XCTAssertEqual(ModeCatalog.offered(for: okqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
                        "'Only PSK, RTTY and JS8Call are allowed as digital contacts'")
 
         var ft4 = qso(call: "W5A", mode: .digital, their: "TUL")
         ft4.rawMode = "FT4"
-        let s = ScoreEngine.score(log: outLog([ft4, qso(call: "W5B", mode: .digital, their: "OKL")]), party: okqp)
+        let log = outLog([ft4, qso(call: "W5B", mode: .digital, their: "OKL")])
+        let s = ScoreEngine.score(log: log, party: okqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'Count three points per Digital QSO (No FT8/FT4)'")
         XCTAssertEqual(s.qsoPoints, 3, "the RTTY contact's 3 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Oklahoma County only: a barred contact works no county")
+
+        // A contact the sponsor rules out is not a contest QSO, so the Cabrillo
+        // file leaves it out (2026-12-02). The ADIF keeps it. Counted by QSO:
+        // line, since "W5A" is a prefix of "W5B".
+        XCTAssertTrue(okqp.cabrilloOmitsExcludedModes)
+        let qsoLines = CabrilloExporter.export(log: log, party: okqp, score: s)
+            .split(separator: "\n").filter { $0.hasPrefix("QSO:") }
+        XCTAssertEqual(qsoLines.count, 1, "'No FT8/FT4'")
+        XCTAssertTrue(try XCTUnwrap(qsoLines.first).contains("W5B"), "the RTTY row stays")
+        XCTAssertTrue(AdifExporter.export(log: log, party: okqp).contains("<call:3>W5A"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(okqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THE LOG"))
     }
 
     // MARK: Multipliers — once overall

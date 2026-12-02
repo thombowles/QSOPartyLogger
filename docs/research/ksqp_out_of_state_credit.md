@@ -73,13 +73,29 @@ Miscellaneous rule 16 is the whole of it:
 `"excludedModes": ["FT8", "FT4"]`. The pickers leave both out, typing either
 is refused, and the radio bar warns while the next contact would be logged in
 one of them. A row logged in either anyway earns no points and no multiplier.
-The Cabrillo export still writes such a row, so the notes say to keep them out
-of the log. RTTY stays ("complete non-duplicate CW or RTTY contacts are worth
-3 points"), and so does PSK31, which the rules never name.
+RTTY stays ("complete non-duplicate CW or RTTY contacts are worth 3 points"),
+and so does PSK31, which the rules never name.
+
+**Out of the Cabrillo file too, later on 2026-12-02.** `ksqp.json` gains
+`"cabrilloOmitsExcludedModes": true`, since the sentence asks for exactly that:
+"Don’t include FT4/8 contacts in your regular KSQP log." The Cabrillo file
+leaves such a row out and its derived `CATEGORY-MODE:` describes the rows that
+remain; the ADIF keeps every row. Until then the export wrote the row and the
+notes said to keep FT8 and FT4 out of the log.
 
 **Still not modelled:** the category itself, meaning its grid-square exchange,
 its once-on-FT4-and-once-on-FT8 dupe rule, its separate log and its count-only
 scoring. One party file describes one contest.
+
+**Recorded as a caveat 2026-12-02.** The notes now end with KNOWN LIMITATION 1,
+"THE FT4/8 CATEGORY IS A WHOLE SECOND ENTRY", and `gen_caveats.py` copies it
+into one `cosmetic` caveat, as NEQP's FT8/FT4 competition is recorded. The
+setup sheet shows it as a grey note and raises no warning, because the regular
+log loses nothing by it: the rules make the category a second entry, "Only one
+entry per call sign is allowed plus one FT4/8 entry", not part of the first.
+Its detail quotes rule 16 and that ENTRIES line, and every quote is checked
+against the banked text. KSQP stays verified; a recorded gap in coverage is not
+an unconfirmed rule.
 
 **Re-read 2026-12-02.** The PDF at the same URL (Last-Modified 2026-07-18)
 extracts to the banked text unchanged: a word-level diff of its 2295 words
