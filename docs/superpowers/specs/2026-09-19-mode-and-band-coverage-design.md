@@ -545,6 +545,17 @@ region, so the sweep reads each sponsor's own `LOCATION:` sentence rather than
 assuming the state is right anywhere. The fixture's comment already says which
 of its bytes are sponsor-verified and which are not.
 
+*Resolved 2026-12-02, New York only* (the operator's choice, after the sweep
+below). Of the bundled sponsors only NYQP asks an in-state entrant for a county;
+WIQP forbids one ("It should never contain county information."), and the rest
+name their state, ask for state, province or DX, or say nothing. The fix is the
+additive party field `cabrilloInStateLocation: "county"`, lowered to
+`CabrilloSpec.homeSideWritesSentToken` beside `.state` rather than to
+`.entrantToken`: ADIF's `my_state` reads `.state` with `homeLocation`, so
+switching the case would have blanked New York's `MY_STATE`. The header names
+the county of the first contact; the fixture's `.log` was re-recorded and its
+`.adi` is byte-identical.
+
 **POTA supports everything** (operator, 2026-09-19), and POTA's rules say so in
 one sentence — docs.pota.app/docs/rules.html, *Eligible QSOs*, read 2026-09-19:
 

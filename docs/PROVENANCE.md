@@ -498,7 +498,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **names** come from the PDF's table — [`gen_nyqp.py`](research/gen_nyqp.py)
   asserts the two sets agree exactly. The sponsor also states its Cabrillo
   `CONTEST:` value and its in-state multiplier maximum, both of which the
-  generator asserts (50 + 62 + 13 = 125). The 2026 date was first settled by the
+  generator asserts (50 + 62 + 13 = 125), and its `LOCATION:` guidance, which the
+  generator asserts in both editions with both sample headers' `LOCATION: MON`:
+  "For fixed stations in New York, use your NYQP-approved three-letter county
+  abbreviation" (`cabrilloInStateLocation: "county"`, 2026-12-02; before then an
+  in-state header read `NY`). The 2026 date was first settled by the
   formula printed in the document's own title block ("Third Saturday in
   October") plus its EDT parentheticals. **The 2026 edition**, "2026 New York QSO
   Party Rules v1.1 2026-09-25", was banked 2026-12-02 as

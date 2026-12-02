@@ -353,6 +353,22 @@ final class PartyLoweringTests: XCTestCase {
         }
     }
 
+    /// NYQP alone asks an in-state entrant for a county in `LOCATION:` ("For
+    /// fixed stations in New York, use your NYQP-approved three-letter county
+    /// abbreviation"); WIQP's rules say the header "should never contain
+    /// county information". Every other party with a home region writes its
+    /// state, and the switch rides beside `.state`, so ADIF's `MY_STATE` —
+    /// which reads `.state` and `homeLocation` — names the state everywhere.
+    func testOnlyNewYorkWritesTheInStateCountyInTheCabrilloLocation() throws {
+        var flagged: [String] = []
+        for p in PartyCatalog.loadBundled() where try PartyLowering.lower(p).cabrillo.homeSideWritesSentToken { flagged.append(p.id) }
+        XCTAssertEqual(flagged, ["nyqp"])
+        for p in PartyCatalog.loadBundled() {
+            XCTAssertEqual(p.cabrilloInStateLocation == .county, p.id == "nyqp", p.id)
+            XCTAssertEqual(try PartyLowering.lower(p).cabrillo.location, p.hasHomeRegion ? .state : .entrantToken, p.id)
+        }
+    }
+
     func testLoweredIsCachedByValue() throws {
         let p = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
         let a = PartyLowering.lowered(p), b = PartyLowering.lowered(p)

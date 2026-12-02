@@ -590,6 +590,7 @@ question under Article 3, not an invitation to infer.
 | Exchange carries no RST | `exchangeIncludesRST: false` |
 | Exchange carries an operator name | `exchangeIncludesName: true` |
 | No host region — every entrant sends the same shape (NAQP) | `hasHomeRegion: false` |
+| An in-state entrant's Cabrillo `LOCATION:` is their county (NYQP) | `cabrilloInStateLocation: "county"` — Cabrillo only; ADIF's `MY_STATE` stays the state |
 | The county slot holds something else — districts, regions, DXCC entities | `countyTerm` / `countyTermPlural` (lowercase; UI capitalizes) |
 | Bonus station | `bonuses: [{"type": "workStation", …}]` with the right `scope` |
 | Per-N-counties mobile bonus | `mobileCountyCount` |

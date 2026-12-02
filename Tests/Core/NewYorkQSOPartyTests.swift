@@ -327,6 +327,37 @@ final class NewYorkQSOPartyTests: XCTestCase {
         }
     }
 
+    // MARK: Cabrillo LOCATION — a county for an in-state entrant
+
+    /// The rules' "LOCATION field": "For fixed stations in New York, use your
+    /// NYQP-approved three-letter county abbreviation", and both sample
+    /// headers read `LOCATION: MON`. Outside: "use your state abbreviation,
+    /// Canadian province abbreviation, or DX", which the app already wrote.
+    /// ADIF's state field still names New York.
+    func testAnInStateLogNamesItsCountyInTheCabrilloLocation() throws {
+        XCTAssertEqual(nyqp.cabrilloInStateLocation, .county)
+        XCTAssertTrue(try XCTUnwrap(nyqp.notes).contains("IN NEW YORK THE CABRILLO LOCATION IS YOUR COUNTY"))
+        let log = inLog([qso(my: "ALB", their: "MON")], from: "ALB")
+        let cabrillo = CabrilloExporter.export(log: log, party: nyqp, score: ScoreEngine.score(log: log, party: nyqp))
+        XCTAssertTrue(cabrillo.contains("\nLOCATION: ALB\n"), "'use your NYQP-approved three-letter county abbreviation'")
+        XCTAssertTrue(AdifExporter.export(log: log, party: nyqp).contains("<my_state:2>NY"), "ADIF's MY_STATE is still the state")
+        let outside = outLog([qso(their: "MON")])
+        XCTAssertEqual(CabrilloExporter.location(log: outside, contest: PartyLowering.lowered(nyqp)), "TX",
+                       "'For fixed stations outside New York, use your state abbreviation'")
+    }
+
+    /// "For mobile and portable stations in New York, use the NYQP-approved
+    /// three-letter county abbreviation of any county activated during the
+    /// contest." The app writes the county of the first contact, which a
+    /// mobile has activated whatever its location setting reads by the end.
+    /// A log with no contacts falls back to that setting.
+    func testAMobileLogNamesTheCountyOfItsFirstContact() {
+        let contest = PartyLowering.lowered(nyqp)
+        let mobile = inLog([qso(call: "W2A", my: "ONE", their: "MON"), qso(call: "W2B", my: "ONO", their: "MON")], from: "ONO")
+        XCTAssertEqual(CabrilloExporter.location(log: mobile, contest: contest), "ONE", "the first county activated")
+        XCTAssertEqual(CabrilloExporter.location(log: inLog([], from: "STL"), contest: contest), "STL", "no contacts yet")
+    }
+
     // MARK: Schedule — the third Saturday, 12 hours
 
     func testScheduleIsOneTwelveHourWindow() throws {

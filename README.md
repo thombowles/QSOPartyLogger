@@ -1060,7 +1060,10 @@ The toolbar **Export** menu offers both formats:
   exactly that. Every field there folds to caps as you type — really folds, so
   what the header carries is what the row showed — with one deliberate
   exception: your email address keeps the case you typed it in, since that is
-  the one header a sponsor may write back to.
+  the one header a sponsor may write back to. `LOCATION:` is your state,
+  province or DX, except that New York asks an in-state entrant for "your
+  NYQP-approved three-letter county abbreviation": there it is the county of
+  your first contact, and the ADIF still names the state.
 - **ADIF 3.1.4** — `CNTY`/`MY_CNTY` with full county names,
   `STX_STRING`/`SRX_STRING`, group ids in an `APP_` field, and the POTA
   fields below when the log is an activation; plus `CQZ`/`ITUZ`, `ARRL_SECT`,
@@ -1343,6 +1346,13 @@ Leave it out unless a sentence bars the mode: a condition such as "digital modes
 must carry the full exchange" bars nothing, and neither does a list that merely
 says "SSB" where another sponsor says "phone".
 
+`cabrilloInStateLocation: "county"` puts an in-state entrant's county, the one
+their first contact sent, in the Cabrillo `LOCATION:` header instead of the
+party's state. Set it only where the sponsor asks: NYQP does ("For fixed
+stations in New York, use your NYQP-approved three-letter county abbreviation"),
+WIQP forbids it ("It should never contain county information"). ADIF's
+`MY_STATE` still names the state either way.
+
 One field is worth calling out because **every part of it is required, on
 purpose**. Five sponsors give an in-state station a multiplier for each county
 it *operates from*, on top of the ones it works, and no two of them agree on
@@ -1386,7 +1396,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3481 unit tests**, none of which need hardware, a network or a microphone —
+**3485 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

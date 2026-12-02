@@ -144,6 +144,18 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var hasHomeRegion: Bool { hasHomeRegionRaw ?? true }
     private let hasHomeRegionRaw: Bool?
 
+    /// What an in-state entrant writes in the Cabrillo `LOCATION:` header.
+    /// The default, `.state`, is the party's own state — what most sponsors
+    /// ask for, or leave unsaid. `.county` is the county of the entrant's
+    /// first contact, falling back to their location setting. NYQP's rules
+    /// ask for it: "For fixed stations in New York, use your NYQP-approved
+    /// three-letter county abbreviation", and a mobile uses "any county
+    /// activated during the contest". WIQP's forbid it ("It should never
+    /// contain county information"). Cabrillo only: ADIF's `MY_STATE` still
+    /// names the state.
+    var cabrilloInStateLocation: CabrilloInStateLocation { cabrilloInStateLocationRaw ?? .state }
+    private let cabrilloInStateLocationRaw: CabrilloInStateLocation?
+
     /// State tokens that are not valid in this party beyond the home state
     /// (MDC: DC arrives as the WDC county entity, so both MD and DC are out).
     /// Defaults to **all** of `homeStates`, so a multi-state party excludes
@@ -337,6 +349,14 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     enum DXStyle: String, Codable, Sendable {
         case token
         case prefix
+    }
+
+    /// What an in-state entrant's Cabrillo `LOCATION:` names.
+    enum CabrilloInStateLocation: String, Codable, Sendable {
+        /// The party's own state, `homeState`.
+        case state
+        /// The county the entrant sent on their first contact.
+        case county
     }
 
     /// Final-score factors by entry category. Values are whole numbers in most
@@ -952,6 +972,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case homeStatesRaw = "homeStates"
         case inStateLabelRaw = "inStateLabel"
         case hasHomeRegionRaw = "hasHomeRegion"
+        case cabrilloInStateLocationRaw = "cabrilloInStateLocation"
         case countyTermRaw = "countyTerm"
         case countyTermPluralRaw = "countyTermPlural"
         case dxStyleRaw = "dxStyle"

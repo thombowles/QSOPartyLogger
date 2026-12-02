@@ -67,12 +67,14 @@ enum CabrilloExporter {
 
     /// `LOCATION:` per `CabrilloSpec.location`. `.state`: `homeLocation` for
     /// an entrant on the first-listed side (a party's primary state, however
-    /// many counties they sit on), else the entrant's sent location token —
-    /// resolved to its group where the token has one (a county to its state)
-    /// — else `exchangeDefaults["state"]`, else `DX`. `.entrantToken`: the
-    /// sent token verbatim, else `DX`. `.section`: the sent section, else
-    /// `exchangeDefaults["section"]`, else `DX`. Byte-identical to
-    /// `MyLocation.entrantToken` for every party.
+    /// many counties they sit on) — or, where `homeSideWritesSentToken` is
+    /// set, that entrant's own token: the one their first contact sent, else
+    /// their location setting's (NYQP's county) — else the entrant's sent
+    /// location token, resolved to its group where the token has one (a
+    /// county to its state), else `exchangeDefaults["state"]`, else `DX`.
+    /// `.entrantToken`: the sent token verbatim, else `DX`. `.section`: the
+    /// sent section, else `exchangeDefaults["section"]`, else `DX`.
+    /// Byte-identical to `MyLocation.entrantToken` for every party but NYQP.
     static func location(log: ContestLog, contest: ContestDefinition) -> String {
         let side = contest.resolvedSideID(log.sideID)
         let sentLocation = log.sentExchange[ExchangeElementID.location]?.first?.uppercased()
@@ -80,7 +82,11 @@ enum CabrilloExporter {
         case .entrantToken:
             return sentLocation ?? "DX"
         case .state:
-            if let home = contest.cabrillo.homeLocation, side == contest.sides.first?.id { return home }
+            let onHomeSide = side == contest.sides.first?.id
+            if onHomeSide, contest.cabrillo.homeSideWritesSentToken, let token = firstContactLocation(log) ?? sentLocation {
+                return token
+            }
+            if onHomeSide, let home = contest.cabrillo.homeLocation { return home }
             if let token = sentLocation { return group(of: token, contest: contest, side: side) ?? token }
             if let state = log.station.exchangeDefaults["state"], !state.isEmpty { return state.uppercased() }
             return "DX"
@@ -89,6 +95,15 @@ enum CabrilloExporter {
             if let section = log.station.exchangeDefaults["section"], !section.isEmpty { return section.uppercased() }
             return "DX"
         }
+    }
+
+    /// The location token the log's first contact sent, in time order — the
+    /// first county a mobile activated. Nil for a log with no contacts.
+    private static func firstContactLocation(_ log: ContestLog) -> String? {
+        guard let token = log.qsos.sortedChronologically().first?.sent[ExchangeElementID.location], !token.isEmpty else {
+            return nil
+        }
+        return token.uppercased()
     }
 
     /// The group of a sent location token — a county's state — if the set that

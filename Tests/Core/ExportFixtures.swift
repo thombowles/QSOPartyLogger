@@ -170,14 +170,13 @@ enum ExportFixtures {
         //     York is the sponsor whose own sample log carries FM rows on 902 and
         //     1.2G, and whose rules name the Cabrillo tokens "FM, PH, CW, RY, DG".
         //
-        //     What this fixture pins is the QSO lines and the ADIF mode fields.
-        //     Its `LOCATION: NY` header is NOT sponsor-verified: NYQP says "For
-        //     fixed stations in New York, use your NYQP-approved three-letter
-        //     county abbreviation" (`docs/research/nyqp_rules_2025.txt`, LOCATION
-        //     field; both sponsor samples read `LOCATION: MON`). The state there
-        //     is this app's cross-party convention (`PartyLowering`), a known
-        //     divergence that pre-dates this fixture. New York's own commit fixes
-        //     it, and re-records this file on purpose when it does.
+        //     What this fixture pins is the QSO lines and the ADIF mode fields,
+        //     and since 2026-12-02 the header's `LOCATION: ALB`: "For fixed
+        //     stations in New York, use your NYQP-approved three-letter county
+        //     abbreviation" (`docs/research/nyqp_rules_2025.txt` and `_2026.txt`,
+        //     LOCATION field; both sponsor samples read `LOCATION: MON`). It read
+        //     `NY`, the cross-party convention, until NYQP set
+        //     `cabrilloInStateLocation`; the `.adi`'s `my_state` is still `NY`.
         do {
             let p = try party("nyqp"); let c = p.counties.map(\.abbr)
             var log = ContestLog(partyID: p.id, station: station { $0.city = "Albany"; $0.stateProvince = "NY" },

@@ -575,8 +575,12 @@ Entries are in contest-date order.
 - **New York QSO Party** (Oct 17, 2026) — the best-documented party here: the
   sponsor's rules carry a county table, a Canadian list **and a full Cabrillo
   spec**, so `NY-QSO-PARTY` comes from the sponsor rather than from WA7BNM — the
-  first party needing no fallback. **Digital pays 3 points, more than CW's 2** —
-  also a first. The sponsor's arithmetic closes exactly: 50 states + 62 counties
+  first party needing no fallback. The same spec asks an in-state entrant for a
+  **county in `LOCATION:`** ("use your NYQP-approved three-letter county
+  abbreviation"), the only sponsor here that does: the header names the county
+  of the first contact, while ADIF still names the state. **Digital pays 3
+  points, more than CW's 2** — also a first. The sponsor's arithmetic closes
+  exactly: 50 states + 62 counties
   + 13 provinces = the stated **125** in-state maximum, which only works because
   "the first valid New York county logged will count as the multiplier for New
   York". DX scores points but never multiplies. County lines have a **stated

@@ -152,6 +152,22 @@ for quote in [
 ]:
     assert quote in rules, f"rules text no longer contains: {quote!r}"
 
+# --- Cabrillo LOCATION: a county for an in-state entrant (cabrilloInStateLocation).
+# Both editions' "LOCATION field" bullets, word for word, and both sample headers.
+# Outside New York the app already wrote the state, province or DX the first
+# bullet asks for; inside, it wrote NY until 2026-12-02. See nyqp_rules.md §12. ---
+for edition in (rules, rules_2026):
+    for quote in [
+        "For fixed stations outside New York, use your state abbreviation, Canadian province "
+        "abbreviation, or DX.",
+        "For fixed stations in New York, use your NYQP-approved three-letter county abbreviation.",
+        "For mobile and portable stations in New York, use the NYQP-approved three-letter county "
+        "abbreviation of any county activated during the contest.",
+    ]:
+        assert quote in edition, f"the LOCATION guidance changed: {quote!r}"
+for edition in (rules_raw, rules_2026_raw):
+    assert edition.count("LOCATION: MON") == 2, "both sample headers should read LOCATION: MON"
+
 # Built from the 2025 edition, whose sentences are asserted above; the 2026
 # edition is asserted for the band sentence, sample log, window and no bonus.
 assert "2025 New York QSO Party" in rules and "v1.2 FINAL 2025-10-01" in rules, \
@@ -164,6 +180,10 @@ nyqp = {
     # The sponsor publishes this itself, in its own sample Cabrillo header — the
     # first party where Article 1's WA7BNM exception is not needed.
     "cabrilloContest": "NY-QSO-PARTY",
+    # "For fixed stations in New York, use your NYQP-approved three-letter county
+    # abbreviation"; a mobile uses "any county activated during the contest". The
+    # app writes the county of the first contact. Cabrillo only: ADIF keeps NY.
+    "cabrilloInStateLocation": "county",
     "homeState": "NY",
     "countyAbbrLength": 3,
     # "All FCC allocated amateur frequencies (excluding the 30, 17, and 12 meter
@@ -224,6 +244,12 @@ nyqp = {
         "multiplier list, and a full Cabrillo specification with sample header and QSO lines - "
         "so the Cabrillo CONTEST value NY-QSO-PARTY comes from THE SPONSOR rather than from "
         "WA7BNM, the first party where that fallback is not needed. "
+        "IN NEW YORK THE CABRILLO LOCATION IS YOUR COUNTY: 'For fixed stations in New York, use "
+        "your NYQP-approved three-letter county abbreviation', and a mobile or portable station "
+        "uses 'the NYQP-approved three-letter county abbreviation of any county activated during "
+        "the contest'. Both sample headers read 'LOCATION: MON'. The app writes the county of "
+        "your first contact; outside New York it writes your state, province or DX, as the rules "
+        "ask. The ADIF export still names New York as your state. "
         "The sponsor's multiplier arithmetic closes exactly and is asserted by the generator: "
         "'Count US states (50), New York Counties (62) and Canadian provinces (13) ... Maximum "
         "of 125 multipliers', and 50 + 62 + 13 = 125. Out-of-state entrants count the 62 "

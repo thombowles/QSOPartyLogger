@@ -285,6 +285,13 @@ final class ContestDefinitionTests: XCTestCase {
         XCTAssertTrue(try ContestDefinition.decode(try JSONSerialization.data(withJSONObject: json)).cabrillo.reportColumn)
     }
 
+    func testHomeSideWritesSentTokenDecodesWithDefaultFalse() throws {
+        XCTAssertFalse(try fixture().cabrillo.homeSideWritesSentToken)
+        var json = try fixtureJSON()
+        var cab = json["cabrillo"] as! [String: Any]; cab["homeSideWritesSentToken"] = true; json["cabrillo"] = cab
+        XCTAssertTrue(try ContestDefinition.decode(try JSONSerialization.data(withJSONObject: json)).cabrillo.homeSideWritesSentToken)
+    }
+
     func testCountyKeyedBonusesNeedACountyRoster() throws {
         var json = try fixtureJSON()
         json["bonuses"] = [["type": "sweepTiers", "tiers": [["count": 10, "points": 100]]]]
