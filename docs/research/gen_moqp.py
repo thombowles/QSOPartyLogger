@@ -246,6 +246,9 @@ moqp = {
     # not allow free text sending" (see the asserts above).
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # A contact in a mode that "will not be allowed" is not a contest QSO, so
+    # the Cabrillo file leaves it out; the ADIF keeps it. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "the intersection of two or more counties", with NO stated cap - so this is
     # this app's own maximum rather than a sponsor's number. Open question.
     "maxSimultaneousCounties": 4,
@@ -292,8 +295,8 @@ moqp = {
         "allow free text sending will not be allowed.' Every other digital mode counts as one, "
         "so RTTY and PSK31 stay. The mode pickers leave FT8 and FT4 out, typing either is "
         "refused, and the radio bar warns while the next contact would be logged in one of "
-        "them. A contact logged in either anyway earns no points and no multiplier, but the "
-        "Cabrillo export still writes it, so KEEP FT8/FT4 OUT OF THE LOG. "
+        "them. A contact logged in either anyway earns no points and no multiplier, and the "
+        "Cabrillo export leaves it out, while the ADIF export keeps it. "
         "THE SPONSOR HAS FIVE BONUS RULES AND ONLY TWO OF THEM FIT. Modelled: WOMA and KOGQ each "
         "pay a single 100-point bonus for at least one valid contact. NOT modelled, and both "
         "affect your claimed score: "

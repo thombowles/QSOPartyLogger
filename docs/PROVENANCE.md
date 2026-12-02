@@ -778,7 +778,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   name** (`excludedModes`, 2026-12-02) under rule 8, "FT4/FT8 or similar modes
   that do not allow free text sending will not be allowed", which the generator
   now asserts with rule 7's "Any digital mode contact counts as a valid QSO for
-  digital". Re-read that day: the w0ma.org PDF (Last-Modified 2026-02-23)
+  digital". A contact in a mode that "will not be allowed" is not a contest
+  QSO, and entries go in "electronically in Cabrillo format", so the Cabrillo
+  file leaves it out (`cabrilloOmitsExcludedModes`, the same day; the ADIF
+  keeps it). Re-read that day: the w0ma.org PDF (Last-Modified 2026-02-23)
   extracts to the banked text unchanged. The sponsor's page there now forwards
   to its own site, `moqp.org`, whose "2026 MOQP Rules" link 404s; no 2027
   edition is posted.
