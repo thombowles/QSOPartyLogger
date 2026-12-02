@@ -640,7 +640,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   that cannot overstate a claimed score, and the same rule Vermont gets, where
   the sponsor does at least round its own fractions down. *Retrieval note:*
   warac.org 403s a plain fetch of its multiplier page and needs both a browser
-  User-Agent and a Referer.
+  User-Agent and a Referer. **Bands re-read 2026-12-02** (page still headed
+  2026, `last-modified` 2026-02-01, BANDS section unchanged): 33 cm and 23 cm
+  joined the list once the app had them, on the strength of the sponsor's own
+  do-not-use calling frequencies 906.50 and 1294.50 MHz (12 bands).
 - VAQP: rules from the Sterling Park Amateur Radio Club's official 2026 PDF and
   the sponsor's entity list, read verbatim 2026-07-26. **Its entity list is 95
   counties and 38 independent cities**, and four names — Fairfax, Franklin,

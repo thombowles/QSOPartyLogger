@@ -140,14 +140,18 @@ final class WisconsinQSOPartyTests: XCTestCase {
     }
 
     /// No band list is published — "all amateur bands not prohibited for
-    /// contesting" — so the suggested-frequency table fixes the set at ten, the
-    /// largest of any bundled party.
-    func testTenBandsDerivedFromTheFrequencyTable() {
+    /// contesting" — so the suggested-frequency table fixes ten, and the
+    /// sponsor's do-not-use calling-frequency list adds 33 cm and 23 cm.
+    func testTwelveBandsDerivedFromTheFrequencyTables() {
         XCTAssertEqual(wiqp.validBands,
-                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70])
+                       [.m160, .m80, .m40, .m20, .m15, .m10, .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for excluded in [Band.m60, .m30, .m17, .m12] {
             XCTAssertFalse(wiqp.validBands.contains(excluded),
                            "\(excluded.rawValue) is prohibited for contesting")
+        }
+        for microwave in [Band.cm33, .cm23] {
+            XCTAssertTrue(wiqp.validBands.contains(microwave),
+                          "'Please do not use the National Calling Frequencies: … 906.50, 1294.50'")
         }
     }
 

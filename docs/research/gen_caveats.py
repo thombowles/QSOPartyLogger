@@ -255,7 +255,9 @@ KINDS = {
     "wiqp": [
         (0, "scoreAffecting", "The 500-point county bonus is credited for your home county too; subtract it."),
         (1, "scoreAffecting", "The W9FK bonus is credited above 50 MHz, where the sponsor pays nothing; subtract it."),
-        (2, "cosmetic", "33 cm and 23 cm are plausibly legal here and cannot be logged at all."),
+        # Item 2 is the OPEN QUESTIONS recap of items 0 and 1. Its one extra
+        # sentence, that 33 cm and 23 cm could not be logged, went 2026-12-02
+        # when the two bands joined this party's list.
     ],
 }
 

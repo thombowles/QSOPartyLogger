@@ -94,8 +94,12 @@ for absent in ["MARI", "WASH", "GREE", "STCR"]:
 
 # --- Bands. The rules publish NO list - "All amateur bands and modes not
 # prohibited for contesting may be used" - so the suggested-frequency table is
-# what fixes the set. It covers exactly these ten. ---
-BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm"]
+# what fixes the set. It covers ten; 33 cm and 23 cm make twelve, because the
+# sponsor's own do-not-use list names a calling frequency on each (906.50 and
+# 1294.50 MHz) and the VHF award is "50Mhz and above". Added 2026-12-02, once
+# the app had the two bands; see wiqp_rules.md section 10. ---
+BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
+         "33cm", "23cm"]
 assert "All amateur bands and modes not prohibited for contesting may be used" in rules, \
     "the band sentence changed - re-derive the list from the frequency table"
 assert "CW: 1.820, 3.550, 7.050, 14.050, 21.050, 28.050" in rules, \
@@ -105,8 +109,10 @@ for vhf in ["6 meters", "2 meters", "1.25 meters", "70 cm"]:
     assert vhf in rules, f"the suggested-frequency table no longer lists {vhf}"
 for excluded in ["60m", "30m", "17m", "12m"]:
     assert excluded not in BANDS, f"{excluded} is prohibited for contesting by convention"
-# 33 cm and 23 cm appear only in the do-not-use calling-frequency list and are
-# outside the Band enum; see wiqp_rules.md section 10.
+# 33 cm and 23 cm appear only in the do-not-use calling-frequency list - which
+# is what puts them IN: a sponsor does not reserve a calling frequency on a band
+# it does not count.
+assert "Please do not use the National Calling Frequencies:" in rules
 assert "906.50" in rules and "1294.50" in rules
 
 # --- The rule sentences this file encodes. ---
@@ -176,8 +182,8 @@ wiqp = {
     "cabrilloContest": "WI-QSO-PARTY",
     "homeState": "WI",
     "countyAbbrLength": 3,
-    # No band list is published; the suggested-frequency table fixes these ten.
-    # The largest band list of any bundled party.
+    # No band list is published; the suggested-frequency table fixes ten, and
+    # the do-not-use calling-frequency list adds 33 cm and 23 cm.
     "validBands": BANDS,
     # "Phone contacts count 1 point; CW and Digital contacts count 2 points."
     "points": {"phone": 1, "cw": 2, "digital": 2},
@@ -269,10 +275,11 @@ wiqp = {
         "MULTIPLIER, stated outright - 'Wisconsin may be counted as a state multiplier' - and "
         "reachable only through a county, since WI stations send a county. DX EARNS POINTS BUT "
         "NO MULTIPLIER. DC counts as Maryland, which appears NOWHERE in the rules and only in "
-        "the multiplier list, printed as the single row 'MD Maryland/(D.C.)'. Ten bands - the "
-        "largest list of any bundled party - derived from the suggested-frequency table, since "
-        "the rules publish no list and say only 'all amateur bands not prohibited for "
-        "contesting'; that table covers 160 through 10 m plus 6 m, 2 m, 1.25 m and 70 cm. "
+        "the multiplier list, printed as the single row 'MD Maryland/(D.C.)'. Twelve bands, "
+        "derived because the rules publish no list and say only 'all amateur bands not "
+        "prohibited for contesting': the suggested-frequency table covers 160 through 10 m plus "
+        "6 m, 2 m, 1.25 m and 70 cm, and the sponsor's do-not-use list of calling frequencies "
+        "names 906.50 and 1294.50 MHz, which adds 33 cm and 23 cm. "
         "COUNTY-LINE OPERATION IS FORBIDDEN: 'Mobiles or portables may not sit on a county "
         "line', so a two-county entry is rejected, as in ALQP and MNQP. FT8 and FT4 are not "
         "accepted while RTTY, PSK, Olivia and Feld-Hell are, which is below this app's "
@@ -298,8 +305,8 @@ wiqp = {
         "your home county'. A Wisconsin mobile or portable who also makes 12+ QSOs from home is "
         "over-credited 500; subtract it. IN-STATE MOBILES AND PORTABLES ONLY. KNOWN LIMITATION 2 "
         "- the W9FK bonus is credited on every band and mode, while the sponsor pays it only "
-        "BELOW 50 MHz. Working W9FK on 6 m, 2 m, 1.25 m or 70 cm over-credits 100 points per "
-        "slot; subtract those. Cabrillo CONTEST value WI-QSO-PARTY, printed by the sponsor in "
+        "BELOW 50 MHz. Working W9FK on 6 m, 2 m, 1.25 m, 70 cm, 33 cm or 23 cm over-credits 100 "
+        "points per slot; subtract those. Cabrillo CONTEST value WI-QSO-PARTY, printed by the sponsor in "
         "its own Cabrillo guide, so this does not rest on the WA7BNM registry. Counties are 72 "
         "with uniform 3-letter codes and several dense clusters: THREE Mar- counties of which "
         "only Marathon is MAR (Marinette is MRN, Marquette MRQ); THREE Gr- counties (Grant GRA, "
@@ -309,9 +316,7 @@ wiqp = {
         "without punctuation: Fond du Lac FON, La Crosse LAC, St Croix STC (no period, as in "
         "Minnesota's St Louis). OPEN QUESTIONS (why this is partial): (1) and (2) - the two "
         "bonus rules above, each of which over-credits a narrow case. Neither is a rule in "
-        "doubt; both are missing app features. Note also that the sponsor's do-not-use list "
-        "names 906.50 and 1294.50 MHz, so 33 cm and 23 cm contacts are plausibly legal here and "
-        "cannot be logged at all - the same gap NYQP has."
+        "doubt; both are missing app features."
     ),
 }
 
@@ -323,7 +328,7 @@ print(f"wiqp.json: {len(counties)} counties, uniform 3-letter codes")
 print(f"  clusters asserted: MAR/MRN/MRQ, GRA/GRE/GRL, and six W- counties")
 print(f"  dxStyle TOKEN - decided by the sponsor's Cabrillo example, not its rules")
 print(f"  multipliers ONCE OVERALL (the stated maxima 72/50/13 settle it); DX pays none")
-print(f"  bands: {len(BANDS)} - the largest list in the repo, from the frequency table")
+print(f"  bands: {len(BANDS)} - the frequency table, plus 33/23 cm from the calling-frequency list")
 print(f"  county lines FORBIDDEN; exchange carries NO signal report")
 print(f"  bonuses: 500/county (12+ QSOs) and W9FK 100 per band/mode")
 print(f"  schedule: 1 window, 7 h - the shortest TOTAL of any bundled party")

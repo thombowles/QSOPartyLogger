@@ -215,16 +215,24 @@ bands:
 > VHF: **6 meters** 50.140 / 52.530 · **2 meters** 146.550 · **1.25 meters**
 > 223.520 · **70 cm** 446.025
 
-**Ten bands:** `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm` — the
-largest band list of any bundled party, and the second (after VTQP) to include
-1.25 m. "Not prohibited for contesting" is the conventional exclusion of the WARC
+**Twelve bands:** `160m, 80m, 40m, 20m, 15m, 10m, 6m, 2m, 1.25m, 70cm, 33cm, 23cm`.
+"Not prohibited for contesting" is the conventional exclusion of the WARC
 bands (30/17/12) and 60 m, none of which appears in the table.
 
-**Two bands beyond the schema, recorded:** the do-not-use calling-frequency list
-names **906.50 and 1294.50 MHz** — 33 cm and 23 cm — which `Band` cannot express.
-A VHF award category exists (*"50Mhz and above"*), so microwave contacts are
-plausibly legal here and simply cannot be logged. The same shape as NYQP's
-902 MHz/1.2 GHz/10 GHz gap.
+**33 cm and 23 cm are in, from the calling-frequency list.** The table above
+covers ten bands; the line under it reads *"Please do not use the National
+Calling Frequencies: 52.525, 146.52, 223.50, 446.00, 906.50, 1294.50"* — a
+frequency on 33 cm and one on 23 cm, beside one on each of the four VHF/UHF
+bands the table does list. A sponsor does not reserve a calling frequency on a
+band it does not count, and the VHF award is *"50Mhz and above"*. Until
+2026-12-02 `Band` stopped at 70 cm and these were recorded as unloggable (the
+same gap NYQP had at 902 MHz and 1.2 GHz); they joined the list once the app
+had them. Nothing above 23 cm can be logged: the app has no 13 cm or higher
+band.
+
+**Re-read 2026-12-02** (<https://www.warac.org/wqp/wiqp_rules.htm>, still headed
+2026, served `last-modified: Sun, 01 Feb 2026 19:45:21 GMT`): the BANDS section
+is word for word the banked `wiqp_rules_2026.txt`.
 
 ## 11. Cabrillo `CONTEST:` header
 
@@ -290,7 +298,8 @@ Traps worth spot-checking — Wisconsin's clusters are dense:
    by 100 per VHF slot. Sketch: an optional band predicate on the case — or, more
    generally, the same "which bands does this rule apply to" shape a couple of
    other deferred gaps want.
-4. **33 cm and 23 cm are unloggable.** §10. Shared with NYQP.
+4. ~~**33 cm and 23 cm are unloggable.**~~ Resolved 2026-12-02: the app has
+   both bands and they are in this party's list. §10.
 
 Everything else maps cleanly:
 

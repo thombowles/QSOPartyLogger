@@ -142,9 +142,10 @@ Entries are in contest-date order.
   three `Mar-` counties of which only Marathon is `MAR`, three `Gr-` counties
   including `GRE` Green against `GRL` Green Lake, and six `W-` counties.
   Multipliers count once overall to the sponsor's stated 135; Wisconsin itself
-  counts through a county; DX earns points but no multiplier. Ten bands — the
-  largest list here — derived from the suggested-frequency table, since the rules
-  publish none. **Reading the sponsor's Cabrillo guide changed a field:** its
+  counts through a county; DX earns points but no multiplier. Twelve bands,
+  derived from the suggested-frequency table and the calling frequencies it asks
+  you not to use (906.50 and 1294.50 MHz among them), since the rules publish
+  none. **Reading the sponsor's Cabrillo guide changed a field:** its
   rules say DX sends "Country", but its own example logs `DL6QK` as the literal
   token `DX`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is
   the same table Vermont prints, and **is applied in full**. `verified: partial`,
