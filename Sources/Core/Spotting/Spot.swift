@@ -40,8 +40,11 @@ struct Spot: Identifiable, Equatable, Sendable {
     /// dropped — the heuristic rests on few observed instances.
     var isSuperseded: Bool = false
 
+    /// `nil` for a frequency on no band — and for one that is no frequency
+    /// (NaN, infinity, beyond `Int`). This sits under `id`, which the store
+    /// evaluates on every add, so it must never trap whatever built the spot.
     var band: Band? {
-        Band.from(freqKHz: Int(freqKHz.rounded()))
+        Band.from(freqKHz: freqKHz)
     }
 
     var id: String {

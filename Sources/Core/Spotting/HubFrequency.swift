@@ -50,8 +50,10 @@ enum HubFrequency {
         return nil
     }
 
+    /// Asked of the value as typed, and again of it times 1000 or divided by
+    /// 10 — and "1e306" times 1000 is infinity, which `Band.from` answers
+    /// like any frequency that is no band.
     private static func isAmateurBand(_ kHz: Double) -> Bool {
-        guard kHz > 0, kHz < Double(Int.max) else { return false }
-        return Band.from(freqKHz: Int(kHz.rounded())) != nil
+        Band.from(freqKHz: kHz) != nil
     }
 }

@@ -121,7 +121,7 @@ enum SpotFilter {
             return mode
         }
 
-        guard let band = Band.from(freqKHz: Int(freqKHz.rounded())) else { return .phone }
+        guard let band = Band.from(freqKHz: freqKHz) else { return .phone }
         // 6m: CW at the bottom, the FT8 watering hole at 50.313, phone between.
         if band == .m6 {
             if freqKHz < 50100 { return .cw }

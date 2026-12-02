@@ -31,7 +31,9 @@ enum ClusterSpot {
 
     static func validate(_ fields: Fields) -> Problem? {
         guard !fields.call.trimmingCharacters(in: .whitespaces).isEmpty else { return .missingCall }
-        guard fields.frequencyKHz > 0 else { return .missingFrequency }
+        // Infinity is above zero, and `DX inf K5ABC` is not a spot.
+        guard fields.frequencyKHz > 0,
+              Band.wholeKHz(fields.frequencyKHz) != nil else { return .missingFrequency }
         return nil
     }
 
