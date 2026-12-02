@@ -748,6 +748,16 @@ cannot fire in Phase A, because no file sets the key):
   (`TODO(spec §1.4)` on `ModeCatalog.offered(for:)`). No bundled v2 contest sets
   either.
 - `nhqp`, `tnqp` and `warun` have no raw sponsor capture banked.
+- **Flex and transverters** (found on the air 2026-12-01, FLEX-6400, firmware
+  4.2.20, five transverters on `XVTA`, 28 MHz IF). `FlexRadioDriver.setFrequency`
+  applies a tune locally before the radio answers and `handleReply` reads only
+  stream replies, so a refused `slice tune` (`5000000C`, "The frequency requested
+  is out of range") goes unheard: the bar shows the typed frequency and the band
+  plan may still send a mode. Crossing between HF and a transverter needs the
+  slice's antenna moved to `XVTA` first — documented (`slice set rxant=/txant=`,
+  names from the slice's `ant_list`) — and how the radio picks among transverters
+  sharing one port is not documented and untested. Tom, 2026-12-01: no need to
+  fix; change bands across that boundary in SmartSDR. The README says so.
 - `MainView.manualRawMode` starts at `"CW"` and is never held to the party, so a
   phone-only party (NAQP SSB) opens with a blank Mode picker and logs its first
   no-radio contact as CW — an invalid-mode row, shown as such. Pre-existing; the

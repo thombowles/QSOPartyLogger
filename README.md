@@ -689,6 +689,16 @@ The first connection triggers macOS's **Local Network** permission prompt. Allow
 it, or the Flex is unreachable (System Settings → Privacy & Security → Local
 Network if you dismissed it). The app keeps retrying while the prompt is up.
 
+**Transverters: change between HF and a transverter band in SmartSDR.** A Flex
+reaches 2 m and up through a transverter, and getting onto one means switching
+the slice to the transverter port — SmartSDR's band button does that. Once the
+slice is there, typed frequencies on that band work (`146.52`, `146.58`). A
+typed frequency the slice cannot reach from where it is — 2 m from an HF
+antenna, or 14.050 from the transverter — is refused by the radio, and the
+app does not yet hear the refusal: the radio bar can show the frequency you
+typed while the radio stays put. Verified on the air on a FLEX-6400
+(2026-12-01); moving between two transverter bands is untested.
+
 **Phone messages go to the Flex over the same network connection** — the
 recordings you make in Messages → Phone are streamed to the radio as its own
 transmit audio, and the radio is keyed for each one. There is nothing to wire
