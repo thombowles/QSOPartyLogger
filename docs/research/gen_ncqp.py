@@ -429,6 +429,9 @@ ncqp = {
     # pickers and typed commands do not offer them.
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
+    # "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log", so the Cabrillo
+    # file leaves them out; the ADIF keeps them. Added 2026-12-02.
+    "cabrilloOmitsExcludedModes": True,
     # "A maximum of two counties may be worked simultaneously under this provision."
     "maxSimultaneousCounties": 2,
     # "Sending signal report (i.e., 59) is optional", and the definition of a
@@ -468,8 +471,8 @@ ncqp = {
         "regular Cabrillo log'. This app bars both: the mode pickers leave them out, typing FT8 "
         "or FT4 is refused, and the radio bar warns while the next contact would be logged in "
         "one of them. A contact logged in either anyway earns no points and works no county, "
-        "but it is still a row in the log and the Cabrillo export still writes it, so KEEP "
-        "FT8/FT4 OUT OF THIS LOG ENTIRELY and use the sponsor's separate Showcase form. "
+        "and the Cabrillo export leaves it out, as the rules ask, while the ADIF export keeps "
+        "it; Showcase contacts go to the sponsor through its separate form. "
         "Multipliers count ONCE overall - not per band, not per mode. NC stations count the 100 "
         "counties, 49 states (explicitly NOT North Carolina), DC, the 13 provinces and "
         "territories and ONE DX for any and all DX worked, which is the sponsor's stated 164 "

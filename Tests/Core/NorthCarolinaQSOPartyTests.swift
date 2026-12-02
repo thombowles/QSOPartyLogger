@@ -173,12 +173,21 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
                        "'Except for FT-8/4 ..., all other digital modes are allowed'")
         XCTAssertEqual(ModeCatalog.offered(for: ncqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"])
 
-        var ft8 = qso(mode: .digital, their: "CAB")
+        var ft8 = qso(call: "W4FT", mode: .digital, their: "CAB")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "K4XYZ", mode: .digital, their: "WAK")]), party: ncqp)
+        let log = outLog([ft8, qso(call: "K4XYZ", mode: .digital, their: "WAK")])
+        let s = ScoreEngine.score(log: log, party: ncqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'QSO's made using FT-8/4 should not be included'")
         XCTAssertEqual(s.qsoPoints, 5, "the RTTY contact's 5 alone; Cabarrus at 10X would have paid 50 more")
         XCTAssertEqual(s.multiplierCount, 1, "Wake only: a barred contact works no county")
+
+        // And out of the Cabrillo file, which the rules ask for in so many
+        // words (2026-12-02). The ADIF keeps it.
+        XCTAssertTrue(ncqp.cabrilloOmitsExcludedModes)
+        let cabrillo = CabrilloExporter.export(log: log, party: ncqp, score: s)
+        XCTAssertFalse(cabrillo.contains("W4FT"), "'DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log'")
+        XCTAssertTrue(cabrillo.contains("K4XYZ"))
+        XCTAssertTrue(AdifExporter.export(log: log, party: ncqp).contains("W4FT"), "the ADIF keeps every row")
     }
 
     // MARK: The "Rarest of NC" — 10× before the multiplier, 500 after it
@@ -540,8 +549,10 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
                        "every scoring rule of this party is expressed")
         XCTAssertTrue(notes.contains("THE 'RAREST OF NC' SCORING IS APPLIED, BOTH HALVES OF IT"))
         XCTAssertTrue(notes.contains("EVERY NC STATION COUNTS THE COUNTY IT OPERATES FROM"))
-        XCTAssertTrue(notes.contains("KEEP FT8/FT4 OUT OF THIS LOG"),
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out, as the rules ask"))
+        XCTAssertTrue(notes.contains("Showcase contacts go to the sponsor through its separate form"),
                       "FT8/FT4 belong to the separate Weak Signal Showcase")
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THIS LOG"))
         XCTAssertTrue(notes.contains("ENCODED BY COLOUR"))
         // What keeps it partial is now a provenance question, not a score.
         let questions = try XCTUnwrap(ncqp.openQuestions)
