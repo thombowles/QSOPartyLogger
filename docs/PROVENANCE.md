@@ -697,7 +697,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   User-Agent and a Referer. **Bands re-read 2026-12-02** (page still headed
   2026, `last-modified` 2026-02-01, BANDS section unchanged): 33 cm and 23 cm
   joined the list once the app had them, on the strength of the sponsor's own
-  do-not-use calling frequencies 906.50 and 1294.50 MHz (12 bands).
+  do-not-use calling frequencies 906.50 and 1294.50 MHz (12 bands). **FT8 and
+  FT4 are barred by name** (`excludedModes`, 2026-12-02) under "CW, Phone and
+  Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are not accepted.",
+  which the generator asserts; the same day's re-read found the page's text
+  unchanged.
 - VAQP: rules from the Sterling Park Amateur Radio Club's official 2026 PDF and
   the sponsor's entity list, read verbatim 2026-07-26. **Its entity list is 95
   counties and 38 independent cities**, and four names — Fairfax, Franklin,

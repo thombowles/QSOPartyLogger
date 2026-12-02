@@ -105,8 +105,17 @@ as SCQP, and the opposite of VTQP.
 A county change makes a new QSO, already how `DupeChecker` behaves.
 
 **FT8/FT4 are barred:** *"CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell).
-**FT8/FT4 QSO's are not accepted.**"* Below `ModeClass.digital`'s granularity —
-the fifth party to want that distinction, after ILQP, NCQP, OKQP and IDQP.
+**FT8/FT4 QSO's are not accepted.**"* ~~Below `ModeClass.digital`'s granularity —
+the fifth party to want that distinction, after ILQP, NCQP, OKQP and IDQP.~~
+
+**Barred by name since 2026-12-02** — `"excludedModes": ["FT8", "FT4"]`. Of
+the four digital modes the sponsor accepts, the app names RTTY and PSK31, and
+both stay. The Mode pickers do not offer FT8 or FT4, typing either is refused,
+and a row logged in either anyway is an invalid-mode row: no points and no
+multiplier, which is "not accepted". The Cabrillo export still writes such a
+row, so the `notes` still say to keep them out of the log. Re-read the same day
+against the live page (still headed 2026, `last-modified` 2026-02-01), whose
+text matches the banked copy apart from extraction artifacts.
 
 ## 6. Multipliers
 

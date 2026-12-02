@@ -344,6 +344,23 @@ final class WisconsinQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.dupeCount, 1)
     }
 
+    /// "CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are
+    /// not accepted." Re-read 2026-12-02. Of the four digital modes accepted,
+    /// the app names RTTY and PSK31, and both stay. A contact logged in FT8 or
+    /// FT4 anyway earns nothing.
+    func testFT8AndFT4AreNotAccepted() {
+        XCTAssertEqual(wiqp.excludedRawModes, ["FT8", "FT4"], "'FT8/FT4 QSO's are not accepted.'")
+        XCTAssertEqual(ModeCatalog.offered(for: wiqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
+                       "'Digital (RTTY, PSK, Olivia, Feld-Hell)'")
+
+        var ft8 = qso(call: "W9A", mode: .digital, their: "MIL")
+        ft8.rawMode = "FT8"
+        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W9B", mode: .digital, their: "DAN")]), party: wiqp)
+        XCTAssertEqual(s.invalidModeCount, 1, "'FT8/FT4 QSO's are not accepted'")
+        XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
+        XCTAssertEqual(s.multiplierCount, 1, "Dane only: a barred contact works no county")
+    }
+
     func testMobileChangingCountyIsANewQSO() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W9MOB", band: .m40, mode: .cw, their: "MIL"),
@@ -451,5 +468,8 @@ final class WisconsinQSOPartyTests: XCTestCase {
         XCTAssertFalse(notes.contains("MULTIPLY THE FINAL SCORE YOURSELF"),
                        "the operator no longer does the power arithmetic by hand")
         XCTAssertTrue(notes.contains("READING THE SPONSOR'S CABRILLO GUIDE CHANGED A FIELD"))
+        XCTAssertTrue(notes.contains("FT8 AND FT4 ARE NOT ACCEPTED, AND THIS APP BARS THEM"))
+        XCTAssertFalse(notes.contains("below this app's mode-class granularity"),
+                       "excludedModes bars them now")
     }
 }

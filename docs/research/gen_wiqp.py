@@ -150,6 +150,16 @@ for quote in [
 assert "2026" in rules and "Logs due March 29" in rules, \
     "this may no longer be the 2026 edition - re-verify before shipping"
 
+# --- Modes: FT8 and FT4 barred by name (excludedModes). ---
+#
+# "CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are not
+# accepted." Of the four digital modes it accepts, the app names RTTY and PSK31,
+# and both stay. Re-read 2026-12-02 against the live page (Last-Modified
+# 2026-02-01), which still says it word for word.
+EXCLUDED_MODES = ["FT8", "FT4"]
+assert "CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are not " \
+    "accepted" in rules, "the mode sentence changed - re-read it"
+
 # The fractional power multipliers, which SHIP. Identical to VTQP's. If any of
 # these change, update scoreMultipliers below to match - a wrong factor is a
 # wrong score.
@@ -220,8 +230,10 @@ wiqp = {
     # Cabrillo example logs DL6QK as "DX". The token is what the robot sees, and
     # DX multiplies nothing anyway.
     "dxStyle": "token",
-    # "CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell)." No FT8/FT4.
+    # "CW, Phone and Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are
+    # not accepted." - so FT8 and FT4 are barred by name (see the asserts).
     "allowedModes": ["phone", "cw", "digital"],
+    "excludedModes": EXCLUDED_MODES,
     # "Mobiles or portables may not sit on a county line."
     "maxSimultaneousCounties": 1,
     # "MD Maryland/(D.C.)" - from the multiplier list, the only place DC appears.
@@ -281,9 +293,12 @@ wiqp = {
         "6 m, 2 m, 1.25 m and 70 cm, and the sponsor's do-not-use list of calling frequencies "
         "names 906.50 and 1294.50 MHz, which adds 33 cm and 23 cm. "
         "COUNTY-LINE OPERATION IS FORBIDDEN: 'Mobiles or portables may not sit on a county "
-        "line', so a two-county entry is rejected, as in ALQP and MNQP. FT8 and FT4 are not "
-        "accepted while RTTY, PSK, Olivia and Feld-Hell are, which is below this app's "
-        "mode-class granularity - KEEP FT8/FT4 OUT OF THE LOG. All digital modes count as one, "
+        "line', so a two-county entry is rejected, as in ALQP and MNQP. FT8 AND FT4 ARE NOT "
+        "ACCEPTED, AND THIS APP BARS THEM, while RTTY, PSK, Olivia and Feld-Hell are accepted. "
+        "The mode pickers leave FT8 and FT4 out, typing either is refused, and the radio bar "
+        "warns while the next contact would be logged in one of them. A contact logged in "
+        "either anyway earns no points and no multiplier, but the Cabrillo export still writes "
+        "it, so KEEP FT8/FT4 OUT OF THE LOG. All digital modes count as one, "
         "stated outright ('Cannot work the same station on more than one Digital mode on the "
         "same band'), which is exactly how this app behaves. THE POWER MULTIPLIER IS APPLIED IN "
         "FULL, INCLUDING ITS HALF. The POWER LEVEL table gives QRP (under 5 W) x2, LOW POWER "
