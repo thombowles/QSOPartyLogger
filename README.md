@@ -330,7 +330,9 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   bars nothing, since Delaware admits FT8, but its per-sponsor lines leave a
   barred contact out of that sponsor's count. A party whose sponsor wants those
   contacts out of the log, not just unscored, can also leave them out of its
-  Cabrillo file (`cabrilloOmitsExcludedModes`); the ADIF keeps every row.
+  Cabrillo file (`cabrilloOmitsExcludedModes`); the ADIF keeps every row. All
+  ten bundled parties that bar a mode do, each on its own sponsor's words, so
+  a stray FT8 row no longer turns a CW entry's `CATEGORY-MODE:` into `MIXED`.
 - **A barred digital mode is logged as declared, and the bar says so.** With
   `FT8` as the station's digital mode in a party that bars it, a contact is
   logged FT8 and earns nothing, which is what those sponsors' rules say. It is

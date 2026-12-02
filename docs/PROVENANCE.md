@@ -734,7 +734,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   FT4 are barred by name** (`excludedModes`, 2026-12-02) under "CW, Phone and
   Digital (RTTY, PSK, Olivia, Feld-Hell). FT8/FT4 QSO's are not accepted.",
   which the generator asserts; the same day's re-read found the page's text
-  unchanged.
+  unchanged. A QSO that is "not accepted" is not a contest QSO, so the
+  Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`, the same day; the
+  ADIF keeps it).
 - VAQP: rules from the Sterling Park Amateur Radio Club's official 2026 PDF and
   the sponsor's entity list, read verbatim 2026-07-26. **Its entity list is 95
   counties and 38 independent cities**, and four names — Fairfax, Franklin,

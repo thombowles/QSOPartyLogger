@@ -348,17 +348,31 @@ final class WisconsinQSOPartyTests: XCTestCase {
     /// not accepted." Re-read 2026-12-02. Of the four digital modes accepted,
     /// the app names RTTY and PSK31, and both stay. A contact logged in FT8 or
     /// FT4 anyway earns nothing.
-    func testFT8AndFT4AreNotAccepted() {
+    func testFT8AndFT4AreNotAccepted() throws {
         XCTAssertEqual(wiqp.excludedRawModes, ["FT8", "FT4"], "'FT8/FT4 QSO's are not accepted.'")
         XCTAssertEqual(ModeCatalog.offered(for: wiqp), ["CW", "SSB", "FM", "AM", "RTTY", "PSK31"],
                        "'Digital (RTTY, PSK, Olivia, Feld-Hell)'")
 
         var ft8 = qso(call: "W9A", mode: .digital, their: "MIL")
         ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8, qso(call: "W9B", mode: .digital, their: "DAN")]), party: wiqp)
+        let log = outLog([ft8, qso(call: "W9B", mode: .digital, their: "DAN")])
+        let s = ScoreEngine.score(log: log, party: wiqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'FT8/FT4 QSO's are not accepted'")
         XCTAssertEqual(s.qsoPoints, 2, "the RTTY contact's 2 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Dane only: a barred contact works no county")
+
+        // A QSO that is "not accepted" is not a contest QSO, so the Cabrillo
+        // file leaves it out (2026-12-02). The ADIF keeps it. Counted by QSO:
+        // line, since "W9A" is a prefix of "W9B".
+        XCTAssertTrue(wiqp.cabrilloOmitsExcludedModes)
+        let qsoLines = CabrilloExporter.export(log: log, party: wiqp, score: s)
+            .split(separator: "\n").filter { $0.hasPrefix("QSO:") }
+        XCTAssertEqual(qsoLines.count, 1, "'FT8/FT4 QSO's are not accepted'")
+        XCTAssertTrue(try XCTUnwrap(qsoLines.first).contains("W9B"), "the RTTY row stays")
+        XCTAssertTrue(AdifExporter.export(log: log, party: wiqp).contains("<call:3>W9A"), "the ADIF keeps every row")
+        let notes = try XCTUnwrap(wiqp.notes)
+        XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"))
+        XCTAssertFalse(notes.contains("KEEP FT8/FT4 OUT OF THE LOG"))
     }
 
     func testMobileChangingCountyIsANewQSO() {

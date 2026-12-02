@@ -112,10 +112,16 @@ the fifth party to want that distinction, after ILQP, NCQP, OKQP and IDQP.~~
 the four digital modes the sponsor accepts, the app names RTTY and PSK31, and
 both stay. The Mode pickers do not offer FT8 or FT4, typing either is refused,
 and a row logged in either anyway is an invalid-mode row: no points and no
-multiplier, which is "not accepted". The Cabrillo export still writes such a
-row, so the `notes` still say to keep them out of the log. Re-read the same day
-against the live page (still headed 2026, `last-modified` 2026-02-01), whose
-text matches the banked copy apart from extraction artifacts.
+multiplier, which is "not accepted". Re-read the same day against the live page
+(still headed 2026, `last-modified` 2026-02-01), whose text matches the banked
+copy apart from extraction artifacts.
+
+**Out of the Cabrillo file too, later on 2026-12-02** —
+`"cabrilloOmitsExcludedModes": true`. A QSO that is "not accepted" is not a
+contest QSO, so the file leaves such a row out and its derived
+`CATEGORY-MODE:` describes the rows that remain; the ADIF keeps every row.
+Until then the export wrote the row and the `notes` said to keep FT8/FT4 out of
+the log.
 
 ## 6. Multipliers
 

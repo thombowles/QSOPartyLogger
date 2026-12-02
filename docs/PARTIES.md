@@ -159,7 +159,8 @@ Entries are in contest-date order.
   token `DX`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is
   the same table Vermont prints, and **is applied in full**. "FT8/FT4 QSO's are
   not accepted": since 2026-12-02 the app bars both by name (`excludedModes`),
-  so they are not offered and a row in either scores nothing. `verified:
+  so they are not offered, a row in either scores nothing, and the Cabrillo file
+  leaves it out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified:
   partial`, for two bonus rules that over-credit a narrow case.
 - **Virginia QSO Party** (Mar 21–22, 2026) — 26 hours, and **the first bundled
   party whose entities are not all counties**: 95 counties *and* 38 independent

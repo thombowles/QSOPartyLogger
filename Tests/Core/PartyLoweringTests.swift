@@ -372,7 +372,9 @@ final class PartyLoweringTests: XCTestCase {
     /// The parties whose Cabrillo file leaves out the rows they bar by name.
     /// Each sets the switch in its own commit with its sponsor's words, so
     /// this list grows one party at a time, and it can never name a party
-    /// that bars nothing, where the switch would mean nothing.
+    /// that bars nothing, where the switch would mean nothing. Since
+    /// 2026-12-02 it names all ten bundled parties that bar a mode. A future
+    /// one is added only where its own sponsor's sentence wants the rows out.
     func testTheCabrilloLeavesOutBarredRowsOnlyWhereThePartySaysSo() throws {
         var flagged: [String] = []
         for p in PartyCatalog.loadBundled().sorted(by: { $0.id < $1.id }) {
@@ -382,7 +384,7 @@ final class PartyLoweringTests: XCTestCase {
             flagged.append(p.id)
             XCTAssertFalse(p.excludedRawModes.isEmpty, "\(p.id) leaves barred rows out but bars no mode")
         }
-        XCTAssertEqual(flagged, ["idqp", "ilqp", "ksqp", "moqp", "ncqp", "ndqp", "neqp", "okqp", "sevenqp"])
+        XCTAssertEqual(flagged, ["idqp", "ilqp", "ksqp", "moqp", "ncqp", "ndqp", "neqp", "okqp", "sevenqp", "wiqp"])
     }
 
     func testLoweredIsCachedByValue() throws {
