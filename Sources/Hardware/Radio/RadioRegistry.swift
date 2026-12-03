@@ -85,6 +85,21 @@ enum RadioRegistry {
             supportsDirectKeying: false,
             makeDriver: { FlexRadioDriver() }
         ),
+        // Not a radio but a way to one: the SDR program that holds the radio
+        // offers it to other programs on a TCI port. Listed after the radio
+        // reached directly, so `defaultNetworkPort` — the first network
+        // radio's — stays what it was; `RadioRegistryTests` holds the order.
+        RadioDescriptor(
+            id: "tci",
+            displayName: "TCI (AetherSDR, ExpertSDR3)",
+            connection: .network(defaultPort: TCIRadioDriver.defaultPort),
+            defaultBaud: 0,
+            baudRates: [],
+            supportsDirectKeying: false,
+            defaultHost: TCIRadioDriver.defaultHost,
+            notAnsweringHint: TCIRadioDriver.notAnsweringHint,
+            makeDriver: { TCIRadioDriver() }
+        ),
     ]
 
     /// The radio a fresh install starts on. It lives here rather than in

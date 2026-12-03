@@ -287,7 +287,7 @@ add the radio. Do not smuggle a special case into the app layer.
 Enforcement check before committing — this must return nothing:
 
 ```bash
-grep -rniE "k3|kx3|kx2|flex|icom|yaesu|kenwood|elecraft|ci-v" Sources/App Sources/UI \
+grep -rniE "k3|kx3|kx2|flex|icom|yaesu|kenwood|elecraft|ci-v|aether|expertsdr|sunsdr|\btci\b" Sources/App Sources/UI \
   | grep -vE ':[0-9]+: *(//|\*)' \
   | grep -vE ':[0-9]+: *case [A-Za-z]+ = "'
 ```
@@ -314,6 +314,16 @@ stops the frozen-token exemption above from being used to smuggle in a label.
 > fixed in the commits that follow this one: a radio `id` literal and a driver
 > type reference in `AppSettings.init`, and a help string naming a vendor's
 > client software in `RadioBar`.
+
+> **Amended 2026-12-03.** The pattern gained `aether|expertsdr|sunsdr|\btci\b`.
+> The TCI radio forced it: it is the first entry in the catalog that is not a
+> transceiver but a protocol spoken by SDR *programs*, so none of the names an
+> app-layer special case would use for it — the protocol's, the programs', the
+> hardware line the protocol came from — were in a list of radio makers. `tci`
+> is matched as a whole word because it is three letters that also sit inside
+> ordinary identifiers. What that radio needed from the app layer went through
+> the descriptor instead, in its own commit (Article 4): `notAnsweringHint`
+> and `defaultHost`.
 
 ### Article 11 — Direct CW keying is the only path where key lines exist; voice is played by the app, or by the radio
 

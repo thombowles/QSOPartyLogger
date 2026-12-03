@@ -1,0 +1,554 @@
+import XCTest
+@testable import QSOPartyLogger
+
+/// The TCI driver over a mock transport: every byte it writes, and what it
+/// makes of what a server sends.
+///
+/// Nothing here was captured from a running server. The initial-state burst
+/// is **constructed** from the order and spelling in AetherSDR's
+/// `src/core/TciProtocol.cpp` lines 361–556 at commit 0bd3a8f373 (see
+/// `docs/research/tci_sources.md`); the WebSocket bytes are RFC 6455's own
+/// examples (§1.3 key and accept, §5.7 frames).
+final class TCIRadioDriverTests: XCTestCase {
+
+    // MARK: Fixtures
+
+    /// RFC 6455 §1.3's example key, and §5.7's example masking key.
+    static let key = "dGhlIHNhbXBsZSBub25jZQ=="
+    static let mask: [UInt8] = [0x37, 0xfa, 0x21, 0x3d]
+
+    /// What AetherSDR sends a new client, unasked. Two slices: A on 20 m CW,
+    /// B on 40 m LSB, and B has focus.
+    static let initialState = [
+        "protocol:ExpertSDR3,2.1;device:AetherSDR;receive_only:false;trx_count:2;channels_count:2;",
+        "modulations_list:usb,lsb,cw,cwr,am,sam,dsb,fm,nfm,digu,digl,rtty;",
+        "vfo:0,0,14025000;vfo:0,1,14025000;modulation:0,cw;vfo:1,0,7030000;vfo:1,1,7030000;modulation:1,lsb;",
+        "trx:0,false;trx:1,false;active_slice:1,B;audio_samplerate:48000;start;ready;",
+    ].joined()
+
+    /// A TCP-shaped mock that plays the server: records what the client
+    /// writes and feeds it bytes as a socket would.
+    final class MockTCITransport: NetworkTransport, @unchecked Sendable {
+        var isOpen = true
+        var onReceive: (@Sendable (Data) -> Void)?
+        let hostName = "10.0.0.5"
+        let port: UInt16 = 50001
+        private let lock = NSLock()
+        private var written: [Data] = []
+
+        func open(baudRate: Int) throws {}
+        func close() { isOpen = false }
+        func set(line: SerialLine, active: Bool) {}
+        func write(_ data: Data) { lock.withLock { written.append(data) } }
+
+        /// Every write, in order — the upgrade request first.
+        var writes: [Data] { lock.withLock { written } }
+
+        /// The WebSocket frames the client wrote: everything but the HTTP request.
+        var clientFrames: [Data] { writes.filter { !$0.starts(with: Data("GET ".utf8)) } }
+
+        /// The client's frames, unmasked and decoded.
+        var clientMessages: [TCIWebSocket.Message] {
+            var decoder = TCIWebSocket.Decoder()
+            return clientFrames.flatMap { decoder.feed($0) }
+        }
+
+        /// The text the client sent, one entry per frame.
+        var clientTexts: [String] {
+            clientMessages.compactMap { if case .text(let text) = $0 { text } else { nil } }
+        }
+
+        func clearWritten() { lock.withLock { written = [] } }
+
+        static func upgradeResponse(key: String) -> Data {
+            Data([
+                "HTTP/1.1 101 Switching Protocols",
+                "Upgrade: websocket",
+                "Connection: Upgrade",
+                "Sec-WebSocket-Accept: \(TCIWebSocket.acceptValue(forKey: key))",
+                "",
+                "",
+            ].joined(separator: "\r\n").utf8)
+        }
+
+        /// An unmasked frame, as a server sends it (RFC 6455 §5.1: "A server
+        /// MUST NOT mask any frames that it sends to the client").
+        static func serverFrame(_ opcode: TCIWebSocket.Opcode, _ payload: Data) -> Data {
+            var frame = Data([0x80 | opcode.rawValue])
+            if payload.count <= 125 {
+                frame.append(UInt8(payload.count))
+            } else {
+                frame.append(126)
+                frame.append(UInt8(payload.count >> 8))
+                frame.append(UInt8(payload.count & 0xFF))
+            }
+            frame.append(payload)
+            return frame
+        }
+
+        func serverAccepts(key: String) { onReceive?(Self.upgradeResponse(key: key)) }
+        func serverSends(text: String) { onReceive?(Self.serverFrame(.text, Data(text.utf8))) }
+        func serverSends(raw: Data) { onReceive?(raw) }
+    }
+
+    /// Collects what the driver reports, from whatever queue it reports on.
+    final class Reports: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _states: [RadioState] = []
+        private var _speeds: [Int] = []
+        func add(_ state: RadioState) { lock.withLock { _states.append(state) } }
+        func add(_ wpm: Int) { lock.withLock { _speeds.append(wpm) } }
+        var states: [RadioState] { lock.withLock { _states } }
+        var speeds: [Int] { lock.withLock { _speeds } }
+    }
+
+    /// A clock the test moves by hand.
+    final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var date = Date(timeIntervalSince1970: 1_800_000_000)
+        var now: Date { lock.withLock { date } }
+        func advance(_ seconds: TimeInterval) { lock.withLock { date = date.addingTimeInterval(seconds) } }
+    }
+
+    private struct Rig {
+        let driver: TCIRadioDriver
+        let transport: MockTCITransport
+        let reports: Reports
+        let clock: Clock
+    }
+
+    /// A driver with the RFC's key and mask and a hand-moved clock, not yet
+    /// started. The speed timer is set far out so that only a test that asks
+    /// for it sees a timed read.
+    private func makeRig() -> Rig {
+        let rig = Rig(driver: TCIRadioDriver(), transport: MockTCITransport(), reports: Reports(), clock: Clock())
+        rig.driver.makeHandshakeKey = { Self.key }
+        rig.driver.makeMaskKey = { Self.mask }
+        rig.driver.now = { [clock = rig.clock] in clock.now }
+        rig.driver.speedReadInterval = 3600
+        rig.driver.onStateChange = { [reports = rig.reports] in reports.add($0) }
+        rig.driver.onKeyerSpeedChange = { [reports = rig.reports] in reports.add($0) }
+        addTeardownBlock { [driver = rig.driver] in driver.stop() }
+        return rig
+    }
+
+    /// Started and upgraded; nothing sent by the server yet.
+    private func connectedDriver() -> Rig {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.transport.serverAccepts(key: Self.key)
+        return rig
+    }
+
+    /// Upgraded, the initial state delivered, and the writes so far forgotten.
+    private func readyDriver() -> Rig {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState)
+        rig.transport.clearWritten()
+        return rig
+    }
+
+    // MARK: Connecting
+
+    func testStartWritesOnlyTheUpgradeRequest() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        XCTAssertEqual(rig.transport.writes,
+                       [TCIWebSocket.upgradeRequest(host: "10.0.0.5", port: 50001, key: Self.key)])
+    }
+
+    func testCommandsBeforeTheUpgradeAreDropped() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.driver.setFrequency(hz: 14_030_000)
+        rig.driver.setKeyerSpeed(wpm: 28)
+        rig.driver.sendInternalKeyerText("CQ")
+        rig.driver.readSpeedNow()
+        XCTAssertEqual(rig.transport.writes.count, 1)
+    }
+
+    func testWrongAcceptLeavesTheRadioSilent() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.transport.serverSends(raw: MockTCITransport.upgradeResponse(key: "bm90IHRoZSBrZXkgd2Ugc2VudA=="))
+        rig.transport.serverSends(text: Self.initialState)
+        rig.driver.setFrequency(hz: 14_030_000)
+        XCTAssertEqual(rig.reports.states, [])
+        XCTAssertEqual(rig.transport.writes.count, 1, "nothing follows a refused upgrade")
+    }
+
+    func testAnHTTPErrorLeavesTheRadioSilent() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.transport.serverSends(raw: Data("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n".utf8))
+        rig.transport.serverSends(text: Self.initialState)
+        XCTAssertEqual(rig.reports.states, [])
+        XCTAssertEqual(rig.transport.writes.count, 1)
+    }
+
+    /// A TCI server speaks first, so its state can share a TCP read with the 101.
+    func testStateSharingTheReadWithThe101IsNotLost() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.transport.serverSends(raw: MockTCITransport.upgradeResponse(key: Self.key)
+                                  + MockTCITransport.serverFrame(.text, Data(Self.initialState.utf8)))
+        XCTAssertEqual(rig.reports.states.last,
+                       RadioState(frequencyHz: 7_030_000, rawMode: "LSB", isTransmitting: false))
+    }
+
+    /// And the 101 itself can arrive in pieces.
+    func testASplitUpgradeResponseStillUpgrades() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        let response = MockTCITransport.upgradeResponse(key: Self.key)
+        rig.transport.serverSends(raw: response.prefix(20))
+        rig.transport.serverSends(raw: response.dropFirst(20))
+        rig.transport.serverSends(text: Self.initialState)
+        XCTAssertEqual(rig.reports.states.last,
+                       RadioState(frequencyHz: 7_030_000, rawMode: "LSB", isTransmitting: false))
+    }
+
+    // MARK: State
+
+    /// The burst names receiver 0 before it names the focus, so receiver 0 is
+    /// what the app sees for the instant in between; what it is left on is
+    /// the receiver with focus.
+    func testInitialStatePublishesTheFocusedReceiver() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState)
+        XCTAssertEqual(rig.reports.states, [
+            RadioState(frequencyHz: 14_025_000, rawMode: "CW", isTransmitting: false),
+            RadioState(frequencyHz: 7_030_000, rawMode: "LSB", isTransmitting: false),
+        ])
+        XCTAssertEqual(rig.driver.followedReceiver, 1)
+    }
+
+    func testWithoutActiveSliceReceiverZeroIsFollowed() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState.replacingOccurrences(of: "active_slice:1,B;", with: ""))
+        XCTAssertEqual(rig.reports.states,
+                       [RadioState(frequencyHz: 14_025_000, rawMode: "CW", isTransmitting: false)])
+        XCTAssertEqual(rig.driver.followedReceiver, 0)
+    }
+
+    func testFocusChangeSwitchesReceiver() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        XCTAssertEqual(rig.reports.states.last,
+                       RadioState(frequencyHz: 14_025_000, rawMode: "CW", isTransmitting: false))
+        XCTAssertEqual(rig.driver.followedReceiver, 0)
+    }
+
+    func testFrequencyAndModeChangesOnTheFollowedReceiverPublish() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "VFO:1,0,7035500;")
+        rig.transport.serverSends(text: "Modulation:1,CW;")
+        XCTAssertEqual(rig.reports.states.suffix(2), [
+            RadioState(frequencyHz: 7_035_500, rawMode: "LSB", isTransmitting: false),
+            RadioState(frequencyHz: 7_035_500, rawMode: "CW", isTransmitting: false),
+        ])
+    }
+
+    func testVFOBIsIgnored() {
+        let rig = readyDriver()
+        let before = rig.reports.states
+        rig.transport.serverSends(text: "vfo:1,1,7100000;")
+        XCTAssertEqual(rig.reports.states, before)
+    }
+
+    func testAnotherReceiversChangesDoNotPublish() {
+        let rig = readyDriver()
+        let before = rig.reports.states
+        rig.transport.serverSends(text: "vfo:0,0,14050000;modulation:0,usb;")
+        XCTAssertEqual(rig.reports.states, before)
+    }
+
+    /// One transmitter behind every receiver: the badge shows it whichever
+    /// receiver the server names.
+    func testTXBadgeFollowsAnyReceiver() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "trx:0,true;")
+        XCTAssertEqual(rig.reports.states.last,
+                       RadioState(frequencyHz: 7_030_000, rawMode: "LSB", isTransmitting: true))
+        rig.transport.serverSends(text: "trx:0,false;")
+        XCTAssertEqual(rig.reports.states.last?.isTransmitting, false)
+    }
+
+    func testUnchangedStateIsNotRepublished() {
+        let rig = readyDriver()
+        let before = rig.reports.states.count
+        rig.transport.serverSends(text: "vfo:1,0,7030000;modulation:1,lsb;trx:1,false;active_slice:1,B;")
+        XCTAssertEqual(rig.reports.states.count, before)
+    }
+
+    func testMalformedCommandsAreIgnored() {
+        let rig = readyDriver()
+        let before = rig.reports.states
+        for text in ["vfo:1,0,abc;", "vfo:;", "vfo:1,0;", "vfo:-1,0,7000000;", "vfo:99999,0,7000000;",
+                     "vfo:1,0,-5;", "modulation:9;", "modulation:x,cw;", "active_slice:x,A;", "active_slice:;",
+                     "trx:1;", "trx:x,true;", ";;;", ":", "nonsense", "unknown_command:1,2,3;"] {
+            rig.transport.serverSends(text: text)
+        }
+        // A text frame that is not UTF-8.
+        rig.transport.serverSends(raw: MockTCITransport.serverFrame(.text, Data([0xFF, 0xFE, 0x3B])))
+        // A binary frame too short to be anything.
+        rig.transport.serverSends(raw: MockTCITransport.serverFrame(.binary, Data([1, 2, 3])))
+        XCTAssertEqual(rig.reports.states, before)
+        XCTAssertEqual(rig.driver.followedReceiver, 1)
+        // And the connection is still good.
+        rig.driver.setFrequency(hz: 7_040_000)
+        XCTAssertEqual(rig.transport.clientTexts.last, "vfo:1,0,7040000;")
+    }
+
+    /// A binary frame claiming 2 GB: refused before anything is buffered for
+    /// it, and the stream is not trusted afterwards.
+    func testOversizeFrameStopsTheDriverQuietly() {
+        let rig = readyDriver()
+        rig.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
+        rig.transport.serverSends(text: "vfo:1,0,7100000;")
+        rig.driver.setFrequency(hz: 7_040_000)
+        rig.driver.readSpeedNow()
+        XCTAssertEqual(rig.transport.clientTexts, [])
+        XCTAssertEqual(rig.reports.states.last?.frequencyHz, 7_030_000)
+    }
+
+    // MARK: Commands
+
+    func testSetFrequencyBytes() {
+        let rig = readyDriver()
+        rig.driver.setFrequency(hz: 14_030_000)
+        XCTAssertEqual(rig.transport.clientTexts, ["vfo:1,0,14030000;"])
+    }
+
+    /// The whole frame, not only its text: FIN + text, masked, the RFC's key.
+    func testACommandIsOneMaskedTextFrame() {
+        let rig = readyDriver()
+        rig.driver.sendCommand("ready;")
+        XCTAssertEqual(rig.transport.clientFrames,
+                       [TCIWebSocket.frame(.text, payload: Data("ready;".utf8), maskKey: Self.mask)])
+        XCTAssertEqual(rig.transport.clientFrames.first?.prefix(6), Data([0x81, 0x86, 0x37, 0xfa, 0x21, 0x3d]))
+    }
+
+    func testSetModeResolvesSSBByFrequency() {
+        let rig = readyDriver()
+        rig.driver.setMode(rawMode: "SSB")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,lsb;"])
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        rig.driver.setMode(rawMode: "SSB")
+        XCTAssertEqual(rig.transport.clientTexts.last, "modulation:0,usb;")
+    }
+
+    func testSetModeNamesTheServersOwnModes() {
+        let rig = readyDriver()
+        rig.driver.setMode(rawMode: "CW")
+        rig.driver.setMode(rawMode: "RTTY")
+        rig.driver.setMode(rawMode: "FM")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,cw;", "modulation:1,digu;", "modulation:1,fm;"])
+    }
+
+    func testSetModeNotOfferedSendsNothing() {
+        let rig = readyDriver()
+        rig.driver.setMode(rawMode: "PSK31")
+        XCTAssertEqual(rig.transport.clientFrames, [])
+        // A mode the app knows but this server does not list.
+        rig.transport.serverSends(text: "modulations_list:usb,lsb,cw;")
+        rig.driver.setMode(rawMode: "AM")
+        XCTAssertEqual(rig.transport.clientFrames, [])
+    }
+
+    func testSetKeyerSpeedSendsBothImmediately() {
+        let rig = readyDriver()
+        rig.driver.setKeyerSpeed(wpm: 28)
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed:28;", "cw_keyer_speed:28;"])
+    }
+
+    func testSetKeyerSpeedIsClamped() {
+        let rig = readyDriver()
+        rig.driver.setKeyerSpeed(wpm: 99)
+        rig.driver.setKeyerSpeed(wpm: 1)
+        XCTAssertEqual(rig.transport.clientTexts,
+                       ["cw_macros_speed:50;", "cw_keyer_speed:50;", "cw_macros_speed:8;", "cw_keyer_speed:8;"])
+    }
+
+    func testSendCWBytesAndCleaning() {
+        let rig = readyDriver()
+        rig.driver.sendInternalKeyerText("tu k5abc 5nn, tx")
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros:1,TU K5ABC 5NN TX;"])
+    }
+
+    func testCWTextThatCleansToNothingSendsNothing() {
+        let rig = readyDriver()
+        rig.driver.sendInternalKeyerText(" ;,: ")
+        XCTAssertEqual(rig.transport.clientFrames, [])
+    }
+
+    func testStopCWBytes() {
+        let rig = readyDriver()
+        rig.driver.stopInternalKeyer()
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_stop;"])
+    }
+
+    // MARK: Speed sync
+
+    func testReadySendsOneSpeedRead() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState)
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;"])
+    }
+
+    func testSpeedReplyReportsOnce() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "cw_macros_speed:25;")
+        rig.transport.serverSends(text: "cw_macros_speed:25;")
+        XCTAssertEqual(rig.reports.speeds, [25])
+    }
+
+    func testKeyerSpeedPushAlsoReports() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "cw_keyer_speed:30;")
+        XCTAssertEqual(rig.reports.speeds, [30])
+    }
+
+    /// A read that crosses the logger's own set would otherwise bounce the
+    /// logger back to the speed it just left.
+    func testReplyInsideTheGuardIsIgnored() {
+        let rig = readyDriver()
+        rig.driver.setKeyerSpeed(wpm: 28)
+        rig.clock.advance(0.5)
+        rig.transport.serverSends(text: "cw_macros_speed:25;")
+        XCTAssertEqual(rig.reports.speeds, [])
+        rig.clock.advance(1.0)
+        rig.transport.serverSends(text: "cw_macros_speed:25;")
+        XCTAssertEqual(rig.reports.speeds, [25])
+    }
+
+    /// The logger's own speed coming back is not news.
+    func testTheLoggersOwnSpeedIsNotReportedBack() {
+        let rig = readyDriver()
+        rig.driver.setKeyerSpeed(wpm: 28)
+        rig.clock.advance(2)
+        rig.transport.serverSends(text: "cw_macros_speed:28;")
+        XCTAssertEqual(rig.reports.speeds, [])
+    }
+
+    func testReadSpeedNowWritesARead() {
+        let rig = readyDriver()
+        rig.driver.readSpeedNow()
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;"])
+    }
+
+    func testSpeedOutOfRangeIsIgnored() {
+        let rig = readyDriver()
+        for text in ["cw_macros_speed:0;", "cw_macros_speed:61;", "cw_macros_speed:abc;", "cw_macros_speed;",
+                     "cw_macros_speed:-20;", "cw_keyer_speed:25,30;"] {
+            rig.transport.serverSends(text: text)
+        }
+        XCTAssertEqual(rig.reports.speeds, [])
+    }
+
+    /// The read repeats on a timer, and stops with the driver.
+    func testSpeedIsReadAgainOnTheTimerUntilStop() {
+        let rig = makeRig()
+        rig.driver.speedReadInterval = 0.05
+        rig.driver.start(transport: rig.transport)
+        rig.transport.serverAccepts(key: Self.key)
+        rig.transport.serverSends(text: Self.initialState)
+
+        let reads = { rig.transport.clientTexts.filter { $0 == "cw_macros_speed;" }.count }
+        let deadline = Date().addingTimeInterval(10)
+        while reads() < 3, Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
+        XCTAssertGreaterThanOrEqual(reads(), 3, "the read after ready, then at least two timed ones")
+
+        rig.driver.stop()
+        let afterStop = reads()
+        Thread.sleep(forTimeInterval: 0.25)
+        XCTAssertEqual(reads(), afterStop, "nothing is read once the driver has stopped")
+    }
+
+    // MARK: Keep-alive and close
+
+    /// RFC 6455 §5.7's unmasked ping, and the masked pong it gives as the answer.
+    func testPingIsAnsweredWithTheSamePayload() {
+        let rig = readyDriver()
+        rig.transport.serverSends(raw: Data([0x89, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f]))
+        XCTAssertEqual(rig.transport.clientFrames,
+                       [Data([0x8a, 0x85, 0x37, 0xfa, 0x21, 0x3d, 0x7f, 0x9f, 0x4d, 0x51, 0x58])])
+    }
+
+    func testServerCloseIsAnsweredOnceAndStopsCommands() {
+        let rig = readyDriver()
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        rig.driver.setFrequency(hz: 7_040_000)
+        rig.driver.readSpeedNow()
+        XCTAssertEqual(rig.transport.clientFrames, [Data([0x88, 0x80, 0x37, 0xfa, 0x21, 0x3d])])
+    }
+
+    func testStopWritesCloseAndIsIdempotent() {
+        let rig = readyDriver()
+        rig.driver.stop()
+        rig.driver.stop()
+        rig.driver.setFrequency(hz: 7_040_000)
+        XCTAssertEqual(rig.transport.clientFrames, [Data([0x88, 0x80, 0x37, 0xfa, 0x21, 0x3d])])
+    }
+
+    func testStopBeforeTheUpgradeWritesNothing() {
+        let rig = makeRig()
+        rig.driver.start(transport: rig.transport)
+        rig.driver.stop()
+        XCTAssertEqual(rig.transport.writes.count, 1)
+    }
+
+    /// The same driver object, started again: a clean slate, not the last
+    /// connection's receivers.
+    func testAStoppedDriverStartsClean() {
+        let rig = readyDriver()
+        rig.driver.stop()
+        let second = MockTCITransport()
+        rig.driver.start(transport: second)
+        second.serverAccepts(key: Self.key)
+        XCTAssertEqual(rig.driver.followedReceiver, 0)
+        second.serverSends(text: "vfo:0,0,3550000;modulation:0,cw;")
+        XCTAssertEqual(rig.reports.states.last,
+                       RadioState(frequencyHz: 3_550_000, rawMode: "CW", isTransmitting: false))
+    }
+
+    // MARK: Article 11 — never key on connect
+
+    /// A whole quiet session — connect, initial state, a focus change, pings,
+    /// speed replies, timed reads — and not one command that keys, opens an
+    /// audio stream or sends CW.
+    func testDriverNeverKeysOnConnect() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState)
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        rig.transport.serverSends(raw: MockTCITransport.serverFrame(.ping, Data()))
+        rig.transport.serverSends(text: "cw_macros_speed:25;")
+        rig.transport.serverSends(text: "trx:0,true;trx:0,false;")
+        rig.driver.readSpeedNow()
+
+        let texts = rig.transport.clientTexts
+        XCTAssertFalse(texts.isEmpty)
+        for text in texts {
+            for keying in ["trx:", "audio_start", "audio_samplerate", "cw_macros:", "cw_msg", "keyer:", "tune:", "cw_terminal"] {
+                XCTAssertFalse(text.lowercased().hasPrefix(keying), "'\(text)' was sent with nothing asking for it")
+            }
+        }
+        XCTAssertEqual(Set(texts), ["cw_macros_speed;"], "a quiet session only ever asks the speed")
+    }
+
+    // MARK: Descriptor
+
+    func testTheDescriptorStartsOnThisMacAndTheServersPort() throws {
+        let descriptor = try XCTUnwrap(RadioRegistry.descriptor(id: "tci"))
+        XCTAssertEqual(descriptor.defaultNetworkPort, 50001)
+        XCTAssertEqual(descriptor.defaultHost, "localhost")
+        XCTAssertFalse(descriptor.supportsDirectKeying)
+        XCTAssertEqual(
+            descriptor.notAnsweringHint,
+            "This radio is reached through a TCI server: check that the server is turned on in the SDR program "
+                + "(in AetherSDR, the TCI applet's Enabled button) and that the port matches."
+        )
+        XCTAssertTrue(descriptor.makeDriver() is TCIRadioDriver)
+    }
+}

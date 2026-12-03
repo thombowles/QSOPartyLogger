@@ -17,7 +17,9 @@ Requires macOS 15 or later. SwiftUI, Swift 6. Built for KE5CW.
 1. **New log** → Contest Setup opens. Pick your party, enter your callsign, and
    say where you are operating from.
 2. Optional: pick your radio in the radio bar (Elecraft K3 family or QRP Labs
-   QMX on serial, FlexRadio 6000/8000 over the network) and hit **Connect**.
+   QMX on serial, FlexRadio 6000/8000 over the network — directly, or through
+   AetherSDR's TCI server when the radio is reached over SmartLink) and hit
+   **Connect**.
 3. Optional: click the toolbar antenna to connect a DX cluster, and ⌘B for the
    band map.
 4. Type a call, press **Space**, type the exchange, press **Return**. That's a
@@ -531,6 +533,14 @@ slice status — no polling — with CW through the radio's CWX keyer,
 bidirectional WPM sync, and phone messages streamed to the radio as its own
 transmit audio (DAX) over the same connection.
 
+**TCI** — a radio reached through the SDR program that holds it, on that
+program's TCI port (AetherSDR's server, port 50001). This is the way to a Flex
+over **SmartLink**: the radio's own network API does not cross SmartLink, so
+AetherSDR holds that connection and the logger talks to AetherSDR. Pushed
+frequency, mode and TX — no polling — QSY and mode set, CW through the
+server's macro keyer, and WPM sync in both directions. See *Connecting through
+AetherSDR (TCI)*.
+
 Opening a contest file reconnects the last radio you used, and every connect
 *validates* that the radio actually answers rather than letting a dead link
 surface mid-pileup. The connection is the app's, not the window's: a second log
@@ -548,8 +558,8 @@ with sub-millisecond software timing (8–50 WPM, optional PTT line with lead an
 tail). That is the only path on those radios — it is what lets **Esc** cut a
 message mid-character and **⌘=** / **⌘-** change speed *while the message is
 still going out*, rather than on the next one. A radio whose control link
-carries no key line — the Flex, and a **KX3 / KX2** on its ACC jack — keys
-through its own keyer instead, and the app hands it text rather than edges.
+carries no key line — the Flex, a radio behind a TCI server, and a
+**KX3 / KX2** on its ACC jack — keys through its own keyer instead, and the app hands it text rather than edges.
 Each radio does one or the other; there is nothing to choose and no setting to
 get wrong.
 
@@ -779,6 +789,57 @@ Three things to check if the radio keys but nothing is heard:
 
 The Level slider is the only level there is on this path (the radio's speech
 processor still applies, as it does to a mic).
+
+### Connecting through AetherSDR (TCI)
+
+**When to use it.** *Connecting a Flex* above talks to the radio itself, which
+works on the radio's own network or over a VPN. It does not work when the
+radio is reached over **SmartLink**. There, let AetherSDR hold the SmartLink
+connection and connect the logger to AetherSDR instead, over TCI — the
+Transceiver Control Interface, a WebSocket that SDR programs offer to other
+programs. On the radio's own network either way works.
+
+1. In AetherSDR, turn the TCI server on: the **Enabled** button in the **TCI
+   Server** applet, or **Settings → Autostart TCI with AetherSDR**.
+2. Radio bar → **TCI (AetherSDR, ExpertSDR3)**. The address starts on
+   `localhost` and the port on 50001 — AetherSDR's default, on this Mac. If
+   AetherSDR runs on another computer, type that computer's address.
+3. **Connect.**
+
+What to expect:
+
+- **The logger follows the slice that has focus in AetherSDR** — click another
+  slice there and the radio bar follows it; typed frequencies and mode changes
+  go to that slice. Always VFO A.
+- **CW goes out on the radio's transmit slice**, whichever slice has focus, as
+  it does on the direct connection. The text is handed to the radio's own
+  keyer, so **Esc** stops it (`cw_macros_stop`) but there is no key line to
+  cut mid-character.
+- **Speed syncs both ways.** ⌘= / ⌘- set the radio's speed at once; a speed
+  changed in AetherSDR reaches the logger within a second (AetherSDR does not
+  announce a speed change, so the logger asks once a second). The TCI document
+  does not say whether a new speed applies to text already being sent, so
+  whether a mid-message change takes effect on *this* message is the server's
+  choice, not the logger's.
+- **The characters `: , ; < > |` are removed from CW text** before it is sent.
+  The first three are the protocol's own punctuation; the last three change
+  the keyer's speed or run letters together inside macro text. No contest
+  message needs any of them.
+- **Phone messages are not sent on this path yet.**
+
+Three things to know:
+
+- **The TCI port has no password**, and AetherSDR listens for it on every
+  network interface. Anything that can reach that port on your network can
+  tune and key the radio. That is AetherSDR's design, not something the logger
+  can change; a firewall rule is the fix if it matters where you operate.
+- If the radio bar says **Radio not answering**, the logger reached *a* port
+  but nothing there spoke TCI: the server is off, or the port is not the one
+  in the applet.
+- Written from the TCI 2.1 document and AetherSDR's own source (26.12.1), and
+  tested against both on paper only: **not yet tried against a running
+  AetherSDR or on the air**, and not tried at all against ExpertSDR3. See
+  [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
 ## Spotting and the band map
 
@@ -1578,11 +1639,12 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3670 unit tests**, none of which need hardware, a network or a microphone —
+**3751 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
-exporters, the K3, QMX and FlexRadio protocols and the connection lifecycle —
+exporters, the K3, QMX, FlexRadio and TCI protocols (the last with its
+WebSocket framing, against RFC 6455's own examples) and the connection lifecycle —
 including its sharing between log windows — (driven over `/dev/null` as a
 stone-deaf serial port), the voice-memory bank
 sequence and its refusal to transmit a memory the radio has not confirmed, the
@@ -1646,7 +1708,9 @@ Four notes for anyone working in here:
 ## Adding a radio
 
 Implement `RadioDriver` — see `Sources/Hardware/Radio/ElecraftK3Driver.swift`
-for serial polling and `FlexRadioDriver.swift` for push-based TCP — and append a
+for serial polling, `FlexRadioDriver.swift` for push-based TCP, and
+`TCIRadioDriver.swift` for a protocol that needs its own framing on top of the
+TCP transport (WebSocket, done in the driver's folder) — and append a
 `RadioDescriptor` to `RadioRegistry.all`. Its `connection` field decides whether
 the radio bar shows a serial port picker or host/port fields. Kenwood-style
 ASCII radios share the `IF` field layout — `QRPLabsQMXDriver.swift` is that

@@ -73,6 +73,28 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   the driver does not yet honour: `cwx send` specifies spaces be replaced with
   `0x7F`, and `cmdSendCW` sends them literally.
 
+- TCI (a radio reached through a TCI server — AetherSDR, ExpertSDR3): the
+  protocol is **TCI Protocol 2.1**, Expert Electronics, September 2026, from
+  github.com/ExpertSDR3/TCI at commit `6cbccdd7`, fetched 2026-12-03 and banked
+  whole as [`tci_protocol_2_1.pdf`](research/tci_protocol_2_1.pdf) with its
+  text as [`tci_protocol_2_1.txt`](research/tci_protocol_2_1.txt); its own
+  notice permits the copy. WebSocket framing is RFC 6455, whose §5.7 examples
+  the tests quote byte for byte. The server the driver is written against is
+  **AetherSDR** (github.com/aethersdr/AetherSDR at commit `0bd3a8f373`,
+  2026-12-02; 26.12.1 installed): its TCI Server page, its generated command
+  list, and — for what those pages do not say — its own source. AetherSDR is
+  GPL-3.0, so it is cited by path and line in
+  [`tci_sources.md`](research/tci_sources.md) rather than copied. **Explicitly
+  partial ([Article 3](CONSTITUTION.md)):** the spec says the server sends the
+  CW speed "on connection and on every change"; AetherSDR 26.12.1 does neither,
+  so `TCIRadioDriver` reads `cw_macros_speed;` once a second instead of waiting
+  for a push. The spec does not say whether a speed set reaches macro text
+  already sending. AetherSDR does not convert the spec's `^ ~ *`
+  replacements back, so the driver removes `: , ;` from CW text rather than
+  replacing them. **Nothing was captured from a running server or tried on the
+  air** when this was written: the initial-state fixture is constructed from
+  the cited source lines.
+
 - skeeter (NJQRP Skeeter Hunt): rules from W2LJ's blog page
   (w2lj.blogspot.com/p/njqrp-skeeter-hunt.html, the current 15th-Annual/2026
   edition), fetched 2026-08-04 and banked as

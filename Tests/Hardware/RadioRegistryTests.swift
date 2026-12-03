@@ -45,6 +45,14 @@ final class RadioRegistryTests: XCTestCase {
         )
     }
 
+    /// A radio reached through a program on this Mac joins the catalog after
+    /// the one reached directly, so the port a fresh install's field starts
+    /// on — the first network radio's — does not change under anyone.
+    func testTheTCIRadioIsNotTheFirstNetworkRadio() {
+        XCTAssertNotNil(RadioRegistry.descriptor(id: "tci"))
+        XCTAssertNotEqual(RadioRegistry.all.first { $0.defaultNetworkPort != nil }?.id, "tci")
+    }
+
     // MARK: Descriptor contract
 
     /// A default host only means something where there is a host field.

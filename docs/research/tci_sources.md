@@ -1,0 +1,103 @@
+# TCI — sources for `TCIRadioDriver`
+
+Fetched 2026-12-03. Article 1: every command, byte and behaviour in the driver
+traces to one of these.
+
+## 1. The protocol
+
+**TCI Protocol 2.1**, Expert Electronics ("Expert Group" LLC, Taganrog),
+September 2026.
+
+- Repository: `github.com/ExpertSDR3/TCI`, commit `6cbccdd7` (2026-10-22,
+  "The protocol has been updated to version 2.1."), file `TCI Protocol 2.1.pdf`.
+- Banked whole as [`tci_protocol_2_1.pdf`](tci_protocol_2_1.pdf), with
+  `pdftotext -layout` output as [`tci_protocol_2_1.txt`](tci_protocol_2_1.txt)
+  so a line can be cited.
+- The document's own notice (page 1, "Obligations and Conditions") grants
+  permission "to use, copy, modify, merge, publish, distribute" provided the
+  copyright notice and the permission notice are kept. Both are in the banked
+  files, unaltered.
+
+What the driver takes from it, by section:
+
+| Used for | Section |
+| --- | --- |
+| Command shape: name, `:`, `,`, `;`; case does not matter; invalid is ignored | 3.1 |
+| Server pushes every change; clients need not poll | 3.1 |
+| `cw_macros`, the `<` `>` `|` meanings, the reserved-character replacements, `cw_terminal`, `cw_macros_stop` | 3.2.1, 3.2.2 |
+| The `Stream` block header, `StreamType`, `SampleType`; `length` counts real samples across channels; `TX_CHRONO` asks, `TX_AUDIO_STREAM` answers | 3.4 |
+| `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
+| `VFO`, `MODULATION`, `TRX` (with the `tci` source), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
+| `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` | 4.3 |
+| Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
+
+Two places where the document is silent, stated so nobody assumes:
+
+- **Byte order of the `Stream` header** is not given. The driver writes and
+  reads little-endian, which is what every host a TCI server runs on uses.
+- **Whether a speed set applies to macro text already being sent** is not
+  given. Section 3.2.1 documents only the in-text `<` and `>`.
+
+## 2. WebSocket framing
+
+**RFC 6455**, *The WebSocket Protocol* (IETF, December 2011). §1.3 and §4.1
+(opening handshake and `Sec-WebSocket-Accept`), §5.2 (frame layout), §5.3
+(client masking), §5.4 (fragmentation), §5.5 (close, ping, pong), §5.7
+(examples — quoted byte for byte in `TCIWebSocketTests`).
+
+## 3. AetherSDR's TCI server
+
+The server this driver is written and checked against. Repository
+`github.com/aethersdr/AetherSDR`, commit `0bd3a8f373` (2026-12-02). AetherSDR
+installed on the development Mac: 26.12.1.
+
+AetherSDR is GPL-3.0. Its pages and source are therefore **cited by path and
+line with short quotations, not copied here.** Re-fetch at the commit to audit.
+
+User documentation, `docs/user/docs/tci-server.md`:
+
+- Listens on port **50001**; clients connect to `ws://localhost:50001`.
+- The init burst "announces `device:AetherSDR;` and
+  `protocol:ExpertSDR3,2.1;`, followed by the full radio state and `ready;`".
+- "`trx` keys **the receiver the client named**."
+- "**Every refused PTT is answered with `trx:<n>,false;`**".
+- On FlexRadio, a TCI transmit-audio request "requires AetherSDR's **TX
+  stream** to be **Selected** in **DAX Audio**".
+- `cw_macros_delay` "is unsupported".
+- The older extensions, `active_slice` among them, "work without the enable".
+- Known issues: a client that dies while holding PTT leaves the radio keyed
+  until TCP gives up (#5985); TCI transmit audio passes through the microphone
+  chain (#5844); the port listens on every interface with no password (#5296).
+
+`docs/user/docs/generated/tci-commands.md` lists the command names the server
+recognises; every command the driver sends is on it.
+
+Source, for what the pages do not say:
+
+| Fact the driver relies on | Where |
+| --- | --- |
+| Order and spelling of the initial state; `start;` then `ready;` last | `src/core/TciProtocol.cpp` 361–556 |
+| `modulations_list:usb,lsb,cw,cwr,am,sam,dsb,fm,nfm,digu,digl,rtty;` | `TciProtocol.cpp` 397 |
+| `active_slice:<trx>,<letter>;` is in the initial state and broadcast on every focus change | `TciProtocol.cpp` 519–528; `src/core/TciServer.cpp` 984–1008 |
+| A speed read is answered; a set is relayed to the *other* clients only | `TciProtocol.cpp` 1170–1194, 1795–1810; `TciServer.cpp` 1900–1908 |
+| **No speed line in the initial state, and nothing pushes one**: power and tune changes are hooked to a broadcast, CW speed is not | `TciProtocol.cpp` 361–556; `TciServer.cpp` 372–384 |
+| A frequency or mode set comes back to the client that sent it, as the frequency the radio actually reached — so the driver keeps no copy of what it asked for and shows only what the server says | `TciServer.cpp` 2096–2103 (`vfo`), 3573–3587 and 3665–3668 (slice changes broadcast to every client), 4047–4056 |
+| `cw_macros` text is the tail of the arguments joined with `,`; the spec's `^ ~ *` replacements are **not** converted back | `TciProtocol.cpp` 1716–1739 |
+| `cw_macros` is sent on the radio's transmit slice whatever receiver is named | `TciServer.cpp` 5792–5822 |
+| The server pings a client silent for 5 s and aborts one silent for 15 s; a pong counts as heard | `src/core/TciKeepAlive.h`; `src/core/TciIoWorker.cpp` 284 |
+| `TX_CHRONO` is a 64-byte header with no payload, always 48000 Hz, format 3 (float32), length 2048, 2 channels | `TciIoWorker.cpp` 938–954 |
+| A refused key is answered `trx:<n>,false;` to the requester | `TciServer.cpp` 2900–2909 |
+| A key request made while the radio is already transmitting for someone else gets no reply | `TciServer.cpp` 3052–3061 |
+
+## Explicitly partial
+
+- **Radio-side speed changes are read, not pushed, on AetherSDR 26.12.1.** The
+  spec says of `CW_KEYER_SPEED`: "The server sends the current speed on
+  connection and on every change." AetherSDR does neither, so the driver reads
+  `cw_macros_speed;` once a second. A server that follows the spec is heard at
+  once.
+- **Nothing here was captured from a running server.** The initial-state
+  fixture in `TCIRadioDriverTests` is constructed from the source lines above.
+- **Phone messages over SmartLink are untried.** AetherSDR's pages say TCI
+  transmit audio rides its DAX TX stream; they do not say that stream is
+  carried over a SmartLink connection.
