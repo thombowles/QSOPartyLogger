@@ -244,8 +244,13 @@ Party named by the short label the band map title uses
 (`LogDocument.contestShortLabel`). Silent reasons (conditions 1–4) show
 nothing. With two in-state targets the line names each.
 
-A menu item **Copy Contacts to In-State Logs** (checkmark, **⌥⌘L**) toggles
-the setting. *(My call on the key; the builder confirms it is free.)*
+**⌥⌘L** toggles the setting from the log window, and **Help › Copy
+Contacts to In-State Logs** does the same from anywhere. The menu item has
+no checkmark: a menu toggle bound to a setting reads the real preferences
+at launch, before the test bundle redirects them (the 2026-08-15 lesson).
+The notice strip says which way it went — `Copying contacts to in-state
+logs is off (⌥⌘L)`. *(Amended while planning, 2026-12-02; ⌥⌘L confirmed
+free.)*
 
 ## Constraints
 
