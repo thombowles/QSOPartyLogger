@@ -1103,7 +1103,11 @@ The toolbar **Export** menu offers both formats:
   `STX_STRING`/`SRX_STRING`, group ids in an `APP_` field, and the POTA
   fields below when the log is an activation; plus `CQZ`/`ITUZ`, `ARRL_SECT`,
   `PRECEDENCE`, `CHECK`, `CLASS`, `GRIDSQUARE`, `TX_PWR` and `DXCC`/`CONT`
-  where a contest's exchange carries them.
+  where a contest's exchange carries them. Every record names
+  `STATION_CALLSIGN` and `OPERATOR` — the same call in a contest log, the
+  event's call and yours in a [Special Event Station
+  log](#a-special-event-station-log), which also writes the station's
+  county, grid and zones on every record.
 
 Suggested filenames follow the log ("2026-08-29 KSQP KE5CW.adi"), and the app
 declares the ADIF file type so the save panel keeps `.adi` instead of appending
@@ -1312,6 +1316,28 @@ asks of its operators is yours to follow; the app enforces none of it.
 - **F1 calls CQ for the event.** The default messages are `CQ {EVENT}
   {MYCALL}` and `{CALL} {RST}`; `{EVENT}` is the log's event name, and with
   none the message keys plain `CQ W1AW/5`.
+
+- **⌘E writes the file the event's coordinator needs.** ADIF keeps the two
+  calls apart, and so does the export — every record carries both, and the
+  station's own facts with them:
+
+  | Field | From |
+  | --- | --- |
+  | `STATION_CALLSIGN` | the event callsign — the call on the air |
+  | `OPERATOR` | you: the first call in the operator field (the callsign when none is named) |
+  | `MY_STATE` | the station's state or province |
+  | `MY_CNTY` | `ST,County`, from the state and the county typed in Contest Setup (US states only; written as typed, not checked against ADIF's county list) |
+  | `MY_GRIDSQUARE` | the station's grid square |
+  | `MY_CQ_ZONE`, `MY_ITU_ZONE` | the zones typed in Contest Setup |
+
+  Anything left empty is left out. The worked station's State, your Notes
+  (`COMMENT`) and the callbook's name, QTH and grid ride as they do for
+  POTA. There is no `CONTEST_ID` — a special event is not a contest. The
+  app writes the file and stops there: **the event's coordinator uploads
+  it, not you and not the app** (ARRL HQ signs and uploads every W1AW
+  portable log to LoTW itself). One file covers the whole log; whether a
+  given coordinator wants one per band and mode instead is an open
+  question recorded with the sources — ask yours.
 
 The log type has no sponsor to cite. What is banked — the ADIF 3.1.4
 definitions its export follows and, as the example it was built for, ARRL's

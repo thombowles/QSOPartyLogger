@@ -40,9 +40,15 @@ What the export takes from this:
 - `STATION_CALLSIGN` is the call on the air — the event's. `OPERATOR` is the
   person. They are different fields for exactly this case, and a record with
   `OPERATOR` set to the event call would name the wrong person.
+- `MY_STATE` is written when the station's State / province is a US state
+  (50 + DC) or one of the 13 Canadian provinces and territories — the two
+  lists the app carries — and omitted for anything else, since the field is
+  an enumeration and the profile's is free text.
 - `MY_CNTY` is written `ST,County` from the station's State and the County
-  typed in Contest Setup. The county is **not validated** against ADIF's
-  enumeration — it is written as typed, upper-cased.
+  typed in Contest Setup, under a US state only: the format quoted above is
+  the U.S. Counties row's, and no other country's was read. The county is
+  **not validated** against ADIF's enumeration — it is written as typed,
+  upper-cased.
 - `CONTEST_ID` is a contest identifier. A special event is not a contest, so
   the field is not written for this log.
 - `OWNER_CALLSIGN` is not written (see open question 2 below).

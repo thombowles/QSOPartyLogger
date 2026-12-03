@@ -26,14 +26,18 @@ enum AdifExporter {
         let side = contest.resolvedSideID(log.sideID)
         let myCall = log.station.callsign.uppercased()
         let counties = contest.countyRoster()
-        let myState = adifState(for: log, contest: contest, side: side)
+        // An event-station log names the operator and its station's facts on
+        // every record; every other contest passes nil and writes what it
+        // always wrote.
+        let event = contest.eventStation ? EventFields(log.station) : nil
+        let myState = event?.state ?? adifState(for: log, contest: contest, side: side)
         // The worked call's entity and continent are written where the contest
         // reads them — a country class from the callsign, or a zone element.
         let writesEntity = contest.multipliers.contains { $0.resolvers.contains { $0.kind == .dxccEntity && $0.from == .callsign } }
             || contest.exchange.contains { $0.kind == .cqZone || $0.kind == .ituZone }
 
         for q in rows {
-            out += record(q, myCall: myCall, contest: contest, side: side, counties: counties, myState: myState, writesEntity: writesEntity)
+            out += record(q, myCall: myCall, contest: contest, side: side, counties: counties, myState: myState, writesEntity: writesEntity, event: event)
         }
         return out
     }
@@ -127,8 +131,46 @@ enum AdifExporter {
         value.isEmpty ? "" : "<\(name):\(value.utf8.count)>\(value) "
     }
 
+    /// What an event-station log adds to every record: who was at the key,
+    /// and where the station was. ADIF 3.1.4 keeps the two calls apart —
+    /// `STATION_CALLSIGN` is "the logging station's callsign (the callsign
+    /// used over the air)", `OPERATOR` "the logging operator's callsign" —
+    /// and the example event asks for "ALL station data in every QSO line
+    /// (such as county, grid square, CQ/ITU zones, etc.)"
+    /// (docs/research/specialevent/SOURCES.md).
+    struct EventFields {
+        let operatorCall: String
+        /// The station's US state or Canadian province, or empty: `MY_STATE`
+        /// is an enumeration ("e.g. US State, JA Island, VE Province"), and a
+        /// profile's free-text state/province is only trusted where it is
+        /// one of the values the app knows.
+        let state: String
+        /// As typed, upper-cased — not checked against ADIF's county list —
+        /// and only under a US state: the `ST,County` format banked is the
+        /// U.S. Counties row's.
+        let county: String
+        let grid: String
+        let cqZone: String
+        let ituZone: String
+
+        init(_ station: StationProfile) {
+            func folded(_ text: String) -> String {
+                text.trimmingCharacters(in: .whitespaces).uppercased()
+            }
+            operatorCall = EventStation.operatorCall(station)
+            let typed = folded(station.stateProvince)
+            let isUSState = TokenSet.usStates.abbrs.contains(typed)
+            state = isUSState || TokenSet.provinces.abbrs.contains(typed) ? typed : ""
+            county = isUSState ? folded(station.county) : ""
+            grid = folded(station.gridLocator)
+            cqZone = folded(station.cqZone)
+            ituZone = folded(station.ituZone)
+        }
+    }
+
     static func record(_ q: QSO, myCall: String, contest: ContestDefinition, side: String,
-                       counties: TokenSet?, myState: String, writesEntity: Bool) -> String {
+                       counties: TokenSet?, myState: String, writesEntity: Bool,
+                       event: EventFields? = nil) -> String {
         var r = ""
         r += field("qso_date", dateF.string(from: q.timestampUTC))
         r += field("time_on", timeF.string(from: q.timestampUTC))
@@ -155,7 +197,9 @@ enum AdifExporter {
         r += field("app_qsopartylogger_member_rcvd", (q.memberRcvd ?? "").uppercased())
         r += field("stx_string", q.myLoc.uppercased())
         r += field("srx_string", q.theirLoc.uppercased())
-        r += field("contest_id", contest.cabrillo.contest)
+        // ADIF: CONTEST_ID is a "QSO Contest Identifier". A special event is
+        // not a contest, so its records carry none.
+        if event == nil { r += field("contest_id", contest.cabrillo.contest) }
 
         // The location token: a county names its state and county, a bare
         // state token names the state.
@@ -179,6 +223,16 @@ enum AdifExporter {
             r += field("my_state", state)
         } else if !myState.isEmpty {
             r += field("my_state", myState)
+        }
+        // The event station's own facts, on every record. MY_CNTY is
+        // `ST,County`, so a county is written only with its state.
+        if let event {
+            if !myState.isEmpty, !event.county.isEmpty {
+                r += field("my_cnty", "\(myState),\(event.county)")
+            }
+            r += field("my_gridsquare", event.grid)
+            r += field("my_cq_zone", event.cqZone)
+            r += field("my_itu_zone", event.ituZone)
         }
 
         // The general contests' elements, by kind.
@@ -254,7 +308,7 @@ enum AdifExporter {
                     rec += field("pota_ref", theirPark)
                 }
                 rec += field("station_callsign", myCall)
-                rec += field("operator", myCall)
+                rec += field("operator", event?.operatorCall ?? myCall)
                 rec += field("app_qsopartylogger_groupid", q.groupID.uuidString)
                 rec += "<eor>\n"
                 records += rec
