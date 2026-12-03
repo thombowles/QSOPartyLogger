@@ -44,6 +44,9 @@ struct SetupSheet: View {
     /// whether its contacts also go to the operator's logbook.
     @State private var eventName = ""
     @State private var sendsToLogbook = false
+    /// The station as it stood when the picker crossed into an event log
+    /// this sitting — what crossing back restores (`EventStation.leaving`).
+    @State private var stationBeforeEvent: StationProfile?
     @State private var locating = false
     @State private var locationNote: String?
     @State private var locatedFix: LocationFix?
@@ -434,15 +437,21 @@ struct SetupSheet: View {
     /// event's, with the cursor in it; picking something else after all puts
     /// your call back. Decided by the two contests' own trait (`EventStation`
     /// holds the rule), so a second event-type contest would behave the same.
+    ///
+    /// The station as it stood at the crossing is kept, and its two calls
+    /// are handed back on the way out: looking at the event log and going
+    /// back changes nothing, whatever was in Operators.
     private func crossEventBoundary(from old: String, to new: String) {
         let wasEvent = ContestCatalog.contest(id: old)?.eventStation == true
         let isEvent = ContestCatalog.contest(id: new)?.eventStation == true
         guard wasEvent != isEvent else { return }
         if isEvent {
+            stationBeforeEvent = station
             station = EventStation.entering(station)
             if station.callsign.isEmpty { focused = .callsign }
         } else {
-            station = EventStation.leaving(station)
+            station = EventStation.leaving(station, restoring: stationBeforeEvent)
+            stationBeforeEvent = nil
         }
     }
 
@@ -463,6 +472,14 @@ struct SetupSheet: View {
         uppercasingTextField("County", text: $station.county)
         uppercasingTextField("CQ zone", text: $station.cqZone)
         uppercasingTextField("ITU zone", text: $station.ituZone)
+        // What is typed here but will not reach the file, said now and
+        // from the exporter's own check — not found out by the coordinator.
+        ForEach(AdifExporter.EventFields.leftOut(station), id: \.self) { note in
+            Text(note)
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// The per-log switch for the operator's own logbook. Off by default:

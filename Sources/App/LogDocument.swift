@@ -382,6 +382,14 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         if let sendsToLogbook {
             log.sendsToLogbook = sendsToLogbook
         }
+        // …and only an event log's. Setup can turn one into a party log, and
+        // the name must not follow it there: it would title a Kansas log's
+        // band map and file, key `{EVENT}`, and ride in the party's JSON.
+        // Whatever the caller sent, a log of any other contest has neither.
+        if ContestCatalog.contest(id: partyID)?.eventStation != true {
+            log.eventName = ""
+            log.sendsToLogbook = false
+        }
         log.setupCompleted = true
         // Macros the operator never edited follow the new party: the set they
         // saved last for it (`MessageMemory`), or its defaults — this is what

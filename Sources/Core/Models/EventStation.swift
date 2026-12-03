@@ -18,7 +18,7 @@ enum EventStation {
     // MARK: The operator
 
     /// The operator's call: the first call in `operators` — split on spaces
-    /// and commas, the host-station mark `@` dropped — or the callsign when
+    /// and commas, the `@` host station passed over — or the callsign when
     /// that field names nobody. One operator per log; a list's first entry
     /// is who the ADIF credits.
     static func operatorCall(_ station: StationProfile) -> String {
@@ -26,10 +26,14 @@ enum EventStation {
     }
 
     /// The first call the `operators` field actually names, if it names one.
+    /// `@` marks the host station (Cabrillo's `OPERATORS: K5ZD @K1TTT`), and
+    /// a host is a station, not a person: an entry that starts with the
+    /// mark is passed over wherever it sits, and one run together with it
+    /// (`KE5CW@W5XYZ`) is the call before the mark.
     private static func namedOperator(_ station: StationProfile) -> String? {
         station.operators
             .split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\t" })
-            .map { $0.replacingOccurrences(of: "@", with: "") }
+            .map { String($0.prefix { $0 != "@" }) }
             .first { !$0.isEmpty }
     }
 
@@ -55,22 +59,39 @@ enum EventStation {
 
     /// Choosing an event contest for a log that opened as yourself: your
     /// call becomes the operator and the callsign is cleared for the
-    /// event's. A log that already names an operator is left alone.
+    /// event's. So is a callsign that is the named operator's own — many
+    /// profiles list the operator in Operators as well. A log whose
+    /// callsign is somebody else's than its operator's is left alone: it
+    /// may already be the event's.
     static func entering(_ station: StationProfile) -> StationProfile {
-        guard station.operators.trimmingCharacters(in: .whitespaces).isEmpty else { return station }
         var copy = station
-        copy.operators = station.callsign
-        copy.callsign = ""
+        if station.operators.trimmingCharacters(in: .whitespaces).isEmpty {
+            copy.operators = station.callsign
+            copy.callsign = ""
+        } else if namedOperator(station)?.uppercased()
+                    == station.callsign.trimmingCharacters(in: .whitespaces).uppercased() {
+            copy.callsign = ""
+        }
         return copy
     }
 
-    /// Choosing some other contest after all: the operator comes back as
-    /// the callsign, so the log is not left holding an event call — or no
-    /// call — under a party. With no operator named there is nothing to
-    /// restore, and what was typed stays.
-    static func leaving(_ station: StationProfile) -> StationProfile {
-        guard !station.operators.trimmingCharacters(in: .whitespaces).isEmpty else { return station }
+    /// Choosing some other contest after all. `before` is the station as
+    /// it stood when Setup crossed into the event log: its two calls come
+    /// back exactly — looking and going back changes nothing, whatever was
+    /// in Operators — and anything else typed meanwhile is kept.
+    ///
+    /// With no `before` (the log was an event log when Setup opened) the
+    /// operator comes back as the callsign, so the log is not left holding
+    /// an event call — or no call — under a party; with no operator named
+    /// there is nothing to restore, and what was typed stays.
+    static func leaving(_ station: StationProfile, restoring before: StationProfile? = nil) -> StationProfile {
         var copy = station
+        if let before {
+            copy.callsign = before.callsign
+            copy.operators = before.operators
+            return copy
+        }
+        guard !station.operators.trimmingCharacters(in: .whitespaces).isEmpty else { return station }
         copy.callsign = operatorCall(station)
         copy.operators = ""
         return copy

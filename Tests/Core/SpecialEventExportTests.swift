@@ -132,6 +132,42 @@ final class SpecialEventExportTests: XCTestCase {
         }
     }
 
+    /// The export leaves out what it cannot write truthfully — and Contest
+    /// Setup must say so by the field, from the same check, or the first
+    /// person to notice a missing zone is the event's coordinator.
+    func testSetupIsToldWhatTheExportWillLeaveOut() throws {
+        func leftOut(_ configure: (inout StationProfile) -> Void) -> [String] {
+            AdifExporter.EventFields.leftOut(self.log(configure).station)
+        }
+        XCTAssertEqual(leftOut { _ in }, [], "the fixture station exports whole")
+        XCTAssertEqual(leftOut { $0.cqZone = "04"; $0.ituZone = " 7 " }, [], "a zone that normalises is fine")
+        XCTAssertEqual(leftOut { $0.county = ""; $0.cqZone = ""; $0.ituZone = ""; $0.stateProvince = "" }, [],
+                       "blank is the operator's choice, not a mistake")
+
+        XCTAssertEqual(leftOut { $0.cqZone = "44" },
+                       ["CQ zone “44” is not a number from 1 to 40 — the ADIF will leave it out."])
+        XCTAssertEqual(leftOut { $0.ituZone = "ZONE 7" },
+                       ["ITU zone “ZONE 7” is not a number from 1 to 90 — the ADIF will leave it out."])
+        XCTAssertEqual(leftOut { $0.stateProvince = "Texas" },
+                       ["State “TEXAS” is not a US state or Canadian province abbreviation — "
+                        + "the ADIF will leave out the state and the county."])
+        XCTAssertEqual(leftOut { $0.stateProvince = "Texas"; $0.county = "" },
+                       ["State “TEXAS” is not a US state or Canadian province abbreviation — "
+                        + "the ADIF will leave out the state."])
+        XCTAssertEqual(leftOut { $0.stateProvince = "ON"; $0.county = "YORK" },
+                       ["The county is written only under a US state — the ADIF will leave it out."])
+        XCTAssertEqual(leftOut { $0.stateProvince = "" },
+                       ["The county is written only under a US state — the ADIF will leave it out."])
+
+        // And each sentence is true of the file.
+        let text = AdifExporter.export(
+            log: log { $0.stateProvince = "Texas"; $0.cqZone = "44" }, contest: try contest)
+        XCTAssertFalse(text.contains("<my_state"))
+        XCTAssertFalse(text.contains("<my_cnty"))
+        XCTAssertFalse(text.contains("<my_cq_zone"))
+        XCTAssertTrue(text.contains("<my_itu_zone:1>7 "))
+    }
+
     /// A log with no operator named — nothing typed there — is never worse
     /// than every other log: the callsign stands for both.
     func testWithoutAnOperatorTheCallsignStands() throws {

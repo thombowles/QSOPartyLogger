@@ -852,6 +852,39 @@ final class LogDocumentTests: XCTestCase {
         XCTAssertTrue(doc.log.sendsToLogbook)
     }
 
+    /// Setup can turn an event log into a party log. The event's name and
+    /// its logbook switch are the event log's alone: left behind, a Kansas
+    /// log's band map and file name would read WAS-250, `{EVENT}` would
+    /// still key it, and the party log's file would carry both keys.
+    @MainActor
+    func testAnEventLogTurnedIntoAPartyLogDropsItsNameAndSwitch() throws {
+        restoringRememberedProfile()
+        let doc = LogDocument()
+        doc.updateStation(StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+                          location: .outOfState(location: ""), partyID: "specialevent",
+                          eventName: "WAS-250", sendsToLogbook: true, undoManager: nil)
+        XCTAssertEqual(doc.log.eventName, "WAS-250")
+
+        // What the sheet sends: its fields as they stand, whatever the contest.
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        doc.updateStation(StationProfile(callsign: "KE5CW"),
+                          location: .outOfState(location: "TX"), partyID: "ksqp",
+                          eventName: "WAS-250", sendsToLogbook: true, undoManager: undo)
+        undo.endUndoGrouping()
+        XCTAssertEqual(doc.log.eventName, "")
+        XCTAssertFalse(doc.log.sendsToLogbook)
+        let saved = try XCTUnwrap(String(data: doc.log.encoded(), encoding: .utf8))
+        XCTAssertFalse(saved.contains("eventName"), "the party log's file gains no event key")
+        XCTAssertFalse(saved.contains("sendsToLogbook"))
+
+        undo.undo()
+        XCTAssertEqual(doc.log.partyID, "specialevent")
+        XCTAssertEqual(doc.log.eventName, "WAS-250", "undo brings the event log back whole")
+        XCTAssertTrue(doc.log.sendsToLogbook)
+    }
+
     /// The next new log must open as the operator. Saving an event log's
     /// Setup keeps the remembered identity and takes only the station's
     /// facts.

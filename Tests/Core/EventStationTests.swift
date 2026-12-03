@@ -88,9 +88,22 @@ final class EventStationTests: XCTestCase {
     // MARK: The operator
 
     func testOperatorIsTheFirstCallWithoutTheHostMark() {
-        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "@ke5cw N5ABC")), "KE5CW")
+        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "KE5CW @W5XYZ")), "KE5CW")
         XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "KE5CW,N5ABC")), "KE5CW")
         XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: " ke5cw ")), "KE5CW")
+    }
+
+    /// Contest Setup's own caption: "@ marks the host station". A host is
+    /// a station, not a person — wherever it sits in the list it is never
+    /// the operator, or spots would go out under somebody else's call.
+    func testTheHostStationIsNeverTheOperator() {
+        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "@W5XYZ ke5cw")), "KE5CW")
+        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "@ke5cw N5ABC")), "N5ABC")
+        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "KE5CW@W5XYZ")), "KE5CW",
+                       "run together, the call before the mark is the person")
+        XCTAssertEqual(EventStation.operatorCall(station(callsign: "W1AW/5", operators: "@W5XYZ")), "W1AW/5",
+                       "a host alone names nobody")
+        XCTAssertFalse(EventStation.hasBothCalls(StationProfile(callsign: "W1AW/5", operators: "@W5XYZ")))
     }
 
     func testWithNoOperatorTheCallsignStands() {
@@ -135,6 +148,45 @@ final class EventStationTests: XCTestCase {
     func testEnteringThenLeavingIsTheIdentity() {
         let mine = station(callsign: "KE5CW")
         XCTAssertEqual(EventStation.leaving(EventStation.entering(mine)), mine)
+    }
+
+    /// Plenty of profiles list the operator in Operators as well. The
+    /// callsign is then the person's own, not an event's: it is cleared for
+    /// the event's call exactly as if Operators had been empty.
+    func testEnteringClearsACallsignThatIsTheOperatorsOwn() {
+        let entered = EventStation.entering(station(callsign: "KE5CW", operators: "ke5cw"))
+        XCTAssertEqual(entered.callsign, "")
+        XCTAssertEqual(entered.operators, "ke5cw")
+    }
+
+    /// Picking the event log to look, then the party again, must change
+    /// nothing — Setup hands back the station it had before the crossing.
+    /// Without that, a multi-op party log (W5XYZ, operators KE5CW N5ABC)
+    /// came back as callsign KE5CW with no operators.
+    func testLookingAtAnEventLogAndGoingBackChangesNothing() {
+        let stations = [
+            station(callsign: "W5XYZ", operators: "KE5CW N5ABC"),
+            station(callsign: "KE5CW", operators: "KE5CW"),
+            station(callsign: "KE5CW"),
+        ]
+        for before in stations {
+            let entered = EventStation.entering(before)
+            XCTAssertEqual(EventStation.leaving(entered, restoring: before), before)
+        }
+    }
+
+    /// The two calls come back as they were; anything else typed while the
+    /// event log was showing — the grid, a county — is kept.
+    func testGoingBackRestoresTheCallsAndKeepsOtherEdits() {
+        let before = station(callsign: "KE5CW")
+        var edited = EventStation.entering(before)
+        edited.callsign = "W1AW/5"
+        edited.operators = "N5ABC"
+        edited.gridLocator = "DM95"
+        let back = EventStation.leaving(edited, restoring: before)
+        XCTAssertEqual(back.callsign, "KE5CW")
+        XCTAssertEqual(back.operators, "")
+        XCTAssertEqual(back.gridLocator, "DM95")
     }
 
     // MARK: What Setup may remember

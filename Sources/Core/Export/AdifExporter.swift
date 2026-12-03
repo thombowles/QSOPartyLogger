@@ -171,6 +171,35 @@ enum AdifExporter {
             ituZone = Self.zone(station.ituZone, upTo: 90)
         }
 
+        /// What was typed and will not be written, one sentence each — the
+        /// same checks as `init`, so Contest Setup can say so by the fields
+        /// before the event's coordinator finds out. Blank is not a mistake
+        /// and earns no sentence.
+        static func leftOut(_ station: StationProfile) -> [String] {
+            func folded(_ text: String) -> String {
+                text.trimmingCharacters(in: .whitespaces).uppercased()
+            }
+            let fields = EventFields(station)
+            var notes: [String] = []
+            let state = folded(station.stateProvince)
+            let county = folded(station.county)
+            if !state.isEmpty, fields.state.isEmpty {
+                notes.append("State “\(state)” is not a US state or Canadian province abbreviation — "
+                    + "the ADIF will leave out the state\(county.isEmpty ? "" : " and the county").")
+            } else if !county.isEmpty, fields.county.isEmpty {
+                notes.append("The county is written only under a US state — the ADIF will leave it out.")
+            }
+            let cq = station.cqZone.trimmingCharacters(in: .whitespaces)
+            if !cq.isEmpty, fields.cqZone.isEmpty {
+                notes.append("CQ zone “\(cq)” is not a number from 1 to 40 — the ADIF will leave it out.")
+            }
+            let itu = station.ituZone.trimmingCharacters(in: .whitespaces)
+            if !itu.isEmpty, fields.ituZone.isEmpty {
+                notes.append("ITU zone “\(itu)” is not a number from 1 to 90 — the ADIF will leave it out.")
+            }
+            return notes
+        }
+
         /// A typed zone as ADIF's PositiveInteger — "04" is 4 — or nothing
         /// when it is not a whole number in `1...limit`.
         private static func zone(_ typed: String, upTo limit: Int) -> String {
