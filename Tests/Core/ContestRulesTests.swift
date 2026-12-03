@@ -54,6 +54,8 @@ final class ContestRulesTests: XCTestCase {
 
     func testFamilyRawValues() {
         XCTAssertEqual(ContestFamily.stateQSOParty.rawValue, "stateQSOParty")
-        XCTAssertEqual(ContestFamily.allCases.count, 8)  // + .program, 2026-08-25
+        XCTAssertEqual(ContestFamily.specialEvent.rawValue, "specialEvent")
+        // + .program, 2026-08-25; + .specialEvent, 2026-12-03
+        XCTAssertEqual(ContestFamily.allCases.count, 9)
     }
 }

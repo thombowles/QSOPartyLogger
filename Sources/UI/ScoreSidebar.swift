@@ -132,7 +132,7 @@ struct ScoreSidebar: View {
 
     /// The card's big figure and the word over it: the score, or — for a
     /// special event log, which has none — the contact count.
-    static func headline(
+    nonisolated static func headline(
         score: ScoreEngine.ScoreBreakdown, eventLog: Bool
     ) -> (heading: String, value: Int) {
         eventLog ? (EventSpread.totalHeading, score.validQSOs) : ("SCORE", score.total)
@@ -146,7 +146,7 @@ struct ScoreSidebar: View {
     /// the headline, and points, mults and bonus would be a column of zeros
     /// about a log that was never scored. The rate rows draw beside empty
     /// cells, as they do past the end of any shorter list.
-    static func figures(
+    nonisolated static func figures(
         score: ScoreEngine.ScoreBreakdown, party: PartyDefinition?, eventLog: Bool
     ) -> [Figure] {
         var figures: [Figure] = eventLog ? [] : [
