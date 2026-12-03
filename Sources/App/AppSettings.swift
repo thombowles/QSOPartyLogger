@@ -74,6 +74,18 @@ final class AppSettings {
         CallbookService(rawValue: callbookPrimaryRaw)
     }
 
+    // MARK: Linked copies between open logs
+
+    /// With one log open in-state and others out-of-state, copy each contact
+    /// logged out-of-state into the in-state log as its state, and keep the
+    /// copy in step with its original (`LogLinker`). On by default — the
+    /// operator asked for it, and every copy and every skip is announced
+    /// under the entry row. Off, the linker does nothing at all: no copies,
+    /// and no following of edits or deletes either. ⌥⌘L.
+    var copyContactsToInStateLogs: Bool {
+        didSet { defaults.set(copyContactsToInStateLogs, forKey: "copyContactsToInStateLogs") }
+    }
+
     // MARK: Sending QSOs to RUMlogNG (N1MM's UDP contact packets)
 
     /// Send every logged, edited and deleted QSO to RUMlogNG — or any
@@ -496,6 +508,7 @@ final class AppSettings {
         hamqthEnabled = defaults.object(forKey: "hamqthEnabled") as? Bool ?? false
         hamqthUsername = defaults.string(forKey: "hamqthUsername") ?? ""
         callbookPrimaryRaw = defaults.string(forKey: "callbookPrimaryRaw") ?? ""
+        copyContactsToInStateLogs = defaults.object(forKey: "copyContactsToInStateLogs") as? Bool ?? true
         qsoBroadcastEnabled = defaults.object(forKey: "qsoBroadcastEnabled") as? Bool ?? false
         qsoBroadcastHost = defaults.string(forKey: "qsoBroadcastHost") ?? Self.defaultQSOBroadcastHost
         // A port outside the range falls back to N1MM's rather than to

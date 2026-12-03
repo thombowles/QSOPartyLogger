@@ -59,6 +59,7 @@ enum ShortcutLegend {
         Item(keys: "⇧⌘← ⇧⌘→", action: "VFO ±100 Hz"),
         Item(keys: "⇧⌘B", action: "bolt the band map"),
         Item(keys: "⇧⌘L", action: "send the log to RUMlogNG"),
+        Item(keys: "⌥⌘L", action: "copy contacts to in-state logs"),
         Item(keys: "⌘A", action: "select all rows"),
         Item(keys: "⌘/", action: "hide these hints"),
     ]

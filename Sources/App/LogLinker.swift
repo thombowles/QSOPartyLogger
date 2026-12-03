@@ -47,9 +47,10 @@ final class LogLinker {
     private let isEnabled: @MainActor () -> Bool
     private let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "linker")
 
-    /// `isEnabled` is read on every change. Building a linker touches no
-    /// settings.
-    init(isEnabled: @escaping @MainActor () -> Bool = { true }) {
+    /// `isEnabled` is read on every change — the shared linker reads the
+    /// operator's setting — and only then: building a linker touches no
+    /// settings, so nothing at launch reaches `AppSettings.shared`.
+    init(isEnabled: @escaping @MainActor () -> Bool = { AppSettings.shared.copyContactsToInStateLogs }) {
         self.isEnabled = isEnabled
     }
 

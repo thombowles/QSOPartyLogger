@@ -372,6 +372,31 @@ final class KeyMonitorGateTests: XCTestCase {
         XCTAssertTrue(fromDocument.consumesEvent)
     }
 
+    // MARK: ⌥⌘L — copying contacts into the in-state log (2026-12-02)
+
+    /// ⌥⌘L turns linked copies between open logs off and on.
+    func testOptionCommandLTogglesContactCopying() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 37, command: true, option: true), .toggleContactCopying)
+        XCTAssertTrue(KeyMonitorGate.isShortcut(keyCode: 37, command: true, option: true))
+        let fromDocument = KeyMonitorGate.response(keyCode: 37, command: true, option: true, focus: .document, repeatRunning: true)
+        XCTAssertEqual(fromDocument.action, .toggleContactCopying)
+        XCTAssertFalse(fromDocument.stopsRepeat, "a shortcut leaves a repeating CQ alone")
+        XCTAssertTrue(fromDocument.consumesEvent)
+        XCTAssertEqual(KeyDiagnostics.describe(.toggleContactCopying), "contact copying")
+    }
+
+    /// The chord it shares a key with is untouched, with or without ⌥.
+    func testShiftCommandLStillSendsTheLog() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 37, command: true, shift: true), .sendLogToRUMlog)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 37, command: true, shift: true, option: true), .sendLogToRUMlog)
+    }
+
+    /// ⌘L alone stays free, and ⌥L without ⌘ is a character, not a chord.
+    func testPlainCommandLIsLeftAlone() {
+        XCTAssertNil(KeyMonitorGate.action(keyCode: 37, command: true))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: 37, command: false, option: true))
+    }
+
     func testShiftCommandBBoltsTheBandMap() {
         XCTAssertEqual(KeyMonitorGate.action(keyCode: 11, command: true), .toggleBandMap)
         XCTAssertEqual(KeyMonitorGate.action(keyCode: 11, command: true, shift: true), .toggleBandMapBolt)

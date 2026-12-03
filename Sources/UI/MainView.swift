@@ -2378,6 +2378,8 @@ struct MainView: View {
         case .jumpToCQFrequency: jumpToCQFrequency()
         case .toggleBandMap: toggleBandMap()
         case .toggleBandMapBolt: toggleBandMapBolt()
+        // ⌥⌘L: linked copies between open logs, off or on.
+        case .toggleContactCopying: settings.copyContactsToInStateLogs.toggle()
         case .sendMessage(let index): sendMessageAt(index)
         case .editMessage(let index): editMessageAt(index)
         case .clearEntry: clearEntry()

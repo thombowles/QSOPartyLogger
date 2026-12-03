@@ -128,6 +128,10 @@ enum KeyMonitorGate {
         /// catch-up for a log made before sending was on (2026-09-07). A
         /// second press stops it.
         case sendLogToRUMlog
+        /// ⌥⌘L: linked copies between open logs — a contact logged in an
+        /// out-of-state log also lands in the in-state one — off or on
+        /// (`LogLinker`, 2026-12-02).
+        case toggleContactCopying
     }
 
     /// One press of ⇧⌘← / ⇧⌘→, in hertz.
@@ -289,6 +293,9 @@ enum KeyMonitorGate {
         // ⇧⌘L — the whole log to RUMlogNG again. Only with ⇧: ⌘L alone is
         // left free, and a plain L is a letter in a callsign.
         case 37 where shift: return .sendLogToRUMlog  // 'l'
+        // ⌥⌘L — linked copies between open logs, off or on. ⇧ wins where
+        // both are held, so ⇧⌘L means what it always has.
+        case 37 where option: return .toggleContactCopying
         default: return nil
         }
     }

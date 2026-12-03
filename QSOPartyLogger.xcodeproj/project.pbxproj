@@ -279,6 +279,7 @@
 		74B3B2C1C034061411EA9B2B /* RadioControllerNudgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F83A531E3F0B565E7C2710D /* RadioControllerNudgeTests.swift */; };
 		74CCA94F0D70F81BA33A9FC0 /* moqp-outside-barred-modes.log in Resources */ = {isa = PBXBuildFile; fileRef = 6DD958E58697708EA3988AC2 /* moqp-outside-barred-modes.log */; };
 		74E99956E00F3D1E74816983 /* CabrilloExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE5F6712BC73D5A2329376A0 /* CabrilloExporterTests.swift */; };
+		7579D11BB9AEC018E3543AD0 /* ContactCopyPreferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */; };
 		75835577A060303BE0873F18 /* CallHistorySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6FF1E17FC5AFF4DE752476 /* CallHistorySource.swift */; };
 		75B4B677B2E8E0D1B4F0795D /* AdifExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A779F556F857265114F40CB4 /* AdifExporter.swift */; };
 		77C26EE87D82A2EBF557EFDE /* SpotSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBFA325FEB27F5D7ED9C236E /* SpotSheet.swift */; };
@@ -1020,6 +1021,7 @@
 		B64840D9ACF7A45698878A84 /* BulkEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkEditSheet.swift; sourceTree = "<group>"; };
 		B66F2696A258C16403F99824 /* DashboardPotaRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPotaRowTests.swift; sourceTree = "<group>"; };
 		B7048B719696E04B4942D1AC /* RadioControllerVoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioControllerVoiceTests.swift; sourceTree = "<group>"; };
+		B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactCopyPreferenceTests.swift; sourceTree = "<group>"; };
 		B7580B0CD758A93D4F6B5422 /* KentuckyQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KentuckyQSOPartyTests.swift; sourceTree = "<group>"; };
 		B768FEBEB75AB19F20D486E6 /* sdqp-table-2024-10-12.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "sdqp-table-2024-10-12.html"; sourceTree = "<group>"; };
 		B8CBE54B71F1640E915BB657 /* KeyDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyDiagnostics.swift; sourceTree = "<group>"; };
@@ -1888,6 +1890,7 @@
 				B311ACDB55F4A18F8A7B3A0F /* CallHistoryClientTests.swift */,
 				359DF0F30A9EF39FE37A2287 /* CallHistoryPrefillTests.swift */,
 				57263564A0C38ADE1B3E1897 /* CloudMirrorTests.swift */,
+				B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */,
 				5C072FD90C8F3366B386F66D /* ContestShortLabelTests.swift */,
 				5F27BD78F3C7802DAFEB05AE /* DashboardModelExportTests.swift */,
 				F53EE348D4F155F8D1FCC2EF /* DashboardModelTests.swift */,
@@ -2311,6 +2314,7 @@
 				BDB25B4030F43CADA054C81E /* ColoradoQSOPartyTests.swift in Sources */,
 				21A520CE49B99E980AD2828A /* CombinedLogSplitTests.swift in Sources */,
 				2E5F7FF3FE17194DE5E5DC48 /* CombinedPartyTests.swift in Sources */,
+				7579D11BB9AEC018E3543AD0 /* ContactCopyPreferenceTests.swift in Sources */,
 				B721B2921F8174969CAF18ED /* ContactCopyTests.swift in Sources */,
 				E19F4F34905150E1AC1CB86F /* ContestArchiveTests.swift in Sources */,
 				CC4A25EB0490AA71B056E8D3 /* ContestCatalogStandaloneTests.swift in Sources */,
