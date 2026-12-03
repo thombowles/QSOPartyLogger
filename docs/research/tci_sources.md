@@ -98,6 +98,17 @@ Source, for what the pages do not say:
   once.
 - **Nothing here was captured from a running server.** The initial-state
   fixture in `TCIRadioDriverTests` is constructed from the source lines above.
+- **The audio block header's byte order is not in the spec.** Section 3.4 gives
+  the `Stream` struct and no order; AetherSDR's `src/core/TciAudioHeader.h`
+  calls it "native-endian". `TCIAudioFrame` reads and writes little-endian.
+- **Which receiver number a `TX_CHRONO` carries is AetherSDR's choice**
+  (`TciIoWorker.cpp` 938–954 sets it from its own routed transmit receiver),
+  so the driver answers any request for audio while a message is going out,
+  with the number the request carried, rather than matching it to the
+  receiver it keyed.
+- **A stream that stops asking is the driver's own rule.** Neither source says
+  what a client should do when `TX_CHRONO` stops arriving mid-message; the
+  driver unkeys after two seconds without one.
 - **Phone messages over SmartLink are untried.** AetherSDR's pages say TCI
   transmit audio rides its DAX TX stream; they do not say that stream is
   carried over a SmartLink connection.

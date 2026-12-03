@@ -538,8 +538,9 @@ program's TCI port (AetherSDR's server, port 50001). This is the way to a Flex
 over **SmartLink**: the radio's own network API does not cross SmartLink, so
 AetherSDR holds that connection and the logger talks to AetherSDR. Pushed
 frequency, mode and TX — no polling — QSY and mode set, CW through the
-server's macro keyer, and WPM sync in both directions. See *Connecting through
-AetherSDR (TCI)*.
+server's macro keyer, WPM sync in both directions, and phone messages sent as
+transmit audio over the same connection. See *Connecting through AetherSDR
+(TCI)*.
 
 Opening a contest file reconnects the last radio you used, and every connect
 *validates* that the radio actually answers rather than letting a dead link
@@ -638,7 +639,10 @@ carry the audio, and the driver decides which:
   the radio over CAT (`TX;`/`RX;`) with an adjustable lead, or leaves keying
   to VOX. See *Playing recordings through a K3* below.
 - **Over the network** (Flex): the app streams the audio to the radio itself and
-  keys it for each message. Nothing to wire; see *Connecting a Flex*.
+  keys it for each message. Nothing to wire; see *Connecting a Flex* — or, for
+  a radio reached through AetherSDR, *Connecting through AetherSDR (TCI)*,
+  where the audio goes to AetherSDR over the same connection as everything
+  else.
 
 Nothing keys the radio until an F-key, Return under ESM, Repeat CQ or ⇢ Radio
 asks. If the path isn't ready — no output device chosen, the radio refused the
@@ -825,7 +829,37 @@ What to expect:
   The first three are the protocol's own punctuation; the last three change
   the keyer's speed or run letters together inside macro text. No contest
   message needs any of them.
-- **Phone messages are not sent on this path yet.**
+- **Phone messages go over the same connection.** The recordings you make in
+  Messages → Phone are sent to AetherSDR as transmit audio, and the radio is
+  keyed for each one; there is nothing to wire and no sound card to pick. For
+  each message the logger starts TCI's audio stream, keys the slice that has
+  focus with TCI as its audio source, and then sends audio only as AetherSDR
+  asks for it — a short lead of silence, the clip, a short tail — unkeys, and
+  stops the stream. **Esc** unkeys at once. Nothing is keyed and no audio
+  stream is opened until a message asks.
+
+For phone messages, in AetherSDR:
+
+- **The TX stream must be *Selected* in DAX Audio.** AetherSDR carries TCI
+  transmit audio on its DAX transmit stream and refuses to key for TCI
+  without it. The logger then says *The TCI server refused to key* in the
+  radio bar and transmits nothing.
+- **The mic profile, MIC level and PROC shape the recording**, because
+  AetherSDR runs TCI transmit audio through the same chain as a microphone.
+  The Level slider in the Phone tab is the logger's own level, ahead of that.
+- **With two slices open, a phone message keys the slice that has focus**,
+  while CW goes out on the radio's transmit slice. With one slice, or with
+  focus on the transmit slice, they are the same slice.
+- If a message keys nothing, or keys and is cut short, open **Details — what
+  the radio said** at the bottom of the Phone tab: every command sent on this
+  path, what the server answered, and how many blocks of audio went out. A
+  server that never asks for audio, or stops asking mid-message, is unkeyed
+  within a few seconds rather than left transmitting silence.
+- **Phone messages over SmartLink are unproven.** AetherSDR's pages say TCI
+  transmit audio rides its DAX transmit stream; they do not say that stream
+  is carried over a SmartLink connection, and only trying it on the air will
+  settle it. If AetherSDR will not key, the logger shows the reason and
+  nothing is transmitted.
 
 Three things to know:
 
@@ -1639,7 +1673,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3751 unit tests**, none of which need hardware, a network or a microphone —
+**3788 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

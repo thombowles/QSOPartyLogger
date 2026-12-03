@@ -74,6 +74,15 @@ final class TCIProtocolTests: XCTestCase {
         XCTAssertEqual(TCIProtocol.cwMacro(trx: 0, text: "TU RA6LH 599"), "cw_macros:0,TU RA6LH 599;")
     }
 
+    /// Spec 4.2 `TRX` (the third argument names the audio source) and 4.3.
+    func testTransmitAudioBuilders() {
+        XCTAssertEqual(TCIProtocol.audioRate48k, "audio_samplerate:48000;")
+        XCTAssertEqual(TCIProtocol.audioStart(trx: 1), "audio_start:1;")
+        XCTAssertEqual(TCIProtocol.audioStop(trx: 1), "audio_stop:1;")
+        XCTAssertEqual(TCIProtocol.key(trx: 1, on: true), "trx:1,true,tci;")
+        XCTAssertEqual(TCIProtocol.key(trx: 0, on: false), "trx:0,false;")
+    }
+
     // MARK: CW text (spec 3.2.1)
 
     /// `:` `,` `;` are the protocol's own separators; `<` `>` change the speed

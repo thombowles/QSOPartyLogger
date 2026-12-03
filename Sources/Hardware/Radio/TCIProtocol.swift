@@ -72,6 +72,25 @@ enum TCIProtocol {
     /// `CW_MACROS_STOP;` — "Immediate stop of CW transmission."
     static let cwStop = "cw_macros_stop;"
 
+    // MARK: Builders — transmit audio (4.2 `TRX`, 4.3)
+
+    /// `AUDIO_SAMPLERATE:arg1;` — the rate of the audio stream, both ways.
+    static let audioRate48k = "audio_samplerate:48000;"
+
+    /// `AUDIO_START:arg1;` — starts the audio stream for a receiver. The
+    /// document makes the `tci` transmit source conditional on it.
+    static func audioStart(trx: Int) -> String { "audio_start:\(trx);" }
+
+    /// `AUDIO_STOP:arg1;`
+    static func audioStop(trx: Int) -> String { "audio_stop:\(trx);" }
+
+    /// `TRX:arg1,arg2,arg3;` — receiver, transmit on or off, and when keying,
+    /// where the audio comes from: `tci` is the stream this connection
+    /// carries, instead of the microphone.
+    static func key(trx: Int, on: Bool) -> String {
+        on ? "trx:\(trx),true,tci;" : "trx:\(trx),false;"
+    }
+
     // MARK: CW text (3.2.1)
 
     /// Characters that must not reach the wire inside macro text. `:` `,`

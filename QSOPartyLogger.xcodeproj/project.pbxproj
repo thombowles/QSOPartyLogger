@@ -259,6 +259,7 @@
 		66C9C8C2F2A2F89F9E2822B6 /* CachingCredentialStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FC8AECDDDD418CB3F9111D /* CachingCredentialStoreTests.swift */; };
 		67A80A778F35F15BE390F382 /* BulkEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B64840D9ACF7A45698878A84 /* BulkEditSheet.swift */; };
 		67B13A24D8BA93D2A0B1B957 /* SpecialEventExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E8BD36468EB975688EE0AE /* SpecialEventExportTests.swift */; };
+		67E9F5055CF6F514A97A5DFA /* TCIAudioFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881642B5E2C122362F1D784E /* TCIAudioFrame.swift */; };
 		688F883E10245C3D0543C4F7 /* NewHampshireQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3451A53ECE9C61AD37E8E16C /* NewHampshireQSOPartyTests.swift */; };
 		68A357B0FC6E4E8AC3AC8F13 /* SolarGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD7B9510D707A5A3BC7B61F8 /* SolarGeometryTests.swift */; };
 		68C20FC187E08643437E5DB3 /* MultiplierClassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FADB7B062BC4516A40F1D2E2 /* MultiplierClassTests.swift */; };
@@ -300,6 +301,7 @@
 		7B696E39CC9AA9AAB8B6DB59 /* PotaParkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FF41186D203AD847CB46B4 /* PotaParkStore.swift */; };
 		7B80F91FBFC63B0E63E229F2 /* MessageMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD0B60341F5F0643FF06DF6 /* MessageMemory.swift */; };
 		7BAFE548E15B03441408AB7A /* FlexDAXPacketizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340ED4C605CDF7A0CB74E26C /* FlexDAXPacketizer.swift */; };
+		7BCDED76DBBED20E327F6C10 /* TCIAudioFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E11AADA9211DCEF0A22F8287 /* TCIAudioFrameTests.swift */; };
 		7BD916C1B52B135ADEA0EB0E /* EntryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C942E87BA6E5499DF57A6A8 /* EntryBar.swift */; };
 		7BE97A35880D3C0C58FBF1FC /* CaveatRosterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132CBF19C2B05E02E5B784A9 /* CaveatRosterTests.swift */; };
 		7C1E04CC6A3B21CD6BDBCF0C /* SpottingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 364B004532E156F89351C6BC /* SpottingPolicy.swift */; };
@@ -945,6 +947,7 @@
 		862F0943C96CE6E802D95471 /* AudioFileIOTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFileIOTests.swift; sourceTree = "<group>"; };
 		86B06BAA5938A3F067E0DC2D /* VoiceClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceClip.swift; sourceTree = "<group>"; };
 		88071FA213332081C725A066 /* FlightOfTheBumblebeesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightOfTheBumblebeesTests.swift; sourceTree = "<group>"; };
+		881642B5E2C122362F1D784E /* TCIAudioFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCIAudioFrame.swift; sourceTree = "<group>"; };
 		88D2806AD8D0238FAE9C9E6D /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		8AACC54DA31CF56398BD99B6 /* MultiplierRosterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiplierRosterTests.swift; sourceTree = "<group>"; };
 		8B9CE5AB018C465D9E626FBD /* SpotReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotReceiptView.swift; sourceTree = "<group>"; };
@@ -1147,6 +1150,7 @@
 		DFC488FDCD9B9458276688D9 /* ContestArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestArchiveTests.swift; sourceTree = "<group>"; };
 		E0173AC4FD078C2202756941 /* NameExchangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameExchangeTests.swift; sourceTree = "<group>"; };
 		E0A02DEF03C814CF8D2DD737 /* NewMexicoQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMexicoQSOPartyTests.swift; sourceTree = "<group>"; };
+		E11AADA9211DCEF0A22F8287 /* TCIAudioFrameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCIAudioFrameTests.swift; sourceTree = "<group>"; };
 		E158548019775B5706D58253 /* AdifExportTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdifExportTypeTests.swift; sourceTree = "<group>"; };
 		E178815CECB3CA7EA9B358A7 /* SCPStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPStore.swift; sourceTree = "<group>"; };
 		E1D208B580B17873109D7EE5 /* nyqp-inside-vhf-fm-digital.log */ = {isa = PBXFileReference; path = "nyqp-inside-vhf-fm-digital.log"; sourceTree = "<group>"; };
@@ -1805,6 +1809,7 @@
 				BF00103007CE54AA22F0DCF9 /* RadioDriver.swift */,
 				F435A4BFCDEA86D0D8F785C4 /* RadioRegistry.swift */,
 				C366652F539E9935BD0A4502 /* RadioState.swift */,
+				881642B5E2C122362F1D784E /* TCIAudioFrame.swift */,
 				2B1D04F353B929A56A09E8EF /* TCIProtocol.swift */,
 				28393764B340B28BEADEF764 /* TCIRadioDriver.swift */,
 				065C915C69AFE4EF55ED69FE /* TCIWebSocket.swift */,
@@ -1854,6 +1859,7 @@
 				51CE38D4FB00F99FA2C6D973 /* QMXProtocolTests.swift */,
 				9D222D2D642B661FCA00F173 /* RadioRegistryTests.swift */,
 				34704454454658A0550C75FC /* RecordingAccumulatorTests.swift */,
+				E11AADA9211DCEF0A22F8287 /* TCIAudioFrameTests.swift */,
 				C13B8D8C209EB1AA2F7A86F5 /* TCIProtocolTests.swift */,
 				11BC7E9FFD8A4BF9C3C25142 /* TCIRadioDriverTests.swift */,
 				68AB9D813EB576430A728642 /* TCIWebSocketTests.swift */,
@@ -2573,6 +2579,7 @@
 				BF8D5643C3A4FBDF37AB2609 /* SuperCheckAsyncTests.swift in Sources */,
 				8254AB72055CCFA9DAE27961 /* SuperCheckFlowTests.swift in Sources */,
 				711C59041490CC39A6027902 /* SuperCheckTests.swift in Sources */,
+				7BCDED76DBBED20E327F6C10 /* TCIAudioFrameTests.swift in Sources */,
 				7ADA5960CB328DEF58F35B29 /* TCIProtocolTests.swift in Sources */,
 				256C02F9B396BC990F7B7FAA /* TCIRadioDriverTests.swift in Sources */,
 				564A933DB43559B01554947C /* TCIWebSocketTests.swift in Sources */,
@@ -2820,6 +2827,7 @@
 				6F9727CF59F10761B4AFEFD7 /* StationProfile.swift in Sources */,
 				6B571AFEC1B753E010B0EEEB /* SuperCheck.swift in Sources */,
 				53FEBDB98064D255C6C453A1 /* SuperCheckRow.swift in Sources */,
+				67E9F5055CF6F514A97A5DFA /* TCIAudioFrame.swift in Sources */,
 				C6963BBF1D84CB28117DF3E5 /* TCIProtocol.swift in Sources */,
 				EDC6CA0B68FEA3E78D70CB60 /* TCIRadioDriver.swift in Sources */,
 				577B50B92F842186BEFDF8A4 /* TCIWebSocket.swift in Sources */,

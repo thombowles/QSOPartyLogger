@@ -89,7 +89,14 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   CW speed "on connection and on every change"; AetherSDR 26.12.1 does neither,
   so `TCIRadioDriver` reads `cw_macros_speed;` once a second instead of waiting
   for a push. The spec does not say whether a speed set reaches macro text
-  already sending. AetherSDR does not convert the spec's `^ ~ *`
+  already sending, and gives no byte order for the audio block header (the
+  driver uses little-endian, as AetherSDR's `TciAudioHeader.h` does). Phone
+  messages answer the server's `TX_CHRONO` requests in the layout each one
+  states — AetherSDR always asks for 2048 float32 samples in two channels at
+  48 kHz (`TciIoWorker.cpp` 938–954), refuses a key with `trx:<n>,false;`
+  (`TciServer.cpp` 2903–2909) and does not answer one made while the radio is
+  already transmitting (3054–3061) — and **whether AetherSDR carries that
+  audio over SmartLink is untried**. AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from

@@ -98,8 +98,11 @@ final class TCIRadioDriverTests: XCTestCase {
         private var _speeds: [Int] = []
         func add(_ state: RadioState) { lock.withLock { _states.append(state) } }
         func add(_ wpm: Int) { lock.withLock { _speeds.append(wpm) } }
+        func add(_ event: TransmitAudioEvent) { lock.withLock { _events.append(event) } }
+        private var _events: [TransmitAudioEvent] = []
         var states: [RadioState] { lock.withLock { _states } }
         var speeds: [Int] { lock.withLock { _speeds } }
+        var events: [TransmitAudioEvent] { lock.withLock { _events } }
     }
 
     /// A clock the test moves by hand.
@@ -128,6 +131,7 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.driver.speedReadInterval = 3600
         rig.driver.onStateChange = { [reports = rig.reports] in reports.add($0) }
         rig.driver.onKeyerSpeedChange = { [reports = rig.reports] in reports.add($0) }
+        rig.driver.onTransmitAudioEvent = { [reports = rig.reports] in reports.add($0) }
         addTeardownBlock { [driver = rig.driver] in driver.stop() }
         return rig
     }
@@ -535,6 +539,336 @@ final class TCIRadioDriverTests: XCTestCase {
             }
         }
         XCTAssertEqual(Set(texts), ["cw_macros_speed;"], "a quiet session only ever asks the speed")
+    }
+
+    // MARK: Phone messages — fixtures
+
+    /// The request AetherSDR makes for transmit audio (`TciIoWorker.cpp`
+    /// 938–954): a header with no samples, asking for 2048 float32 samples in
+    /// two channels at 48 kHz — 1024 frames.
+    private func chrono(receiver: UInt32 = 1, sampleRate: UInt32 = 48_000, format: UInt32 = 3,
+                        length: UInt32 = 2048, channels: UInt32 = 2) -> Data {
+        MockTCITransport.serverFrame(.binary, TCIAudioFrameTests.header(
+            receiver: receiver, sampleRate: sampleRate, format: format, length: length, type: 3, channels: channels))
+    }
+
+    private static let framesPerChrono = 1024
+
+    /// 256 samples at 48 kHz, each one different, so a sample's place in the
+    /// stream can be read back. With the lead (5760) and tail (4800) that is
+    /// 10 816 frames: eleven requests' worth.
+    private let clip = VoiceAudio(sampleRate: 48_000, samples: (0..<256).map { Float($0 + 1) / 512 })
+    private static let chronosForTheClip = 11
+
+    private func binaryFrames(_ transport: MockTCITransport) -> [Data] {
+        transport.clientMessages.compactMap { if case .binary(let data) = $0 { data } else { nil } }
+    }
+
+    /// The left channel of every audio block the client sent, end to end.
+    private func leftChannel(_ transport: MockTCITransport) -> [Float] {
+        binaryFrames(transport).flatMap { frame -> [Float] in
+            let bytes = [UInt8](frame.dropFirst(64))
+            return stride(from: 0, to: bytes.count - 7, by: 8).map { offset in
+                Float(bitPattern: UInt32(bytes[offset]) | UInt32(bytes[offset + 1]) << 8
+                      | UInt32(bytes[offset + 2]) << 16 | UInt32(bytes[offset + 3]) << 24)
+            }
+        }
+    }
+
+    private func waitFor(_ what: String, timeout: TimeInterval = 10, _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline { Thread.sleep(forTimeInterval: 0.005) }
+        XCTAssertTrue(condition(), "timed out waiting for \(what)")
+    }
+
+    private static let refusal = "The TCI server refused to key. In AetherSDR, check that the TX stream is "
+        + "Selected in DAX Audio and that nothing else is transmitting."
+
+    // MARK: Phone messages
+
+    func testTransmitRateIs48k() {
+        XCTAssertEqual(TCIRadioDriver().transmitSampleRate, 48_000)
+        XCTAssertEqual(TCIRadioDriver.leadSeconds, 0.12)
+        XCTAssertEqual(TCIRadioDriver.tailSeconds, 0.10)
+        XCTAssertEqual(TCIRadioDriver().keyConfirmTimeout, 2)
+    }
+
+    /// Article 11: a server asking for audio is not a reason to send any.
+    func testNothingIsKeyedUntilAPlayIsAsked() {
+        let rig = readyDriver()
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientFrames, [])
+        XCTAssertEqual(rig.reports.events, [])
+    }
+
+    func testPlayWritesRateStartKeyInOrder() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
+        XCTAssertEqual(binaryFrames(rig.transport), [], "no audio before the server asks for it")
+        XCTAssertEqual(rig.reports.events, [])
+    }
+
+    func testEachChronoGetsOneAudioFrameOfTheAskedSize() throws {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        for _ in 0..<3 { rig.transport.serverSends(raw: chrono()) }
+        let frames = binaryFrames(rig.transport)
+        XCTAssertEqual(frames.map(\.count), [64 + 8192, 64 + 8192, 64 + 8192])
+        let headers = try frames.map { try XCTUnwrap(TCIAudioFrame.parseHeader($0)) }
+        XCTAssertEqual(headers.map(\.count), [0, 1, 2])
+        XCTAssertEqual(headers.map(\.type), [2, 2, 2])
+        XCTAssertEqual(headers.map(\.receiver), [1, 1, 1])
+        XCTAssertEqual(headers.map(\.length), [2048, 2048, 2048])
+    }
+
+    func testLeadSilenceThenClipThenTail() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        let left = leftChannel(rig.transport)
+        XCTAssertEqual(left.count, Self.chronosForTheClip * Self.framesPerChrono)
+        XCTAssertTrue(left.prefix(5760).allSatisfy { $0 == 0 }, "0.12 s of silence leads")
+        XCTAssertEqual(Array(left[5760..<5760 + 256]), clip.samples)
+        XCTAssertTrue(left.dropFirst(5760 + 256).allSatisfy { $0 == 0 }, "silence to the end")
+    }
+
+    func testStartedFiresOnceOnTheFirstFrame() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.reports.events, [])
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.reports.events, [.started])
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.reports.events, [.started])
+    }
+
+    func testEndOfClipUnkeysStopsAndFinishes() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        for _ in 0..<(Self.chronosForTheClip - 1) { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.reports.events, [.started], "not finished while the tail is still going out")
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        XCTAssertEqual(binaryFrames(rig.transport).count, Self.chronosForTheClip)
+
+        // The server asks once more as it winds down: nothing answers.
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(binaryFrames(rig.transport).count, Self.chronosForTheClip)
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+    }
+
+    func testRefusalFailsWithoutStreaming() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.reports.events, [.failed(Self.refusal)])
+        XCTAssertEqual(rig.transport.clientTexts.last, "audio_stop:1;")
+        // A request that arrives anyway is not answered.
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(binaryFrames(rig.transport), [])
+        XCTAssertEqual(rig.reports.events, [.failed(Self.refusal)])
+    }
+
+    func testNoChronoWithinTheWindowFailsAndUnkeys() {
+        let rig = readyDriver()
+        rig.driver.keyConfirmTimeout = 0.05
+        rig.driver.transmitAudio(clip)
+        waitFor("the confirm window to close") { !rig.reports.events.isEmpty }
+        XCTAssertEqual(rig.reports.events, [.failed("The TCI server did not start the transmit audio stream.")])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+    }
+
+    /// A server that keys, takes some audio and then stops asking would leave
+    /// the radio keyed with nothing going out.
+    func testAStalledStreamFailsAndUnkeys() {
+        let rig = readyDriver()
+        rig.driver.keyConfirmTimeout = 0.05
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        waitFor("the stall to be noticed") { rig.reports.events.count >= 2 }
+        XCTAssertEqual(rig.reports.events,
+                       [.started, .failed("The TCI server stopped asking for audio before the message finished.")])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+    }
+
+    func testEscUnkeysAtOnce() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+        XCTAssertEqual(rig.reports.events, [.started, .stopped])
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(binaryFrames(rig.transport).count, 1)
+        // And a second Esc has nothing to stop.
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.reports.events, [.started, .stopped])
+    }
+
+    func testEscBeforeTheStreamStartsUnkeysToo() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+        XCTAssertEqual(rig.reports.events, [.stopped])
+    }
+
+    func testStopWithNothingPlayingWritesNothing() {
+        let rig = readyDriver()
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.transport.clientFrames, [])
+        XCTAssertEqual(rig.reports.events, [])
+    }
+
+    func testUnkeyedAtTheRadioMidPlayFails() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:1,true;")
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.reports.events,
+                       [.started, .failed("Transmit ended at the radio before the message finished.")])
+        XCTAssertEqual(rig.transport.clientTexts.last, "audio_stop:1;")
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(binaryFrames(rig.transport).count, 1)
+    }
+
+    /// Another receiver dropping out of transmit is not this play's business.
+    func testAnotherReceiversUnkeyDoesNotEndThePlay() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:0,false;")
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.reports.events, [.started])
+    }
+
+    func testUnanswerableChronoFailsAndUnkeys() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono(sampleRate: 44_100))
+        XCTAssertEqual(rig.reports.events, [.failed(
+            "The TCI server asked for audio this app does not send (44100 Hz, format 3, 2 channels)."
+        )])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+        XCTAssertEqual(binaryFrames(rig.transport), [])
+    }
+
+    func testServerCloseMidPlayFails() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        XCTAssertEqual(rig.reports.events, [.started, .failed("The TCI server closed the connection.")])
+    }
+
+    /// A stream that stops making sense mid-message: the radio is unkeyed on
+    /// the way out, while the socket can still carry it.
+    func testABrokenStreamMidPlayUnkeysAndFails() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
+        XCTAssertEqual(rig.reports.events, [.started, .failed("The connection to the TCI server was lost.")])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+    }
+
+    /// The receiver that was keyed is the one that is unkeyed, wherever the
+    /// focus has gone since.
+    func testFocusChangeMidPlayKeepsTheKeyedReceiver() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
+    }
+
+    /// AetherSDR routes a key request itself, so the request for audio is
+    /// answered whichever receiver number it carries — with that number.
+    func testAChronoNamingAnotherReceiverIsStillAnswered() throws {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono(receiver: 0))
+        let frame = try XCTUnwrap(binaryFrames(rig.transport).first)
+        XCTAssertEqual(TCIAudioFrame.parseHeader(frame)?.receiver, 0)
+        XCTAssertEqual(rig.reports.events, [.started])
+    }
+
+    func testSecondPlayReplacesTheFirst() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.reports.events, [.started, .stopped])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(5), [
+            "trx:1,false;", "audio_stop:1;", "audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;",
+        ])
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.reports.events, [.started, .stopped, .started])
+        // The second play starts from its own beginning, counting from 0.
+        XCTAssertEqual(binaryFrames(rig.transport).last.flatMap { TCIAudioFrame.parseHeader($0) }?.count, 0)
+    }
+
+    /// `audio_start` also starts the receive audio coming this way.
+    func testReceiveAudioFramesAreDiscarded() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        let before = rig.transport.clientFrames.count
+        let receiveAudio = TCIAudioFrameTests.header(type: 1) + Data(repeating: 0, count: 8192)
+        rig.transport.serverSends(raw: MockTCITransport.serverFrame(.binary, receiveAudio))
+        rig.transport.serverSends(raw: MockTCITransport.serverFrame(.binary, Data([1, 2, 3])))
+        XCTAssertEqual(rig.transport.clientFrames.count, before)
+        XCTAssertEqual(rig.reports.events, [])
+    }
+
+    func testStopMidPlayUnkeysBeforeClosing() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.stop()
+        XCTAssertEqual(rig.transport.clientMessages.suffix(3),
+                       [.text("trx:1,false;"), .text("audio_stop:1;"), .close])
+        XCTAssertEqual(rig.reports.events, [.started, .stopped])
+    }
+
+    func testPlayWhenNotConnectedFails() {
+        let rig = makeRig()
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.reports.events, [.failed("Not connected to the TCI server.")])
+        // Started but not yet upgraded is not connected either.
+        rig.driver.start(transport: rig.transport)
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.reports.events.count, 2)
+        XCTAssertEqual(rig.transport.writes.count, 1, "only the upgrade request")
+    }
+
+    func testTranscriptRecordsCommandsAndTheRefusal() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:1,false;")
+        let transcript = rig.driver.transmitAudioTranscript
+        for expected in ["→ audio_samplerate:48000;", "→ audio_start:1;", "→ trx:1,true,tci;", "← trx:1,false;",
+                         "→ audio_stop:1;", "failed: \(Self.refusal)"] {
+            XCTAssertTrue(transcript.contains { $0.hasSuffix(expected) }, "no line ending '\(expected)' in \(transcript)")
+        }
+    }
+
+    func testTranscriptCountsTheBlocksAndIsCapped() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertTrue(rig.driver.transmitAudioTranscript.contains { $0.contains("11 audio blocks") },
+                      "\(rig.driver.transmitAudioTranscript)")
+        for _ in 0..<40 {
+            rig.driver.transmitAudio(clip)
+            rig.driver.stopTransmitAudio()
+        }
+        XCTAssertEqual(rig.driver.transmitAudioTranscript.count, 120)
     }
 
     // MARK: Descriptor

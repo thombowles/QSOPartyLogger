@@ -32,7 +32,14 @@ import Foundation
 ///   - CW goes to the server's own macro keyer (`cw_macros`). There is no key
 ///     line to assert over a WebSocket, so this is an `InternalKeyerDriver`
 ///     (Article 11).
-final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
+///   - Phone messages recorded on the Mac go out over the same connection —
+///     `AudioStreamTransmitCapable`. On a play, and not before: the audio
+///     stream is started and the receiver keyed with `tci` as its audio
+///     source. The server then *asks* for audio, one `TX_CHRONO` block header
+///     at a time, and each is answered with one block of exactly the samples
+///     it asked for, in the layout it stated. The server sets the pace; the
+///     driver has no clock of its own on this path, only a watchdog.
+final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @unchecked Sendable {
 
     static let defaultPort: UInt16 = 50001
     /// The server is a program, and normally one on this Mac.
@@ -46,8 +53,20 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
     /// receiver, and is not given a place in the table.
     static let maxReceivers = 64
 
+    /// Silence sent before the clip, so the first syllable is not lost while
+    /// the radio comes up to transmit, and after it, so the last is not cut
+    /// by the unkey — the server plays what it is sent a little behind.
+    static let leadSeconds: TimeInterval = 0.12
+    static let tailSeconds: TimeInterval = 0.10
+
     var onStateChange: (@Sendable (RadioState) -> Void)?
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+    var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)?
+
+    /// How long a play waits for the server's first request for audio, and
+    /// how long a play already streaming may go without another, before the
+    /// radio is unkeyed and the play fails.
+    var keyConfirmTimeout: TimeInterval = 2
 
     // MARK: Injected in tests
 
@@ -95,6 +114,28 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
     private var speedTimer: (any DispatchSourceTimer)?
     private let timerQueue = DispatchQueue(label: "org.b5n.QSOPartyLogger.tcispeed")
 
+    /// A phone message on its way out.
+    private struct Play {
+        let id: Int
+        /// The receiver that was keyed — held for the whole play, so the one
+        /// unkeyed is the one keyed wherever the focus goes meanwhile.
+        let receiver: Int
+        /// Lead silence, the clip, tail silence: mono, 48 kHz.
+        let samples: [Float]
+        var cursor = 0
+        /// Audio blocks sent so far; also the next block's counter.
+        var blocks: UInt32 = 0
+        /// `blocks` when the watchdog last looked.
+        var watchedBlocks: UInt32 = 0
+    }
+
+    private var play: Play?
+    private var playSerial = 0
+    private var playTimer: (any DispatchSourceTimer)?
+    /// The path's own log, most recent last, capped — see `transmitAudioTranscript`.
+    private var transcript: [String] = []
+    private static let transcriptCap = 120
+
     // MARK: Lifecycle
 
     func start(transport: any SerialTransport) {
@@ -119,6 +160,9 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
     }
 
     func stop() {
+        // A message still going out comes down first — unkeyed while the
+        // link is still there to carry it.
+        stopTransmitAudio()
         closeLink()
         lock.withLock {
             transport = nil
@@ -241,17 +285,29 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
             break
         }
         let messages = decoder.feed(frames)
+        var broken: (play: Play, transport: any SerialTransport)?
         if decoder.failed {
             // A frame that cannot be valid: nothing after it can be trusted
             // to start where a frame starts.
             link = .down
             speedTimer?.cancel()
             speedTimer = nil
+            if let ended = takePlayLocked(), let transport {
+                broken = (ended, transport)
+            }
         }
         lock.unlock()
 
         for message in messages {
             handle(message)
+        }
+        if let broken {
+            // What the server sends can no longer be read, but what we send
+            // is still well-formed: unkey on the way out rather than leave
+            // the radio transmitting silence.
+            sendVoice(TCIProtocol.key(trx: broken.play.receiver, on: false), via: broken.transport)
+            sendVoice(TCIProtocol.audioStop(trx: broken.play.receiver), via: broken.transport)
+            fail("The connection to the TCI server was lost.")
         }
     }
 
@@ -267,8 +323,12 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
             // does not answer.
             send(.pong, payload)
         case .close:
+            let ended = lock.withLock { takePlayLocked() }
             closeLink()
-        case .binary, .pong:
+            if ended != nil { fail("The TCI server closed the connection.") }
+        case .binary(let data):
+            handleBinary(data)
+        case .pong:
             break
         }
     }
@@ -287,7 +347,9 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
             update { $0[trx, default: Receiver()].rawMode = TCIProtocol.appRawMode(tciName: args[1]) }
         case "trx":
             guard args.count >= 2, let trx = receiverNumber(args[0]) else { return }
-            update { $0[trx, default: Receiver()].transmitting = TCIProtocol.bool(args[1]) }
+            let transmitting = TCIProtocol.bool(args[1])
+            update { $0[trx, default: Receiver()].transmitting = transmitting }
+            if !transmitting { playLostTransmit(on: trx) }
         case "active_slice":
             guard let first = args.first, let trx = receiverNumber(first) else { return }
             lock.lock()
@@ -373,4 +435,205 @@ final class TCIRadioDriver: InternalKeyerDriver, @unchecked Sendable {
         speedTimer = timer
         timer.resume()
     }
+
+    // MARK: Transmit audio (AudioStreamTransmitCapable)
+
+    var transmitSampleRate: Double { 48_000 }
+
+    var transmitAudioTranscript: [String] { lock.withLock { transcript } }
+
+    /// Start the audio stream, key the receiver that has focus with this
+    /// connection as its audio source, and wait to be asked for audio.
+    /// Nothing is streamed until the server asks. A second call while one is
+    /// in flight replaces it.
+    func transmitAudio(_ audio: VoiceAudio) {
+        stopTransmitAudio()
+        note(String(format: "play requested: %.2f s of audio at %.0f Hz", audio.duration, audio.sampleRate))
+
+        let rate = transmitSampleRate
+        let samples = VoiceAudio.silence(seconds: Self.leadSeconds, sampleRate: rate).samples
+            + audio.samples
+            + VoiceAudio.silence(seconds: Self.tailSeconds, sampleRate: rate).samples
+        let started: Play? = lock.withLock {
+            guard link == .up else { return nil }
+            playSerial += 1
+            let new = Play(id: playSerial, receiver: focused ?? 0, samples: samples)
+            play = new
+            return new
+        }
+        guard let started else {
+            fail("Not connected to the TCI server.")
+            return
+        }
+        sendVoice(TCIProtocol.audioRate48k)
+        sendVoice(TCIProtocol.audioStart(trx: started.receiver))
+        sendVoice(TCIProtocol.key(trx: started.receiver, on: true))
+        armPlayTimer(for: started.id)
+    }
+
+    func stopTransmitAudio() {
+        guard let ended = lock.withLock({ takePlayLocked() }) else { return }
+        unkey(ended.receiver)
+        note("stopped by the operator")
+        onTransmitAudioEvent?(.stopped)
+    }
+
+    /// Ends whatever play is in flight and its timer. Whoever takes the play
+    /// reports its one terminal event. Caller holds the lock.
+    private func takePlayLocked() -> Play? {
+        playTimer?.cancel()
+        playTimer = nil
+        defer { play = nil }
+        return play
+    }
+
+    /// A binary frame from the server. Only a request for transmit audio
+    /// while a play is in flight means anything: `audio_start` also starts
+    /// the receive audio coming this way, and that is dropped here.
+    private func handleBinary(_ data: Data) {
+        guard let header = TCIAudioFrame.parseHeader(data),
+              header.type == TCIAudioFrame.StreamType.txChrono.rawValue else { return }
+        lock.lock()
+        // Whichever receiver number the request carries: the server routes
+        // the key itself, there is one transmitter, and this is the only
+        // play. The answer carries the request's own number back.
+        guard var current = play else {
+            lock.unlock()
+            return
+        }
+        guard TCIAudioFrame.canAnswer(header) else {
+            _ = takePlayLocked()
+            lock.unlock()
+            note("← audio request: \(header.sampleRate) Hz, format \(header.format), "
+                 + "\(header.length) samples, \(header.channels) channels")
+            unkey(current.receiver)
+            fail("The TCI server asked for audio this app does not send (\(header.sampleRate) Hz, "
+                 + "format \(header.format), \(header.channels) channels).")
+            return
+        }
+        let frames = Int(header.length / header.channels)
+        let block = TCIAudioFrame.txAudio(
+            answering: header,
+            mono: current.samples[min(current.cursor, current.samples.count)...],
+            count: current.blocks
+        )
+        current.cursor += frames
+        current.blocks += 1
+        let isFirst = current.blocks == 1
+        let isLast = current.cursor >= current.samples.count
+        if isLast {
+            _ = takePlayLocked()
+        } else {
+            play = current
+        }
+        lock.unlock()
+
+        send(.binary, block)
+        if isFirst {
+            note("← first audio request: \(header.sampleRate) Hz, float32, \(header.length) samples, "
+                 + "\(header.channels) channels — streaming")
+            onTransmitAudioEvent?(.started)
+        }
+        if isLast {
+            unkey(current.receiver)
+            note("sent \(current.blocks) audio blocks; unkeyed")
+            onTransmitAudioEvent?(.finished)
+        }
+    }
+
+    /// The server says a receiver is no longer transmitting. If it is the
+    /// one this play keyed, the play is over: before any audio was asked
+    /// for, that is the server refusing the key; after, the radio dropped
+    /// out of transmit under the message.
+    private func playLostTransmit(on trx: Int) {
+        let ended: Play? = lock.withLock {
+            guard let current = play, current.receiver == trx else { return nil }
+            return takePlayLocked()
+        }
+        guard let ended else { return }
+        note("← trx:\(trx),false;")
+        sendVoice(TCIProtocol.audioStop(trx: ended.receiver))
+        fail(ended.blocks == 0
+             ? "The TCI server refused to key. In AetherSDR, check that the TX stream is Selected in DAX "
+                + "Audio and that nothing else is transmitting."
+             : "Transmit ended at the radio before the message finished.")
+    }
+
+    /// One timer for the life of a play. Its first firing with no audio
+    /// asked for means the server never started the stream — which is also
+    /// what a key request made while something else is transmitting looks
+    /// like, since AetherSDR does not answer that at all. A later firing
+    /// with no block sent since the one before means the server stopped
+    /// asking. Either way the radio is unkeyed rather than left up.
+    private func armPlayTimer(for id: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard play?.id == id else { return }
+        playTimer?.cancel()
+        let timer = DispatchSource.makeTimerSource(queue: timerQueue)
+        timer.schedule(deadline: .now() + keyConfirmTimeout, repeating: keyConfirmTimeout)
+        timer.setEventHandler { [weak self] in
+            self?.playTimerFired(for: id)
+        }
+        playTimer = timer
+        timer.resume()
+    }
+
+    private func playTimerFired(for id: Int) {
+        let ended: Play? = lock.withLock {
+            guard var current = play, current.id == id else { return nil }
+            if current.blocks != current.watchedBlocks {
+                current.watchedBlocks = current.blocks
+                play = current
+                return nil
+            }
+            return takePlayLocked()
+        }
+        guard let ended else { return }
+        unkey(ended.receiver)
+        fail(ended.blocks == 0
+             ? "The TCI server did not start the transmit audio stream."
+             : "The TCI server stopped asking for audio before the message finished.")
+    }
+
+    private func unkey(_ receiver: Int) {
+        sendVoice(TCIProtocol.key(trx: receiver, on: false))
+        sendVoice(TCIProtocol.audioStop(trx: receiver))
+    }
+
+    /// A command on the voice path: sent and noted. `transport` is given
+    /// only where the link has just been taken down and one last word must
+    /// still go out on it.
+    private func sendVoice(_ text: String, via transport: (any SerialTransport)? = nil) {
+        if let transport {
+            transport.write(TCIWebSocket.frame(.text, payload: Data(text.utf8), maskKey: makeMaskKey()))
+        } else {
+            sendCommand(text)
+        }
+        note("→ \(text)")
+    }
+
+    /// The play is over and the radio is not keyed by it: say why.
+    private func fail(_ reason: String) {
+        note("failed: \(reason)")
+        onTransmitAudioEvent?(.failed(reason))
+    }
+
+    /// One line in the path's own log — timestamped, capped, readable from
+    /// the Phone tab. Called with the lock *not* held.
+    private func note(_ line: String) {
+        let stamp = Self.transcriptClock.string(from: Date())
+        lock.withLock {
+            transcript.append("\(stamp)  \(line)")
+            if transcript.count > Self.transcriptCap {
+                transcript.removeFirst(transcript.count - Self.transcriptCap)
+            }
+        }
+    }
+
+    private static let transcriptClock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
+    }()
 }
