@@ -282,10 +282,10 @@ struct MainView: View {
                                initialSlot: messagesEditorSlot)
             }
             .sheet(isPresented: $showSpotSheet) {
-                if let party {
+                if let scope = spotScope {
                     SpotSheet(
                         target: spotTarget,
-                        party: party,
+                        scope: scope,
                         baseContext: spotContext(target: spotTarget, draftPark: spotDraft.park),
                         draft: $spotDraft,
                         onSend: { draft in
@@ -299,7 +299,7 @@ struct MainView: View {
                                 ),
                                 selected: draft.networks
                             )
-                            spotDispatcher.send(draft, party: party)
+                            spotDispatcher.send(draft, scope: scope)
                         },
                         onCancel: { showSpotSheet = false }
                     )
@@ -1726,16 +1726,26 @@ struct MainView: View {
             hubHost: party?.hubSpots.flatMap { URL(string: $0.postURL)?.host },
             target: target,
             myParks: document.log.myPotaRefs,
-            draftPark: draftPark
+            draftPark: draftPark,
+            isParty: party != nil
         )
     }
 
-    /// Whether spotting is possible at all: a party to spot in, a callsign to
-    /// post under, and — for whichever target ⇧⌘S means right now — somewhere
-    /// to send. For another station the sheet opens even with nothing on
-    /// offer yet, because typing their park is the way onto POTA.
+    /// What a spot from this log can carry: a QSO party's own scope — its
+    /// Cabrillo name on the cluster, its hub, its counties — or, for a log
+    /// with no party (POTA), the contest's identifier as the cluster tag and
+    /// nothing else. `nil` only when the log's contest is not installed.
+    private var spotScope: SpotScope? {
+        if let party { return SpotScope(party: party) }
+        return flow.standaloneContest.map { SpotScope(clusterTag: $0.cabrillo.contest) }
+    }
+
+    /// Whether spotting is possible at all: a contest to spot from, a
+    /// callsign to post under, and — for whichever target ⇧⌘S means right
+    /// now — somewhere to send. For another station the sheet opens even with
+    /// nothing on offer yet, because typing their park is the way onto POTA.
     private func canSpot(target: SpotNetworkAvailability.Target) -> Bool {
-        party != nil && !document.log.station.callsign.isEmpty
+        spotScope != nil && !document.log.station.callsign.isEmpty
             && SpotNetworkAvailability.canOpenSheet(in: spotContext(target: target, draftPark: ""))
     }
 
@@ -1768,7 +1778,7 @@ struct MainView: View {
     /// The receipt's Retry: the same draft again, only the failed network(s)
     /// ticked — and the sheet again, because every send is confirmed.
     private func retryFailedSpotNetworks() {
-        guard let receipt = spotDispatcher.receipt, party != nil else { return }
+        guard let receipt = spotDispatcher.receipt, spotScope != nil else { return }
         spotDraft.networks = Set(receipt.failedNetworks)
         showSpotSheet = true
     }
@@ -1825,13 +1835,20 @@ struct MainView: View {
         station: String, frequencyKHz: Double?, location: String?,
         target: SpotNetworkAvailability.Target, park: String
     ) {
-        guard canSpot(target: target), let party else { return }
-        let hub = HubSpotPrefill.fields(
-            station: station,
-            frequencyKHz: frequencyKHz,
-            location: location,
-            poster: document.log.station.callsign,
-            party: party
+        guard canSpot(target: target) else { return }
+        // A party's prefill knows its counties; a log with no party has no
+        // county to offer, and the same rules for the rest — caps, and a
+        // blank frequency rather than a guessed one.
+        let poster = document.log.station.callsign
+        let hub = party.map {
+            HubSpotPrefill.fields(station: station, frequencyKHz: frequencyKHz,
+                                  location: location, poster: poster, party: $0)
+        } ?? HubSelfSpot.Fields(
+            station: station.trimmingCharacters(in: .whitespaces).uppercased(),
+            frequencyKHz: frequencyKHz ?? 0,
+            county: nil,
+            comment: "",
+            poster: poster.trimmingCharacters(in: .whitespaces).uppercased()
         )
         let context = spotContext(target: target, draftPark: park)
         spotTarget = target

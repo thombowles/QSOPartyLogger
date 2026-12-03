@@ -16,7 +16,9 @@ import SwiftUI
 struct SpotSheet: View {
 
     let target: SpotNetworkAvailability.Target
-    let party: PartyDefinition
+    /// What the log this spot leaves from can offer: a cluster tag always,
+    /// and — for a QSO party only — the hub and a county row.
+    let scope: SpotScope
     /// Everything but the draft's park — that half is read live from the
     /// draft, so typing a park enables the POTA row as you type.
     let baseContext: SpotNetworkAvailability.Context
@@ -37,7 +39,7 @@ struct SpotSheet: View {
 
     private var available: Set<SpotNetwork> { SpotNetworkAvailability.available(in: context) }
 
-    private var canPost: Bool { draft.sending(available: available).canPost(party: party) }
+    private var canPost: Bool { draft.sending(available: available).canPost(scope: scope) }
 
     private var title: String {
         switch target {
@@ -120,12 +122,16 @@ struct SpotSheet: View {
                     Text("kHz").foregroundStyle(.secondary)
                 }
             }
-            GridRow {
-                Text(party.countyTerm.sentenceCased).gridColumnAlignment(.trailing)
-                TextField("optional — MDSN, or MDSN/LIME on a line", text: countyBinding)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($focused, equals: .county)
-                    .frame(width: 320)
+            // A county is a QSO party's word: a POTA or special event log
+            // has none to give, so the row is not drawn at all.
+            if let party = scope.party {
+                GridRow {
+                    Text(party.countyTerm.sentenceCased).gridColumnAlignment(.trailing)
+                    TextField("optional — MDSN, or MDSN/LIME on a line", text: countyBinding)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($focused, equals: .county)
+                        .frame(width: 320)
+                }
             }
             GridRow {
                 Text("Comment").gridColumnAlignment(.trailing)
@@ -165,14 +171,14 @@ struct SpotSheet: View {
                 potaFields
             }
             if ticked {
-                if let problem = draft.problem(for: network, party: party) {
+                if let problem = draft.problem(for: network, scope: scope) {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 20)
                 } else {
-                    Text(draft.preview(for: network, party: party))
+                    Text(draft.preview(for: network, scope: scope))
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

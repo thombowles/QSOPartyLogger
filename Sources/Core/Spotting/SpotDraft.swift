@@ -35,11 +35,11 @@ struct SpotDraft: Equatable, Sendable {
         )
     }
 
-    func clusterFields(party: PartyDefinition) -> ClusterSpot.Fields {
+    func clusterFields(scope: SpotScope) -> ClusterSpot.Fields {
         ClusterSpot.Fields(
             call: station,
             frequencyKHz: frequencyKHz,
-            remarks: ClusterSpot.remarks(contest: party.cabrilloContest, county: county, comment: comment)
+            remarks: ClusterSpot.remarks(contest: scope.clusterTag, county: county, comment: comment)
         )
     }
 
@@ -54,20 +54,25 @@ struct SpotDraft: Equatable, Sendable {
 
     /// This network's objection to the draft, in its own words — independent
     /// of whether the network is ticked, so the sheet can show it either way.
-    func problem(for network: SpotNetwork, party: PartyDefinition) -> String? {
+    /// The hub is a QSO party's alone: with no party it objects outright.
+    func problem(for network: SpotNetwork, scope: SpotScope) -> String? {
         switch network {
-        case .cluster: ClusterSpot.validate(clusterFields(party: party))?.errorDescription
-        case .hub: HubSelfSpot.validate(hubFields, party: party)?.errorDescription
-        case .pota: PotaSpot.validate(potaFields)?.errorDescription
+        case .cluster:
+            return ClusterSpot.validate(clusterFields(scope: scope))?.errorDescription
+        case .hub:
+            guard let party = scope.party else { return SpotNetworkAvailability.hubPartiesOnly }
+            return HubSelfSpot.validate(hubFields, party: party)?.errorDescription
+        case .pota:
+            return PotaSpot.validate(potaFields)?.errorDescription
         }
     }
 
     /// What stands between the draft and Post: the ticked networks'
     /// objections, each keyed to its network.
-    func problems(party: PartyDefinition) -> [SpotNetwork: String] {
+    func problems(scope: SpotScope) -> [SpotNetwork: String] {
         var problems: [SpotNetwork: String] = [:]
         for network in networks {
-            if let problem = problem(for: network, party: party) {
+            if let problem = problem(for: network, scope: scope) {
                 problems[network] = problem
             }
         }
@@ -76,15 +81,42 @@ struct SpotDraft: Equatable, Sendable {
 
     /// Post is enabled only when something is ticked and nothing ticked has
     /// a problem — the operator fixes it or unticks it.
-    func canPost(party: PartyDefinition) -> Bool {
-        !networks.isEmpty && problems(party: party).isEmpty
+    func canPost(scope: SpotScope) -> Bool {
+        !networks.isEmpty && problems(scope: scope).isEmpty
     }
 
-    /// Exactly what the network will carry, before it goes.
+    // MARK: The party forms
+
+    // A QSO party's log asks in its own terms. Each is the scope form with
+    // the party's scope, so the two can never disagree.
+
+    func clusterFields(party: PartyDefinition) -> ClusterSpot.Fields {
+        clusterFields(scope: SpotScope(party: party))
+    }
+
+    func problem(for network: SpotNetwork, party: PartyDefinition) -> String? {
+        problem(for: network, scope: SpotScope(party: party))
+    }
+
+    func problems(party: PartyDefinition) -> [SpotNetwork: String] {
+        problems(scope: SpotScope(party: party))
+    }
+
+    func canPost(party: PartyDefinition) -> Bool {
+        canPost(scope: SpotScope(party: party))
+    }
+
     func preview(for network: SpotNetwork, party: PartyDefinition) -> String {
+        preview(for: network, scope: SpotScope(party: party))
+    }
+
+    // MARK: Preview
+
+    /// Exactly what the network will carry, before it goes.
+    func preview(for network: SpotNetwork, scope: SpotScope) -> String {
         switch network {
         case .cluster:
-            return ClusterSpot.command(clusterFields(party: party))
+            return ClusterSpot.command(clusterFields(scope: scope))
         case .hub:
             return [
                 station.trimmingCharacters(in: .whitespaces).uppercased(),

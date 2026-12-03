@@ -34,6 +34,13 @@ final class SpotDispatcher {
     /// The caller has confirmed the draft with the operator: this reaches
     /// public boards at once.
     func send(_ draft: SpotDraft, party: PartyDefinition, now: Date = Date()) {
+        send(draft, scope: SpotScope(party: party), now: now)
+    }
+
+    /// The same fan-out for any log. A log with no party has no hub to post
+    /// to — the sheet never offers it, and a draft that names it anyway gets
+    /// the reason on its receipt rather than a silent skip.
+    func send(_ draft: SpotDraft, scope: SpotScope, now: Date = Date()) {
         guard !draft.networks.isEmpty else { return }
         var states: [SpotNetwork: SpotSendState] = [:]
         for network in draft.networks { states[network] = .sending }
@@ -46,7 +53,7 @@ final class SpotDispatcher {
         pendingEcho = nil
 
         if draft.networks.contains(.cluster) {
-            let fields = draft.clusterFields(party: party)
+            let fields = draft.clusterFields(scope: scope)
             if SpotRepeat.isRepeat(fields, of: lastClusterSent, lastSentAt: lastClusterSentAt, now: now) {
                 update(.cluster, state: .failed("That spot just went out to the node — nothing has changed since."), now: now)
             } else if transports.sendClusterCommand(ClusterSpot.command(fields)) {
@@ -59,7 +66,11 @@ final class SpotDispatcher {
             }
         }
         if draft.networks.contains(.hub) {
-            transports.postToHub(draft.hubFields, party)
+            if let party = scope.party {
+                transports.postToHub(draft.hubFields, party)
+            } else {
+                update(.hub, state: .failed(SpotNetworkAvailability.hubPartiesOnly), now: now)
+            }
         }
         if draft.networks.contains(.pota) {
             transports.postToPota(draft.potaFields)

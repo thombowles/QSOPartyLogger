@@ -928,6 +928,11 @@ surprise:
 | **QSO Party Hub** | the party has a hub page | the form's own fields — call, kHz, county, comment, poster | your call appearing on the board at the next poll |
 | **POTA** | the log is an activation (your park from Contest Setup); or, for another station, once you type their park on the row | pota.app's own Add-Spot fields — activator, spotter, kHz, one park, mode, comment, and `QSOPartyLogger` as the source | the board's own list, which the post answers with; else two follow-up reads |
 
+The sheet opens from any log, not only a QSO party's. A log with no party — a
+dedicated POTA log — offers the cluster and POTA: its cluster remark leads
+with the contest's own identifier (`DX 14250 KE5CW POTA …`), the county row
+is not drawn, and the hub row says *QSO Party Hub takes QSO party spots only*.
+
 A network that isn't on offer stays greyed with the reason in place of the
 preview — *Not connected — Spots ▸ Connect*, *This party has no page on
 qsopartyhub.com*, *Set your park in Contest Setup to spot yourself on POTA*
@@ -1219,7 +1224,9 @@ set your park(s) and it is an activation; leave them empty and it is a
 hunter log. Either way the P2P field is always in the row. An activation
 names itself the way its submission file is named —
 `2026-08-26-KE5CW@US-1234`, renaming as you pick the park until the
-first save — while hunter logs keep the standard dated name.
+first save — while hunter logs keep the standard dated name. `⇧⌘S` works
+here as it does in a party: in Run it spots you to the cluster and — with a
+park set — to POTA, and in S&P it spots the station in the call field.
 
 - **The row is POTA-shaped.** Call, the RSTs, **State**, **P2P park(s)**,
   and **Notes** — no county field, because there is no exchange to parse.

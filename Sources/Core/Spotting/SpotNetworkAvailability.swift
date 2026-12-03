@@ -45,10 +45,15 @@ enum SpotNetworkAvailability {
         /// The park reference in the draft — for another station, the only
         /// way POTA becomes available is the operator typing one.
         var draftPark: String
+        /// Whether the log is a QSO party's. The hub takes party spots and
+        /// nothing else, so a POTA or special event log is told that — not
+        /// that "this party" lacks a page.
+        var isParty: Bool = true
     }
 
     static let clusterNotConnected = "Not connected — Spots ▸ Connect"
     static let noHubPage = "This party has no page on qsopartyhub.com"
+    static let hubPartiesOnly = "QSO Party Hub takes QSO party spots only"
     static let noOwnPark = "Set your park in Contest Setup to spot yourself on POTA"
     static let noTheirPark = "Enter their park to spot them on POTA"
     static let potaHost = "pota.app"
@@ -61,6 +66,7 @@ enum SpotNetworkAvailability {
                 ? .available(context.clusterHost.trimmingCharacters(in: .whitespaces))
                 : .unavailable(clusterNotConnected)
         case .hub:
+            guard context.isParty else { return .unavailable(hubPartiesOnly) }
             return context.hubHost.map { .available($0) } ?? .unavailable(noHubPage)
         case .pota:
             switch context.target {
