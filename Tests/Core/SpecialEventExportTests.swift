@@ -113,6 +113,25 @@ final class SpecialEventExportTests: XCTestCase {
         XCTAssertEqual(count("<my_gridsquare:4>DM95 ", in: prose), 2)
     }
 
+    /// ADIF: `MY_CQ_ZONE` is a PositiveInteger "in the range 1 to 40
+    /// (inclusive)", `MY_ITU_ZONE` "1 to 90 (inclusive)". The Setup fields
+    /// are free text, so the export writes a zone only when it is one — as
+    /// the number, not as typed — and leaves anything else out rather than
+    /// hand the coordinator a file an importer rejects.
+    func testZonesAreWrittenOnlyWhenTheyAreZones() throws {
+        let padded = AdifExporter.export(log: log { $0.cqZone = "04"; $0.ituZone = " 7 " }, contest: try contest)
+        XCTAssertEqual(count("<my_cq_zone:1>4 ", in: padded), 2)
+        XCTAssertEqual(count("<my_itu_zone:1>7 ", in: padded), 2)
+        let edges = AdifExporter.export(log: log { $0.cqZone = "40"; $0.ituZone = "90" }, contest: try contest)
+        XCTAssertEqual(count("<my_cq_zone:2>40 ", in: edges), 2)
+        XCTAssertEqual(count("<my_itu_zone:2>90 ", in: edges), 2)
+        for (cq, itu) in [("41", "91"), ("0", "0"), ("FOUR", "ZONE 7"), ("-4", "7.5")] {
+            let text = AdifExporter.export(log: log { $0.cqZone = cq; $0.ituZone = itu }, contest: try contest)
+            XCTAssertFalse(text.contains("<my_cq_zone"), cq)
+            XCTAssertFalse(text.contains("<my_itu_zone"), itu)
+        }
+    }
+
     /// A log with no operator named — nothing typed there — is never worse
     /// than every other log: the callsign stands for both.
     func testWithoutAnOperatorTheCallsignStands() throws {

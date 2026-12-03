@@ -1346,7 +1346,7 @@ asks of its operators is yours to follow; the app enforces none of it.
   | `MY_STATE` | the station's state or province |
   | `MY_CNTY` | `ST,County`, from the state and the county typed in Contest Setup (US states only; written as typed, not checked against ADIF's county list) |
   | `MY_GRIDSQUARE` | the station's grid square |
-  | `MY_CQ_ZONE`, `MY_ITU_ZONE` | the zones typed in Contest Setup |
+  | `MY_CQ_ZONE`, `MY_ITU_ZONE` | the zones typed in Contest Setup, when they are zones (CQ 1–40, ITU 1–90) |
 
   Anything left empty is left out. The worked station's State, your Notes
   (`COMMENT`) and the callbook's name, QTH and grid ride as they do for

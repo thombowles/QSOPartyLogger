@@ -165,8 +165,19 @@ enum AdifExporter {
             state = isUSState || TokenSet.provinces.abbrs.contains(typed) ? typed : ""
             county = isUSState ? folded(station.county) : ""
             grid = folded(station.gridLocator)
-            cqZone = folded(station.cqZone)
-            ituZone = folded(station.ituZone)
+            // ADIF 3.1.4: MY_CQ_ZONE is "in the range 1 to 40 (inclusive)",
+            // MY_ITU_ZONE "1 to 90 (inclusive)". The profile's are free text.
+            cqZone = Self.zone(station.cqZone, upTo: 40)
+            ituZone = Self.zone(station.ituZone, upTo: 90)
+        }
+
+        /// A typed zone as ADIF's PositiveInteger — "04" is 4 — or nothing
+        /// when it is not a whole number in `1...limit`.
+        private static func zone(_ typed: String, upTo limit: Int) -> String {
+            let text = typed.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty, text.allSatisfy(\.isASCII), text.allSatisfy(\.isNumber),
+                  let number = Int(text), (1...limit).contains(number) else { return "" }
+            return String(number)
         }
     }
 
