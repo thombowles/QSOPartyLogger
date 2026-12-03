@@ -44,10 +44,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     static let defaultPort: UInt16 = 50001
     /// The server is a program, and normally one on this Mac.
     static let defaultHost = "localhost"
-    /// What a link that opens and then says nothing usually means here: the
-    /// port is some other program's, or the server is switched off.
+    /// What a link that opens and then shows no frequency usually means
+    /// here: the port is some other program's, the server is switched off,
+    /// or the SDR program is up but has no radio of its own yet — in which
+    /// case the frequency appears by itself once it does.
     static let notAnsweringHint = "This radio is reached through a TCI server: check that the server is turned on "
-        + "in the SDR program (in AetherSDR, the TCI applet's Enabled button) and that the port matches."
+        + "in the SDR program (in AetherSDR, the TCI applet's Enabled button), that the port matches, and that "
+        + "the SDR program itself is connected to a radio."
 
     /// No server has more receivers than this; a number beyond it is not a
     /// receiver, and is not given a place in the table.
@@ -67,6 +70,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     /// how long a play already streaming may go without another, before the
     /// radio is unkeyed and the play fails.
     var keyConfirmTimeout: TimeInterval = 2
+    /// How long a new play waits for the server to confirm the unkey of the
+    /// one before it, before it is keyed regardless.
+    var unkeySettleTimeout: TimeInterval = 1
 
     // MARK: Injected in tests
 
@@ -95,7 +101,6 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     private struct Receiver {
         var frequencyHz: Int?
         var rawMode: String?
-        var transmitting = false
     }
 
     private let lock = NSLock()
@@ -104,6 +109,11 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     private var handshake = Data()
     private var decoder = TCIWebSocket.Decoder()
     private var receivers: [Int: Receiver] = [:]
+    /// One transmitter behind every receiver, so one flag: the last `trx`
+    /// line, whichever receiver it named. A flag per receiver sticks on when
+    /// the server reports transmit under one number and receive under
+    /// another, which AetherSDR can (`TciServer.cpp` 2992–2995, 5784).
+    private var transmitting = false
     /// The receiver the server last named in `active_slice`.
     private var focused: Int?
     /// The server's `modulations_list`, lower-cased. Empty until it arrives.
@@ -127,9 +137,19 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         var blocks: UInt32 = 0
         /// `blocks` when the watchdog last looked.
         var watchedBlocks: UInt32 = 0
+        /// Whether the key request has gone out. False while the play waits
+        /// for the server to confirm the unkey of the one before it.
+        var keySent: Bool
     }
 
     private var play: Play?
+    /// When the driver last wrote an unkey the server has not yet confirmed.
+    /// AetherSDR answers a client's own `trx:<n>,false;` with the same line
+    /// once the radio is in receive (`TciServer.cpp` 3011–3034, 6063–6078),
+    /// and until then answers a new key `trx:<n>,true;` without acting on it
+    /// (3051–3061). A play asked for in that window is held, not keyed, so
+    /// that confirmation is never read as the new play being refused.
+    private var unkeyPendingSince: DispatchTime?
     private var playSerial = 0
     private var playTimer: (any DispatchSourceTimer)?
     /// The path's own log, most recent last, capped — see `transmitAudioTranscript`.
@@ -169,6 +189,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
             handshake = Data()
             decoder = TCIWebSocket.Decoder()
             receivers = [:]
+            transmitting = false
+            unkeyPendingSince = nil
             focused = nil
             offered = []
             lastPublished = nil
@@ -251,6 +273,29 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         sendCommand(TCIProtocol.readMacroSpeed)
     }
 
+    /// What the once-a-second timer does: the speed, and whichever of the
+    /// followed receiver's frequency and mode the server has not said yet.
+    func timedRead() {
+        readSpeedNow()
+        askForMissingState()
+    }
+
+    /// A server started before its radio is connected sends an initial state
+    /// with no receiver in it, and afterwards announces only what changes —
+    /// AetherSDR broadcasts a frequency or a mode when it moves
+    /// (`TciServer.cpp` 3573–3587, 3665–3668), so a receiver can turn up with
+    /// one and not the other and never be published. Both have a read form
+    /// (TCI 2.1, 4.2), and a read keys nothing.
+    private func askForMissingState() {
+        let (trx, needsFrequency, needsMode): (Int, Bool, Bool) = lock.withLock {
+            let trx = focused ?? 0
+            let receiver = receivers[trx]
+            return (trx, receiver?.frequencyHz == nil, receiver?.rawMode == nil)
+        }
+        if needsFrequency { sendCommand(TCIProtocol.readVFO(trx: trx)) }
+        if needsMode { sendCommand(TCIProtocol.readModulation(trx: trx)) }
+    }
+
     // MARK: Receiving
 
     private func ingest(_ data: Data) {
@@ -295,6 +340,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
             if let ended = takePlayLocked(), let transport {
                 broken = (ended, transport)
             }
+            unkeyPendingSince = nil
         }
         lock.unlock()
 
@@ -305,8 +351,10 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
             // What the server sends can no longer be read, but what we send
             // is still well-formed: unkey on the way out rather than leave
             // the radio transmitting silence.
-            sendVoice(TCIProtocol.key(trx: broken.play.receiver, on: false), via: broken.transport)
-            sendVoice(TCIProtocol.audioStop(trx: broken.play.receiver), via: broken.transport)
+            if broken.play.keySent {
+                sendVoice(TCIProtocol.key(trx: broken.play.receiver, on: false), via: broken.transport)
+                sendVoice(TCIProtocol.audioStop(trx: broken.play.receiver), via: broken.transport)
+            }
             fail("The connection to the TCI server was lost.")
         }
     }
@@ -347,9 +395,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
             update { $0[trx, default: Receiver()].rawMode = TCIProtocol.appRawMode(tciName: args[1]) }
         case "trx":
             guard args.count >= 2, let trx = receiverNumber(args[0]) else { return }
-            let transmitting = TCIProtocol.bool(args[1])
-            update { $0[trx, default: Receiver()].transmitting = transmitting }
-            if !transmitting { playLostTransmit(on: trx) }
+            let on = TCIProtocol.bool(args[1])
+            lock.lock()
+            transmitting = on
+            let state = publishableStateLocked()
+            lock.unlock()
+            if let state { onStateChange?(state) }
+            if !on { sawReceive(on: trx) }
         case "active_slice":
             guard let first = args.first, let trx = receiverNumber(first) else { return }
             lock.lock()
@@ -394,9 +446,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         let state = RadioState(
             frequencyHz: frequency,
             rawMode: mode,
-            // One transmitter behind every receiver: whichever one the server
-            // names, the radio is on the air.
-            isTransmitting: receivers.values.contains { $0.transmitting }
+            isTransmitting: transmitting
         )
         guard state != lastPublished else { return nil }
         lastPublished = state
@@ -430,7 +480,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         let timer = DispatchSource.makeTimerSource(queue: timerQueue)
         timer.schedule(deadline: .now() + speedReadInterval, repeating: speedReadInterval)
         timer.setEventHandler { [weak self] in
-            self?.readSpeedNow()
+            self?.timedRead()
         }
         speedTimer = timer
         timer.resume()
@@ -457,7 +507,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         let started: Play? = lock.withLock {
             guard link == .up else { return nil }
             playSerial += 1
-            let new = Play(id: playSerial, receiver: focused ?? 0, samples: samples)
+            let new = Play(id: playSerial, receiver: focused ?? 0, samples: samples,
+                           keySent: !unkeyIsPendingLocked())
             play = new
             return new
         }
@@ -465,17 +516,40 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
             fail("Not connected to the TCI server.")
             return
         }
+        if started.keySent {
+            sendKey(for: started)
+        } else {
+            // The message before this one was unkeyed a moment ago and the
+            // server has not yet said the radio is in receive. Keyed when it
+            // does, or when the wait runs out.
+            note("waiting for the server to confirm receive before keying")
+            armPlayTimer(for: started.id, interval: unkeySettleTimeout)
+        }
+    }
+
+    /// The three commands that start a play, and the timer that watches it.
+    private func sendKey(for play: Play) {
         sendVoice(TCIProtocol.audioRate48k)
-        sendVoice(TCIProtocol.audioStart(trx: started.receiver))
-        sendVoice(TCIProtocol.key(trx: started.receiver, on: true))
-        armPlayTimer(for: started.id)
+        sendVoice(TCIProtocol.audioStart(trx: play.receiver))
+        sendVoice(TCIProtocol.key(trx: play.receiver, on: true))
+        armPlayTimer(for: play.id, interval: keyConfirmTimeout)
     }
 
     func stopTransmitAudio() {
         guard let ended = lock.withLock({ takePlayLocked() }) else { return }
-        unkey(ended.receiver)
+        // A play still waiting to key has keyed nothing.
+        if ended.keySent { unkey(ended.receiver) }
         note("stopped by the operator")
         onTransmitAudioEvent?(.stopped)
+    }
+
+    /// Whether an unkey the driver wrote is still unconfirmed and recent
+    /// enough to wait for. Caller holds the lock.
+    private func unkeyIsPendingLocked() -> Bool {
+        guard let since = unkeyPendingSince else { return false }
+        if DispatchTime.now() < since + unkeySettleTimeout { return true }
+        unkeyPendingSince = nil
+        return false
     }
 
     /// Ends whatever play is in flight and its timer. Whoever takes the play
@@ -497,7 +571,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         // Whichever receiver number the request carries: the server routes
         // the key itself, there is one transmitter, and this is the only
         // play. The answer carries the request's own number back.
-        guard var current = play else {
+        // A play whose key has not gone out is not what this request is for:
+        // it is the stream of the play before it, still winding down.
+        guard var current = play, current.keySent else {
             lock.unlock()
             return
         }
@@ -541,22 +617,52 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
         }
     }
 
-    /// The server says a receiver is no longer transmitting. If it is the
-    /// one this play keyed, the play is over: before any audio was asked
-    /// for, that is the server refusing the key; after, the radio dropped
-    /// out of transmit under the message.
-    private func playLostTransmit(on trx: Int) {
-        let ended: Play? = lock.withLock {
-            guard let current = play, current.receiver == trx else { return nil }
-            return takePlayLocked()
+    /// The server says a receiver is not transmitting. Three things that can
+    /// mean, in the order they are tried:
+    ///   - the confirmation of an unkey the driver itself wrote — never a
+    ///     loss, and the cue to key a play that was waiting for it;
+    ///   - for the receiver a keyed play holds, before any audio was asked
+    ///     for: the server refusing the key;
+    ///   - the same after audio has gone out: the radio dropped out of
+    ///     transmit under the message.
+    private func sawReceive(on trx: Int) {
+        enum Outcome {
+            case nothing
+            case key(Play)
+            case lost(Play)
         }
-        guard let ended else { return }
-        note("← trx:\(trx),false;")
-        sendVoice(TCIProtocol.audioStop(trx: ended.receiver))
-        fail(ended.blocks == 0
-             ? "The TCI server refused to key. In AetherSDR, check that the TX stream is Selected in DAX "
-                + "Audio and that nothing else is transmitting."
-             : "Transmit ended at the radio before the message finished.")
+        let outcome: Outcome = lock.withLock {
+            if unkeyIsPendingLocked() {
+                // Whichever receiver it names: there is one transmitter, and
+                // it is in receive.
+                unkeyPendingSince = nil
+                guard var waiting = play, !waiting.keySent else { return .nothing }
+                waiting.keySent = true
+                play = waiting
+                return .key(waiting)
+            }
+            guard let current = play, current.keySent, current.receiver == trx,
+                  let ended = takePlayLocked() else { return .nothing }
+            return .lost(ended)
+        }
+        switch outcome {
+        case .nothing:
+            break
+        case .key(let waiting):
+            note("← trx:\(trx),false; — receive confirmed")
+            sendKey(for: waiting)
+        case .lost(let ended):
+            note("← trx:\(trx),false;")
+            // Withdraw the key request as well as stopping the stream: a
+            // server that had not acted on it yet must not key for a play
+            // that has been given up. A release by a client that does not
+            // hold transmit changes nothing (`TciServer.cpp` 2984–2996).
+            unkey(ended.receiver)
+            fail(ended.blocks == 0
+                 ? "The TCI server refused to key. In AetherSDR, check that the TX stream is Selected in DAX "
+                    + "Audio and that nothing else is transmitting."
+                 : "Transmit ended at the radio before the message finished.")
+        }
     }
 
     /// One timer for the life of a play. Its first firing with no audio
@@ -565,13 +671,16 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     /// like, since AetherSDR does not answer that at all. A later firing
     /// with no block sent since the one before means the server stopped
     /// asking. Either way the radio is unkeyed rather than left up.
-    private func armPlayTimer(for id: Int) {
+    ///
+    /// For a play that is waiting to key, the same timer at the shorter
+    /// interval is the end of that wait.
+    private func armPlayTimer(for id: Int, interval: TimeInterval) {
         lock.lock()
         defer { lock.unlock() }
         guard play?.id == id else { return }
         playTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: timerQueue)
-        timer.schedule(deadline: .now() + keyConfirmTimeout, repeating: keyConfirmTimeout)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
         timer.setEventHandler { [weak self] in
             self?.playTimerFired(for: id)
         }
@@ -580,23 +689,47 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @un
     }
 
     private func playTimerFired(for id: Int) {
-        let ended: Play? = lock.withLock {
-            guard var current = play, current.id == id else { return nil }
+        enum Outcome {
+            case nothing
+            case key(Play)
+            case ended(Play)
+        }
+        let outcome: Outcome = lock.withLock {
+            guard var current = play, current.id == id else { return .nothing }
+            if !current.keySent {
+                // The unkey before this play was never confirmed. Key anyway
+                // rather than hold the message for good.
+                unkeyPendingSince = nil
+                current.keySent = true
+                play = current
+                return .key(current)
+            }
             if current.blocks != current.watchedBlocks {
                 current.watchedBlocks = current.blocks
                 play = current
-                return nil
+                return .nothing
             }
-            return takePlayLocked()
+            guard let ended = takePlayLocked() else { return .nothing }
+            return .ended(ended)
         }
-        guard let ended else { return }
-        unkey(ended.receiver)
-        fail(ended.blocks == 0
-             ? "The TCI server did not start the transmit audio stream."
-             : "The TCI server stopped asking for audio before the message finished.")
+        switch outcome {
+        case .nothing:
+            break
+        case .key(let waiting):
+            note("no confirmation of receive from the server; keying")
+            sendKey(for: waiting)
+        case .ended(let ended):
+            unkey(ended.receiver)
+            fail(ended.blocks == 0
+                 ? "The TCI server did not start the transmit audio stream."
+                 : "The TCI server stopped asking for audio before the message finished.")
+        }
     }
 
+    /// Unkeys and stops the audio stream, and remembers that the server has
+    /// yet to confirm it.
     private func unkey(_ receiver: Int) {
+        lock.withLock { unkeyPendingSince = .now() }
         sendVoice(TCIProtocol.key(trx: receiver, on: false))
         sendVoice(TCIProtocol.audioStop(trx: receiver))
     }

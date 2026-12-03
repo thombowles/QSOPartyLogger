@@ -275,3 +275,28 @@ is idempotent.
 - Whether `.finished` waits for the server's `trx:<trx>,false;` or follows the
   driver's own unkey.
 - Internal structure of the frame decoder.
+
+## As built — where the code differs from the above (2026-12-03)
+
+Found while building and in the one whole-branch review; each has a test.
+
+- **A message asked for right after an unkey is held, not keyed.** AetherSDR
+  confirms a client's own unkey with `trx:<trx>,false;` once the radio is in
+  receive and does not act on a new key before then. The design's rule that
+  `trx:<trx>,false;` before any audio request is a refusal read that
+  confirmation as one. The driver waits for it (at most a second), ignores
+  the old stream's requests meanwhile, and withdraws the key whenever it
+  gives a message up. `.finished` still follows the driver's own unkey.
+- **A stream that stops asking is unkeyed too**, not only one that never
+  starts: the 2 s timer keeps running as a watchdog.
+- **Any request for audio is answered while a keyed message is going out**,
+  whichever receiver number it carries.
+- **The TX badge is one flag**, set and cleared by any receiver's `trx` line.
+- **Frequency and mode are asked for when missing** (`vfo:<trx>,0;`,
+  `modulation:<trx>;`) on the once-a-second timer — AetherSDR with no radio
+  yet names no receiver in its initial state. So speed is no longer the only
+  thing ever asked for.
+- **The initial state can publish receiver 0 for an instant** before
+  `active_slice` arrives.
+- **AetherSDR's two pages are cited, not banked** — they are GPL-3.0.
+- An IPv6 host literal is bracketed in the `Host` header.

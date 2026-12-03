@@ -667,7 +667,9 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.driver.transmitAudio(clip)
         rig.transport.serverSends(text: "trx:1,false;")
         XCTAssertEqual(rig.reports.events, [.failed(Self.refusal)])
-        XCTAssertEqual(rig.transport.clientTexts.last, "audio_stop:1;")
+        // The key request is withdrawn as well: a server that had not acted
+        // on it yet must not key for a message that has been given up.
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
         // A request that arrives anyway is not answered.
         rig.transport.serverSends(raw: chrono())
         XCTAssertEqual(binaryFrames(rig.transport), [])
@@ -733,7 +735,7 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.transport.serverSends(text: "trx:1,false;")
         XCTAssertEqual(rig.reports.events,
                        [.started, .failed("Transmit ended at the radio before the message finished.")])
-        XCTAssertEqual(rig.transport.clientTexts.last, "audio_stop:1;")
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"])
         rig.transport.serverSends(raw: chrono())
         XCTAssertEqual(binaryFrames(rig.transport).count, 1)
     }
@@ -799,19 +801,144 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(rig.reports.events, [.started])
     }
 
+    /// AetherSDR answers the client's own unkey with `trx:<n>,false;` once
+    /// the radio is in receive (`TciServer.cpp` 3011–3034, 6063–6078), and
+    /// until then answers a new key with `trx:<n>,true;` and does not act on
+    /// it (3051–3061). So a message that interrupts another is not keyed
+    /// until that confirmation has come — and the confirmation is not read
+    /// as the new message being refused.
     func testSecondPlayReplacesTheFirst() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:1,true;")
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.reports.events, [.started, .stopped])
+        XCTAssertEqual(rig.transport.clientTexts.suffix(2), ["trx:1,false;", "audio_stop:1;"],
+                       "the new message is not keyed while the old unkey is unconfirmed")
+
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.reports.events, [.started, .stopped], "the confirmation is not a refusal")
+        XCTAssertEqual(rig.transport.clientTexts.suffix(3),
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
+
+        rig.transport.serverSends(text: "trx:1,true;")
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(rig.reports.events, [.started, .stopped, .started])
+        // The second play starts from its own beginning, counting from 0.
+        XCTAssertEqual(binaryFrames(rig.transport).count, 2)
+        XCTAssertEqual(binaryFrames(rig.transport).last.flatMap { TCIAudioFrame.parseHeader($0) }?.count, 0)
+    }
+
+    /// The same wait after a message that ran to its end: the next one can
+    /// be asked for before the server has said the radio is in receive.
+    func testAPlayRightAfterAFinishedOneWaitsForReceive() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        let written = rig.transport.clientTexts.count
+
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.transport.clientTexts.count, written, "held until the unkey is confirmed")
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts.suffix(3),
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+    }
+
+    /// Once the confirmation has come, the next message keys at once.
+    func testAPlayAfterTheUnkeyIsConfirmedKeysAtOnce() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.stopTransmitAudio()
+        rig.transport.serverSends(text: "trx:1,false;")
+        rig.driver.transmitAudio(clip)
+        XCTAssertEqual(rig.transport.clientTexts.suffix(3),
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
+    }
+
+    /// The old stream's requests keep coming until the server stops it; they
+    /// are not fed the new message.
+    func testAnOldStreamsRequestsAreNotAnsweredWhileWaitingToKey() {
         let rig = readyDriver()
         rig.driver.transmitAudio(clip)
         rig.transport.serverSends(raw: chrono())
         rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(binaryFrames(rig.transport).count, 1)
         XCTAssertEqual(rig.reports.events, [.started, .stopped])
-        XCTAssertEqual(rig.transport.clientTexts.suffix(5), [
-            "trx:1,false;", "audio_stop:1;", "audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;",
-        ])
+    }
+
+    /// A server that never confirms an unkey does not silence the next
+    /// message for good: after a short wait it is keyed anyway.
+    func testANewPlayKeysAnywayIfTheUnkeyIsNeverConfirmed() {
+        let rig = readyDriver()
+        rig.driver.unkeySettleTimeout = 0.05
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.transmitAudio(clip)
+        waitFor("the held message to be keyed") { rig.transport.clientTexts.last == "trx:1,true,tci;" }
+        XCTAssertEqual(rig.transport.clientTexts.suffix(3),
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
         rig.transport.serverSends(raw: chrono())
         XCTAssertEqual(rig.reports.events, [.started, .stopped, .started])
-        // The second play starts from its own beginning, counting from 0.
-        XCTAssertEqual(binaryFrames(rig.transport).last.flatMap { TCIAudioFrame.parseHeader($0) }?.count, 0)
+    }
+
+    /// Esc on a message that is still waiting to key: nothing was keyed for
+    /// it, so there is nothing to unkey.
+    func testEscWhileWaitingToKeyStopsWithoutKeying() {
+        let rig = readyDriver()
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.transmitAudio(clip)
+        let written = rig.transport.clientTexts.count
+        rig.driver.stopTransmitAudio()
+        XCTAssertEqual(rig.transport.clientTexts.count, written)
+        XCTAssertEqual(rig.reports.events, [.started, .stopped, .stopped])
+        // The late confirmation finds nothing waiting, and keys nothing.
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts.count, written)
+    }
+
+    /// One transmitter behind every receiver: AetherSDR can report transmit
+    /// under one receiver's number and receive under another's
+    /// (`TciServer.cpp` 2992–2995, 5784), and the badge must not stick on.
+    func testTXBadgeClearsWhicheverReceiverReportsReceive() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "trx:1,true;")
+        XCTAssertEqual(rig.reports.states.last?.isTransmitting, true)
+        rig.transport.serverSends(text: "trx:0,false;")
+        XCTAssertEqual(rig.reports.states.last?.isTransmitting, false)
+    }
+
+    // MARK: A server with no radio yet
+
+    /// AetherSDR started before its radio is connected sends a burst with no
+    /// receiver in it, and afterwards announces only what changes — so a
+    /// receiver can turn up with a frequency and no mode. What is missing is
+    /// asked for on the same timer as the speed, and reads key nothing.
+    func testMissingFrequencyAndModeAreAskedFor() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: "protocol:ExpertSDR3,2.1;device:AetherSDR;trx_count:0;"
+                                  + "modulations_list:usb,lsb,cw;start;ready;")
+        rig.transport.clearWritten()
+        rig.driver.timedRead()
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;", "vfo:0,0;", "modulation:0;"])
+        XCTAssertEqual(rig.reports.states, [])
+
+        rig.transport.serverSends(text: "vfo:0,0,14025000;")
+        rig.transport.clearWritten()
+        rig.driver.timedRead()
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;", "modulation:0;"])
+
+        rig.transport.serverSends(text: "modulation:0,cw;")
+        XCTAssertEqual(rig.reports.states, [RadioState(frequencyHz: 14_025_000, rawMode: "CW", isTransmitting: false)])
+        rig.transport.clearWritten()
+        rig.driver.timedRead()
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;"], "nothing is asked once nothing is missing")
     }
 
     /// `audio_start` also starts the receive audio coming this way.
@@ -864,7 +991,7 @@ final class TCIRadioDriverTests: XCTestCase {
         for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
         XCTAssertTrue(rig.driver.transmitAudioTranscript.contains { $0.contains("11 audio blocks") },
                       "\(rig.driver.transmitAudioTranscript)")
-        for _ in 0..<40 {
+        for _ in 0..<60 {
             rig.driver.transmitAudio(clip)
             rig.driver.stopTransmitAudio()
         }
@@ -881,7 +1008,8 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(
             descriptor.notAnsweringHint,
             "This radio is reached through a TCI server: check that the server is turned on in the SDR program "
-                + "(in AetherSDR, the TCI applet's Enabled button) and that the port matches."
+                + "(in AetherSDR, the TCI applet's Enabled button), that the port matches, and that the SDR "
+                + "program itself is connected to a radio."
         )
         XCTAssertTrue(descriptor.makeDriver() is TCIRadioDriver)
     }

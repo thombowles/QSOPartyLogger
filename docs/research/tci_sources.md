@@ -87,7 +87,11 @@ Source, for what the pages do not say:
 | The server pings a client silent for 5 s and aborts one silent for 15 s; a pong counts as heard | `src/core/TciKeepAlive.h`; `src/core/TciIoWorker.cpp` 284 |
 | `TX_CHRONO` is a 64-byte header with no payload, always 48000 Hz, format 3 (float32), length 2048, 2 channels | `TciIoWorker.cpp` 938–954 |
 | A refused key is answered `trx:<n>,false;` to the requester | `TciServer.cpp` 2900–2909 |
-| A key request made while the radio is already transmitting for someone else gets no reply | `TciServer.cpp` 3052–3061 |
+| A key request made while the radio is transmitting for someone else gets no reply; one made while it is still transmitting for the *same* client is answered `trx:<n>,true;` and not acted on | `TciServer.cpp` 3051–3061 |
+| A client's own unkey is confirmed with `trx:<n>,false;` to every client, the sender included — at once if the radio is already in receive, otherwise when the radio reports it. Only then does the audio request stream stop and transmit ownership clear. So a play asked for right after an unkey is held until that line arrives (or one second passes), and that line is never read as a refusal | `TciServer.cpp` 3011–3034, 6063–6078 |
+| An unkey from a client that does not hold transmit changes nothing and is answered with the radio's actual state under the number the client used — which can be `true` under one receiver's number followed by `false` under another's, so the TX badge is one flag, not one per receiver | `TciServer.cpp` 2984–2996, 5778–5785 |
+| A frequency and a mode each have a read form that is answered (`vfo:<trx>,0;`, `modulation:<trx>;`), and nothing is answered for a receiver that does not exist yet; the initial state names no receiver when AetherSDR has no radio | `TciProtocol.cpp` 638–639, 779–791, 406–495 |
+| The first TCI audio transmission on a Flex can have to create AetherSDR's DAX TX stream first, and "on a slow link, such as SmartLink, that first transmission can time out" in a client that waits one second; the driver waits two | AetherSDR's TCI Server page, *WSJT-X* section |
 
 ## Explicitly partial
 
@@ -101,11 +105,13 @@ Source, for what the pages do not say:
 - **The audio block header's byte order is not in the spec.** Section 3.4 gives
   the `Stream` struct and no order; AetherSDR's `src/core/TciAudioHeader.h`
   calls it "native-endian". `TCIAudioFrame` reads and writes little-endian.
-- **Which receiver number a `TX_CHRONO` carries is AetherSDR's choice**
-  (`TciIoWorker.cpp` 938–954 sets it from its own routed transmit receiver),
-  so the driver answers any request for audio while a message is going out,
-  with the number the request carried, rather than matching it to the
-  receiver it keyed.
+- **The driver does not match a `TX_CHRONO` to the receiver it keyed.**
+  AetherSDR stamps the request with the number the client keyed with
+  (`TciServer.cpp` 3182, 3229, 6033 → `TciIoWorker.cpp` 938–954), so matching
+  would work there; the spec does not promise it of every server, there is
+  one transmitter, and a mismatch would leave a keyed radio with no audio. So
+  any request for audio while a keyed message is going out is answered, with
+  the number the request carried.
 - **A stream that stops asking is the driver's own rule.** Neither source says
   what a client should do when `TX_CHRONO` stops arriving mid-message; the
   driver unkeys after two seconds without one.

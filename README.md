@@ -860,6 +860,15 @@ For phone messages, in AetherSDR:
   is carried over a SmartLink connection, and only trying it on the air will
   settle it. If AetherSDR will not key, the logger shows the reason and
   nothing is transmitted.
+- **The first message after connecting can fail once on a slow link.**
+  AetherSDR may have to create its DAX transmit stream for that first
+  message, and its own page says this can time out over SmartLink. The logger
+  waits two seconds, then says *The TCI server did not start the transmit
+  audio stream*; press the key again — the stream exists by then.
+- **A message that interrupts another waits for the radio to drop first.**
+  AetherSDR does not act on a new key until the old one has let go, so the
+  logger holds the new message until AetherSDR says the radio is in receive
+  (at most a second), then keys.
 
 Three things to know:
 
@@ -867,9 +876,11 @@ Three things to know:
   network interface. Anything that can reach that port on your network can
   tune and key the radio. That is AetherSDR's design, not something the logger
   can change; a firewall rule is the fix if it matters where you operate.
-- If the radio bar says **Radio not answering**, the logger reached *a* port
-  but nothing there spoke TCI: the server is off, or the port is not the one
-  in the applet.
+- If the radio bar says **Radio not answering**, either the logger reached
+  *a* port but nothing there spoke TCI — the server is off, or the port is
+  not the one in the applet — or AetherSDR is running but has no radio of its
+  own yet. In that last case nothing needs doing in the logger: it keeps
+  asking, and the frequency appears once AetherSDR has its radio.
 - Written from the TCI 2.1 document and AetherSDR's own source (26.12.1), and
   tested against both on paper only: **not yet tried against a running
   AetherSDR or on the air**, and not tried at all against ExpertSDR3. See
@@ -1673,7 +1684,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3788 unit tests**, none of which need hardware, a network or a microphone —
+**3795 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -59,6 +59,12 @@ enum TCIProtocol {
     /// `MODULATION:arg1,arg2;` — receiver, mode name.
     static func modulation(trx: Int, name: String) -> String { "modulation:\(trx),\(name);" }
 
+    /// `VFO:arg1,arg2;` — the read form: receiver, channel.
+    static func readVFO(trx: Int) -> String { "vfo:\(trx),0;" }
+
+    /// `MODULATION:arg1;` — the read form.
+    static func readModulation(trx: Int) -> String { "modulation:\(trx);" }
+
     /// `CW_MACROS_SPEED;` — the read form.
     static let readMacroSpeed = "cw_macros_speed;"
 

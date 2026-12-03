@@ -94,9 +94,13 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   messages answer the server's `TX_CHRONO` requests in the layout each one
   states — AetherSDR always asks for 2048 float32 samples in two channels at
   48 kHz (`TciIoWorker.cpp` 938–954), refuses a key with `trx:<n>,false;`
-  (`TciServer.cpp` 2903–2909) and does not answer one made while the radio is
-  already transmitting (3054–3061) — and **whether AetherSDR carries that
-  audio over SmartLink is untried**. AetherSDR does not convert the spec's `^ ~ *`
+  (`TciServer.cpp` 2903–2909), does not answer one made while the radio is
+  transmitting for someone else, and answers `trx:<n>,true;` without acting
+  on one made while it is still transmitting for the same client (3051–3061).
+  It confirms a client's own unkey with `trx:<n>,false;` once the radio is in
+  receive (3011–3034, 6063–6078), so the driver holds a message asked for in
+  that window until the confirmation comes rather than read it as a refusal.
+  **Whether AetherSDR carries that audio over SmartLink is untried**. AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from

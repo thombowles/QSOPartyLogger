@@ -68,6 +68,8 @@ final class TCIProtocolTests: XCTestCase {
         XCTAssertEqual(TCIProtocol.vfo(trx: 1, hz: 14_030_000), "vfo:1,0,14030000;")
         XCTAssertEqual(TCIProtocol.modulation(trx: 0, name: "lsb"), "modulation:0,lsb;")
         XCTAssertEqual(TCIProtocol.readMacroSpeed, "cw_macros_speed;")
+        XCTAssertEqual(TCIProtocol.readVFO(trx: 1), "vfo:1,0;")
+        XCTAssertEqual(TCIProtocol.readModulation(trx: 1), "modulation:1;")
         XCTAssertEqual(TCIProtocol.macroSpeed(42), "cw_macros_speed:42;")
         XCTAssertEqual(TCIProtocol.keyerSpeed(35), "cw_keyer_speed:35;")
         XCTAssertEqual(TCIProtocol.cwStop, "cw_macros_stop;")
