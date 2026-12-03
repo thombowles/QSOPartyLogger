@@ -567,6 +567,9 @@ struct MainView: View {
         .onChange(of: settings.hubSpotsEnabled) { syncHubSpotClient() }
         .onChange(of: settings.potaSpotsInParties) { syncPotaBoardClient() }
         .onChange(of: settings.qsoBroadcast) { broadcaster.configure(settings.qsoBroadcast) }
+        // A special event log sends only once its own Setup switch says so.
+        .onChange(of: document.log.partyID) { syncBroadcastHold() }
+        .onChange(of: document.log.sendsToLogbook) { syncBroadcastHold() }
         // ⌥⌘L says which way it went, in the strip — the menu item carries
         // no checkmark (it may not read the setting at launch).
         .onChange(of: settings.copyContactsToInStateLogs) {
@@ -902,7 +905,7 @@ struct MainView: View {
             Button {
                 showBroadcastPopover.toggle()
             } label: {
-                Label("RUMlog", systemImage: settings.qsoBroadcastEnabled ? "paperplane.fill" : "paperplane")
+                Label("RUMlog", systemImage: broadcastIsLive ? "paperplane.fill" : "paperplane")
                     .foregroundStyle(broadcastTint)
             }
             .help("Send every QSO to RUMlogNG as it is logged — N1MM's UDP packets. ⇧⌘L sends the whole log again")
@@ -1231,6 +1234,7 @@ struct MainView: View {
         // the window keeps for the table — the same generation, so no
         // second fold — and is never called while sending is off.
         broadcaster.configure(settings.qsoBroadcast)
+        syncBroadcastHold()
         document.qsoObserver = { [weak broadcaster, weak document, weak liveScore] change in
             guard let broadcaster, let document else { return }
             broadcaster.handle(
@@ -1926,10 +1930,25 @@ struct MainView: View {
     // MARK: RUMlogNG
 
     /// The toolbar button's colour: orange while the last send failed, green
-    /// while sending is on, plain otherwise.
+    /// while sending is on, plain otherwise — and plain while this log is
+    /// held, because green would claim contacts are leaving that are not.
     private var broadcastTint: Color {
         if broadcaster.status.isFailure { return .orange }
-        return settings.qsoBroadcastEnabled ? .green : .primary
+        return broadcastIsLive ? .green : .primary
+    }
+
+    /// Sending is on *and* this log is one that sends.
+    private var broadcastIsLive: Bool {
+        settings.qsoBroadcastEnabled && !broadcaster.isHeld
+    }
+
+    /// Whether this log's contacts go to the operator's logbook at all: a
+    /// special event log's stay out unless its Setup switch is on
+    /// (`EventStation.broadcasts`). Every other log is never held.
+    private func syncBroadcastHold() {
+        broadcaster.setHeld(!EventStation.broadcasts(
+            log: document.log,
+            contest: ContestCatalog.contest(id: document.log.partyID)))
     }
 
     /// ⇧⌘L and the pane's button: every row again, oldest first.

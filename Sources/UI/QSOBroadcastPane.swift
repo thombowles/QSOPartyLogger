@@ -47,7 +47,10 @@ struct QSOBroadcastPane: View {
                 Button(broadcaster.isSendingWholeLog ? "Stop" : "Send Whole Log Now") {
                     sendWholeLog()
                 }
-                .disabled(!settings.qsoBroadcastEnabled)
+                // Held: a special event log that has not opted in. The status
+                // line above says why; the button must not offer what it
+                // would refuse.
+                .disabled(!settings.qsoBroadcastEnabled || broadcaster.isHeld)
                 .shortcutHint("⇧⌘L")
                 Text("Every row again, oldest first — for a log made before this "
                      + "was on, or a RUMlogNG that wasn't running.")

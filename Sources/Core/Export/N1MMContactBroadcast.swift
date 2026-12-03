@@ -136,6 +136,13 @@ enum N1MMContactBroadcast {
                                 station: Station, scoring: RowScoring) -> [(String, String)] {
         let call = row.call.uppercased()
         let my = myCall(log)
+        // An event-station log has two calls: `mycall` is the one on the
+        // air, `operator` the person. Its contest name is the event's own
+        // where it has one. Every other contest: both elements are the
+        // station callsign and the name is the contest's, as always.
+        let operatorCall = contest.eventStation ? EventStation.operatorCall(log.station) : my
+        let eventName = log.eventName.trimmingCharacters(in: .whitespaces)
+        let contestName = contest.eventStation && !eventName.isEmpty ? eventName : contest.cabrillo.contest
         let cty = CTYTable.shared?.match(callsign: call)
         let frequency = String(frequencyTens(row))
         let serialSent = value(.serial, in: row.sent, contest: contest)
@@ -144,14 +151,14 @@ enum N1MMContactBroadcast {
                                  value(.ituZone, in: row.rcvd, contest: contest))
         return [
             ("app", app),
-            ("contestname", contest.cabrillo.contest),
+            ("contestname", contestName),
             ("contestnr", contestNumber),
             ("timestamp", timestamp(row.timestampUTC)),
             ("mycall", my),
             ("band", bandToken(row.band)),
             ("rxfreq", frequency),
             ("txfreq", frequency),
-            ("operator", my),
+            ("operator", operatorCall),
             ("mode", mode(row)),
             ("call", call),
             ("countryprefix", cty?.entity.primaryPrefix ?? ""),
@@ -165,7 +172,7 @@ enum N1MMContactBroadcast {
             ("gridsquare", firstNonEmpty(value(.grid, in: row.rcvd, contest: contest), row.callbook?.grid ?? "")),
             ("exchange1", exchange1(row: row, contest: contest)),
             ("section", section(row: row, contest: contest)),
-            ("comment", note(row: row, contest: contest)),
+            ("comment", note(row: row, contest: contest, log: log)),
             ("qth", row.callbook?.qth ?? ""),
             ("name", firstNonEmpty(value(.name, in: row.rcvd, contest: contest), row.callbook?.name ?? "")),
             ("power", power(row: row, contest: contest)),
@@ -244,11 +251,27 @@ enum N1MMContactBroadcast {
     /// when the row has one: "2026-09-07 Kansas QSO Party · Sent 599 TX ·
     /// Rcvd 599 DEC · long path". The ADIF `comment` stays the operator's
     /// note alone — ADIF has fields for the rest.
-    static func note(row: QSO, contest: ContestDefinition) -> String {
+    ///
+    /// A special event log's contact was made under somebody else's call,
+    /// and this note is the one place the operator's logbook can be told:
+    /// it names the event (the log's own name for it, where it has one),
+    /// then the call on the air and the operator — "2026-12-16 WAS-250 ·
+    /// W1AW/5 op KE5CW · Sent 59 · Rcvd 59".
+    static func note(row: QSO, contest: ContestDefinition, log: ContestLog? = nil) -> String {
         let sent = exchangeText(row.sent, contest: contest)
         let rcvd = exchangeText(row.rcvd, contest: contest)
+        var label = contest.name
+        var whose: String?
+        if contest.eventStation, let log {
+            let event = log.eventName.trimmingCharacters(in: .whitespaces)
+            if !event.isEmpty { label = event }
+            let onAir = myCall(log)
+            let person = EventStation.operatorCall(log.station)
+            whose = person == onAir ? onAir : "\(onAir) op \(person)"
+        }
         let parts: [String?] = [
-            "\(dateFormatter.string(from: row.timestampUTC)) \(contest.name)",
+            "\(dateFormatter.string(from: row.timestampUTC)) \(label)",
+            whose,
             sent.isEmpty ? nil : "Sent \(sent)",
             rcvd.isEmpty ? nil : "Rcvd \(rcvd)",
             (row.notes ?? "").isEmpty ? nil : row.notes,

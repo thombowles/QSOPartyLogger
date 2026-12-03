@@ -304,6 +304,68 @@ final class QSOBroadcasterTests: XCTestCase {
         XCTAssertTrue(QSOBroadcaster.Status.failed("x").isFailure)
         XCTAssertFalse(QSOBroadcaster.Status.off.isFailure)
     }
+    // MARK: Held — a special event log that has not opted in
+
+    /// An event's contacts belong to the event's callsign, so they stay out
+    /// of the operator's logbook: nothing live, and nothing from ⇧⌘L.
+    func testAHeldBroadcasterSendsNothing() async {
+        let f = Factory()
+        let b = broadcaster(f)
+        b.setHeld(true)
+        var asked = 0
+        b.handle(.added([row("W0BH")]), log: log([row("W0BH")]), contest: ksqp,
+                 scoring: { _ in asked += 1; return .none })
+        b.sendWholeLog(log: log([row("W0BH"), row("N0XYZ", at: 90)]), contest: ksqp, scoring: noScore)
+        await b.flush()
+        XCTAssertTrue(f.made.isEmpty, "no socket is even opened")
+        XCTAssertEqual(asked, 0, "and the score is never asked for")
+        XCTAssertFalse(b.isSendingWholeLog)
+    }
+
+    /// The popover says so, plainly, where it would otherwise claim Ready —
+    /// and it is not a failure: nothing is wrong.
+    func testHeldStatusSaysWhyInline() {
+        let b = broadcaster(Factory())
+        b.setHeld(true)
+        XCTAssertEqual(b.status, .held)
+        XCTAssertEqual(b.status.text, "Special event log — not sent. Turn it on in Contest Setup.")
+        XCTAssertFalse(b.status.isFailure)
+    }
+
+    func testReleasingTheHoldSendsAgain() async {
+        let f = Factory()
+        let b = broadcaster(f)
+        b.setHeld(true)
+        b.handle(.added([row("W0BH")]), log: log([row("W0BH")]), contest: ksqp, scoring: noScore)
+        b.setHeld(false)
+        XCTAssertEqual(b.status, .ready(destination: "127.0.0.1:12060"))
+        b.handle(.added([row("N0XYZ")]), log: log([row("N0XYZ")]), contest: ksqp, scoring: noScore)
+        await b.flush()
+        XCTAssertEqual(calls(in: f.sockets[0].sentXML), ["N0XYZ"], "what was logged while held is not sent late")
+        XCTAssertEqual(b.status, .sent(count: 1, lastCall: "N0XYZ", at: t0, destination: "127.0.0.1:12060"))
+    }
+
+    func testHeldWhileOffStaysOff() {
+        let b = broadcaster(Factory(), enabled: false)
+        b.setHeld(true)
+        XCTAssertEqual(b.status, .off)
+    }
+
+    /// Flipping the log's switch off mid-send stops the whole-log send and
+    /// drops what was queued behind it.
+    func testHoldingStopsAWholeLogSendInFlight() async {
+        let f = Factory()
+        let b = broadcaster(f)
+        let rows = (0..<50).map { row("K\($0)AA", at: TimeInterval($0)) }
+        b.sendWholeLog(log: log(rows), contest: ksqp, scoring: noScore)
+        XCTAssertTrue(b.isSendingWholeLog)
+        b.setHeld(true)
+        XCTAssertFalse(b.isSendingWholeLog)
+        XCTAssertEqual(b.status, .held)
+        await b.flush()
+        XCTAssertLessThan(f.sockets.first?.sent.count ?? 0, 50)
+    }
+
     // MARK: The unified-log trace
 
     /// One line per datagram, the way every key is traced — what left, for

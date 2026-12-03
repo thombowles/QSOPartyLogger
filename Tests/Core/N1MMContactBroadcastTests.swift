@@ -421,6 +421,68 @@ final class N1MMContactBroadcastTests: XCTestCase {
         XCTAssertEqual(packets.map(\.kind), [.info, .info])
     }
 
+    // MARK: A special event log (when its switch sends it at all)
+
+    private func eventLog(name: String = "WAS-250") -> (ContestLog, QSO) {
+        var log = ContestLog(partyID: "specialevent")
+        log.station.callsign = "W1AW/5"
+        log.station.operators = "KE5CW"
+        log.eventName = name
+        var row = QSO(id: id(7), timestampUTC: t, call: "K1ABC", band: .m20, modeClass: .cw, rawMode: "CW",
+                      freqKHz: 14042, sent: [ExchangeElementID.rst: "599"], rcvd: [ExchangeElementID.rst: "599"])
+        row.theirState = "ME"
+        log.qsos = [row]
+        return (log, row)
+    }
+
+    private func event() throws -> ContestDefinition { try XCTUnwrap(ContestCatalog.contest(id: "specialevent")) }
+
+    /// The call on the air and the person at the key are different
+    /// elements, and for an event log they are different calls.
+    func testAnEventPacketNamesBothCalls() throws {
+        let (log, row) = eventLog()
+        let xml = N1MMContactBroadcast.contactInfo(row: row, log: log, contest: try event(), station: station).xml
+        XCTAssertTrue(xml.contains("<mycall>W1AW/5</mycall>"))
+        XCTAssertTrue(xml.contains("<operator>KE5CW</operator>"))
+        XCTAssertTrue(xml.contains("<stationprefix>W1AW/5</stationprefix>"))
+        // The delete must match what the receiver holds: the event call.
+        let delete = N1MMContactBroadcast.contactDelete(row: row, log: log, station: station).xml
+        XCTAssertTrue(delete.contains("<mycall>W1AW/5</mycall>"))
+    }
+
+    func testAnEventPacketsContestNameIsTheEvent() throws {
+        let (named, row) = eventLog()
+        XCTAssertTrue(N1MMContactBroadcast.contactInfo(row: row, log: named, contest: try event(), station: station)
+            .xml.contains("<contestname>WAS-250</contestname>"))
+        let (unnamed, _) = eventLog(name: "  ")
+        XCTAssertTrue(N1MMContactBroadcast.contactInfo(row: row, log: unnamed, contest: try event(), station: station)
+            .xml.contains("<contestname>SPECIAL-EVENT</contestname>"))
+    }
+
+    /// The Note is the only text RUMlogNG keeps, so it is where a contact
+    /// made as somebody else says so: the event, the call it was made
+    /// under and who made it.
+    func testAnEventPacketsNoteSaysWhoseContactItIs() throws {
+        let (named, row) = eventLog()
+        XCTAssertTrue(N1MMContactBroadcast.contactInfo(row: row, log: named, contest: try event(), station: station)
+            .xml.contains("<comment>2026-08-29 WAS-250 · W1AW/5 op KE5CW · Sent 599 · Rcvd 599</comment>"))
+        let (unnamed, _) = eventLog(name: "")
+        XCTAssertTrue(N1MMContactBroadcast.contactInfo(row: row, log: unnamed, contest: try event(), station: station)
+            .xml.contains("<comment>2026-08-29 Special Event Station · W1AW/5 op KE5CW · Sent 599 · Rcvd 599</comment>"))
+    }
+
+    func testEveryOtherContestKeepsOperatorEqualToMycall() throws {
+        let row = w0bh()
+        var log = ksqpLog([row])
+        log.station.operators = "N5XYZ KE5CW"   // a multi-op list is not an event's operator
+        log.eventName = "IGNORED"
+        let xml = N1MMContactBroadcast.contactInfo(row: row, log: log, contest: try ksqp(), station: station).xml
+        XCTAssertTrue(xml.contains("<mycall>KE5CW</mycall>"))
+        XCTAssertTrue(xml.contains("<operator>KE5CW</operator>"))
+        XCTAssertTrue(xml.contains("<contestname>KS-QSO-PARTY</contestname>"))
+        XCTAssertTrue(xml.contains("<comment>2026-08-29 Kansas QSO Party · Sent 599 TX · Rcvd 599 MRN</comment>"))
+    }
+
     /// Every raw mode but a bare "SSB" goes out upper-cased as it is — FM, AM
     /// and the digital sub-modes included.
     func testFMAndTheDigitalSubModesGoOutAsTheyAre() {

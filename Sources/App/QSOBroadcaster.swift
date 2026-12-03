@@ -40,11 +40,17 @@ final class QSOBroadcaster {
         case sent(count: Int, lastCall: String, at: Date, destination: String)
         case sending(done: Int, total: Int)
         case failed(String)
+        /// Sending is on, but this log is a special event's and has not
+        /// opted in — its contacts are the event callsign's, not the
+        /// operator's. Not a failure: nothing is wrong.
+        case held
 
         var text: String {
             switch self {
             case .off:
                 "Off — nothing is sent."
+            case .held:
+                "Special event log — not sent. Turn it on in Contest Setup."
             case .ready(let destination):
                 "Ready — \(destination). Nothing sent yet this session."
             case .sent(let count, let call, let at, let destination):
@@ -85,10 +91,17 @@ final class QSOBroadcaster {
     private(set) var wholeLogDone = 0
     private(set) var wholeLogTotal: Int?
 
+    /// This log's own veto over the app-wide setting: a special event log
+    /// that has not opted in sends nothing — not a live contact, not ⇧⌘L
+    /// (`EventStation.broadcasts`). The window sets it; every other log
+    /// never does.
+    private(set) var isHeld = false
+
     var isSendingWholeLog: Bool { wholeLogTotal != nil }
 
     var status: Status {
         guard config.enabled else { return .off }
+        if isHeld { return .held }
         if let total = wholeLogTotal { return .sending(done: wholeLogDone, total: total) }
         if let failure = lastFailure { return .failed(failure) }
         if let call = lastSentCall, let at = lastSentAt {
@@ -135,6 +148,21 @@ final class QSOBroadcaster {
         lastFailure = nil
     }
 
+    /// Hold or release this log. Holding stops a whole-log send in flight
+    /// and drops whatever was queued, so nothing leaves after the switch
+    /// goes off; releasing sends nothing late — what was logged while held
+    /// stays unsent until ⇧⌘L asks for it.
+    func setHeld(_ held: Bool) {
+        guard held != isHeld else { return }
+        isHeld = held
+        guard held else { return }
+        queue.removeAll()
+        drain?.cancel()
+        drain = nil
+        finishWholeLog()
+        lastFailure = nil
+    }
+
     /// The window is closing.
     func shutdown() {
         queue.removeAll()
@@ -150,7 +178,7 @@ final class QSOBroadcaster {
     /// which reads the engine's fold, is never called.
     func handle(_ change: QSOChange, log: ContestLog, contest: ContestDefinition?,
                 scoring: (QSO) -> N1MMContactBroadcast.RowScoring) {
-        guard config.enabled else { return }
+        guard config.enabled, !isHeld else { return }
         guard let contest else {
             lastFailure = "No contest rules installed for \(log.partyID) — nothing sent."
             return
@@ -164,7 +192,7 @@ final class QSOBroadcaster {
     /// it still go.
     func sendWholeLog(log: ContestLog, contest: ContestDefinition?,
                       scoring: (QSO) -> N1MMContactBroadcast.RowScoring) {
-        guard config.enabled else { return }
+        guard config.enabled, !isHeld else { return }
         if isSendingWholeLog {
             stopWholeLog()
             return

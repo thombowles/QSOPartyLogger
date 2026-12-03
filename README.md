@@ -1168,6 +1168,20 @@ table's Sent and Rcvd columns show it — `2026-09-07 Kansas QSO Party ·
 Sent 599 TX · Rcvd 599 DEC` — followed by your own note on the row, after
 another middle dot, when you wrote one.
 
+**A Special Event Station log sends nothing unless you say so.** Contacts
+made as `W1AW/5` are the event callsign's — its coordinator uploads them —
+so they stay out of your own logbook even with sending on: nothing as you
+log, and nothing from ⇧⌘L. The pane says so where it would otherwise claim
+*Ready* — *Special event log — not sent. Turn it on in Contest Setup.* — the
+toolbar button stays plain rather than green, and *Send Whole Log Now* is
+disabled. The switch is that log's own, in Contest Setup: **Send this log's
+contacts to RUMlogNG**, off by default. Turn it on and the packets keep the
+two calls apart — `mycall` and `stationprefix` are the event's call,
+`operator` is yours — the contest name is the event's, and the Note says
+whose contact it was: `2026-12-16 WAS-250 · W1AW/5 op KE5CW · Sent 59 ·
+Rcvd 59`. Turning it on sends nothing late; ⇧⌘L catches up what was logged
+before. Every other log is unaffected.
+
 ## POTA activations on any contest
 
 Any contest log doubles as a POTA activation log. Contest Setup has a **POTA
@@ -1311,6 +1325,10 @@ asks of its operators is yours to follow; the app enforces none of it.
 - **Your own callsign stays yours.** Saving an event log's Setup never makes
   the event's call the one the app remembers — the next new log still opens
   as you, with the grid, county and zones you just typed carried along.
+- **Kept out of your own logbook.** With [sending to
+  RUMlogNG](#sending-qsos-to-rumlogng) on, an event log still sends nothing
+  until its own Setup switch — **Send this log's contacts to RUMlogNG**,
+  off by default — says otherwise.
 - **Named for the event.** An unsaved log, its export and the band map's
   title read `2026-12-16 WAS-250 W1AW-5` — the event name where a party's
   id would be (`SPECIALEVENT` with no name), and the portable call's `/`
