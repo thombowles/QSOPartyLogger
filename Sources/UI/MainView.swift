@@ -2313,7 +2313,7 @@ struct MainView: View {
         // close. A save that succeeds clears it again.
         nsDocument.updateChangeCount(.changeDone)
         guard let url = nsDocument.fileURL else {
-            Self.linkerLog.info("kept linked change in \(label, privacy: .public): marked edited (no file yet)")
+            Self.linkerLog.notice("kept linked change in \(label, privacy: .public): marked edited (no file yet)")
             return
         }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
@@ -2323,7 +2323,7 @@ struct MainView: View {
                     copyNotice = "A contact copied into this log could not be saved — \(error.localizedDescription)"
                 }
             } else {
-                Self.linkerLog.info("kept linked change in \(label, privacy: .public): saved")
+                Self.linkerLog.notice("kept linked change in \(label, privacy: .public): saved")
             }
         }
     }

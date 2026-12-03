@@ -68,7 +68,7 @@ final class LogLinker {
     ) {
         unregister(document)
         entries.append(Entry(document: document, keep: keep, notify: notify))
-        log.info("registered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
+        log.notice("registered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
     }
 
     func unregister(_ document: LogDocument) {
@@ -76,7 +76,7 @@ final class LogLinker {
         entries.removeAll { $0.document == nil || $0.document === document }
         disqualified[ObjectIdentifier(document)] = nil
         if entries.count != before {
-            log.info("unregistered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
+            log.notice("unregistered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
         }
     }
 
@@ -127,7 +127,7 @@ final class LogLinker {
                 if case .copy(let copies, _) = decision {
                     peer.document.append(qsos: copies, undoManager: nil)
                     peer.keep()
-                    log.info("copied \(copies.count) row(s) into \(peer.label, privacy: .public)")
+                    log.notice("copied \(copies.count) row(s) into \(peer.label, privacy: .public)")
                 }
                 if decision != .notApplicable { decisions.append(decision) }
             }
@@ -167,7 +167,7 @@ final class LogLinker {
             guard !ids.isEmpty else { continue }
             peer.document.remove(ids: ids, undoManager: nil)
             peer.keep()
-            log.info("removed \(ids.count) row(s) from \(peer.label, privacy: .public)")
+            log.notice("removed \(ids.count) row(s) from \(peer.label, privacy: .public)")
         }
         return nil
     }
@@ -231,11 +231,11 @@ final class LogLinker {
             }
             if !removing.isEmpty {
                 peer.document.remove(ids: removing, undoManager: nil)
-                log.info("removed \(removing.count) disqualified row(s) from \(peer.label, privacy: .public)")
+                log.notice("removed \(removing.count) disqualified row(s) from \(peer.label, privacy: .public)")
             }
             if !changed.isEmpty {
                 peer.document.update(qsos: changed, actionName: "Edit Contact", undoManager: nil)
-                log.info("updated \(changed.count) row(s) in \(peer.label, privacy: .public)")
+                log.notice("updated \(changed.count) row(s) in \(peer.label, privacy: .public)")
             }
             if !removing.isEmpty || !changed.isEmpty { peer.keep() }
         }
@@ -258,7 +258,7 @@ final class LogLinker {
         peer.document.append(qsos: copies, undoManager: nil)
         peer.keep()
         disqualified[key]?.remove(group)
-        log.info("restored \(copies.count) row(s) in \(peer.label, privacy: .public)")
+        log.notice("restored \(copies.count) row(s) in \(peer.label, privacy: .public)")
         return ContactCopy.noticeText(decision, targetLabel: peer.label)
     }
 
