@@ -228,7 +228,12 @@ the key code, which window had focus, and what the app did with it.
   A line under the entry row says what happened — `Also logged in TQP as WA`
   — or why nothing was copied: already worked there on that band and mode,
   the in-state party off the air at that moment, a band or mode it does not
-  run, or an exchange that needs a serial number or a name nobody copied.
+  run, an exchange that needs a serial number or a name nobody copied, or an
+  in-state log that is from another date (last weekend's, left open as a
+  tab, is never written into). An edit that takes a copy out — the time
+  moved outside the in-state party's hours — says so, and undoing that edit
+  puts the copy back. The line always describes the last thing you did: if
+  it says nothing, nothing was copied.
   ⌘Z in the in-state tab only undoes what you did in that tab, never a copy;
   to drop a copy alone, delete its row there. Contacts logged while the
   in-state log was closed are not caught up, and both rows still go to
@@ -1427,7 +1432,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3552 unit tests**, none of which need hardware, a network or a microphone —
+**3561 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

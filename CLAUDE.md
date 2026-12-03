@@ -48,7 +48,7 @@ The non-negotiables, so they are never a surprise:
 | --- | --- |
 | `Sources/Core/Parties/` | `PartyDefinition` (JSON rule schema), `PartyCatalog`, counties, mult classes |
 | `Sources/Core/Contests/` | The general contest model — `ContestDefinition`, `TokenSet`, `Side`, `ExchangeElement`, `MultiplierClass`/`Resolver`, `PointRule`, `ContestRules` (dupe, op-time, categories, Cabrillo, factors) — plus `PartyLowering`, `ContestCatalog`, `CTYTable`, `WPXPrefix`, `ExchangeValidator`, `OperatingTime`, and the shared `HubSpotSource`, `CallHistorySource`, `DXCCTable` (+ label refresh/store), `MultiplierRoster`, `ScoreFactor` |
-| `Sources/Core/Engine/` | `ScoreEngine` — the general engine on `ContestDefinition` (`ScoreEngine+Contest`), with the `PartyDefinition` overloads as bridges that lower first — plus `ExchangeParser` (the entry row's parser; phase 2 retires it), `DupeChecker`, `CountyLineExpander`, `StationMemory`, ESM |
+| `Sources/Core/Engine/` | `ScoreEngine` — the general engine on `ContestDefinition` (`ScoreEngine+Contest`), with the `PartyDefinition` overloads as bridges that lower first — plus `ExchangeParser` (the entry row's parser; phase 2 retires it), `DupeChecker`, `CountyLineExpander`, `ContactCopy` (what a contact in one open log becomes in another), `StationMemory`, ESM |
 | `Sources/Core/CallHistory/` | N1MM call history file parser, site page parsers, on-disk cache |
 | `Sources/Core/Export/` | Cabrillo V3, ADIF 3.1.4 — both derived from the contest's exchange spec; byte-identity fixtures in `Tests/Fixtures/Exports` |
 | `Sources/Core/History/` | The logs folder read as history (`LogFolder`; the `.qplog` files are the history, each carrying its saved score), season stats, SQP Challenge, upcoming calendar |
@@ -57,7 +57,7 @@ The non-negotiables, so they are never a surprise:
 | `Sources/Hardware/Radio/` | `RadioDriver` protocol, `RadioRegistry`, per-radio drivers |
 | `Sources/Hardware/Keying/` | `CWSender` protocol, direct `CWKeyer`, internal-keyer bridge, timing |
 | `Sources/Hardware/Voice/` | Voice transport protocols, `VoicePlayer` keying sequence, recorder, file IO, resampler, device list |
-| `Sources/App/` | `RadioController`, settings, document, cluster client, spot clients and `SpotDispatcher`, `VoiceStore` |
+| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore` |
 | `Sources/UI/` | SwiftUI views — **no radio-specific or party-specific branching here** |
 | `Resources/Parties/` | Bundled party JSON (user files override by `id`) |
 | `docs/research/` | Banked official rules research + county generators |

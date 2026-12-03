@@ -291,3 +291,36 @@ free.)*
    closed.
 8. ⌘Z in the in-state tab does not remove a copy; ⌘Z in the tab where the
    contact was logged removes both.
+
+## Amendments after the whole-branch review (2026-12-02)
+
+Five gaps the review found, closed in the same branch. Each changes
+behaviour described above; where they disagree, this section wins.
+
+1. **A log from another date is not a target** (new condition, after 9).
+   If the target log already holds contacts and the nearest is more than
+   72 hours from this one, nothing is copied: reason `otherEvent`, notice
+   `Not copied to TQP — that log is from another date`. Last weekend's
+   finished log left open as a tab, or last year's opened for reference,
+   used to pass the off-period rule (more than 24 h from every window reads
+   as a stale schedule) and receive — and auto-save — copies. An empty
+   target has no date to be from and is unaffected, so a fresh pair of logs
+   can still be tried out of season.
+2. **A copy the linker removed comes back when the original qualifies
+   again.** "An edit never creates a copy" stands for copies the operator
+   deleted and for contacts that were never copied. But a copy removed
+   *because an edit disqualified it* is remembered for the session, and a
+   later edit that qualifies — the ⌘Z of that very edit — restores it.
+   Otherwise a slip in the out-of-state tab, undone, cost the in-state log
+   a good contact for good.
+3. **The strip is never stale.** Every change made in a tab leaves that
+   tab's strip saying what that change did, which may be nothing: the line
+   from the previous contact is cleared. An in-state tab closed by accident
+   no longer leaves "Also logged in TQP as WA" on screen while later
+   contacts go uncopied.
+4. **A copy that could not be saved says so.** The receiving document is
+   marked edited before the save in every case, so a failed save leaves a
+   log that asks on close, and the failure is shown in that log's strip.
+5. **Only an original and its copy are kept in step.** Two logs that merely
+   share ids — a log and its File › Duplicate — are not a pair; an edit to
+   one is no longer written into the other.

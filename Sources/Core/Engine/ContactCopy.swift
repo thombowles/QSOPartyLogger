@@ -33,6 +33,9 @@ enum ContactCopy {
         case modeNotRun(String)
         /// The target party is on this weekend and off the air at that moment.
         case notRunning
+        /// The target log's own contacts are days from this one: it is the
+        /// log of another weekend — last week's, last year's — left open.
+        case otherEvent
         case dupe(band: Band, modeClass: ModeClass)
     }
 
@@ -50,6 +53,11 @@ enum ContactCopy {
     /// practice — and says nothing about the contact.
     static let offPeriodMargin: TimeInterval = 24 * 3600
 
+    /// How far a contact may be from the nearest row already in the target
+    /// log and still belong to the same event. A party weekend spans two
+    /// days; last weekend's log is five or more away.
+    static let sameEventSpan: TimeInterval = 72 * 3600
+
     // MARK: Roles
 
     /// A log contacts are copied *from*: an out-of-state entry in a party that
@@ -62,6 +70,18 @@ enum ContactCopy {
     /// comers, with at least one county to send.
     static func isHost(_ log: ContestLog, party: PartyDefinition) -> Bool {
         party.hasHomeRegion && log.myLocation.isInState && !sentCounties(log).isEmpty
+    }
+
+    /// Whether two logs are a source and its host at all: the roles, and
+    /// the same station in both. Says nothing about any one contact.
+    static func isPair(
+        source: ContestLog, sourceParty: PartyDefinition,
+        target: ContestLog, targetParty: PartyDefinition
+    ) -> Bool {
+        guard isSource(source, party: sourceParty), isHost(target, party: targetParty) else { return false }
+        let mine = source.station.callsign.trimmingCharacters(in: .whitespaces)
+        let theirs = target.station.callsign.trimmingCharacters(in: .whitespaces)
+        return !mine.isEmpty && mine.caseInsensitiveCompare(theirs) == .orderedSame
     }
 
     private static func sentCounties(_ log: ContestLog) -> [String] {
@@ -81,13 +101,8 @@ enum ContactCopy {
         checkingDupes: Bool = true
     ) -> Decision {
         guard let first = rows.first,
-              isSource(source, party: sourceParty),
-              isHost(target, party: targetParty)
+              isPair(source: source, sourceParty: sourceParty, target: target, targetParty: targetParty)
         else { return .notApplicable }
-
-        let mine = source.station.callsign.trimmingCharacters(in: .whitespaces)
-        let theirs = target.station.callsign.trimmingCharacters(in: .whitespaces)
-        guard !mine.isEmpty, mine.caseInsensitiveCompare(theirs) == .orderedSame else { return .notApplicable }
 
         let countyAbbrs = Set(sourceParty.counties.map(\.abbr))
         let counties = rows.map { $0.theirLoc.uppercased() }
@@ -113,9 +128,17 @@ enum ContactCopy {
 
         if inOffPeriod(first.timestampUTC, schedule: targetParty.schedule) { return .skip(.notRunning) }
 
+        // A log whose own contacts are days from this one is another
+        // weekend's, left open as a tab — finished, perhaps not yet sent in.
+        // Nothing is written into it. An empty log has no date to be from.
+        let others = target.qsos.filter { $0.groupID != first.groupID }
+        if let nearest = others.map({ abs($0.timestampUTC.timeIntervalSince(first.timestampUTC)) }).min(),
+           nearest > sameEventSpan {
+            return .skip(.otherEvent)
+        }
+
         let myLocs = sentCounties(target)
         if checkingDupes {
-            let others = target.qsos.filter { $0.groupID != first.groupID }
             let dupes = DupeChecker.existingDupePairs(
                 call: first.call, band: first.band, modeClass: first.modeClass,
                 myLocs: myLocs, theirLocs: [token], log: others
@@ -218,6 +241,8 @@ enum ContactCopy {
             "already worked there on \(band.rawValue) \(modeClass.displayName)"
         case .notRunning:
             "not on the air right now"
+        case .otherEvent:
+            "that log is from another date"
         case .needsExchange(let element):
             switch element {
             case ExchangeElementID.serial: "it needs a serial number"

@@ -199,6 +199,30 @@ final class ContactCopyTests: XCTestCase {
         XCTAssertFalse(ContactCopy.inOffPeriod(bothOn, schedule: []))
     }
 
+    // MARK: A log from another date
+
+    /// Last weekend's Texas log, still open as a tab, is not this weekend's:
+    /// its rows are days from the contact, so nothing is written into it.
+    func testALogFromAnotherDateIsNotATarget() {
+        let old = QSO(timestampUTC: utc("2026-09-12T18:00:00Z"), call: "W5OLD", band: .m40, modeClass: .cw,
+                      rawMode: "CW", rstSent: "599", rstRcvd: "599", myLoc: "ANDE", theirLoc: "OK")
+        XCTAssertEqual(decide([waRow()], into: texasLog(qsos: [old])), .skip(.otherEvent))
+        XCTAssertEqual(decide([waRow()], into: texasLog(qsos: [old]), checkingDupes: false), .skip(.otherEvent))
+    }
+
+    /// The same weekend's log is, however long the gap since its last row:
+    /// Saturday's first contact and Sunday afternoon's are 29 hours apart.
+    func testALogFromTheSameWeekendIsATarget() {
+        let saturday = QSO(timestampUTC: utc("2026-09-19T14:05:00Z"), call: "W5SAT", band: .m40, modeClass: .cw,
+                           rawMode: "CW", rstSent: "599", rstRcvd: "599", myLoc: "ANDE", theirLoc: "OK")
+        let sunday = waRow(at: utc("2026-09-20T19:00:00Z"))
+        XCTAssertEqual(copiedRows(decide([sunday], into: texasLog(qsos: [saturday]))).count, 1)
+    }
+
+    func testTheSpanOfOneEventIsThreeDays() {
+        XCTAssertEqual(ContactCopy.sameEventSpan, 72 * 3600)
+    }
+
     // MARK: Dupes
 
     private func texasWARow(call: String = "K7ABC", groupID: UUID = UUID()) -> QSO {
@@ -261,6 +285,7 @@ final class ContactCopyTests: XCTestCase {
         XCTAssertEqual(text(.skip(.stateNotAccepted("WA"))), "Not copied to TQP — it does not take WA")
         XCTAssertEqual(text(.skip(.stateNotAccepted(""))), "Not copied to TQP — the counties are in two states")
         XCTAssertEqual(text(.skip(.notRunning), removed: true), "Removed from TQP — not on the air right now")
+        XCTAssertEqual(text(.skip(.otherEvent)), "Not copied to TQP — that log is from another date")
         XCTAssertNil(text(.notApplicable))
     }
 }

@@ -29,7 +29,7 @@ final class LogLinker {
     private struct Entry {
         weak var document: LogDocument?
         let keep: @MainActor () -> Void
-        let notify: @MainActor (String) -> Void
+        let notify: @MainActor (String?) -> Void
     }
 
     /// Another open log, resolved for the length of one change.
@@ -44,6 +44,11 @@ final class LogLinker {
     /// Set around every mutation made here: those come back through the feed
     /// and must not be acted on again.
     private var applying = false
+    /// Copies the linker itself took out because an edit to the original
+    /// disqualified them, by receiving document. A later edit that qualifies
+    /// again — the undo of that very edit — brings such a copy back. A copy
+    /// the operator deleted is never in here, so it stays deleted.
+    private var disqualified: [ObjectIdentifier: Set<UUID>] = [:]
     private let isEnabled: @MainActor () -> Bool
     private let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "linker")
 
@@ -59,22 +64,34 @@ final class LogLinker {
     func register(
         _ document: LogDocument,
         keep: @escaping @MainActor () -> Void,
-        notify: @escaping @MainActor (String) -> Void
+        notify: @escaping @MainActor (String?) -> Void
     ) {
         unregister(document)
         entries.append(Entry(document: document, keep: keep, notify: notify))
+        log.info("registered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
     }
 
     func unregister(_ document: LogDocument) {
+        let before = entries.count
         entries.removeAll { $0.document == nil || $0.document === document }
+        disqualified[ObjectIdentifier(document)] = nil
+        if entries.count != before {
+            log.info("unregistered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
+        }
     }
 
     /// Called from the document's `qsoObserver` with each row change.
     func handle(_ change: QSOChange, in document: LogDocument) {
-        guard !applying, isEnabled() else { return }
+        guard !applying else { return }
         entries.removeAll { $0.document == nil }
-        guard let origin = entries.first(where: { $0.document === document }),
-              let party = document.party else { return }
+        guard let origin = entries.first(where: { $0.document === document }) else { return }
+        // The strip of the tab the change was made in always ends up saying
+        // what this change did — which, with copying off, no party, or no
+        // other log open, is nothing. A line left over from an earlier
+        // contact would claim a copy that was not made.
+        var notice: String?
+        defer { origin.notify(notice) }
+        guard isEnabled(), let party = document.party else { return }
         let peers: [Peer] = entries.compactMap { entry in
             guard let other = entry.document, other !== document, let otherParty = other.party else { return nil }
             return Peer(document: other, party: otherParty, keep: entry.keep)
@@ -83,12 +100,11 @@ final class LogLinker {
 
         applying = true
         defer { applying = false }
-        let notice: String? = switch change {
+        notice = switch change {
         case .added(let rows): added(rows, in: document, party: party, peers: peers)
         case .removed(let rows): removed(rows, in: document, party: party, peers: peers)
         case .replaced(let replacements): replaced(replacements, in: document, party: party, peers: peers)
         }
-        if let notice { origin.notify(notice) }
     }
 
     // MARK: Logged
@@ -145,6 +161,7 @@ final class LogLinker {
             !document.log.qsos.contains { $0.groupID == group }
         })
         guard !gone.isEmpty else { return nil }
+        for peer in peers { disqualified[ObjectIdentifier(peer.document)]?.subtract(gone) }
         for peer in peers where ContactCopy.isHost(peer.document.log, party: peer.party) {
             let ids = Set(peer.document.log.qsos.filter { gone.contains($0.groupID) }.map(\.id))
             guard !ids.isEmpty else { continue }
@@ -166,11 +183,16 @@ final class LogLinker {
         var lines: [String] = []
         for peer in peers {
             var changed: [QSO] = []
-            var disqualified: Set<UUID> = []
+            var removing: Set<UUID> = []
             for group in distinctGroups(replacements.map(\.new)) {
                 guard let row = edited[group] else { continue }
                 let theirs = peer.document.log.qsos.filter { $0.groupID == group }
-                guard !theirs.isEmpty else { continue }  // an edit never creates a copy
+                guard !theirs.isEmpty else {
+                    // An edit never creates a copy — except the one this
+                    // linker took out when an earlier edit disqualified it.
+                    if let line = restore(group, in: document, party: party, peer: peer) { lines.append(line) }
+                    continue
+                }
                 let facts = ContactCopy.sharedFacts(of: row)
                 let decision = ContactCopy.decide(
                     contact: document.log.qsos.filter { $0.groupID == group },
@@ -181,7 +203,8 @@ final class LogLinker {
                 switch decision {
                 case .skip:
                     // The original no longer qualifies for this log.
-                    disqualified.formUnion(theirs.map(\.id))
+                    removing.formUnion(theirs.map(\.id))
+                    disqualified[ObjectIdentifier(peer.document), default: []].insert(group)
                     if let text = ContactCopy.noticeText(decision, targetLabel: peer.label, removed: true) {
                         lines.append(text)
                     }
@@ -192,25 +215,51 @@ final class LogLinker {
                         if new != old { changed.append(new) }
                     }
                 case .notApplicable:
-                    // The edit was made in the copy, or this is not a
-                    // source/host pair: the shared facts travel, nothing else.
+                    // The edit was made in the copy: the shared facts travel
+                    // back to its original, nothing else. Two logs that merely
+                    // share ids — one log and its File › Duplicate — are not a
+                    // pair, and nothing is written between them.
+                    guard ContactCopy.isPair(
+                        source: peer.document.log, sourceParty: peer.party,
+                        target: document.log, targetParty: party
+                    ) else { continue }
                     for old in theirs {
                         let new = ContactCopy.applying(facts, to: old)
                         if new != old { changed.append(new) }
                     }
                 }
             }
-            if !disqualified.isEmpty {
-                peer.document.remove(ids: disqualified, undoManager: nil)
-                log.info("removed \(disqualified.count) disqualified row(s) from \(peer.label, privacy: .public)")
+            if !removing.isEmpty {
+                peer.document.remove(ids: removing, undoManager: nil)
+                log.info("removed \(removing.count) disqualified row(s) from \(peer.label, privacy: .public)")
             }
             if !changed.isEmpty {
                 peer.document.update(qsos: changed, actionName: "Edit Contact", undoManager: nil)
                 log.info("updated \(changed.count) row(s) in \(peer.label, privacy: .public)")
             }
-            if !disqualified.isEmpty || !changed.isEmpty { peer.keep() }
+            if !removing.isEmpty || !changed.isEmpty { peer.keep() }
         }
         return lines.isEmpty ? nil : lines.joined(separator: " · ")
+    }
+
+    /// Put back a copy this linker removed for disqualification, if the
+    /// contact qualifies again. Returns the strip's line when it did.
+    private func restore(
+        _ group: UUID, in document: LogDocument, party: PartyDefinition, peer: Peer
+    ) -> String? {
+        let key = ObjectIdentifier(peer.document)
+        guard disqualified[key]?.contains(group) == true else { return nil }
+        let decision = ContactCopy.decide(
+            contact: document.log.qsos.filter { $0.groupID == group },
+            source: document.log, sourceParty: party,
+            target: peer.document.log, targetParty: peer.party
+        )
+        guard case .copy(let copies, _) = decision else { return nil }
+        peer.document.append(qsos: copies, undoManager: nil)
+        peer.keep()
+        disqualified[key]?.remove(group)
+        log.info("restored \(copies.count) row(s) in \(peer.label, privacy: .public)")
+        return ContactCopy.noticeText(decision, targetLabel: peer.label)
     }
 
     /// The contacts a set of rows belongs to, in the order first seen.

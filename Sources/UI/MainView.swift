@@ -2302,17 +2302,26 @@ struct MainView: View {
         let label = LogDocument.contestShortLabel(partyID: document.log.partyID)
         guard let window = hostWindow,
               let nsDocument = window.windowController?.document as? NSDocument else {
+            // Nothing to mark and nothing to save through: say so here, in
+            // this log's own strip, rather than let it look saved.
             Self.linkerLog.error("kept linked change in \(label, privacy: .public): no document reachable")
+            copyNotice = "A contact copied into this log is not saved yet — save it with ⌘S"
             return
         }
+        // Edited first, in every case: a save that fails, or never runs,
+        // then leaves a log that knows it has unsaved rows and asks on
+        // close. A save that succeeds clears it again.
+        nsDocument.updateChangeCount(.changeDone)
         guard let url = nsDocument.fileURL else {
-            nsDocument.updateChangeCount(.changeDone)
             Self.linkerLog.info("kept linked change in \(label, privacy: .public): marked edited (no file yet)")
             return
         }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
             if let error {
                 Self.linkerLog.error("kept linked change in \(label, privacy: .public): save failed — \(error.localizedDescription, privacy: .public)")
+                Task { @MainActor in
+                    copyNotice = "A contact copied into this log could not be saved — \(error.localizedDescription)"
+                }
             } else {
                 Self.linkerLog.info("kept linked change in \(label, privacy: .public): saved")
             }

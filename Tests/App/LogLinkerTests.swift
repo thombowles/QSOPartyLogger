@@ -9,7 +9,12 @@ import XCTest
 final class LogLinkerTests: XCTestCase {
 
     @MainActor private final class Counter { var count = 0 }
-    @MainActor private final class Lines { var all: [String] = [] }
+    /// What a window's notice strip was sent: every line, and what it shows
+    /// now — `nil` once the linker has cleared it.
+    @MainActor private final class Lines {
+        var all: [String] = []
+        var current: String?
+    }
 
     /// One open log as the linker sees it: the document, how many times its
     /// window was told to keep a change, what its notice strip was sent, and
@@ -26,7 +31,10 @@ final class LogLinkerTests: XCTestCase {
         document.log = log
         let tab = Tab(document: document)
         let kept = tab.kept, notices = tab.notices, changes = tab.changes
-        linker.register(document, keep: { kept.count += 1 }, notify: { notices.all.append($0) })
+        linker.register(document, keep: { kept.count += 1 }, notify: { line in
+            notices.current = line
+            if let line { notices.all.append(line) }
+        })
         document.qsoObserver = { [weak document, weak linker] change in
             changes.count += 1
             guard let document, let linker else { return }
@@ -222,7 +230,7 @@ final class LogLinkerTests: XCTestCase {
         let texas = tab(texasLog(), in: linker)
         let salmon = tab(salmonLog(), in: linker)
         let texasUndo = manualUndo()
-        let typed = QSO(call: "W5OK", band: .m40, modeClass: .cw, rawMode: "CW",
+        let typed = QSO(timestampUTC: bothOn, call: "W5OK", band: .m40, modeClass: .cw, rawMode: "CW",
                         rstSent: "599", rstRcvd: "599", myLoc: "ANDE", theirLoc: "OK")
         log([typed], in: texas, undo: texasUndo)
         salmon.document.append(qsos: [waRow()], undoManager: nil)
@@ -369,6 +377,114 @@ final class LogLinkerTests: XCTestCase {
 
         XCTAssertEqual(texas.kept.count, keptAfterCopy)
         XCTAssertEqual(texas.changes.count, changesAfterCopy)
+    }
+
+    /// An edit that takes the copy out, undone: the copy comes back. The
+    /// in-state log must not lose a good contact to a slip of the hand.
+    @MainActor
+    func testUndoingADisqualifyingEditBringsTheCopyBack() throws {
+        let linker = LogLinker(isEnabled: { true })
+        let texas = tab(texasLog(), in: linker)
+        let salmon = tab(salmonLog(), in: linker)
+        var original = waRow()
+        salmon.document.append(qsos: [original], undoManager: nil)
+        let undo = manualUndo()
+        original.timestampUTC = texasOff
+        undo.beginUndoGrouping()
+        salmon.document.update(qso: original, undoManager: undo)
+        undo.endUndoGrouping()
+        XCTAssertEqual(texas.document.log.qsos, [])
+
+        undo.undo()
+
+        let copy = try XCTUnwrap(texas.document.log.qsos.first)
+        XCTAssertEqual(texas.document.log.qsos.count, 1)
+        XCTAssertEqual(copy.timestampUTC, bothOn)
+        XCTAssertEqual(copy.theirLoc, "WA")
+        XCTAssertEqual(salmon.notices.current, "Also logged in TQP as WA")
+    }
+
+    /// Only a copy the linker itself took out comes back. One the operator
+    /// deleted stays deleted, whatever is done to the original afterwards.
+    @MainActor
+    func testAnEditDoesNotBringBackACopyDeletedByHand() throws {
+        let linker = LogLinker(isEnabled: { true })
+        let texas = tab(texasLog(), in: linker)
+        let salmon = tab(salmonLog(), in: linker)
+        var original = waRow()
+        salmon.document.append(qsos: [original], undoManager: nil)
+        let copy = try XCTUnwrap(texas.document.log.qsos.first)
+        texas.document.remove(ids: [copy.id], undoManager: nil)
+
+        original.call = "K7ABD"
+        salmon.document.update(qso: original, undoManager: nil)
+
+        XCTAssertEqual(texas.document.log.qsos, [])
+    }
+
+    /// Two copies of one log open side by side — File › Duplicate before a
+    /// bulk edit — share every `groupID`. They are not an original and its
+    /// copy, and an edit to one must not be written into the other.
+    @MainActor
+    func testTwoCopiesOfOneLogAreNotSynced() {
+        let linker = LogLinker(isEnabled: { true })
+        var row = waRow()
+        var log = salmonLog()
+        log.qsos = [row]
+        let working = tab(log, in: linker)
+        let backup = tab(log, in: linker)
+
+        row.call = "K7ABD"
+        working.document.update(qso: row, undoManager: nil)
+
+        XCTAssertEqual(backup.document.log.qsos.map(\.call), ["K7ABC"])
+        XCTAssertEqual(backup.kept.count, 0)
+    }
+
+    // MARK: The strip is never stale
+
+    /// The in-state tab closed by accident: the next contact is copied
+    /// nowhere, and the strip must stop saying the last one was.
+    @MainActor
+    func testAContactWithNothingToSayClearsTheStrip() {
+        let linker = LogLinker(isEnabled: { true })
+        let texas = tab(texasLog(), in: linker)
+        let salmon = tab(salmonLog(), in: linker)
+        salmon.document.append(qsos: [waRow(call: "K7ABC")], undoManager: nil)
+        XCTAssertEqual(salmon.notices.current, "Also logged in TQP as WA")
+        linker.unregister(texas.document)
+
+        salmon.document.append(qsos: [waRow(call: "K7XYZ")], undoManager: nil)
+
+        XCTAssertNil(salmon.notices.current)
+    }
+
+    @MainActor
+    func testUndoingTheContactClearsTheStrip() {
+        let linker = LogLinker(isEnabled: { true })
+        let texas = tab(texasLog(), in: linker)
+        let salmon = tab(salmonLog(), in: linker)
+        let original = waRow()
+        salmon.document.append(qsos: [original], undoManager: nil)
+        XCTAssertEqual(salmon.notices.current, "Also logged in TQP as WA")
+
+        salmon.document.remove(ids: [original.id], undoManager: nil)
+
+        XCTAssertNil(salmon.notices.current)
+        XCTAssertEqual(texas.document.log.qsos, [])
+    }
+
+    /// The strip of the tab the copy landed in is not the linker's to clear.
+    @MainActor
+    func testTheReceivingTabsStripIsLeftAlone() {
+        let linker = LogLinker(isEnabled: { true })
+        let texas = tab(texasLog(), in: linker)
+        let salmon = tab(salmonLog(), in: linker)
+        texas.notices.current = "something of its own"
+
+        salmon.document.append(qsos: [waRow()], undoManager: nil)
+
+        XCTAssertEqual(texas.notices.current, "something of its own")
     }
 
     // MARK: Off, unregistered, gone
