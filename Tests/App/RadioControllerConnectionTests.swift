@@ -87,6 +87,23 @@ final class RadioControllerConnectionTests: XCTestCase {
         )
     }
 
+    /// A radio whose descriptor knows what a silent link usually means says
+    /// so — the controller appends the text and never learns which radio it
+    /// is about (Article 10, Article 14).
+    func testUnresponsiveErrorAppendsTheDescriptorHint() {
+        let error = RadioController.unresponsiveError(
+            target: "localhost:50001", isNetwork: true, hint: "Turn the server on.")
+        XCTAssertTrue(error.detail.hasSuffix(" Turn the server on."), error.detail)
+        XCTAssertTrue(error.detail.contains("Local Network"), "the hint adds to the story, it does not replace it")
+    }
+
+    func testUnresponsiveErrorWithoutAHintIsUnchanged() {
+        XCTAssertEqual(
+            RadioController.unresponsiveError(target: "x:1", isNetwork: true, hint: nil).detail,
+            RadioController.unresponsiveError(target: "x:1", isNetwork: true).detail
+        )
+    }
+
     func testUnresponsiveErrorForSerialSkipsTheLocalNetworkHint() {
         let error = RadioController.unresponsiveError(target: "cu.usbserial-A1", isNetwork: false)
         XCTAssertEqual(error.summary, "Radio not answering")

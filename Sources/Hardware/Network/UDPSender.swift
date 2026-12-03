@@ -5,6 +5,9 @@ import Foundation
 /// tests can too.
 protocol NetworkTransport: SerialTransport {
     var hostName: String { get }
+    /// The port as given — a driver that speaks HTTP to the radio needs it
+    /// for the `Host` header.
+    var port: UInt16 { get }
 }
 
 /// What the Flex driver needs from a UDP socket, behind a protocol so tests

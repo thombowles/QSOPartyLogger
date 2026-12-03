@@ -19,6 +19,16 @@ struct RadioDescriptor: Identifiable, Sendable {
     /// must make a driver conforming to `InternalKeyerDriver`, or the radio
     /// has no way to send at all; `RadioRegistryTests` checks both halves.
     let supportsDirectKeying: Bool
+    /// The address the host field starts on for this radio, where one is
+    /// knowable in advance — a radio reached through a program on this Mac.
+    /// `nil` leaves the field empty for the operator to fill. Network radios
+    /// only; `RadioRegistryTests` checks.
+    var defaultHost: String? = nil
+    /// What a connected-but-silent link usually means for *this* radio, in
+    /// the operator's terms. The controller appends it to its own "not
+    /// answering" message, so the advice can name what to check without the
+    /// app layer naming the radio (Article 10, Article 14).
+    var notAnsweringHint: String? = nil
     let makeDriver: @Sendable () -> any RadioDriver
 }
 

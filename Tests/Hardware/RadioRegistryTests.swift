@@ -47,6 +47,13 @@ final class RadioRegistryTests: XCTestCase {
 
     // MARK: Descriptor contract
 
+    /// A default host only means something where there is a host field.
+    func testOnlyNetworkRadiosOfferADefaultHost() {
+        for descriptor in RadioRegistry.all where descriptor.defaultHost != nil {
+            XCTAssertNotNil(descriptor.defaultNetworkPort, "\(descriptor.id) is serial but offers a host")
+        }
+    }
+
     /// `defaultNetworkPort` is the descriptor's answer to "which port?", so it
     /// exists exactly when the radio is reached over the network.
     func testDefaultNetworkPortIsPresentExactlyForNetworkRadios() {

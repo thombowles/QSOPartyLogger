@@ -12,7 +12,9 @@ final class TCPTransport: NetworkTransport, @unchecked Sendable {
     /// The host as given, so a driver can open a datagram channel to the
     /// same radio (`NetworkTransport`).
     let hostName: String
-    private let port: NWEndpoint.Port
+    private let endpointPort: NWEndpoint.Port
+    /// The port this transport actually dials (`NetworkTransport`).
+    var port: UInt16 { endpointPort.rawValue }
     private let queue = DispatchQueue(label: "org.b5n.QSOPartyLogger.tcp", qos: .userInitiated)
     private let lock = NSLock()
     private var connection: NWConnection?
@@ -34,11 +36,11 @@ final class TCPTransport: NetworkTransport, @unchecked Sendable {
     init(host: String, port: UInt16) {
         self.hostName = host
         self.host = NWEndpoint.Host(host)
-        self.port = NWEndpoint.Port(rawValue: port) ?? NWEndpoint.Port(rawValue: 4992)!
+        self.endpointPort = NWEndpoint.Port(rawValue: port) ?? NWEndpoint.Port(rawValue: 4992)!
     }
 
     func open(baudRate: Int) throws {
-        let conn = NWConnection(host: host, port: port, using: .tcp)
+        let conn = NWConnection(host: host, port: endpointPort, using: .tcp)
         lock.withLock {
             connection = conn
             ready = false

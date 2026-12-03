@@ -95,16 +95,20 @@ final class RadioController {
 
     /// The error shown when the validation window closes unanswered —
     /// separated out so the wording is testable without a transport.
-    static func unresponsiveError(target: String, isNetwork: Bool) -> ConnectionError {
+    /// `hint` is the connected radio's own advice for a silent link, from its
+    /// descriptor — appended as given, so this layer never learns which radio
+    /// it is about.
+    static func unresponsiveError(target: String, isNetwork: Bool, hint: String? = nil) -> ConnectionError {
         let networkHint = isNetwork
             ? " If macOS asked about finding devices on the local network, allow it (System "
                 + "Settings → Privacy & Security → Local Network → QSO Party Logger)."
             : ""
+        let radioHint = hint.map { " \($0)" } ?? ""
         return ConnectionError(
             summary: "Radio not answering",
             detail: "Connected to \(target), but the radio isn't answering. "
                 + "Check power, cable/network, and settings. The connection stays up — the "
-                + "frequency display will light up as soon as the radio responds.\(networkHint)"
+                + "frequency display will light up as soon as the radio responds.\(networkHint)\(radioHint)"
         )
     }
 
@@ -450,6 +454,7 @@ final class RadioController {
             (settings.portPath as NSString).lastPathComponent
         }
         let isNetwork = if case .network = connectedDescriptor?.connection { true } else { false }
+        let hint = connectedDescriptor?.notAnsweringHint
 
         validationTask?.cancel()
         // Serial radios: first poll at +0.2 s, repeating 0.5 s. Network
@@ -464,7 +469,7 @@ final class RadioController {
             }
             guard let self, !Task.isCancelled, self.isConnected, self.radioState == nil else { return }
             self.validationExpired = true
-            self.lastError = Self.unresponsiveError(target: target, isNetwork: isNetwork)
+            self.lastError = Self.unresponsiveError(target: target, isNetwork: isNetwork, hint: hint)
         }
     }
 

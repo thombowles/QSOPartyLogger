@@ -269,6 +269,7 @@ final class FlexRadioDriverTests: XCTestCase {
         var isOpen = true
         var onReceive: (@Sendable (Data) -> Void)?
         let hostName = "10.0.0.5"
+        let port: UInt16 = 4992
         private let lock = NSLock()
         private var lines: [String] = []
 
