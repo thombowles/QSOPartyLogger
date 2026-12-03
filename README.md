@@ -143,6 +143,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘E` / `⇧⌘E` | Export ADIF / Cabrillo |
 | `⌥⌘E` | Export for POTA — one submission file per park, named `CALL@PARK-YYYYMMDD.adi` (shown when the log has your park set) |
 | `⇧⌘L` | Send the whole log to RUMlogNG again — every row, oldest first, paced (the RUMlog toolbar popover turns the live feed on and says what has left this Mac); pressing it while a send runs stops it |
+| `⌥⌘L` | Copy contacts from out-of-state logs into the open in-state log — on or off (also *Help › Copy Contacts to In-State Logs*); the line under the entry row says which way it went |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
 | `⌃⌘S` | Show / hide the score sidebar — hidden, the window shrinks to about 560 points wide and the station strip shows the total |
 | `⌃Tab` / `⌃⇧Tab` | Next / previous contest tab — every open log is a tab of one window (also in the Window menu, with *Move Tab to New Window* and *Merge All Windows*) |
@@ -216,6 +217,23 @@ the key code, which window had focus, and what the app did with it.
   starts a new log, and a tab can be dragged out into its own window (or merged
   back, from the Window menu). Each tab keeps its own band map; the map of the
   tab in front is the one on screen. The dashboard stays a window of its own.
+- **One contact, every log it counts in.** On a weekend with several parties
+  running — Texas and Washington's Salmon Run share one in September — open
+  your own state's party in-state and the others out-of-state. A contact
+  logged in an out-of-state tab is also logged in the in-state tab as its
+  state: the Salmon Run's `KING` becomes `WA` in the Texas log, with your
+  Texas county as the sent exchange. The copy follows its original: **⌘Z** or
+  a delete in the tab where the contact was logged removes both, and a
+  corrected call, band, mode, time or report in *either* tab corrects both.
+  A line under the entry row says what happened — `Also logged in TQP as WA`
+  — or why nothing was copied: already worked there on that band and mode,
+  the in-state party off the air at that moment, a band or mode it does not
+  run, or an exchange that needs a serial number or a name nobody copied.
+  ⌘Z in the in-state tab only undoes what you did in that tab, never a copy;
+  to drop a copy alone, delete its row there. Contacts logged while the
+  in-state log was closed are not caught up, and both rows still go to
+  RUMlogNG. **⌥⌘L** turns it off and on (also *Help › Copy Contacts to
+  In-State Logs*).
 - **The window comes back where you left it.** Its position and size are
   saved on every move and resize, and the first log of the next run opens
   right there — placed before it is shown, not shown and then moved (a later
@@ -1409,7 +1427,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3507 unit tests**, none of which need hardware, a network or a microphone —
+**3552 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
