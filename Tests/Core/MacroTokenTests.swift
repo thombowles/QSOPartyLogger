@@ -30,7 +30,7 @@ final class MacroTokenTests: XCTestCase {
     func testHelpListIsExactlyTheCasesInOrder() {
         XCTAssertEqual(
             MacroToken.helpList,
-            "{MYCALL} {CALL} {RST} {SERIAL} {NAME} {EXCH} {MEMBER} {MYPARK}"
+            "{MYCALL} {CALL} {RST} {SERIAL} {NAME} {EXCH} {MEMBER} {MYPARK} {EVENT}"
         )
     }
 
@@ -54,7 +54,8 @@ final class MacroTokenTests: XCTestCase {
             let keyed = AppSettings.expandMacros(
                 token.rawValue,
                 myCall: "KE5CW", call: "W6ABC", rst: "599", exchange: "SCLA",
-                serial: "12", name: "TOM", member: "NR 20", myParks: "US-1111"
+                serial: "12", name: "TOM", member: "NR 20", myParks: "US-1111",
+                event: "WAS-250"
             )
             XCTAssertFalse(
                 keyed.contains(token.rawValue),
@@ -62,5 +63,35 @@ final class MacroTokenTests: XCTestCase {
             )
             XCTAssertFalse(keyed.isEmpty, "\(token.rawValue) expanded to nothing")
         }
+    }
+
+    // MARK: {EVENT}
+
+    /// A special event log's name, where the operator put it: "CQ WAS-250
+    /// W1AW/5".
+    func testEventExpands() {
+        XCTAssertEqual(AppSettings.expandMacros("CQ {EVENT} {MYCALL}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: "", event: "WAS-250"), "CQ WAS-250 W1AW/5")
+    }
+
+    /// The event name is optional, and the default CQ mentions it. With none
+    /// the token goes and takes one adjoining space with it — otherwise a CW
+    /// CQ would key a doubled word space where the name was not.
+    func testAnEmptyEventLeavesNoGap() {
+        XCTAssertEqual(AppSettings.expandMacros("CQ {EVENT} {MYCALL}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: ""), "CQ W1AW/5")
+        XCTAssertEqual(AppSettings.expandMacros("{MYCALL} {EVENT}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: ""), "W1AW/5")
+        XCTAssertEqual(AppSettings.expandMacros("{EVENT}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: ""), "")
+    }
+
+    /// Only the gap the missing name would leave is closed. Spaces an
+    /// operator typed on purpose — CW spacing — are theirs.
+    func testDeliberateDoubleSpacesElsewhereSurvive() {
+        XCTAssertEqual(AppSettings.expandMacros("TU  {MYCALL}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: ""), "TU  W1AW/5")
+        XCTAssertEqual(AppSettings.expandMacros("TU  {EVENT} {MYCALL}", myCall: "W1AW/5", call: "", rst: "",
+                                                exchange: ""), "TU  W1AW/5")
     }
 }

@@ -620,9 +620,11 @@ final class AppSettings {
         name: String = "",
         member: String = "",
         myParks: String = "",
+        event: String = "",
         cutNumbers: Bool = false,
         cutOne: Bool = false
     ) -> String {
+        let event = event.trimmingCharacters(in: .whitespaces)
         func cut(_ value: String) -> String {
             cutNumbers ? applyCutNumbers(value, cutOne: cutOne) : value
         }
@@ -647,6 +649,20 @@ final class AppSettings {
             // The own park(s), space-joined by the caller. Never cut — a
             // reference, not a number.
             case .myPark: myParks
+            // The log's event name. Never cut — a name, not a number.
+            case .event: event
+            }
+        }
+        // An event log's name is optional and its default CQ mentions it
+        // ("CQ {EVENT} {MYCALL}"). With no name the token goes together with
+        // one adjoining space, so the CQ keys "CQ W1AW/5" and not a doubled
+        // word space. Only that gap is closed: spaces typed anywhere else are
+        // the operator's CW spacing and are never collapsed.
+        var template = template
+        if event.isEmpty {
+            let token = MacroToken.event.rawValue
+            for gap in ["\(token) ", " \(token)", token] {
+                template = template.replacingOccurrences(of: gap, with: "")
             }
         }
         // Iterating the cases rather than chaining one `replacingOccurrences`

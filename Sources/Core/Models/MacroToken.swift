@@ -38,9 +38,13 @@ enum MacroToken: String, CaseIterable, Sendable {
     /// message that mentions it keys nothing extra from home. Never cut — a
     /// reference, not a number.
     case myPark = "{MYPARK}"
+    /// The log's event name, for a special event log — `WAS-250` in
+    /// `CQ {EVENT} {MYCALL}`. Empty when the log has none, and then the token
+    /// leaves no gap behind: it goes with one adjoining space. Never cut.
+    case event = "{EVENT}"
 
     /// The macros as the messages editor lists them, in case order:
-    /// `{MYCALL} {CALL} {RST} {SERIAL} {NAME} {EXCH} {MEMBER}`. Derived from
+    /// `{MYCALL} {CALL} {RST} {SERIAL} {NAME} {EXCH} {MEMBER} …`. Derived from
     /// `allCases` so that list can never again be missing one.
     static var helpList: String {
         allCases.map(\.rawValue).joined(separator: " ")

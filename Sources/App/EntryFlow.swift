@@ -444,6 +444,7 @@ final class EntryFlow {
             name: document.log.exchangeName.uppercased(),
             member: sentMemberMacroText,
             myParks: document.log.myPotaRefs.joined(separator: " "),
+            event: document.log.eventName,
             cutNumbers: context.keying.cutNumbers && context.modeClass == .cw,
             cutOne: context.keying.cutOne
         )

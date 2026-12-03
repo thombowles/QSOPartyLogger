@@ -567,10 +567,12 @@ calls for: the CW text on CW, the Phone tab on phone. An empty slot works too,
 which is the one most worth filling.
 
 F1–F8 messages support `{MYCALL} {CALL} {RST} {SERIAL} {NAME} {EXCH}
-{MEMBER}` and default to the active party's own exchange shape — a serial party
+{MEMBER} {MYPARK} {EVENT}` and default to the active party's own exchange shape — a serial party
 sends `{SERIAL}` where the report would go, a name party sends `{NAME}`, and a
 QRP-sprint party trails the location with `{MEMBER}`, which keys `NR 13` for a
-member number and `5W` verbatim for a power. The editor
+member number and `5W` verbatim for a power. `{MYPARK}` is your own POTA park
+reference(s); `{EVENT}` is the log's event name, and nothing — not even a gap —
+when the log has none. The editor
 warns you, with a one-key fix (⇧⌘R), when a message contradicts its party's
 exchange. Optional cut numbers (599 → 5NN, 40 → 4T). **Esc aborts instantly.**
 Messages are stored in the log file *and* remembered per party: save a set for
