@@ -34,12 +34,22 @@ struct StationProfile: Codable, Equatable, Hashable, Sendable {
     /// from here; the Cabrillo `LOCATION:` header falls back to `state` /
     /// `section` when a contest has no location element.
     var exchangeDefaults: [String: String] = [:]
+    /// The station's county, by name — ADIF `MY_CNTY` is `ST,County`. Asked
+    /// for where a log exports its station on every record (a special event
+    /// log: "ALL station data in every QSO line (such as county, grid
+    /// square, CQ/ITU zones, etc.)", docs/research/specialevent/SOURCES.md).
+    var county: String = ""
+    /// The station's CQ zone (ADIF `MY_CQ_ZONE`), as typed.
+    var cqZone: String = ""
+    /// The station's ITU zone (ADIF `MY_ITU_ZONE`), as typed.
+    var ituZone: String = ""
 
     private enum CodingKeys: String, CodingKey {
         case callsign, name, email, address, city, stateProvince, postalCode
         case country, club, operators
         case categoryOperator, categoryAssisted, categoryPower, categoryStation, categoryTransmitter
         case gridLocator, categoryBand, categoryOverlay, categoryTime, exchangeDefaults
+        case county, cqZone, ituZone
     }
 
     enum CategoryOperator: String, Codable, CaseIterable, Sendable {
@@ -109,6 +119,9 @@ extension StationProfile {
         copy.categoryOverlay = categoryOverlay.map(Self.folded).flatMap { $0.isEmpty ? nil : $0 }
         copy.categoryTime = categoryTime.map(Self.folded).flatMap { $0.isEmpty ? nil : $0 }
         copy.exchangeDefaults = exchangeDefaults.mapValues(Self.folded).filter { !$0.value.isEmpty }
+        copy.county = Self.folded(county)
+        copy.cqZone = Self.folded(cqZone)
+        copy.ituZone = Self.folded(ituZone)
         return copy
     }
 
@@ -146,6 +159,9 @@ extension StationProfile {
         categoryOverlay = try c.decodeIfPresent(String.self, forKey: .categoryOverlay)
         categoryTime = try c.decodeIfPresent(String.self, forKey: .categoryTime)
         exchangeDefaults = try c.decodeIfPresent([String: String].self, forKey: .exchangeDefaults) ?? [:]
+        county = try c.decodeIfPresent(String.self, forKey: .county) ?? ""
+        cqZone = try c.decodeIfPresent(String.self, forKey: .cqZone) ?? ""
+        ituZone = try c.decodeIfPresent(String.self, forKey: .ituZone) ?? ""
     }
 
     /// Every long-standing key is always written (as the synthesized encoder
@@ -173,5 +189,8 @@ extension StationProfile {
         try c.encodeIfPresent(categoryOverlay, forKey: .categoryOverlay)
         try c.encodeIfPresent(categoryTime, forKey: .categoryTime)
         if !exchangeDefaults.isEmpty { try c.encode(exchangeDefaults, forKey: .exchangeDefaults) }
+        if !county.isEmpty { try c.encode(county, forKey: .county) }
+        if !cqZone.isEmpty { try c.encode(cqZone, forKey: .cqZone) }
+        if !ituZone.isEmpty { try c.encode(ituZone, forKey: .ituZone) }
     }
 }

@@ -80,6 +80,19 @@ final class StationProfileNormalizationTests: XCTestCase {
         XCTAssertEqual(normalized.categoryTransmitter, .unlimited)
     }
 
+    /// The station facts an event log exports on every record fold like the
+    /// grid square beside them.
+    func testCountyAndZonesFold() {
+        var profile = StationProfile()
+        profile.county = " potter "
+        profile.cqZone = " 4 "
+        profile.ituZone = "7 "
+        let normalized = profile.normalized()
+        XCTAssertEqual(normalized.county, "POTTER")
+        XCTAssertEqual(normalized.cqZone, "4")
+        XCTAssertEqual(normalized.ituZone, "7")
+    }
+
     /// An empty profile normalises to an empty profile — no field acquires a
     /// value it did not have.
     func testAnEmptyProfileIsUnchangedApartFromItsDefaults() {

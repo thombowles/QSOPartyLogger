@@ -56,6 +56,21 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// (phase 2 of the spec reads this; the field ships now so pota.json is
     /// complete). Default false.
     let enrichFromCallbook: Bool
+    /// The log is operated under an event callsign that is not the
+    /// operator's own (W1AW/5, with KE5CW at the key): Contest Setup asks for
+    /// both, the ADIF names both, the cluster login and the saved profile
+    /// stay the operator's, and RUMlogNG hears nothing unless the log opts
+    /// in. One declaration for all of it (`EventStation`); no party sets it.
+    let eventStation: Bool
+    /// Advisory entry-row fields this contest asks for. `.none` everywhere
+    /// but a contest file that declares them.
+    let entryRow: EntryRowTraits
+
+    /// The row questions the UI asks. POTA's file predates `entryRow` and is
+    /// not edited, so its `potaProgram` answers yes to all three.
+    var rowShowsState: Bool { potaProgram || entryRow.state }
+    var rowShowsNotes: Bool { potaProgram || entryRow.notes }
+    var rowReportsInSpaceCycle: Bool { potaProgram || entryRow.reportsInSpaceCycle }
 
     init(schemaVersion: Int = 2, id: String, name: String, family: ContestFamily, sponsor: String? = nil,
          notes: String? = nil, caveats: [PartyDefinition.Caveat] = [], schedule: [PartyDefinition.ScheduleWindow]? = nil,
@@ -64,7 +79,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
          bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil,
          categories: Categories = .all, cabrillo: CabrilloSpec, sources: ContestSources = .none,
-         potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false) {
+         potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false,
+         eventStation: Bool = false, entryRow: EntryRowTraits = .none) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.name = name
@@ -94,6 +110,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.potaProgram = potaProgram
         self.cqLabel = cqLabel
         self.enrichFromCallbook = enrichFromCallbook
+        self.eventStation = eventStation
+        self.entryRow = entryRow
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -101,6 +119,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
         case operatingTime, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
+        case eventStation, entryRow
     }
 
     init(from decoder: Decoder) throws {
@@ -134,7 +153,9 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             sources: try c.decodeIfPresent(ContestSources.self, forKey: .sources) ?? .none,
             potaProgram: try c.decodeIfPresent(Bool.self, forKey: .potaProgram) ?? false,
             cqLabel: try c.decodeIfPresent(String.self, forKey: .cqLabel),
-            enrichFromCallbook: try c.decodeIfPresent(Bool.self, forKey: .enrichFromCallbook) ?? false
+            enrichFromCallbook: try c.decodeIfPresent(Bool.self, forKey: .enrichFromCallbook) ?? false,
+            eventStation: try c.decodeIfPresent(Bool.self, forKey: .eventStation) ?? false,
+            entryRow: try c.decodeIfPresent(EntryRowTraits.self, forKey: .entryRow) ?? .none
         )
     }
 

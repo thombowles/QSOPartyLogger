@@ -4,6 +4,41 @@ enum ContestFamily: String, Codable, CaseIterable, Sendable {
     case stateQSOParty, dx, domestic, fieldDay, sprint, qrp, vhf
     /// An always-on operating program rather than a scheduled contest — POTA.
     case program
+    /// A log for operating a special event callsign — no sponsor, no score.
+    /// Its own family, not `program`: the dashboard reads `program` as POTA.
+    case specialEvent
+}
+
+/// The entry-row fields a contest asks for beyond its exchange — advisory
+/// fields the operator fills per contact that are not sent or scored. POTA
+/// has had all three since its first build, switched on by `potaProgram`;
+/// declared here, any contest file can ask for them (spec 2026-12-03).
+struct EntryRowTraits: Codable, Equatable, Sendable {
+    /// A State field after the reports, offered from the log and the callbook.
+    let state: Bool
+    /// A free-text Notes field, reached by Tab.
+    let notes: Bool
+    /// Space walks the report fields rather than skipping the pre-filled 59.
+    let reportsInSpaceCycle: Bool
+
+    static let none = EntryRowTraits(state: false, notes: false, reportsInSpaceCycle: false)
+
+    init(state: Bool = false, notes: Bool = false, reportsInSpaceCycle: Bool = false) {
+        self.state = state
+        self.notes = notes
+        self.reportsInSpaceCycle = reportsInSpaceCycle
+    }
+
+    private enum CodingKeys: String, CodingKey { case state, notes, reportsInSpaceCycle }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            state: try c.decodeIfPresent(Bool.self, forKey: .state) ?? false,
+            notes: try c.decodeIfPresent(Bool.self, forKey: .notes) ?? false,
+            reportsInSpaceCycle: try c.decodeIfPresent(Bool.self, forKey: .reportsInSpaceCycle) ?? false
+        )
+    }
 }
 
 /// When a second contact with the same station is a dupe.

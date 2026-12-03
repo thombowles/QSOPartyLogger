@@ -68,6 +68,17 @@ struct ContestLog: Codable, Equatable, Sendable {
     /// (`stampingScoreSnapshot`) and read back from the *file* by the
     /// dashboard; the running document never reads it. Nil for a draft.
     var scoreSnapshot: ScoreSnapshot? = nil
+    /// The name of the event a special event log is for — `WAS-250`. Free
+    /// text, case kept; it is the `{EVENT}` macro, the cluster remark's tag
+    /// and the token in the log's file name. Empty for every other log, and
+    /// then not written at all.
+    var eventName: String = ""
+    /// Whether this log's contacts go to the operator's own logbook
+    /// (RUMlogNG). Read only for a contest that sets `eventStation`, where
+    /// the contacts belong to the event's callsign and stay out unless the
+    /// operator says otherwise (`EventStation.broadcasts`). Written only
+    /// when true.
+    var sendsToLogbook: Bool = false
 
     // MARK: Views over sideID / sentExchange (the party shape)
 
@@ -189,6 +200,7 @@ struct ContestLog: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, partyID, station, sideID, sentExchange, qsos, messages, operatingMode, setupCompleted
         case entryClassID, selectedObjectives, declaredBonuses, usedSpots, myPotaRefs, scoreSnapshot
+        case eventName, sendsToLogbook
     }
 
     private enum LegacyKeys: String, CodingKey { case myLocation, exchangeName, exchangeMember }
@@ -235,6 +247,8 @@ struct ContestLog: Codable, Equatable, Sendable {
         usedSpots = try c.decodeIfPresent(Bool.self, forKey: .usedSpots) ?? false
         myPotaRefs = try c.decodeIfPresent([String].self, forKey: .myPotaRefs) ?? []
         scoreSnapshot = try c.decodeIfPresent(ScoreSnapshot.self, forKey: .scoreSnapshot)
+        eventName = try c.decodeIfPresent(String.self, forKey: .eventName) ?? ""
+        sendsToLogbook = try c.decodeIfPresent(Bool.self, forKey: .sendsToLogbook) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -254,6 +268,10 @@ struct ContestLog: Codable, Equatable, Sendable {
         try c.encode(usedSpots, forKey: .usedSpots)
         try c.encode(myPotaRefs, forKey: .myPotaRefs)
         try c.encodeIfPresent(scoreSnapshot, forKey: .scoreSnapshot)
+        // Only when set: a log that is not a special event's is written
+        // exactly as it was before these existed.
+        if !eventName.isEmpty { try c.encode(eventName, forKey: .eventName) }
+        if sendsToLogbook { try c.encode(sendsToLogbook, forKey: .sendsToLogbook) }
     }
 
     /// The copy the save path writes: `scoreSnapshot` set to this log's
