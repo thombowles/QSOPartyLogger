@@ -60,6 +60,19 @@ final class DashboardModel {
         partyNames[id] ?? id.uppercased()
     }
 
+    /// The contests table's name for a record. A party's is its party; a
+    /// special event log's says which event and which call — "WAS-250 ·
+    /// W1AW/5 · Special Event Station" — because a year of events is one
+    /// log type under many names, and the table has no callsign column.
+    func partyName(for record: ContestRecord) -> String {
+        guard let contestName = eventContestNames[record.partyID] else {
+            return partyName(for: record.partyID)
+        }
+        return ([record.outing, record.callsign, contestName] as [String?])
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
     /// Years offered by the picker: everything archived plus the current one.
     var years: [Int] {
         Set(archive.years + [Date().utcYear]).sorted(by: >)
@@ -69,10 +82,33 @@ final class DashboardModel {
     /// records feed the POTA widgets and stay out of every contest one.
     private(set) var programPartyIDs: Set<String> = []
 
-    /// The archive minus program records — what the season cards, contests
-    /// table and charts read.
+    /// Contest id → display name for every special event contest with a
+    /// record in the folder (`ContestFamily.specialEvent`). Such a log is
+    /// somebody else's call on the air: listed in the contests table, and
+    /// counted in none of the operator's own season.
+    private var eventContestNames: [String: String] = [:]
+
+    /// The ids above — which records are special event logs.
+    var eventPartyIDs: Set<String> {
+        Set(eventContestNames.keys)
+    }
+
+    /// The archive minus program records — everything the contests table
+    /// can list, special event logs included.
     var contestRecords: [ContestRecord] {
         archive.records.filter { !programPartyIDs.contains($0.partyID) }
+    }
+
+    /// The operator's own contesting: `contestRecords` minus special event
+    /// logs. What the season cards and their mode split count.
+    var seasonRecords: [ContestRecord] {
+        contestRecords.filter { eventContestNames[$0.partyID] == nil }
+    }
+
+    /// The contests table's rows for the selected year: the season's
+    /// entries and the year's special event logs, in the archive's order.
+    var listedRecords: [ContestRecord] {
+        ContestArchive.canonicalOrder(contestRecords.filter { $0.year == selectedYear })
     }
 
     /// What the POTA cards and history list read: the program records, and
@@ -84,7 +120,7 @@ final class DashboardModel {
     }
 
     var stats: SeasonStats {
-        SeasonStats.compute(records: contestRecords, year: selectedYear)
+        SeasonStats.compute(records: seasonRecords, year: selectedYear)
     }
 
     var potaSeason: PotaSeason {
@@ -163,6 +199,7 @@ final class DashboardModel {
         guard let folder = logsFolder() else {
             archive = .empty
             programPartyIDs = []
+            eventContestNames = [:]
             duplicates = []
             unreadable = []
             downloading = 0
@@ -180,8 +217,13 @@ final class DashboardModel {
         switch outcome {
         case .success(let history):
             archive = history.archive
-            programPartyIDs = Set(history.archive.records.map(\.partyID)
-                .filter { ContestCatalog.contest(id: $0)?.family == .program })
+            let contests = Set(history.archive.records.map(\.partyID))
+                .compactMap { ContestCatalog.contest(id: $0) }
+            programPartyIDs = Set(contests.filter { $0.family == .program }.map(\.id))
+            eventContestNames = Dictionary(
+                contests.filter { $0.family == .specialEvent }.map { ($0.id, $0.name) },
+                uniquingKeysWith: { first, _ in first }
+            )
             duplicates = history.duplicates
             unreadable = history.unreadable
             downloading = history.downloading
@@ -205,9 +247,11 @@ final class DashboardModel {
     var stagedExportType: UTType = .plainText
 
     /// Whether the record's party rules are installed right now — the same
-    /// catalog snapshot the row's name and score affordances read.
+    /// catalog snapshot the row's name and score affordances read. A
+    /// special event log's contest is in the catalog or it would not be
+    /// known as one.
     func partyInstalled(_ partyID: String) -> Bool {
-        partyNames[partyID] != nil
+        partyNames[partyID] != nil || eventContestNames[partyID] != nil
     }
 
     func exportADIF(_ record: ContestRecord) {

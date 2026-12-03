@@ -351,7 +351,8 @@ struct MainView: View {
                 ScoreSidebar(
                     log: document.log, party: party, score: score, members: flow.combinedMembers,
                     advisorInput: advisorInput, onTune: tune,
-                    bandModeCounts: liveScore.bandModeCounts
+                    bandModeCounts: liveScore.bandModeCounts,
+                    showsEventSpread: isEventLog
                 )
             }
         }

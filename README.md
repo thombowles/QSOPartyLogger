@@ -1048,7 +1048,16 @@ The cached file lives in `~/Library/Application Support/QSOPartyLogger/SCP/`.
   KSQP from a state park, the park set in the log's Setup — is both: an entry
   in the contests table, and an outing in the POTA cards and list, counting
   only the contacts made from the park, with the contest's name beside the
-  park in the list.
+  park in the list. A [Special Event Station
+  log](#a-special-event-station-log) is **listed, not counted**: it has its
+  row in the contests table — `WAS-250 · W1AW/5 · Special Event Station`,
+  the event's name and call, with its QSOs, dupes and time and a dash where a
+  score would be — so Return opens it and ⌘E exports the coordinator's ADIF,
+  but it is somebody else's call on the air and adds nothing to your season
+  cards or the Challenge. ⇧⌘E is off for that row and says why: an event log
+  enters no contest, so there is no Cabrillo to submit. Two events under one
+  call are two rows; the same event saved twice is one entry's duplicates, as
+  two files for one party are.
 - **POTA season (cards + history list)** — a second row of headline numbers
   for the year's Parks on the Air: activations (valid · short of 10), parks
   activated, POTA QSOs, park-to-park with distinct parks hunted, and
@@ -1353,7 +1362,14 @@ asks of its operators is yours to follow; the app enforces none of it.
   station sent you earlier this log, then the callbook's home state), and
   your first keystroke takes it over. State and Notes get their own columns
   in the log table and are editable per row.
-- **No score.** Every contact is zero points, by design.
+- **No score.** Every contact is zero points, by design — so the sidebar's
+  card is headed **QSOS** and headlines the contact count where another log
+  shows its score, keeps the rate column and a Dupes row, and drops Points,
+  Mults and Bonus. Under it, **SPECIAL EVENT** carries the reach so far —
+  `12 states · 3 DX`, from the State field, the callbook and the calls — once
+  there is something to count. (Worked from a park, the POTA activation
+  panel carries that line instead.) In the [dashboard](#your-season) the log
+  is listed but never added to your season.
 - **Dupes are flagged, never blocked.** The same station counts once per
   band and mode for the whole log — there is no daily reset, unlike POTA —
   and a dupe still logs if you want it to.

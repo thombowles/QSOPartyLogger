@@ -13,6 +13,7 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
         /// nil for a party — one log per entry, the sponsor's own identity.
         /// For an always-on program (POTA) it is the outing (UTC day +
         /// parks), so a year of activations never folds into one record.
+        /// For a special event log it is the event's name.
         var outing: String? = nil
     }
 
@@ -67,13 +68,18 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
     /// track) or no callsign (no identity). `program` marks an always-on
     /// program log (POTA — `ContestFamily.program`): its identity gains an
     /// outing, because "one log per year" is a party's shape, not a program's.
+    /// `event` marks a special event log (`ContestFamily.specialEvent`): its
+    /// outing is the event's own name, so two events under one callsign in
+    /// one year are two records and the same event twice is one entry's
+    /// duplicates.
     static func make(
         from log: ContestLog,
         snapshot: ScoreSnapshot,
         scoreOrigin: ScoreOrigin = .computedNow,
         updatedAt: Date,
         sourceFileName: String?,
-        program: Bool = false
+        program: Bool = false,
+        event: Bool = false
     ) -> ContestRecord? {
         let callsign = log.station.callsign
             .trimmingCharacters(in: .whitespaces)
@@ -89,10 +95,17 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
             qsos: qsos,
             snapshot: snapshot,
             scoreOrigin: scoreOrigin,
-            outing: program ? outing(of: qsos) : nil,
+            outing: event ? eventOuting(of: log) : program ? outing(of: qsos) : nil,
             updatedAt: updatedAt,
             sourceFileName: sourceFileName
         )
+    }
+
+    /// The outing a special event log records: its event name, read
+    /// case-blind the way a callsign is; nil for a log that names none.
+    static func eventOuting(of log: ContestLog) -> String? {
+        let name = log.eventName.trimmingCharacters(in: .whitespaces).uppercased()
+        return name.isEmpty ? nil : name
     }
 
     /// The outing a program log records: the UTC day of its first QSO plus

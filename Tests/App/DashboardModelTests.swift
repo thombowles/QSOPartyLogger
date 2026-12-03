@@ -94,6 +94,68 @@ final class DashboardModelTests: XCTestCase {
         return log
     }
 
+    // MARK: A special event log
+
+    private func eventLog(named name: String = "WAS-250") -> ContestLog {
+        var event = log(partyID: "specialevent")
+        event.station.callsign = "W1AW/5"
+        event.station.operators = "KE5CW"
+        event.eventName = name
+        return event
+    }
+
+    /// An event log is somebody else's call on the air: listed, so it can be
+    /// found, opened and exported, and counted as none of the operator's own
+    /// contesting — not in the season cards, not in the Challenge.
+    func testAnEventLogIsListedButNotCounted() async throws {
+        try write(log(), as: "2026-08-29 KSQP KE5CW.qplog")
+        try write(eventLog(), as: "2026-12-16 WAS-250 W1AW-5.qplog")
+        let model = DashboardModel(logsFolder: { [folder] in folder })
+        await model.refresh()
+        model.selectedYear = 2026
+
+        XCTAssertEqual(model.eventPartyIDs, ["specialevent"])
+        XCTAssertEqual(Set(model.contestRecords.map(\.partyID)), ["ksqp", "specialevent"])
+        XCTAssertEqual(model.seasonRecords.map(\.partyID), ["ksqp"])
+        XCTAssertEqual(Set(model.listedRecords.map(\.partyID)), ["ksqp", "specialevent"],
+                       "the contests table lists both")
+        XCTAssertEqual(model.stats.contests, 1)
+        XCTAssertEqual(model.stats.validQSOs, 1, "the ksqp log's one contact")
+        XCTAssertEqual(model.stats.rows.map(\.partyID), ["ksqp"])
+        // The Challenge: an event id is on no approved list, so its contacts
+        // add to neither the QSO sum nor the multiplier.
+        let standing = try XCTUnwrap(model.standing)
+        XCTAssertFalse(standing.lines.contains { $0.partyID == "specialevent" })
+        XCTAssertEqual(standing.qsoSum, standing.lines.reduce(0) { $0 + $1.validQSOs })
+        XCTAssertLessThanOrEqual(standing.qsoSum, 1)
+
+        // Its rules are installed — the contest is in the catalog — so the
+        // row can export.
+        XCTAssertTrue(model.partyInstalled("specialevent"))
+        XCTAssertTrue(model.partyInstalled("ksqp"))
+        XCTAssertFalse(model.partyInstalled("nosuchparty"))
+    }
+
+    /// The row says which event and which call — a year of events under
+    /// different calls would otherwise read as one line repeated.
+    func testAnEventRowIsNamedByItsEvent() async throws {
+        try write(eventLog(), as: "2026-12-16 WAS-250 W1AW-5.qplog")
+        try write(eventLog(named: ""), as: "2026-12-17 SPECIALEVENT W1AW-5.qplog")
+        try write(log(), as: "2026-08-29 KSQP KE5CW.qplog")
+        let model = DashboardModel(logsFolder: { [folder] in folder })
+        await model.refresh()
+
+        let named = try XCTUnwrap(model.archive.records.first { $0.outing == "WAS-250" })
+        let unnamed = try XCTUnwrap(model.archive.records.first {
+            $0.partyID == "specialevent" && $0.outing == nil
+        })
+        let party = try XCTUnwrap(model.archive.records.first { $0.partyID == "ksqp" })
+        XCTAssertEqual(model.partyName(for: named), "WAS-250 · W1AW/5 · Special Event Station")
+        XCTAssertEqual(model.partyName(for: unnamed), "W1AW/5 · Special Event Station")
+        XCTAssertEqual(model.partyName(for: party), model.partyName(for: "ksqp"),
+                       "a party row reads as it always has")
+    }
+
     /// Program records (POTA) feed the POTA widgets and stay out of every
     /// contest one — season cards, contests table, charts.
     func testProgramRecordsFeedPotaNotTheContestWidgets() async throws {

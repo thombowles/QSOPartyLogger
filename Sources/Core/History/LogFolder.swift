@@ -120,7 +120,8 @@ struct LogFolder: Sendable {
             scoreOrigin: origin,
             updatedAt: modified,
             sourceFileName: fileURL.lastPathComponent,
-            program: contest?.family == .program
+            program: contest?.family == .program,
+            event: contest?.family == .specialEvent
         )
     }
 

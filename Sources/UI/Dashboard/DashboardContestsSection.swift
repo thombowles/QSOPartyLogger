@@ -38,8 +38,8 @@ struct DashboardContestsSection: View {
                     Label("Export Cabrillo…", systemImage: "doc.plaintext")
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(!(selectedRow?.exportable ?? false))
-                .help(exportBlockedReason ?? "Export the selected contest's log as Cabrillo (⇧⌘E)")
+                .disabled(!(selectedRow?.cabrilloExportable ?? false))
+                .help(cabrilloBlockedReason ?? "Export the selected contest's log as Cabrillo (⇧⌘E)")
                 .shortcutHint("⇧⌘E")
             }
 
@@ -89,6 +89,11 @@ struct DashboardContestsSection: View {
         return nil
     }
 
+    /// Cabrillo's own reason on top of the shared ones.
+    private var cabrilloBlockedReason: String? {
+        exportBlockedReason ?? (selectedRow?.isEvent == true ? ContestRow.noCabrilloForEvents : nil)
+    }
+
     // MARK: Rows
 
     /// Flat, sortable projection of a record for the Table.
@@ -97,10 +102,16 @@ struct DashboardContestsSection: View {
         let partyName: String
         let fileAvailable: Bool
         let partyInstalled: Bool
+        /// A special event log: listed, never scored, and no entry to submit.
+        var isEvent = false
 
         /// ADIF export needs both the saved .qplog (to read) and the party's
         /// installed rules (to render county names and the contest id).
         var exportable: Bool { fileAvailable && partyInstalled }
+        /// Cabrillo is a contest submission, and an event log enters none.
+        var cabrilloExportable: Bool { exportable && !isEvent }
+        static let noCabrilloForEvents = "A special event log enters no contest, "
+            + "so there is no Cabrillo to submit — export ADIF (⌘E) for the event's coordinator"
 
         var id: String { record.id }
         var date: Date { record.earliestQSO ?? .distantPast }
@@ -110,7 +121,14 @@ struct DashboardContestsSection: View {
         var mults: Int { record.snapshot.figures?.multiplierCount ?? 0 }
         var bonus: Int { record.snapshot.figures?.bonusPoints ?? 0 }
         var score: Int { record.snapshot.figures?.total ?? 0 }
-        var scored: Bool { record.snapshot.figures != nil }
+        var scored: Bool { !isEvent && record.snapshot.figures != nil }
+        /// What the Score cell says when there is no figure to show, and why.
+        var unscoredText: String { isEvent ? "—" : "rules not installed" }
+        var unscoredHelp: String {
+            isEvent
+                ? "A special event log has no score — it is listed, and counted in no season total"
+                : "Install this party's rules to score the log"
+        }
         /// The score cell's tooltip: where the figure came from.
         var scoreOriginText: String {
             switch record.scoreOrigin {
@@ -124,12 +142,13 @@ struct DashboardContestsSection: View {
     }
 
     private var rows: [ContestRow] {
-        model.stats.rows.map {
+        model.listedRecords.map {
             ContestRow(
                 record: $0,
-                partyName: model.partyName(for: $0.partyID),
+                partyName: model.partyName(for: $0),
                 fileAvailable: model.logFileExists($0),
-                partyInstalled: model.partyInstalled($0.partyID)
+                partyInstalled: model.partyInstalled($0.partyID),
+                isEvent: model.eventPartyIDs.contains($0.partyID)
             )
         }
     }
@@ -190,11 +209,11 @@ struct DashboardContestsSection: View {
             .width(70)
 
             TableColumn("Score", value: \.score) { row in
-                Text(row.scored ? DashboardFormat.points(row.score) : "rules not installed")
+                Text(row.scored ? DashboardFormat.points(row.score) : row.unscoredText)
                     .monospacedDigit()
                     .fontWeight(row.scored ? .semibold : .regular)
                     .foregroundStyle(row.scored ? .primary : .secondary)
-                    .help(row.scored ? row.scoreOriginText : "Install this party's rules to score the log")
+                    .help(row.scored ? row.scoreOriginText : row.unscoredHelp)
             }
             .width(100)
         }
@@ -212,7 +231,7 @@ struct DashboardContestsSection: View {
                 Button("Export ADIF…") { model.exportADIF(row.record) }
                     .disabled(!row.exportable)
                 Button("Export Cabrillo…") { model.exportCabrillo(row.record) }
-                    .disabled(!row.exportable)
+                    .disabled(!row.cabrilloExportable)
             }
         } primaryAction: { ids in
             if let id = ids.first, let row = rows.first(where: { $0.id == id }),
@@ -248,7 +267,9 @@ struct DashboardContestsSection: View {
             .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: 4) {
-                if let selected = selectedRow {
+                // An event log has no score, so no trend to draw: selecting
+                // one leaves the season's chart up.
+                if let selected = selectedRow, !selected.isEvent {
                     Text("\(selected.partyName) — score by year")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)

@@ -19,6 +19,11 @@ struct ScoreSidebar: View {
     /// `LiveScore` so this sidebar never folds the log itself. The
     /// dashboard's read-only uses leave it nil and compute as before.
     var bandModeCounts: [Band: [ModeClass: Int]]? = nil
+    /// The log is a special event log (the contest's `eventStation` trait,
+    /// read by the caller). It has no score: the card headlines the contact
+    /// count and drops the points, mults and bonus rows, and the event's
+    /// spread — states and DX — is drawn under it.
+    var showsEventSpread: Bool = false
 
     /// Which multiplier lists the operator has collapsed, remembered per party.
     @State private var settings = AppSettings.shared
@@ -36,6 +41,10 @@ struct ScoreSidebar: View {
                 // (spec 2026-08-25 decision 2; one log, both submissions).
                 if !log.myPotaRefs.isEmpty {
                     PotaActivationSection(log: log)
+                } else if showsEventSpread {
+                    // The activation panel carries the same states · DX
+                    // line, so an event worked from a park says it once.
+                    EventSpreadSection(log: log)
                 }
                 if let party {
                     CombinedBreakdownSection(log: log, party: party, members: members)
@@ -111,17 +120,36 @@ struct ScoreSidebar: View {
         }
     }
 
-    private struct Figure {
+    struct Figure {
         var label: String
         var value: String
         var tint: Color?
     }
 
+    private var scoreFigures: [Figure] {
+        Self.figures(score: score, party: party, eventLog: showsEventSpread)
+    }
+
+    /// The card's big figure and the word over it: the score, or — for a
+    /// special event log, which has none — the contact count.
+    static func headline(
+        score: ScoreEngine.ScoreBreakdown, eventLog: Bool
+    ) -> (heading: String, value: Int) {
+        eventLog ? (EventSpread.totalHeading, score.validQSOs) : ("SCORE", score.total)
+    }
+
     /// The score rows, in the order they are drawn. Category and dupes are
     /// conditional; the four above them never are, which is what lets the rate
     /// figures line up against them without any special-casing.
-    private var scoreFigures: [Figure] {
-        var figures = [
+    ///
+    /// A special event log keeps the dupes row alone: its contact count is
+    /// the headline, and points, mults and bonus would be a column of zeros
+    /// about a log that was never scored. The rate rows draw beside empty
+    /// cells, as they do past the end of any shorter list.
+    static func figures(
+        score: ScoreEngine.ScoreBreakdown, party: PartyDefinition?, eventLog: Bool
+    ) -> [Figure] {
+        var figures: [Figure] = eventLog ? [] : [
             Figure(label: "QSOs", value: "\(score.validQSOs)"),
             Figure(label: "Points", value: "\(score.qsoPoints)"),
             Figure(label: "Mults", value: "\(score.multiplierCount)"),
@@ -139,7 +167,7 @@ struct ScoreSidebar: View {
                 Figure(label: "QRP / QRO", value: "\(score.qrpQSOs) / \(score.otherQSOs)")
             )
         }
-        if !score.categoryFactor.isOne {
+        if !eventLog, !score.categoryFactor.isOne {
             figures.append(Figure(label: "Category ×", value: score.categoryFactor.displayString))
         }
         if score.dupeCount > 0 {
@@ -216,12 +244,13 @@ struct ScoreSidebar: View {
     /// font size. Four columns — label, value, label, value.
     private func totalsGrid(rate: [RateColumn.Row]) -> some View {
         let figures = scoreFigures
+        let headline = Self.headline(score: score, eventLog: showsEventSpread)
         return Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
             GridRow {
-                heading("SCORE").gridCellColumns(2)
+                heading(headline.heading).gridCellColumns(2)
             }
             GridRow {
-                Text("\(score.total.formatted())")
+                Text("\(headline.value.formatted())")
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .gridCellColumns(2)
