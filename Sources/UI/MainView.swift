@@ -53,6 +53,9 @@ struct MainView: View {
     /// 2026-08-15 ⌘E "did nothing" twelve times in a row while AppKit was
     /// logging "Unable to display save panel" (`AppIntegrity`).
     @State private var exportNotice: String?
+    /// The linker's line for the notice strip: what became of the contact
+    /// just logged here in the other open logs, or which way ⌥⌘L went.
+    @State private var copyNotice: String?
     @State private var keyMonitor: Any?
     /// The second monitor: media keys (`.systemDefined`), watched only so an
     /// F-key that arrives as brightness or backlight can say so. Never
@@ -76,6 +79,7 @@ struct MainView: View {
     /// Where the window opened against where it was saved — the one line
     /// that tells a jump the operator saw from one the app made.
     private static let windowLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "window")
+    private static let linkerLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "linker")
     /// ⌃⌘S, or the toolbar's Score button: the score sidebar hidden, so this
     /// window can be pushed into a corner while another keeps its sidebar.
     /// Per window, restored with it. The strip shows the total meanwhile.
@@ -499,6 +503,7 @@ struct MainView: View {
                 focus: $focusedField,
                 workedBeforeHeight: $workedBeforeHeight,
                 exportNotice: $exportNotice,
+                copyNotice: $copyNotice,
                 repeatCQ: $repeatCQ,
                 repeatPaused: repeatPaused,
                 cqFrequencyHz: cqFrequencyHz,
@@ -556,6 +561,13 @@ struct MainView: View {
         .onChange(of: settings.hubSpotsEnabled) { syncHubSpotClient() }
         .onChange(of: settings.potaSpotsInParties) { syncPotaBoardClient() }
         .onChange(of: settings.qsoBroadcast) { broadcaster.configure(settings.qsoBroadcast) }
+        // ⌥⌘L says which way it went, in the strip — the menu item carries
+        // no checkmark (it may not read the setting at launch).
+        .onChange(of: settings.copyContactsToInStateLogs) {
+            copyNotice = settings.copyContactsToInStateLogs
+                ? "Copying contacts to in-state logs is on (⌥⌘L)"
+                : "Copying contacts to in-state logs is off (⌥⌘L)"
+        }
         // The board lands in the same store as every other feed, wholesale
         // per poll — a row gone from the feed is QRT or expired. Receiving
         // spots is assistance, recorded exactly as the hub records it.
@@ -673,6 +685,7 @@ struct MainView: View {
         spotPurgeTask = nil
         spotClient.disconnect()
         broadcaster.shutdown()
+        LogLinker.shared.unregister(document)
         document.qsoObserver = nil
         bandMapBolt?.close()
         bandMapBolt = nil
@@ -1219,7 +1232,16 @@ struct MainView: View {
                 contest: ContestCatalog.contest(id: document.log.partyID),
                 scoring: { Self.rowScoring($0, liveScore: liveScore) }
             )
+            // And to the other open logs: a contact logged out-of-state is
+            // copied into the in-state log and kept in step (`LogLinker`).
+            // After the broadcaster, so RUMlogNG hears the original first.
+            LogLinker.shared.handle(change, in: document)
         }
+        LogLinker.shared.register(
+            document,
+            keep: { keepLinkedChange() },
+            notify: { copyNotice = $0 }
+        )
         // The download may land after the operator has moved to another
         // party; the tag check keeps a late file from leaking into it.
         callHistoryClient.onIndex = { [weak flow] partyID, parsed in
@@ -2264,6 +2286,35 @@ struct MainView: View {
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
             if let error {
                 NSLog("Auto-save after QSO change failed: \(error)")
+            }
+        }
+    }
+
+    /// Keep what `LogLinker` just changed in this log. Its changes register
+    /// no undo — ⌘Z here must only undo what was done here — so nothing has
+    /// marked the document edited, and this window may not be the tab in
+    /// front, where `.onChange(of: document.log.qsos)` is unproven. So the
+    /// linker asks outright: write through to the file as every row change
+    /// does, or, for a log with no file yet, mark it edited so closing it
+    /// asks. Each outcome is logged — that line is the evidence a copy made
+    /// into a background tab reached the disk.
+    private func keepLinkedChange() {
+        let label = LogDocument.contestShortLabel(partyID: document.log.partyID)
+        guard let window = hostWindow,
+              let nsDocument = window.windowController?.document as? NSDocument else {
+            Self.linkerLog.error("kept linked change in \(label, privacy: .public): no document reachable")
+            return
+        }
+        guard let url = nsDocument.fileURL else {
+            nsDocument.updateChangeCount(.changeDone)
+            Self.linkerLog.info("kept linked change in \(label, privacy: .public): marked edited (no file yet)")
+            return
+        }
+        nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
+            if let error {
+                Self.linkerLog.error("kept linked change in \(label, privacy: .public): save failed — \(error.localizedDescription, privacy: .public)")
+            } else {
+                Self.linkerLog.info("kept linked change in \(label, privacy: .public): saved")
             }
         }
     }

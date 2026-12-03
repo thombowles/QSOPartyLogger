@@ -32,6 +32,14 @@ struct QSOPartyLoggerApp: App {
                     AppSettings.shared.showShortcutHints.toggle()
                 }
                 .keyboardShortcut("/", modifiers: .command)
+                // Linked copies between open logs, off or on (⌥⌘L). A Button
+                // for the same reason as the one above: a Toggle's checkmark
+                // would read the setting while the menu is built at launch.
+                // The log window's notice strip says which way it went.
+                Button("Copy Contacts to In-State Logs") {
+                    AppSettings.shared.copyContactsToInStateLogs.toggle()
+                }
+                .keyboardShortcut("l", modifiers: [.command, .option])
             }
         }
 

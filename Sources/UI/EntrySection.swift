@@ -37,6 +37,9 @@ struct EntrySection: View {
     /// only when the height actually changes, not per keystroke.
     @Binding var workedBeforeHeight: CGFloat
     @Binding var exportNotice: String?
+    /// What `LogLinker` did with the contact just logged here — copied into
+    /// the in-state log, or not and why — and which way ⌥⌘L just went.
+    @Binding var copyNotice: String?
     @Binding var repeatCQ: Bool
     let repeatPaused: Bool
     let cqFrequencyHz: Int?
@@ -262,6 +265,27 @@ struct EntrySection: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Dismiss export notice")
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 4)
+        }
+        // What became of the contact in the other open logs — "Also logged
+        // in TQP as WA", or why it was not copied. Quiet grey: it is news,
+        // not a fault. The next contact's line replaces it.
+        if let notice = copyNotice {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Label(notice, systemImage: "arrow.turn.down.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    copyNotice = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss copy notice")
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 4)
