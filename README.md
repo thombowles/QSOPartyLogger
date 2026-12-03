@@ -907,6 +907,11 @@ you switch to NON-ASSISTED *after* taking spots, an orange badge says so —
 those contacts are already made. Dismiss it with ⌘.; it returns once more at
 Cabrillo export, which is never altered or held up.
 
+A [Special Event Station log](#a-special-event-station-log) is not an entry
+and declares no category — Contest Setup shows it none — so there is no claim
+for a spot to break: its spots always flow, and the badge never appears there.
+Switch the same log to a party and the party's claim governs again at once.
+
 ### Spotting to the networks (⇧⌘S)
 
 One shortcut, one sheet, every network that applies. Your operating mode
@@ -934,6 +939,12 @@ The sheet opens from any log, not only a QSO party's. A log with no party — a
 dedicated POTA log — offers the cluster and POTA: its cluster remark leads
 with the contest's own identifier (`DX 14250 KE5CW POTA …`), the county row
 is not drawn, and the hub row says *QSO Party Hub takes QSO party spots only*.
+A Special Event Station log is the same, with two differences: the remark
+leads with the log's event name (nothing, when it has none), and the spot is
+the **event's call, posted by you** — the cluster is signed in as the
+operator, so `DX 14250 W1AW/5 WAS-250` goes out and the world reads
+`DX de KE5CW: 14250.0 W1AW/5 WAS-250`; on POTA the activator is `W1AW/5` and
+the spotter is you.
 
 A network that isn't on offer stays greyed with the reason in place of the
 preview — *Not connected — Spots ▸ Connect*, *This party has no page on
@@ -1352,6 +1363,14 @@ asks of its operators is yours to follow; the app enforces none of it.
 - **F1 calls CQ for the event.** The default messages are `CQ {EVENT}
   {MYCALL}` and `{CALL} {RST}`; `{EVENT}` is the log's event name, and with
   none the message keys plain `CQ W1AW/5`.
+- **The cluster knows you as you.** A cluster account is a person's, so the
+  node is signed in with the **operator's** call, never the event's — and it
+  connects whatever the Category section last said, because an event log
+  claims nothing and [spots always
+  flow](#non-assisted-means-no-spots). ⇧⌘S in Run spots the event's call on
+  your frequency, from you: `DX de KE5CW: 14250.0 W1AW/5 WAS-250`, the event
+  name leading the remark. Nothing is ever posted without the sheet and its
+  `Return`.
 
 - **⌘E writes the file the event's coordinator needs.** ADIF keeps the two
   calls apart, and so does the export — every record carries both, and the

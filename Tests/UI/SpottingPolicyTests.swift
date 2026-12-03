@@ -64,6 +64,33 @@ final class SpottingPolicyTests: XCTestCase {
             "the board is spotting assistance like any other network")
     }
 
+    // MARK: A special event log claims nothing
+
+    /// An event log enters no contest, so there is no NON-ASSISTED claim to
+    /// protect — and Contest Setup shows it no Assisted control to change.
+    /// Spots always flow; the POTA board still needs its own opt-in.
+    func testAnEventLogAlwaysTakesSpots() {
+        XCTAssertTrue(SpottingPolicy.allowsIncomingSpots(.nonAssisted, eventStation: true))
+        XCTAssertTrue(SpottingPolicy.allowsIncomingSpots(.assisted, eventStation: true))
+        XCTAssertFalse(SpottingPolicy.allowsIncomingSpots(.nonAssisted))            // unchanged default
+        XCTAssertTrue(SpottingPolicy.potaShouldPoll(isPotaProgramLog: false, partyOptIn: true,
+                                                    claim: .nonAssisted, eventStation: true))
+        XCTAssertFalse(SpottingPolicy.potaShouldPoll(isPotaProgramLog: false, partyOptIn: false,
+                                                     claim: .nonAssisted, eventStation: true))
+        XCTAssertFalse(SpottingPolicy.potaShouldPoll(isPotaProgramLog: false, partyOptIn: true,
+                                                     claim: .nonAssisted),
+                       "a party log's claim still governs")
+    }
+
+    /// The "spots already used" badge reports a contradiction between the
+    /// record and the claim. With no claim there is nothing to contradict —
+    /// the profile's dormant NON-ASSISTED default must not raise it.
+    func testAnEventLogNeverShowsTheClaimConflict() {
+        XCTAssertFalse(SpottingPolicy.claimConflict(recorded: true, eventStation: true))
+        XCTAssertTrue(SpottingPolicy.claimConflict(recorded: true, eventStation: false))
+        XCTAssertFalse(SpottingPolicy.claimConflict(recorded: false, eventStation: false))
+    }
+
     /// A blocked control that does not say why is a bug report. This one names
     /// the setting and where it lives.
     func testBlockedReasonNamesTheFixAndWhereItLives() {

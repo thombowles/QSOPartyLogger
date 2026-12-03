@@ -568,7 +568,12 @@ struct MainView: View {
         .onChange(of: settings.potaSpotsInParties) { syncPotaBoardClient() }
         .onChange(of: settings.qsoBroadcast) { broadcaster.configure(settings.qsoBroadcast) }
         // A special event log sends only once its own Setup switch says so.
-        .onChange(of: document.log.partyID) { syncBroadcastHold() }
+        // And the spotting rule follows the contest too: an event log claims
+        // nothing, so leaving one for a NON-ASSISTED entry drops the feeds.
+        .onChange(of: document.log.partyID) {
+            syncBroadcastHold()
+            enforceSpottingPolicy()
+        }
         .onChange(of: document.log.sendsToLogbook) { syncBroadcastHold() }
         // ⌥⌘L says which way it went, in the strip — the menu item carries
         // no checkmark (it may not read the setting at launch).
@@ -616,7 +621,7 @@ struct MainView: View {
         // A conflict that returns — spots on the record from an assisted
         // stretch, the claim now back to NON-ASSISTED — stands the badge back
         // up; going quiet leaves the dismissal alone.
-        .onChange(of: document.log.spotsContradictNonAssistedClaim) { _, conflict in
+        .onChange(of: spotClaimConflict) { _, conflict in
             spotWarningDismissed = SpottingPolicy.rearm(
                 dismissed: spotWarningDismissed, conflict: conflict
             )
@@ -743,7 +748,7 @@ struct MainView: View {
             }
 
             if SpottingPolicy.isVisible(
-                conflict: document.log.spotsContradictNonAssistedClaim,
+                conflict: spotClaimConflict,
                 dismissed: spotWarningDismissed
             ) {
                 HStack(spacing: 5) {
@@ -1101,7 +1106,28 @@ struct MainView: View {
 
     /// Whether this entry's declared category permits incoming spots at all.
     private var spottingAllowed: Bool {
-        SpottingPolicy.allowsIncomingSpots(document.log.station.categoryAssisted)
+        SpottingPolicy.allowsIncomingSpots(document.log.station.categoryAssisted,
+                                           eventStation: isEventLog)
+    }
+
+    /// A log operated under an event's callsign — the contest's own trait.
+    /// It has two calls and no entry category.
+    private var isEventLog: Bool {
+        flow.standaloneContest?.eventStation == true
+    }
+
+    /// The call this log signs in and posts spots as: the operator's own in
+    /// an event log — a cluster account is a person's — and the station
+    /// callsign everywhere else (`EventStation.loginCall`).
+    private var loginCall: String {
+        EventStation.loginCall(log: document.log, contest: flow.standaloneContest)
+    }
+
+    /// Whether spots on the record contradict a NON-ASSISTED claim. An event
+    /// log claims nothing, so never there.
+    private var spotClaimConflict: Bool {
+        SpottingPolicy.claimConflict(recorded: document.log.spotsContradictNonAssistedClaim,
+                                     eventStation: isEventLog)
     }
 
     /// Make the world match the declared category: no feeds, and no spots
@@ -1136,7 +1162,7 @@ struct MainView: View {
         spotClient.connect(
             host: settings.clusterHost,
             port: port,
-            callsign: document.log.station.callsign,
+            callsign: loginCall,
             initialCommands: settings.clusterCommands
         )
         guard spotClient.status != .disconnected else { return }  // refused (no host/call)
@@ -1272,7 +1298,7 @@ struct MainView: View {
         callbookClient.prewarmCredentials()
         if settings.clusterAutoConnect,
            !settings.clusterHost.trimmingCharacters(in: .whitespaces).isEmpty,
-           !document.log.station.callsign.isEmpty,
+           !loginCall.isEmpty,
            spotClient.status == .disconnected {
             connectCluster()
         }
@@ -1744,11 +1770,15 @@ struct MainView: View {
 
     /// What a spot from this log can carry: a QSO party's own scope — its
     /// Cabrillo name on the cluster, its hub, its counties — or, for a log
-    /// with no party (POTA), the contest's identifier as the cluster tag and
-    /// nothing else. `nil` only when the log's contest is not installed.
+    /// with no party, a cluster tag and nothing else: the contest's
+    /// identifier (POTA), or a special event log's own event name — and no
+    /// tag at all while it has none (`EventStation.clusterTag`). `nil` only
+    /// when the log's contest is not installed.
     private var spotScope: SpotScope? {
         if let party { return SpotScope(party: party) }
-        return flow.standaloneContest.map { SpotScope(clusterTag: $0.cabrillo.contest) }
+        return flow.standaloneContest.map {
+            SpotScope(clusterTag: EventStation.clusterTag(log: document.log, contest: $0))
+        }
     }
 
     /// Whether spotting is possible at all: a contest to spot from, a
@@ -1849,8 +1879,9 @@ struct MainView: View {
         guard canSpot(target: target) else { return }
         // A party's prefill knows its counties; a log with no party has no
         // county to offer, and the same rules for the rest — caps, and a
-        // blank frequency rather than a guessed one.
-        let poster = document.log.station.callsign
+        // blank frequency rather than a guessed one. The poster is whoever
+        // is signed in to the cluster: the operator, in an event log.
+        let poster = loginCall
         let hub = party.map {
             HubSpotPrefill.fields(station: station, frequencyKHz: frequencyKHz,
                                   location: location, poster: poster, party: $0)
@@ -1986,7 +2017,8 @@ struct MainView: View {
         if SpottingPolicy.potaShouldPoll(
             isPotaProgramLog: flow.standaloneContest?.potaProgram == true,
             partyOptIn: settings.potaSpotsInParties,
-            claim: document.log.station.categoryAssisted
+            claim: document.log.station.categoryAssisted,
+            eventStation: isEventLog
         ) {
             potaBoardClient.start()
         } else {
@@ -2549,7 +2581,7 @@ struct MainView: View {
         // carries no CATEGORY-ASSISTED claim and does not re-arm.
         spotWarningDismissed = SpottingPolicy.rearm(
             dismissed: spotWarningDismissed,
-            conflict: document.log.spotsContradictNonAssistedClaim
+            conflict: spotClaimConflict
         )
         guard let party else { return }
         presentExport(

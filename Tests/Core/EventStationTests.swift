@@ -201,6 +201,43 @@ final class EventStationTests: XCTestCase {
         XCTAssertEqual(EventStation.fileNameSafe("KE5CW"), "KE5CW")
     }
 
+    // MARK: The spot an event log composes
+
+    /// End to end through the pure pieces the window wires together: the
+    /// spotted call is the event's, the poster is the operator, and the
+    /// cluster remark is the event's name on one sanitised line.
+    func testAnEventSelfSpotIsTheEventCallFromTheOperator() {
+        let contest = contest(eventStation: true, cabrillo: "SPECIAL-EVENT")
+        var log = ContestLog(partyID: "event", station: StationProfile(callsign: "W1AW/5", operators: "KE5CW"))
+        log.eventName = "WAS 250/TX"
+        let scope = SpotScope(clusterTag: EventStation.clusterTag(log: log, contest: contest))
+        let draft = SpotDraft(station: log.station.callsign, frequencyKHz: 14250, county: nil, comment: "",
+                              poster: EventStation.loginCall(log: log, contest: contest), park: "US-1234",
+                              mode: "SSB", networks: [.cluster, .pota])
+        XCTAssertEqual(draft.preview(for: .cluster, scope: scope), "DX 14250 W1AW/5 WAS 250/TX")
+        XCTAssertEqual(draft.potaFields.activator, "W1AW/5")
+        XCTAssertEqual(draft.potaFields.spotter, "KE5CW")
+        XCTAssertNil(scope.party, "no party: the hub is never on offer")
+        XCTAssertEqual(draft.problem(for: .hub, scope: scope), SpotNetworkAvailability.hubPartiesOnly)
+    }
+
+    /// An event name pasted with a line break cannot end the cluster command
+    /// early; with no name there is no remark at all — "SPECIAL-EVENT" would
+    /// tell a cluster reader nothing.
+    func testAnEventSpotRemarkIsOneLineAndEmptyWithoutAName() {
+        let contest = contest(eventStation: true, cabrillo: "SPECIAL-EVENT")
+        var log = ContestLog(partyID: "event", station: StationProfile(callsign: "W1AW/5", operators: "KE5CW"))
+        let draft = SpotDraft(station: "W1AW/5", frequencyKHz: 7180, county: nil, comment: "",
+                              poster: "KE5CW", park: "", mode: "SSB", networks: [.cluster])
+        XCTAssertEqual(draft.preview(for: .cluster,
+                                     scope: SpotScope(clusterTag: EventStation.clusterTag(log: log, contest: contest))),
+                       "DX 7180 W1AW/5")
+        log.eventName = "WAS-250\nDX 14000 EVIL"
+        XCTAssertEqual(draft.preview(for: .cluster,
+                                     scope: SpotScope(clusterTag: EventStation.clusterTag(log: log, contest: contest))),
+                       "DX 7180 W1AW/5 WAS-250 DX 14000 EVIL")
+    }
+
     // MARK: Persistence
 
     func testEventLogRoundTripsItsNameAndSwitch() throws {

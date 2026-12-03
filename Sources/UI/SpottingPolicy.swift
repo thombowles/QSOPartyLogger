@@ -30,8 +30,22 @@ enum SpottingPolicy {
     // MARK: Prevention
 
     /// The whole rule: only an assisted entry may take spots.
-    static func allowsIncomingSpots(_ claim: StationProfile.CategoryAssisted) -> Bool {
-        claim == .assisted
+    ///
+    /// A special event log (`eventStation`) is not an entry: it enters no
+    /// contest, declares no category — Contest Setup shows it none — and so
+    /// has no claim for a spot to invalidate. Its spots always flow.
+    static func allowsIncomingSpots(
+        _ claim: StationProfile.CategoryAssisted, eventStation: Bool = false
+    ) -> Bool {
+        eventStation || claim == .assisted
+    }
+
+    /// Whether the record contradicts the claim — the badge's condition
+    /// (`ContestLog.spotsContradictNonAssistedClaim` is `recorded`). Never
+    /// for an event log, whose profile still carries a dormant NON-ASSISTED
+    /// default that nobody declared.
+    static func claimConflict(recorded: Bool, eventStation: Bool) -> Bool {
+        recorded && !eventStation
     }
 
     /// Whether the hub poller should be running. The hub is a spotting
@@ -49,12 +63,15 @@ enum SpottingPolicy {
     /// so there is no claim to protect. A party log polls only when the
     /// operator opted in AND the same claim rule that governs the hub
     /// allows it: the board is spotting assistance like any other network.
+    ///
+    /// A special event log has no claim either, but it is not a POTA log:
+    /// the board joins only on the same opt-in a party log uses.
     static func potaShouldPoll(
         isPotaProgramLog: Bool, partyOptIn: Bool,
-        claim: StationProfile.CategoryAssisted
+        claim: StationProfile.CategoryAssisted, eventStation: Bool = false
     ) -> Bool {
         if isPotaProgramLog { return true }
-        return partyOptIn && allowsIncomingSpots(claim)
+        return partyOptIn && allowsIncomingSpots(claim, eventStation: eventStation)
     }
 
     /// Why the connect controls are switched off. A blocked control that does
