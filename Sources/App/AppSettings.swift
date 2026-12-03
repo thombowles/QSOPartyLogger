@@ -16,7 +16,10 @@ final class AppSettings {
     func isBacked(by store: UserDefaults) -> Bool { defaults === store }
 
     var radioID: String {
-        didSet { defaults.set(radioID, forKey: "radioID") }
+        didSet {
+            defaults.set(radioID, forKey: "radioID")
+            loadNetworkEndpoint()
+        }
     }
 
     var portPath: String {
@@ -27,13 +30,88 @@ final class AppSettings {
         didSet { defaults.set(baudRate, forKey: "baudRate") }
     }
 
-    /// Network CAT (radios reached over TCP): host/IP and port.
+    /// Network CAT (radios reached over TCP): host/IP and port — **the
+    /// selected radio's own**. Each network radio keeps its pair
+    /// (`networkEndpoints`), so switching between two of them is one pick in
+    /// the radio bar rather than a retype of both fields. The two plain keys
+    /// are still written, as the last pair in use.
     var tcpHost: String {
-        didSet { defaults.set(tcpHost, forKey: "tcpHost") }
+        didSet {
+            defaults.set(tcpHost, forKey: "tcpHost")
+            saveNetworkEndpoint()
+        }
     }
 
     var tcpPort: Int {
-        didSet { defaults.set(tcpPort, forKey: "tcpPort") }
+        didSet {
+            defaults.set(tcpPort, forKey: "tcpPort")
+            saveNetworkEndpoint()
+        }
+    }
+
+    // MARK: Host and port, per radio
+
+    /// `[radioID: ["host": String, "port": Int]]`.
+    private static let networkEndpointsKey = "networkEndpoints"
+
+    /// Set while `radioID.didSet` is filling the two fields from a radio's
+    /// saved pair, so that filling them is not mistaken for an edit.
+    @ObservationIgnored private var isLoadingEndpoint = false
+
+    private static func savedEndpoint(for radioID: String, in defaults: UserDefaults) -> (host: String, port: Int)? {
+        guard let entry = defaults.dictionary(forKey: networkEndpointsKey)?[radioID] as? [String: Any],
+              let host = entry["host"] as? String, let port = entry["port"] as? Int else { return nil }
+        return (host, port)
+    }
+
+    private static func store(host: String, port: Int, for radioID: String, in defaults: UserDefaults) {
+        var all = defaults.dictionary(forKey: networkEndpointsKey) ?? [:]
+        all[radioID] = ["host": host, "port": port]
+        defaults.set(all, forKey: networkEndpointsKey)
+    }
+
+    /// The pair a network radio starts on: its saved one, else what its
+    /// descriptor offers. `nil` for a radio that is not reached over a network.
+    private static func endpoint(for radioID: String, in defaults: UserDefaults) -> (host: String, port: Int)? {
+        guard let descriptor = RadioRegistry.descriptor(id: radioID),
+              let defaultPort = descriptor.defaultNetworkPort else { return nil }
+        let saved = savedEndpoint(for: radioID, in: defaults)
+        return (saved?.host ?? descriptor.defaultHost ?? "", saved?.port ?? Int(defaultPort))
+    }
+
+    /// Once: the single pair every network radio used to share becomes the
+    /// selected radio's — or, with a serial radio selected, the first network
+    /// radio's, which is the only one it can have been typed for. Marked done
+    /// even with nothing to move, so a pair written later is never mistaken
+    /// for an old shared one.
+    private static func migrateSharedEndpoint(in defaults: UserDefaults, selectedRadioID: String) {
+        guard defaults.object(forKey: networkEndpointsKey) == nil else { return }
+        defaults.set([String: Any](), forKey: networkEndpointsKey)
+        let host = defaults.string(forKey: "tcpHost") ?? ""
+        guard !host.isEmpty else { return }
+        let selected = RadioRegistry.descriptor(id: selectedRadioID)
+        let owner = selected?.defaultNetworkPort != nil
+            ? selected
+            : RadioRegistry.all.first { $0.defaultNetworkPort != nil }
+        guard let owner, let defaultPort = owner.defaultNetworkPort else { return }
+        let port = defaults.object(forKey: "tcpPort") as? Int ?? Int(defaultPort)
+        store(host: host, port: port, for: owner.id, in: defaults)
+    }
+
+    private func saveNetworkEndpoint() {
+        guard !isLoadingEndpoint,
+              RadioRegistry.descriptor(id: radioID)?.defaultNetworkPort != nil else { return }
+        Self.store(host: tcpHost, port: tcpPort, for: radioID, in: defaults)
+    }
+
+    /// A newly picked network radio shows its own pair. A serial radio has
+    /// none, and the fields — hidden for it — are left as they were.
+    private func loadNetworkEndpoint() {
+        guard let endpoint = Self.endpoint(for: radioID, in: defaults) else { return }
+        isLoadingEndpoint = true
+        tcpHost = endpoint.host
+        tcpPort = endpoint.port
+        isLoadingEndpoint = false
     }
 
     /// DX cluster (spots) connection.
@@ -492,15 +570,22 @@ final class AppSettings {
     /// app — production behaviour is unchanged.
     init(defaults: UserDefaults = Preferences.store) {
         self.defaults = defaults
-        radioID = defaults.string(forKey: "radioID") ?? RadioRegistry.defaultRadioID
+        let storedRadioID = defaults.string(forKey: "radioID") ?? RadioRegistry.defaultRadioID
+        radioID = storedRadioID
         portPath = defaults.string(forKey: "portPath") ?? ""
         baudRate = defaults.object(forKey: "baudRate") as? Int ?? RadioRegistry.defaultBaud
-        tcpHost = defaults.string(forKey: "tcpHost") ?? ""
-        // 0 only in a serial-only catalog, where the host/port fields are never
-        // shown; `RadioController.connect` substitutes the connected radio's
-        // own port for any value outside 1...65535 regardless.
-        tcpPort = defaults.object(forKey: "tcpPort") as? Int
-            ?? RadioRegistry.defaultNetworkPort.map { Int($0) } ?? 0
+        Self.migrateSharedEndpoint(in: defaults, selectedRadioID: storedRadioID)
+        if let endpoint = Self.endpoint(for: storedRadioID, in: defaults) {
+            tcpHost = endpoint.host
+            tcpPort = endpoint.port
+        } else {
+            tcpHost = defaults.string(forKey: "tcpHost") ?? ""
+            // 0 only in a serial-only catalog, where the host/port fields are
+            // never shown; `RadioController.connect` substitutes the connected
+            // radio's own port for any value outside 1...65535 regardless.
+            tcpPort = defaults.object(forKey: "tcpPort") as? Int
+                ?? RadioRegistry.defaultNetworkPort.map { Int($0) } ?? 0
+        }
         clusterHost = defaults.string(forKey: "clusterHost") ?? ""
         clusterPort = defaults.object(forKey: "clusterPort") as? Int ?? 7300
         qrzEnabled = defaults.object(forKey: "qrzEnabled") as? Bool ?? false

@@ -731,7 +731,8 @@ which has no key line to use instead.
 
 Radio bar → **FlexRadio 6000/8000 (TCP)** → enter the radio's IP (mDNS names
 work) and port 4992 → **Connect**. CW keys through CWX automatically; there are
-no control lines to wire.
+no control lines to wire. Each network radio in the list remembers its own
+address and port, so switching between two of them is one pick, not a retype.
 
 The first connection triggers macOS's **Local Network** permission prompt. Allow
 it, or the Flex is unreachable (System Settings → Privacy & Security → Local
@@ -1577,7 +1578,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3661 unit tests**, none of which need hardware, a network or a microphone —
+**3670 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
