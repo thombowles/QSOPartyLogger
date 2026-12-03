@@ -267,6 +267,11 @@ final class AdifExporterTests: XCTestCase {
         XCTAssertEqual(
             AdifExporter.potaFileName(callsign: "ke5cw", park: "US-0001@US-ME", date: date),
             "KE5CW@US-0001-20260817-US-ME.adi")
+        // A portable call's `/` cannot be in a file name: it follows the
+        // saved log name's rule.
+        XCTAssertEqual(
+            AdifExporter.potaFileName(callsign: "KE5CW/P", park: "US-1111", date: date),
+            "KE5CW-P@US-1111-20260817.adi")
     }
 
     func testFirstQSODatePerPark() {

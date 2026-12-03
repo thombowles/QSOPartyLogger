@@ -744,4 +744,159 @@ final class LogDocumentTests: XCTestCase {
         doc.log = try LogDocument.decodeUpgrading(try log.encoded())
         XCTAssertEqual(seen(), [])
     }
+
+    // MARK: Special Event Station — names (2026-12-03)
+
+    /// 2026-12-16 UTC.
+    private let dec16 = Date(timeIntervalSince1970: 1_797_433_200)
+
+    /// The event's name stands where a party's id does, and a portable
+    /// call's `/` never reaches a default name — the rule saved file names
+    /// already follow.
+    func testEventLogNameUsesTheEventAndNoSlash() {
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "specialevent", callsign: "w1aw/5", date: dec16,
+                                                      eventName: "WAS-250"), "2026-12-16 WAS-250 W1AW-5")
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "specialevent", callsign: "W1AW/5", date: dec16),
+                       "2026-12-16 SPECIALEVENT W1AW-5")
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "specialevent", callsign: "W1AW/5", date: dec16,
+                                                      eventName: "WAS 250/TX"), "2026-12-16 WAS 250-TX W1AW-5")
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "specialevent", callsign: "W1AW/5", date: dec16,
+                                                      eventName: "   "), "2026-12-16 SPECIALEVENT W1AW-5",
+                       "a blank name is no name")
+    }
+
+    func testPartyNamesAreUnchangedExceptTheSlash() {
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "ksqp", callsign: "KE5CW", date: dec16),
+                       "2026-12-16 KSQP KE5CW")
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "ksqp", callsign: "KE5CW/M", date: dec16),
+                       "2026-12-16 KSQP KE5CW-M")
+    }
+
+    func testPotaOutingNameHasNoSlash() {
+        XCTAssertEqual(LogDocument.defaultDisplayName(partyID: "pota", callsign: "KE5CW/P", date: dec16,
+                                                      activatedParks: ["US-1234"], potaProgram: true),
+                       "2026-12-16-KE5CW-P@US-1234")
+    }
+
+    func testShortLabelIsTheEventName() {
+        XCTAssertEqual(LogDocument.contestShortLabel(partyID: "specialevent", eventName: "WAS-250"), "WAS-250")
+        XCTAssertEqual(LogDocument.contestShortLabel(partyID: "specialevent", eventName: ""), "SPECIALEVENT")
+        XCTAssertEqual(LogDocument.contestShortLabel(partyID: "specialevent", eventName: "  "), "SPECIALEVENT")
+    }
+
+    /// The draft's name and the export stem follow the log's event name.
+    func testMirrorNameCarriesTheEventName() {
+        var log = ContestLog(partyID: "specialevent", station: StationProfile(callsign: "W1AW/5", operators: "KE5CW"))
+        log.eventName = "WAS-250"
+        log.qsos = [QSO(timestampUTC: dec16, call: "K1ABC", band: .m20, modeClass: .cw, rawMode: "CW",
+                        sent: [ExchangeElementID.rst: "599"], rcvd: [ExchangeElementID.rst: "599"])]
+        XCTAssertEqual(LogDocument.mirrorFileName(for: log), "2026-12-16 WAS-250 W1AW-5")
+        XCTAssertEqual(LogDocument.exportBaseName(fileURL: nil, log: log), "2026-12-16 WAS-250 W1AW-5")
+    }
+
+    // MARK: Special Event Station — Contest Setup's save
+
+    /// Puts the remembered profile back however the test leaves it —
+    /// including back to nothing, which the setting's own `didSet` cannot do.
+    @MainActor
+    private func restoringRememberedProfile() {
+        let original = Preferences.store.data(forKey: "lastStationProfile")
+        addTeardownBlock { @MainActor in
+            if let original {
+                Preferences.store.set(original, forKey: "lastStationProfile")
+                AppSettings.shared.lastStationProfile = LogDocument.savedStationProfile()
+            } else {
+                AppSettings.shared.lastStationProfile = nil
+                Preferences.store.removeObject(forKey: "lastStationProfile")
+            }
+        }
+    }
+
+    @MainActor
+    func testUpdateStationStoresTheEventFieldsAndUndoRestoresThem() {
+        restoringRememberedProfile()
+        let doc = LogDocument()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        doc.updateStation(
+            StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+            location: .outOfState(location: ""), partyID: "specialevent",
+            eventName: "  WAS-250 ", sendsToLogbook: true, undoManager: undo
+        )
+        undo.endUndoGrouping()
+        XCTAssertEqual(doc.log.eventName, "WAS-250", "trimmed, case kept")
+        XCTAssertTrue(doc.log.sendsToLogbook)
+
+        undo.undo()
+        XCTAssertEqual(doc.log.eventName, "")
+        XCTAssertFalse(doc.log.sendsToLogbook)
+        XCTAssertEqual(doc.log.partyID, "ksqp")
+
+        undo.redo()
+        XCTAssertEqual(doc.log.eventName, "WAS-250")
+        XCTAssertTrue(doc.log.sendsToLogbook)
+    }
+
+    /// A caller that does not mention the event fields leaves them alone —
+    /// every existing call site.
+    @MainActor
+    func testUpdateStationWithoutEventFieldsLeavesThemAlone() {
+        restoringRememberedProfile()
+        let doc = LogDocument()
+        doc.log.eventName = "WAS-250"
+        doc.log.sendsToLogbook = true
+        doc.updateStation(StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+                          location: .outOfState(location: ""), partyID: "specialevent", undoManager: nil)
+        XCTAssertEqual(doc.log.eventName, "WAS-250")
+        XCTAssertTrue(doc.log.sendsToLogbook)
+    }
+
+    /// The next new log must open as the operator. Saving an event log's
+    /// Setup keeps the remembered identity and takes only the station's
+    /// facts.
+    @MainActor
+    func testAnEventLogNeverBecomesTheRememberedCallsign() {
+        restoringRememberedProfile()
+        AppSettings.shared.lastStationProfile = StationProfile(callsign: "KE5CW", name: "TOM BOWLES")
+        var station = StationProfile(callsign: "W1AW/5", name: "TOM BOWLES", operators: "KE5CW")
+        station.county = "POTTER"
+        station.cqZone = "4"
+        let doc = LogDocument()
+        doc.updateStation(station, location: .outOfState(location: ""),
+                          partyID: "specialevent", undoManager: nil)
+
+        XCTAssertEqual(doc.log.station.callsign, "W1AW/5", "the log itself is the event's")
+        let remembered = AppSettings.shared.lastStationProfile
+        XCTAssertEqual(remembered?.callsign, "KE5CW")
+        XCTAssertEqual(remembered?.operators, "")
+        XCTAssertEqual(remembered?.county, "POTTER")
+        XCTAssertEqual(remembered?.cqZone, "4")
+        XCTAssertEqual(LogDocument.savedStationProfile()?.callsign, "KE5CW",
+                       "and that is what the next new log reads")
+    }
+
+    /// With nothing remembered yet, the operator is who is remembered.
+    @MainActor
+    func testAFirstEverEventLogRemembersTheOperator() {
+        restoringRememberedProfile()
+        AppSettings.shared.lastStationProfile = nil
+        let doc = LogDocument()
+        doc.updateStation(StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+                          location: .outOfState(location: ""), partyID: "specialevent", undoManager: nil)
+        XCTAssertEqual(AppSettings.shared.lastStationProfile?.callsign, "KE5CW")
+        XCTAssertEqual(AppSettings.shared.lastStationProfile?.operators, "")
+    }
+
+    @MainActor
+    func testAPartyLogStillRemembersItsStationWhole() {
+        restoringRememberedProfile()
+        AppSettings.shared.lastStationProfile = StationProfile(callsign: "KE5CW")
+        var station = StationProfile(callsign: "N5XYZ", operators: "N5XYZ KE5CW")
+        station.categoryOperator = .multiOp
+        let doc = LogDocument()
+        doc.updateStation(station, location: .outOfState(location: "TX"),
+                          partyID: "ksqp", undoManager: nil)
+        XCTAssertEqual(AppSettings.shared.lastStationProfile, station)
+    }
 }

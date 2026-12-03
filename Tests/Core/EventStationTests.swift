@@ -166,6 +166,18 @@ final class EventStationTests: XCTestCase {
         XCTAssertEqual(kept.operators, "")
     }
 
+    // MARK: What Contest Setup needs before it saves
+
+    /// An event log is two calls or it is not an event log: without the
+    /// operator the ADIF would credit the event call as the person.
+    func testAnEventLogNeedsBothCalls() {
+        XCTAssertTrue(EventStation.hasBothCalls(StationProfile(callsign: "W1AW/5", operators: "KE5CW")))
+        XCTAssertFalse(EventStation.hasBothCalls(StationProfile(callsign: "W1AW/5", operators: "  ")))
+        XCTAssertFalse(EventStation.hasBothCalls(StationProfile(callsign: " ", operators: "KE5CW")))
+        XCTAssertFalse(EventStation.hasBothCalls(StationProfile(callsign: "W1AW/5", operators: "@")),
+                       "a host mark alone names nobody")
+    }
+
     // MARK: RUMlogNG
 
     func testBroadcastsUnlessAnEventLogWithTheSwitchOff() {

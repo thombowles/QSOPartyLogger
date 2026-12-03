@@ -22,11 +22,24 @@ enum EventStation {
     /// that field names nobody. One operator per log; a list's first entry
     /// is who the ADIF credits.
     static func operatorCall(_ station: StationProfile) -> String {
-        let first = station.operators
+        (namedOperator(station) ?? station.callsign.trimmingCharacters(in: .whitespaces)).uppercased()
+    }
+
+    /// The first call the `operators` field actually names, if it names one.
+    private static func namedOperator(_ station: StationProfile) -> String? {
+        station.operators
             .split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\t" })
             .map { $0.replacingOccurrences(of: "@", with: "") }
             .first { !$0.isEmpty }
-        return (first ?? station.callsign.trimmingCharacters(in: .whitespaces)).uppercased()
+    }
+
+    /// Whether an event log has what makes it one: a callsign on the air
+    /// and an operator behind it. Contest Setup's Save waits for both —
+    /// without the operator the ADIF would credit the event call as the
+    /// person.
+    static func hasBothCalls(_ station: StationProfile) -> Bool {
+        !station.callsign.trimmingCharacters(in: .whitespaces).isEmpty
+            && namedOperator(station) != nil
     }
 
     /// The call a person signs in and spots as: the operator's in an event

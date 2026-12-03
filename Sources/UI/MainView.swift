@@ -482,6 +482,12 @@ struct MainView: View {
                 }
                 .onChange(of: document.log.partyID) { voiceStore.partyID = document.log.partyID }
                 .onChange(of: document.log.station.callsign) { applyDefaultDocumentName() }
+                // A special event log is named for its event, in the draft's
+                // title and on the band map.
+                .onChange(of: document.log.eventName) {
+                    applyDefaultDocumentName()
+                    refreshBandMapTitle()
+                }
                 .onChange(of: document.log.setupCompleted) { autoSaveNewDocumentIfNeeded() }
                 .onChange(of: document.log.qsos) {
                     autoSaveAfterChange()
@@ -1434,7 +1440,8 @@ struct MainView: View {
         let label = LogDocument.contestShortLabel(
             partyID: document.log.partyID,
             activatedParks: document.log.myPotaRefs,
-            potaProgram: flow.standaloneContest?.potaProgram == true
+            potaProgram: flow.standaloneContest?.potaProgram == true,
+            eventName: document.log.eventName
         )
         bandMapModel?.contestLabel = label
         bandMapPanel?.title = BandMapPanel.title(contest: label)
@@ -2251,7 +2258,8 @@ struct MainView: View {
             partyID: document.log.partyID,
             callsign: document.log.station.callsign,
             activatedParks: document.log.myPotaRefs,
-            potaProgram: flow.standaloneContest?.potaProgram == true
+            potaProgram: flow.standaloneContest?.potaProgram == true,
+            eventName: document.log.eventName
         )
         nsDocument.displayName = name
         window.title = name
@@ -2278,7 +2286,8 @@ struct MainView: View {
             partyID: document.log.partyID,
             callsign: document.log.station.callsign,
             activatedParks: document.log.myPotaRefs,
-            potaProgram: flow.standaloneContest?.potaProgram == true
+            potaProgram: flow.standaloneContest?.potaProgram == true,
+            eventName: document.log.eventName
         )
         guard let url = CloudMirror.uniqueSaveURL(baseName: baseName) else { return }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in

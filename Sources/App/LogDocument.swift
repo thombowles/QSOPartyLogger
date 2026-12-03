@@ -170,7 +170,8 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
             callsign: log.station.callsign,
             date: log.qsos.map(\.timestampUTC).min() ?? Date(),
             activatedParks: log.myPotaRefs,
-            potaProgram: ContestCatalog.contest(id: log.partyID)?.potaProgram ?? false
+            potaProgram: ContestCatalog.contest(id: log.partyID)?.potaProgram ?? false,
+            eventName: log.eventName
         )
     }
 
@@ -274,28 +275,40 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     /// full name — the band map's title and header, so with several contests
     /// in tabs each map says whose it is. The token the file name carries:
     /// the party's id in capitals, or the park for a POTA activation.
+    /// A special event log goes by its event's name — "WAS-250" — where it
+    /// has one, as typed.
     nonisolated static func contestShortLabel(
-        partyID: String, activatedParks: [String] = [], potaProgram: Bool = false
+        partyID: String, activatedParks: [String] = [], potaProgram: Bool = false,
+        eventName: String = ""
     ) -> String {
         if potaProgram, let park = activatedParks.first, !park.isEmpty {
             return park.uppercased()
         }
-        return partyID.uppercased()
+        let event = eventName.trimmingCharacters(in: .whitespaces)
+        return event.isEmpty ? partyID.uppercased() : event
     }
 
+    /// A special event log's name carries its event's name where a party's
+    /// carries the party id — "2026-12-16 WAS-250 W1AW-5". And no default
+    /// name holds a `/`: a portable call's, or an event name's, becomes `-`,
+    /// the rule saved file names already follow (`EventStation.fileNameSafe`).
     nonisolated static func defaultDisplayName(
         partyID: String, callsign: String, date: Date = Date(),
-        activatedParks: [String] = [], potaProgram: Bool = false
+        activatedParks: [String] = [], potaProgram: Bool = false,
+        eventName: String = ""
     ) -> String {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.timeZone = TimeZone(identifier: "UTC")
         f.locale = Locale(identifier: "en_US_POSIX")
-        if potaProgram, let park = activatedParks.first, !callsign.isEmpty {
-            return "\(f.string(from: date))-\(callsign.uppercased())@\(park.uppercased())"
+        let call = EventStation.fileNameSafe(callsign.uppercased())
+        if potaProgram, let park = activatedParks.first, !call.isEmpty {
+            return "\(f.string(from: date))-\(call)@\(park.uppercased())"
         }
-        var parts = [f.string(from: date), partyID.uppercased()]
-        if !callsign.isEmpty { parts.append(callsign.uppercased()) }
+        let label = EventStation.fileNameSafe(
+            contestShortLabel(partyID: partyID, eventName: eventName))
+        var parts = [f.string(from: date), label]
+        if !call.isEmpty { parts.append(call) }
         return parts.joined(separator: " ")
     }
 
@@ -331,9 +344,13 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         exchangeMember: String? = nil,
         entryClassID: String? = nil,
         myPotaRefs: [String]? = nil,
+        eventName: String? = nil,
+        sendsToLogbook: Bool? = nil,
         undoManager: UndoManager?
     ) {
         let (oldStation, oldLoc, oldParty) = (log.station, log.myLocation, log.partyID)
+        let oldEventName = log.eventName
+        let oldSendsToLogbook = log.sendsToLogbook
         let oldMessages = log.messages
         let oldMode = log.operatingMode
         let oldExchangeName = log.exchangeName
@@ -356,6 +373,14 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         // ever adds references `PotaRef` accepted.
         if let myPotaRefs {
             log.myPotaRefs = myPotaRefs
+        }
+        // A special event log's own two settings. A name keeps the case it
+        // was typed in — it is a name, not a token.
+        if let eventName {
+            log.eventName = eventName.trimmingCharacters(in: .whitespaces)
+        }
+        if let sendsToLogbook {
+            log.sendsToLogbook = sendsToLogbook
         }
         log.setupCompleted = true
         // Macros the operator never edited follow the new party: the set they
@@ -381,13 +406,23 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         if oldLoc.isInState != location.isInState {
             log.operatingMode = log.derivedOperatingMode
         }
-        AppSettings.shared.lastStationProfile = station
+        // What the next new log opens as. An event log's callsign is the
+        // event's, so it must never become the remembered one: the identity
+        // remembered before stays, and only this station's facts — grid,
+        // county, zones, address — are taken (`EventStation`).
+        if ContestCatalog.contest(id: partyID)?.eventStation == true {
+            AppSettings.shared.lastStationProfile = EventStation.profileToRemember(
+                station, previous: AppSettings.shared.lastStationProfile)
+        } else {
+            AppSettings.shared.lastStationProfile = station
+        }
         undoManager?.registerUndo(withTarget: self) { doc in
             MainActor.assumeIsolated {
                 doc.updateStation(
                     oldStation, location: oldLoc, partyID: oldParty,
                     exchangeName: oldExchangeName, exchangeMember: oldExchangeMember,
                     entryClassID: oldEntryClassID, myPotaRefs: oldMyPotaRefs,
+                    eventName: oldEventName, sendsToLogbook: oldSendsToLogbook,
                     undoManager: undoManager
                 )
                 // Restore the macros and the mode exactly afterwards, whatever

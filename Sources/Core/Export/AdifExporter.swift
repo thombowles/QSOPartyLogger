@@ -83,7 +83,9 @@ enum AdifExporter {
         let halves = ref.split(separator: "@", maxSplits: 1)
         let base = String(halves[0])
         let subdivision = halves.count > 1 ? "-\(halves[1])" : ""
-        return "\(callsign.uppercased())@\(base)-\(dateF.string(from: date))\(subdivision).adi"
+        // A portable call's `/` cannot be in a file name (`KE5CW/P` →
+        // `KE5CW-P`), the rule saved log names follow.
+        return "\(EventStation.fileNameSafe(callsign.uppercased()))@\(base)-\(dateF.string(from: date))\(subdivision).adi"
     }
 
     /// The date the file is named for: that park's first contact.

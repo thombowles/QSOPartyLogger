@@ -1299,6 +1299,24 @@ of Contest Setup's picker, beside POTA. It is a log, not a contest: no
 schedule, no score, no sponsor and no rules of its own. Whatever the event
 asks of its operators is yours to follow; the app enforces none of it.
 
+- **Two calls, asked for separately.** Contest Setup's Station section
+  becomes **Event callsign** — the call on the air — with **Operator (your
+  call)** and an optional **Event name** (`WAS-250`) directly under it. Pick
+  the log type on a fresh log and your own call moves down to Operator,
+  leaving the callsign empty with the cursor in it; pick a party after all
+  and it moves back. Save waits for both calls. Below the grid square the
+  section also asks for the station's **County**, **CQ zone** and **ITU
+  zone** — the facts the export writes on every record. There is no
+  Category section: an event log enters nothing.
+- **Your own callsign stays yours.** Saving an event log's Setup never makes
+  the event's call the one the app remembers — the next new log still opens
+  as you, with the grid, county and zones you just typed carried along.
+- **Named for the event.** An unsaved log, its export and the band map's
+  title read `2026-12-16 WAS-250 W1AW-5` — the event name where a party's
+  id would be (`SPECIALEVENT` with no name), and the portable call's `/`
+  written as `-`, as saved file names always have been. The same now holds
+  for any log's default name and for POTA's per-park export files
+  (`KE5CW-P@US-1234-20260825.adi`).
 - **The row is call, reports, State and Notes.** No exchange field, because
   there is no exchange to parse. `Space` walks call → RST S → RST R → state →
   call — an event's reports are real copy — and Notes is Tab-only and keeps

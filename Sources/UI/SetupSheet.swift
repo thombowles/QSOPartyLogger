@@ -40,6 +40,10 @@ struct SetupSheet: View {
     @State private var exchangeMember = ""
     @State private var entryClassID = ""
     @State private var selectedParks: [String] = []
+    /// A special event log's own two settings — its name ("WAS-250") and
+    /// whether its contacts also go to the operator's logbook.
+    @State private var eventName = ""
+    @State private var sendsToLogbook = false
     @State private var locating = false
     @State private var locationNote: String?
     @State private var locatedFix: LocationFix?
@@ -66,6 +70,12 @@ struct SetupSheet: View {
 
     private var standaloneContest: ContestDefinition? {
         standaloneContests.first { $0.id == partyID }
+    }
+
+    /// A log operated under an event's callsign — the contest's own trait,
+    /// never its id. Such a log has two calls and no entry category.
+    private var isEventLog: Bool {
+        standaloneContest?.eventStation == true
     }
 
     var body: some View {
@@ -127,13 +137,14 @@ struct SetupSheet: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if standaloneContest?.eventStation == true {
+                    if isEventLog {
                         Text("No schedule and no score. The callsign is the "
                              + "event's; the operator is you. ⌘E writes the "
                              + "ADIF the event's coordinator needs.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        eventLogbookRows
                     }
                     superCheckRow
                 }
@@ -147,9 +158,11 @@ struct SetupSheet: View {
                 //
                 // Email is the exception: see `StationProfile.normalized()`.
                 Section("Station") {
-                    uppercasingTextField("Callsign", text: $station.callsign)
+                    uppercasingTextField(isEventLog ? "Event callsign" : "Callsign",
+                                         text: $station.callsign)
                         .font(.body.monospaced())
                         .focused($focused, equals: .callsign)
+                    if isEventLog { eventIdentityRows }
                     uppercasingTextField("Name", text: $station.name)
                     TextField("Email", text: $station.email)
                     uppercasingTextField("Address", text: $station.address)
@@ -203,9 +216,14 @@ struct SetupSheet: View {
                             .foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if isEventLog { eventStationFactRows }
                     uppercasingTextField("Club (optional)", text: $station.club)
                 }
 
+                // An event log enters nothing, so it has no category to
+                // declare — and its operator is asked for above, under the
+                // event's callsign, not here as a multi-op list.
+                if !isEventLog {
                 Section("Category") {
                     Picker("Operator", selection: $station.categoryOperator) {
                         ForEach(StationProfile.CategoryOperator.allCases, id: \.self) {
@@ -264,6 +282,7 @@ struct SetupSheet: View {
                     Text("Space-separated calls; @ marks the host station. Blank = your callsign.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
                 }
 
                 // Universal and party-agnostic: POTA rides any contest. The
@@ -403,10 +422,59 @@ struct SetupSheet: View {
         // appears, not only when the sheet opened on one — and a class
         // party's picker must hold one of *its* ids, not a stale one from
         // whatever party the log was on before.
-        .onChange(of: partyID) { _, _ in
+        .onChange(of: partyID) { old, new in
             seedExchangeName()
             entryClassID = party?.resolvedEntryClass(id: entryClassID)?.id ?? ""
+            crossEventBoundary(from: old, to: new)
         }
+    }
+
+    /// Picking an event contest for a log that opened as yourself moves
+    /// your call down to the operator and leaves the callsign empty for the
+    /// event's, with the cursor in it; picking something else after all puts
+    /// your call back. Decided by the two contests' own trait (`EventStation`
+    /// holds the rule), so a second event-type contest would behave the same.
+    private func crossEventBoundary(from old: String, to new: String) {
+        let wasEvent = ContestCatalog.contest(id: old)?.eventStation == true
+        let isEvent = ContestCatalog.contest(id: new)?.eventStation == true
+        guard wasEvent != isEvent else { return }
+        if isEvent {
+            station = EventStation.entering(station)
+            if station.callsign.isEmpty { focused = .callsign }
+        } else {
+            station = EventStation.leaving(station)
+        }
+    }
+
+    /// Under the event's callsign: who is at the key, and what the event is
+    /// called. One labelled field per row, like every row around them.
+    @ViewBuilder
+    private var eventIdentityRows: some View {
+        uppercasingTextField("Operator (your call)", text: $station.operators)
+            .font(.body.monospaced())
+        // A name, not a token: it keeps the case it is typed in.
+        TextField("Event name (optional)", text: $eventName, prompt: Text("WAS-250"))
+    }
+
+    /// The station's own facts an event log writes on every ADIF record —
+    /// the grid square above, and these.
+    @ViewBuilder
+    private var eventStationFactRows: some View {
+        uppercasingTextField("County", text: $station.county)
+        uppercasingTextField("CQ zone", text: $station.cqZone)
+        uppercasingTextField("ITU zone", text: $station.ituZone)
+    }
+
+    /// The per-log switch for the operator's own logbook. Off by default:
+    /// an event's contacts are the event callsign's, and its coordinator
+    /// uploads them.
+    @ViewBuilder
+    private var eventLogbookRows: some View {
+        Toggle("Send this log's contacts to RUMlogNG", isOn: $sendsToLogbook)
+        Text("Off keeps event contacts out of your own logbook.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Where the park picker measures "nearest" from. The Locate button's
@@ -722,7 +790,11 @@ struct SetupSheet: View {
         guard !station.callsign.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         // A standalone v2 contest (POTA) has no exchange location, name or
         // member element to gate on — a callsign is the whole requirement.
-        guard let party else { return standaloneContest != nil }
+        // An event log needs its second call too: the operator.
+        guard let party else {
+            guard let standaloneContest else { return false }
+            return !standaloneContest.eventStation || EventStation.hasBothCalls(station)
+        }
         // A name party without a name cannot produce one submittable line —
         // gated exactly as the location token is.
         if party.exchangeIncludesName,
@@ -770,6 +842,8 @@ struct SetupSheet: View {
         exchangeMember = document.log.exchangeMember
         entryClassID = party?.resolvedEntryClass(id: document.log.entryClassID)?.id ?? ""
         selectedParks = document.log.myPotaRefs
+        eventName = document.log.eventName
+        sendsToLogbook = document.log.sendsToLogbook
         seedExchangeName()
     }
 
@@ -798,6 +872,7 @@ struct SetupSheet: View {
             station, location: location, partyID: partyID,
             exchangeName: exchangeName, exchangeMember: exchangeMember,
             entryClassID: entryClassID, myPotaRefs: selectedParks,
+            eventName: eventName, sendsToLogbook: sendsToLogbook,
             undoManager: undoManager
         )
         closeSheet()
