@@ -898,6 +898,44 @@ final class EntryFlowTests: XCTestCase {
         return doc
     }
 
+    // MARK: Special Event Station — the same nil-party path, no park
+
+    /// An event log offers the State from the callbook as POTA does — the
+    /// row trait asks for it, not the POTA flag — and logs the state and
+    /// the note with no park and no exchange.
+    func testAnEventLogOffersTheStateAndLogsStateAndNote() throws {
+        let doc = LogDocument()
+        doc.updateStation(
+            StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+            location: .outOfState(location: ""),
+            partyID: "specialevent",
+            undoManager: nil
+        )
+        let flow = EntryFlow(document: doc)
+        XCTAssertNil(flow.party)
+        XCTAssertEqual(flow.standaloneContest?.id, "specialevent")
+
+        flow.entry.callTyped = "K1ABC"
+        flow.callbookRecord = CallbookRecord(
+            call: "K1ABC", name: "Ann", qth: nil, state: "ME", county: nil,
+            grid: nil, country: nil, dxccID: nil, source: .qrz, fetchedAt: Date())
+        XCTAssertEqual(flow.entry.stateTyped, "ME")
+        XCTAssertTrue(flow.entry.stateIsAutoFilled)
+
+        flow.entry.notesTyped = "First WAS-250 contact"
+        guard case .logged(let rows, _) = flow.logContact(
+            context(esm: false, connected: false), undoManager: nil) else {
+            return XCTFail("an event contact needs only a call")
+        }
+        XCTAssertEqual(rows.count, 1)
+        let row = try XCTUnwrap(doc.log.qsos.first)
+        XCTAssertEqual(row.theirState, "ME")
+        XCTAssertEqual(row.notes, "First WAS-250 contact")
+        XCTAssertNil(row.myPotaRefs)
+        XCTAssertNil(row.theirPotaRefs)
+        XCTAssertEqual(row.callbook?.name, "Ann", "enrichFromCallbook stamps the row")
+    }
+
     func potaFlow(parks: [String] = ["US-1111"]) throws -> (EntryFlow, LogDocument) {
         let doc = potaDocument(parks: parks)
         let flow = EntryFlow(document: doc)

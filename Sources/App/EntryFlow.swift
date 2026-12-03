@@ -111,7 +111,7 @@ final class EntryFlow {
     /// name: grey until the operator's first keystroke, taken back when
     /// their call leaves the field, and never over typed text.
     private func offerState() {
-        guard standaloneContest?.potaProgram == true else { return }
+        guard standaloneContest?.rowShowsState == true else { return }
         let call = entry.callNormalized
         guard !call.isEmpty else {
             entry.clearAutoFilledState()

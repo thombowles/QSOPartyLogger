@@ -945,6 +945,23 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   the dedicated mode". Whether duplicate contacts count toward the ten is
   not published; the validity meter counts the stricter unique form and the
   open question is recorded there.
+- The Special Event Station log — **has no sponsor and no rules of its
+  own.** It is a general log for operating an event callsign, not any one
+  event, so nothing in `Resources/Contests/specialevent.json` is a sponsor's
+  rule: every band and mode is allowed, every contact is zero points, and a
+  dupe is one call per band and mode, flagged and never blocked — the app's
+  own choices, stated as such. What is sourced is what its export writes:
+  the ADIF 3.1.4 definitions of `STATION_CALLSIGN` ("the callsign used over
+  the air"), `OPERATOR`, `MY_STATE`, `MY_CNTY`, `MY_GRIDSQUARE`,
+  `MY_CQ_ZONE`, `MY_ITU_ZONE` and `CONTEST_ID`, read verbatim from the QSO
+  Fields table of adif.org/314/ADIF_314.htm (fetched 2026-12-03). The
+  example the log was built for — ARRL's WAS-250 W1AW/Portable operator
+  guidelines (W9JJ, PDF dated 2025-11-11, fetched 2026-12-03 from a club's
+  copy and banked with its SHA-256) — is quoted as evidence of what an
+  event coordinator asks of a logger, and is not enforced. Both, with three
+  open questions (one ADIF file or one per band and mode; the "call sign of
+  station location used"; whether the banked copy is ARRL's current one),
+  are in [`research/specialevent/SOURCES.md`](research/specialevent/SOURCES.md).
 - Callsign lookup — the QRZ XML Interface Specification v1.34 (the live
   server stamps 1.36; the version attribute is read as data), its
   session-key contract ("no guaranteed lifetime", cache-and-reuse, the

@@ -1287,6 +1287,37 @@ requirement, and the file naming — is quoted verbatim with fetch dates in
 [`docs/research/pota/SOURCES.md`](docs/research/pota/SOURCES.md) § "POTA
 rules for the dedicated mode".
 
+## A Special Event Station log
+
+For the week you are somebody else on the air — `W1AW/5` for ARRL's WAS-250,
+a club's anniversary call, a 1×1 — pick **Special Event Station** at the end
+of Contest Setup's picker, beside POTA. It is a log, not a contest: no
+schedule, no score, no sponsor and no rules of its own. Whatever the event
+asks of its operators is yours to follow; the app enforces none of it.
+
+- **The row is call, reports, State and Notes.** No exchange field, because
+  there is no exchange to parse. `Space` walks call → RST S → RST R → state →
+  call — an event's reports are real copy — and Notes is Tab-only and keeps
+  your own case. The State field offers its best guess in grey (what the
+  station sent you earlier this log, then the callbook's home state), and
+  your first keystroke takes it over. State and Notes get their own columns
+  in the log table and are editable per row.
+- **No score.** Every contact is zero points, by design.
+- **Dupes are flagged, never blocked.** The same station counts once per
+  band and mode for the whole log — there is no daily reset, unlike POTA —
+  and a dupe still logs if you want it to.
+- **Every band and mode the app knows**, WARC and 60 m included. An event's
+  own band rules are the operator's to follow — WAS-250's portable
+  activations exclude 60 m, for one.
+- **F1 calls CQ for the event.** The default messages are `CQ {EVENT}
+  {MYCALL}` and `{CALL} {RST}`; `{EVENT}` is the log's event name, and with
+  none the message keys plain `CQ W1AW/5`.
+
+The log type has no sponsor to cite. What is banked — the ADIF 3.1.4
+definitions its export follows and, as the example it was built for, ARRL's
+WAS-250 W1AW/Portable operator guidelines — is quoted with fetch dates in
+[`docs/research/specialevent/SOURCES.md`](docs/research/specialevent/SOURCES.md).
+
 ## Callsign lookup — QRZ and HamQTH
 
 Type a call and a quiet line appears under the entry row: **who they are** —

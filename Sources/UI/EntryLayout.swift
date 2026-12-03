@@ -54,9 +54,11 @@ struct EntryLayout: Equatable {
             locationLabel = "Exchange"
             showsTheirPark = contest.potaProgram || isActivation
             theirParkInSpaceCycle = contest.potaProgram
-            showsTheirState = contest.potaProgram
-            showsNotes = contest.potaProgram
-            rstInSpaceCycle = contest.potaProgram
+            // The contest's own row traits — POTA answers yes to all three,
+            // and so does any contest that asks for them (`entryRow`).
+            showsTheirState = contest.rowShowsState
+            showsNotes = contest.rowShowsNotes
+            rstInSpaceCycle = contest.rowReportsInSpaceCycle
         } else {
             // An unrecognised partyID: the row the bar has always drawn.
             showsRST = true

@@ -3,11 +3,11 @@ import XCTest
 
 final class ContestCatalogStandaloneTests: XCTestCase {
     /// The Setup picker's tail section: v2-only contests — ids no
-    /// PartyDefinition claims. Exactly POTA today; every party stays in the
-    /// party rows it has always had.
-    func testStandaloneIsExactlyPota() {
+    /// PartyDefinition claims. POTA and the Special Event Station log today;
+    /// every party stays in the party rows it has always had.
+    func testStandaloneIsExactlyPotaAndTheEventLog() {
         let standalone = ContestCatalog.standalone(bundle: .main)
-        XCTAssertEqual(standalone.map(\.id), ["pota"])
+        XCTAssertEqual(standalone.map(\.id), ["pota", "specialevent"])
         let partyIDs = Set(PartyCatalog.loadBundled(bundle: .main).map(\.id))
         XCTAssertTrue(partyIDs.isDisjoint(with: standalone.map(\.id)))
     }

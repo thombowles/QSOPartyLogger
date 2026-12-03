@@ -127,6 +127,14 @@ struct SetupSheet: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if standaloneContest?.eventStation == true {
+                        Text("No schedule and no score. The callsign is the "
+                             + "event's; the operator is you. ⌘E writes the "
+                             + "ADIF the event's coordinator needs.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     superCheckRow
                 }
 

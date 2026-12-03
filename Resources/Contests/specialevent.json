@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "id": "specialevent",
+  "name": "Special Event Station",
+  "family": "specialEvent",
+  "eventStation": true,
+  "entryRow": { "state": true, "notes": true, "reportsInSpaceCycle": true },
+  "cqLabel": "{EVENT}",
+  "enrichFromCallbook": true,
+  "cabrillo": { "contest": "SPECIAL-EVENT", "location": "state", "submittable": false },
+  "bands": ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "2m", "1.25m", "70cm", "33cm", "23cm"],
+  "modeClasses": ["phone", "cw", "digital"],
+  "sides": [{ "id": "all", "label": "Everyone", "predicate": { "kind": "always" }, "workedPredicate": { "kind": "always" } }],
+  "exchange": [{ "id": "rst", "kind": "rst", "sentBy": { "all": {} } }],
+  "multipliers": [],
+  "points": [{ "points": 0 }],
+  "dupe": { "scope": "bandMode" },
+  "notes": "A general log for operating a special event callsign. NO SPONSOR AND NO RULES OF ITS OWN: this is not any one event, so nothing here is a sponsor's rule. Every band and mode the app knows is allowed, and the operator follows the event's own rules — ARRL's WAS-250 W1AW/Portable activations, for one, exclude 60 m ('excluding 60 Meters', operator guidelines, W9JJ, fetched 2026-12-03). Scoring: none; every QSO is zero points by design. Dupes are flagged per call, band and mode and never block logging. The ADIF export follows ADIF 3.1.4 (https://adif.org/314/ADIF_314.htm, fetched 2026-12-03): STATION_CALLSIGN is 'the logging station's callsign (the callsign used over the air)' — the event's — and OPERATOR is 'the logging operator's callsign' — the person. Sources and open questions: docs/research/specialevent/SOURCES.md.",
+  "caveats": []
+}

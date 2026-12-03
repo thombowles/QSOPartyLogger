@@ -125,4 +125,36 @@ final class EntryLayoutTests: XCTestCase {
         XCTAssertFalse(partyLayout.rstInSpaceCycle)
         XCTAssertEqual(EntryBar.Field.theirPark.next(layout: partyLayout), .call)
     }
+
+    // MARK: Special Event Station
+
+    /// The event row is POTA's without the park: reports, their state and a
+    /// note. No park field unless the log is also an activation — and an
+    /// event log never is.
+    func testEventLayout() throws {
+        let event = try XCTUnwrap(ContestCatalog.contest(id: "specialevent"))
+        let layout = EntryLayout(party: nil, contest: event, isActivation: false)
+        XCTAssertTrue(layout.showsRST)
+        XCTAssertTrue(layout.showsTheirState)
+        XCTAssertTrue(layout.showsNotes)
+        XCTAssertTrue(layout.rstInSpaceCycle, "an event's reports are real copy")
+        XCTAssertFalse(layout.showsTheirPark)
+        XCTAssertFalse(layout.theirParkInSpaceCycle)
+        XCTAssertFalse(layout.showsLocation, "no location element, no exchange field")
+        XCTAssertFalse(layout.showsSerial)
+        XCTAssertFalse(layout.showsName)
+        XCTAssertNil(layout.member)
+    }
+
+    /// Space walks call → sent report → received report → their state →
+    /// call. Notes stay Tab-only, as in POTA.
+    func testEventSpaceCycle() throws {
+        let event = try XCTUnwrap(ContestCatalog.contest(id: "specialevent"))
+        let layout = EntryLayout(party: nil, contest: event, isActivation: false)
+        XCTAssertEqual(EntryBar.Field.call.next(layout: layout), .rstSent)
+        XCTAssertEqual(EntryBar.Field.rstSent.next(layout: layout), .rstRcvd)
+        XCTAssertEqual(EntryBar.Field.rstRcvd.next(layout: layout), .theirState)
+        XCTAssertEqual(EntryBar.Field.theirState.next(layout: layout), .call)
+        XCTAssertEqual(EntryBar.Field.notes.next(layout: layout), .call)
+    }
 }

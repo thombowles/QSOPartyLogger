@@ -342,6 +342,7 @@
 		9465575DA4C4E723D95C2B45 /* neqp-outside-barred-modes.adi in Resources */ = {isa = PBXBuildFile; fileRef = BEFD55B4A38CA2D7F47AF26D /* neqp-outside-barred-modes.adi */; };
 		94CC96D5AAA83B99FB0896CB /* SolarGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D828CCCA6AC98404000B6406 /* SolarGeometry.swift */; };
 		94D0B869AFD16C6EB5AFD045 /* VoiceClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B06BAA5938A3F067E0DC2D /* VoiceClip.swift */; };
+		95331D2E3688DDD0B87F00C2 /* SpecialEventContestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1814753690C0B424FF764154 /* SpecialEventContestTests.swift */; };
 		95A78C2B7AA3E5A6AB19E653 /* PotaModeContestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 090F1AC164EC70DAF4BEC46C /* PotaModeContestTests.swift */; };
 		95EA505B953FE90BFA90644C /* ContestRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4488EE3D143E1A73A7B51942 /* ContestRules.swift */; };
 		962C83188C384DA2D6A8362D /* SCPDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5620BAC49FB9D14CC47186 /* SCPDatabase.swift */; };
@@ -670,6 +671,7 @@
 		165BB73EC031F18935DFBE8B /* OneByOneTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneByOneTrackerTests.swift; sourceTree = "<group>"; };
 		16C804DC994EBCD81FCA5E94 /* FOBBRosterParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FOBBRosterParser.swift; sourceTree = "<group>"; };
 		17C9CCE3682DD1DBEC9CD5F3 /* SpotExchangePrefillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotExchangePrefillTests.swift; sourceTree = "<group>"; };
+		1814753690C0B424FF764154 /* SpecialEventContestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialEventContestTests.swift; sourceTree = "<group>"; };
 		1820C002B02488FF8A709D87 /* CallbookCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallbookCacheTests.swift; sourceTree = "<group>"; };
 		1897E0B91EAB87E646FB5A8F /* NAQPCW-004.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "NAQPCW-004.txt"; sourceTree = "<group>"; };
 		18DEEF3FCF190F9F5650878E /* ksqp-inside-county-line.adi */ = {isa = PBXFileReference; path = "ksqp-inside-county-line.adi"; sourceTree = "<group>"; };
@@ -1556,6 +1558,7 @@
 				5B4D578B0A19E09B560A6584 /* SouthCarolinaQSOPartyTests.swift */,
 				1BE324A25B998F570B53C353 /* SouthDakotaQSOPartyTests.swift */,
 				948FA6065D5E16C881FCE1EE /* SpaceWeatherTests.swift */,
+				1814753690C0B424FF764154 /* SpecialEventContestTests.swift */,
 				458F13A4AC7D10092F93F2D9 /* SpotCommandTests.swift */,
 				F47B5C2B4B0E3D55FBFEA997 /* SpotDraftTests.swift */,
 				17C9CCE3682DD1DBEC9CD5F3 /* SpotExchangePrefillTests.swift */,
@@ -2511,6 +2514,7 @@
 				850DACFDE512111523B875A3 /* SouthDakotaQSOPartyTests.swift in Sources */,
 				7D3248C77339AC6A6805DDC1 /* SpaceWeatherClientTests.swift in Sources */,
 				2DCEA978445DEC87C9962CF0 /* SpaceWeatherTests.swift in Sources */,
+				95331D2E3688DDD0B87F00C2 /* SpecialEventContestTests.swift in Sources */,
 				EFB55589DABD4E2FB936B338 /* SpotCommandTests.swift in Sources */,
 				E34624A2D637C9A83D39EF83 /* SpotDispatcherTests.swift in Sources */,
 				D0D1F31090A7D5B23D094EAD /* SpotDraftTests.swift in Sources */,
