@@ -1233,3 +1233,16 @@ and `voice_transports.md` says where they were consulted.
   documentation page lists the types but prints no layouts, so they come from
   qtbase 5.15's own `qdatastream.cpp` and `qdatetime.cpp` (fetched
   2026-12-06). Nothing was captured from a running WSJT-X.
+- **DX Lab Commander protocol, WSJT-X's side** (FT8/FT4 radio link):
+  `Transceiver/DXLabSuiteCommanderTransceiver.cpp` and `.hpp` from the WSJT-X
+  source repository (sourceforge.net/p/wsjt/wsjtx, master, fetched 2026-12-06),
+  banked unchanged as
+  [`DXLabSuiteCommanderTransceiver.cpp`](research/wsjtx/DXLabSuiteCommanderTransceiver.cpp).
+  Every command literal WSJT-X writes (`CmdGetFreq`, `CmdGetTXFreq`,
+  `CmdSendSplit`, `CmdSendMode`, `CmdSendTx`, `CmdTX`, `CmdRX`, `CmdSetFreq`,
+  `CmdSetFreqMode`, `CmdSetMode`, `CmdQSXSplit`, `CmdSplit`), the
+  `<name:len>value` parameter tokens, the reply tags it accepts (`CmdFreq`,
+  `CmdTXFreq`, `CmdSplit`, `CmdMode`, `CmdTX` with `ON`/`OFF`), its mode names
+  (`map_mode`, `get_mode`) and its frequency form (kHz, three decimals, read
+  back with the C locale) are from that file. `CommanderProtocol` follows it.
+  Nothing was captured from a running WSJT-X or Commander.
