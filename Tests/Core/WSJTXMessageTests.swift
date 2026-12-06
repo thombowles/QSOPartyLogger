@@ -204,6 +204,40 @@ final class WSJTXMessageTests: XCTestCase {
         XCTAssertEqual(q.exchangeReceived, "")
     }
 
+    /// A QSO Logged datagram whose time-off day is `day` (hex of a qint64), with
+    /// the given timespec bytes after the time of day; the rest is valid.
+    private func loggedWithDay(_ day: String, spec: String = "01") -> Data {
+        hex(magic, schema3,
+            "00 00 00 05",                                   // type: QSO Logged
+            id,
+            day,                                             // time off: Julian day, as given
+            "04 03 73 58",                                   //   67_335_000 ms
+            spec,                                            //   timespec (and offset if 2)
+            "00 00 00 05  4b 31 41 42 43",                   // DX call: "K1ABC"
+            "00 00 00 04  46 4e 34 32",                      // DX grid: "FN42"
+            "00 00 00 00 00 d6 c0 90",                       // tx frequency
+            "00 00 00 03  46 54 38",                         // mode
+            nullString, nullString, nullString, nullString, nullString,  // report sent/received, power, comments, name
+            "00 00 00 00 00 25 8e c5", "04 03 73 58", "01",  // time on: a valid UTC stamp
+            nullString, nullString, nullString, nullString, nullString, nullString) // operator .. propagation mode
+    }
+
+    /// Nothing a datagram says may trap the app: an absurd Julian day is a
+    /// message that does not parse.
+    func testJulianDayAtInt64MinIsNilNotATrap() {
+        XCTAssertNil(WSJTXMessage.parse(loggedWithDay("80 00 00 00 00 00 00 00")))
+    }
+
+    func testJulianDayAtInt64MaxIsNilNotATrap() {
+        XCTAssertNil(WSJTXMessage.parse(loggedWithDay("7f ff ff ff ff ff ff ff")))
+    }
+
+    func testOffsetTimespecWithExtremeOffsetDoesNotTrap() {
+        // timespec 2 with offset 0x7fffffff, and a valid day: parses, no trap.
+        XCTAssertNotNil(WSJTXMessage.parse(loggedWithDay("00 00 00 00 00 25 8e c5", spec: "02 7f ff ff ff")))
+        XCTAssertNotNil(WSJTXMessage.parse(loggedWithDay("00 00 00 00 00 25 8e c5", spec: "02 80 00 00 00")))
+    }
+
     func testWrongMagicIsNil() {
         let d = hex("ad bc cb db", schema3, "00 00 00 03", id)
         XCTAssertNil(WSJTXMessage.parse(d))

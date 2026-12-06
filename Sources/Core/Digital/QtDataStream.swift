@@ -69,6 +69,11 @@ struct QtDataStreamReader {
         case 2: offsetSeconds = try int32()
         default: throw Underrun()
         }
+        // A datagram is untrusted input: bound the day to years 1 through 9999
+        // (Julian days 1721426...5373484) before any arithmetic, so no
+        // subtraction, multiplication or Date conversion below can overflow or
+        // trap. The offset is at most ±2^31 s, ms of day under 2^32.
+        guard (1_721_426...5_373_484).contains(julianDay) else { throw Underrun() }
         let days = julianDay - 2_440_588     // Julian day 2440588 is 1970-01-01
         let seconds = Double(days) * 86_400 + Double(ms) / 1000 - Double(offsetSeconds)
         return Date(timeIntervalSince1970: seconds)
