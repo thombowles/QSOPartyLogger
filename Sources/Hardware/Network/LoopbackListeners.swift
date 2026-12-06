@@ -13,6 +13,26 @@ import Foundation
 // need the sandbox's `com.apple.security.network.server` entitlement.
 // Callbacks fire on the listener's own read thread; callers hop to the main
 // actor themselves.
+//
+// Lifetime argument (close-then-rebind must not race):
+//  - The descriptors are closed only while holding `ReaderLife.lock`, and only
+//    by the read thread — at its exit, or inline when `close()` is called from
+//    one of its own callbacks. The thread never uses a descriptor after that,
+//    and `send` runs under the same lock and refuses once released, so no
+//    thread can touch a number the kernel has since handed to a new socket.
+//  - `close()` from any other thread requests a stop, wakes the thread through
+//    a private pipe (so it does not wait out a poll timeout), and WAITS for the
+//    thread to exit (bounded at 2 s as a safety net). So when `close()`
+//    returns, the port is free, the old thread is gone, and no callback is
+//    running or will run: `init(port:)` on the same port may follow at once.
+//  - Called from inside a callback, `close()` cannot wait for itself: it
+//    releases the descriptors right there (port free on return), and the loop
+//    then runs no further callback. Nothing is joined from the thread itself.
+//  - `close()` is idempotent, safe from any thread, and never fires
+//    `onClientDisconnected`.
+//  - There is no `deinit` safety net: the read thread holds the listener
+//    strongly, so deinit could not run while it was live anyway. `close()` is
+//    mandatory; the owner calls it when it lets the listener go.
 
 /// Where a datagram came from, and so where a reply goes.
 struct UDPPeer: Hashable, Sendable {
@@ -80,56 +100,155 @@ private func listenError(port: UInt16, errno e: Int32) -> ListenError {
     e == EADDRINUSE ? .portInUse(port) : .failed(port: port, errno: e)
 }
 
+/// The stop/wake/exit protocol shared by both listeners (see the lifetime
+/// argument at the top of the file). `lock` guards the owner's descriptors as
+/// well as this state, so "use a descriptor" and "close it" never overlap.
+private final class ReaderLife: @unchecked Sendable {
+    private let lock = NSLock()
+    let wakeRead: Int32
+    private let wakeWrite: Int32
+    private var stopped = false
+    private var released = false
+    private var reader: Thread?
+    private let exitCondition = NSCondition()
+    private var exited = false
+
+    /// nil when the wake pipe could not be made.
+    init?() {
+        var ends: [Int32] = [-1, -1]
+        guard pipe(&ends) == 0 else { return nil }
+        wakeRead = ends[0]
+        wakeWrite = ends[1]
+        makeNonBlocking(wakeRead)
+        makeNonBlocking(wakeWrite)
+    }
+
+    var isStopped: Bool { lock.withLock { stopped } }
+
+    /// Names the thread that owns the descriptors; call before starting it.
+    func attach(_ thread: Thread) { lock.withLock { reader = thread } }
+
+    /// Runs `body` only while the descriptors are still open, holding the lock
+    /// so they cannot be closed underneath it. For use outside the read thread
+    /// (`send`) and for the owner's descriptor bookkeeping.
+    func whileLive(_ body: () -> Void) {
+        lock.withLock {
+            if !released && !stopped { body() }
+        }
+    }
+
+    /// Like `whileLive` but for the read thread, which must keep working until
+    /// it has been told to stop (and so ignores `stopped`, only `released`).
+    @discardableResult
+    func whileOpen<T>(_ body: () -> T) -> T? {
+        lock.withLock { released ? nil : body() }
+    }
+
+    /// Records the stop request and wakes the read thread. True when the
+    /// caller *is* the read thread (a callback calling `close()`).
+    func requestStop() -> Bool {
+        lock.withLock {
+            stopped = true
+            if !released {
+                var byte: UInt8 = 1
+                _ = Darwin.write(wakeWrite, &byte, 1)
+            }
+            return Thread.current === reader
+        }
+    }
+
+    /// Closes the owner's descriptors (via `closeOwned`, under the lock) and
+    /// the wake pipe, once. Only the read thread calls this, except for the
+    /// failed-init path before the thread exists.
+    func release(_ closeOwned: () -> Void) {
+        lock.withLock {
+            guard !released else { return }
+            released = true
+            closeOwned()
+            Darwin.close(wakeRead)
+            Darwin.close(wakeWrite)
+        }
+    }
+
+    func readerExited() {
+        exitCondition.lock()
+        exited = true
+        exitCondition.broadcast()
+        exitCondition.unlock()
+    }
+
+    /// Blocks until the read thread has finished, at most two seconds.
+    func waitForExit() {
+        let deadline = Date(timeIntervalSinceNow: 2)
+        exitCondition.lock()
+        while !exited {
+            if !exitCondition.wait(until: deadline) { break }
+        }
+        exitCondition.unlock()
+    }
+}
+
 /// A bound loopback UDP socket with one detached read thread. Deliberately no
 /// `SO_REUSEADDR` / `SO_REUSEPORT`: a port another program already holds is a
 /// `ListenError.portInUse`, never a silent second owner that splits traffic.
 final class UDPListener: UDPListening, @unchecked Sendable {
-    private let lock = NSLock()
-    private var fd: Int32
+    private let life: ReaderLife
+    private let socketFD: Int32
+    private let handlerLock = NSLock()
     private var handler: (@Sendable (Data, UDPPeer) -> Void)?
 
     var onDatagram: (@Sendable (Data, UDPPeer) -> Void)? {
-        get { lock.withLock { handler } }
-        set { lock.withLock { handler = newValue } }
+        get { handlerLock.withLock { handler } }
+        set { handlerLock.withLock { handler = newValue } }
     }
 
     init(port: UInt16) throws {
+        guard let life = ReaderLife() else { throw ListenError.failed(port: port, errno: errno) }
         let s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
-        guard s >= 0 else { throw ListenError.failed(port: port, errno: errno) }
+        guard s >= 0 else {
+            let e = errno
+            life.release {}
+            throw ListenError.failed(port: port, errno: e)
+        }
         let e = bindLoopback(s, port: port)
         guard e == 0 else {
-            Darwin.close(s)
+            life.release { Darwin.close(s) }
             throw listenError(port: port, errno: e)
         }
         makeNonBlocking(s)
-        fd = s
-        let thread = Thread { [weak self] in self?.readLoop() }
+        self.life = life
+        socketFD = s
+        let thread = Thread { [self] in readLoop() }
         thread.name = "UDPListener.\(port)"
+        life.attach(thread)
         thread.start()
     }
 
-    private func currentFD() -> Int32 { lock.withLock { fd } }
-
     private func readLoop() {
+        let sock = socketFD
+        defer {
+            life.release { Darwin.close(sock) }
+            life.readerExited()
+        }
         var buffer = [UInt8](repeating: 0, count: 65536)
-        while true {
-            let handle = currentFD()
-            guard handle >= 0 else { return }
-            var pfd = pollfd(fd: handle, events: Int16(POLLIN), revents: 0)
-            // A short timeout bounds how long this thread outlives `close()`.
-            let ready = poll(&pfd, 1, 200)
+        while !life.isStopped {
+            var fds = [pollfd(fd: sock, events: Int16(POLLIN), revents: 0),
+                       pollfd(fd: life.wakeRead, events: Int16(POLLIN), revents: 0)]
+            // The wake pipe ends the wait at once; the timeout is a backstop.
+            let ready = poll(&fds, 2, 1000)
             if ready < 0 {
                 if errno == EINTR { continue }
                 return
             }
-            if pfd.revents & Int16(POLLNVAL | POLLERR) != 0 { return }
-            guard ready > 0, pfd.revents & Int16(POLLIN) != 0 else { continue }
+            if fds[1].revents != 0 { return }
+            if fds[0].revents & Int16(POLLNVAL | POLLERR) != 0 { return }
+            guard ready > 0, fds[0].revents & Int16(POLLIN) != 0 else { continue }
             var from = sockaddr_in()
             var length = socklen_t(MemoryLayout<sockaddr_in>.size)
             let count = withUnsafeMutablePointer(to: &from) { pointer in
                 pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
                     buffer.withUnsafeMutableBytes {
-                        recvfrom(handle, $0.baseAddress, $0.count, 0, address, &length)
+                        recvfrom(sock, $0.baseAddress, $0.count, 0, address, &length)
                     }
                 }
             }
@@ -139,70 +258,80 @@ final class UDPListener: UDPListening, @unchecked Sendable {
             let host = inet_ntop(AF_INET, &ip, &text, socklen_t(INET_ADDRSTRLEN))
                 .map { String(cString: $0) } ?? "127.0.0.1"
             let peer = UDPPeer(host: host, port: UInt16(bigEndian: from.sin_port))
+            guard !life.isStopped else { return }
             onDatagram?(Data(buffer[0..<count]), peer)
         }
     }
 
     func send(_ data: Data, to peer: UDPPeer) {
-        let handle = currentFD()
-        guard handle >= 0 else { return }
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         address.sin_family = sa_family_t(AF_INET)
         address.sin_port = peer.port.bigEndian
         guard inet_pton(AF_INET, peer.host, &address.sin_addr) == 1 else { return }
-        _ = data.withUnsafeBytes { buffer in
-            withUnsafePointer(to: &address) { pointer in
-                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    sendto(handle, buffer.baseAddress, buffer.count, 0, $0,
-                           socklen_t(MemoryLayout<sockaddr_in>.size))
+        let sock = socketFD
+        // Non-blocking, so holding the lock for the call is brief.
+        life.whileLive {
+            _ = data.withUnsafeBytes { buffer in
+                withUnsafePointer(to: &address) { pointer in
+                    pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                        sendto(sock, buffer.baseAddress, buffer.count, 0, $0,
+                               socklen_t(MemoryLayout<sockaddr_in>.size))
+                    }
                 }
             }
         }
     }
 
-    /// Idempotent; frees the port at once and joins nothing — the read thread
-    /// notices within its poll timeout and exits.
+    /// Idempotent, any thread. Off the read thread it returns once the thread
+    /// has exited and the port is free; from a callback it frees the port
+    /// itself. No callback fires after it returns.
     func close() {
-        let handle: Int32 = lock.withLock {
-            defer { fd = -1 }
-            return fd
+        if life.requestStop() {
+            let sock = socketFD
+            life.release { Darwin.close(sock) }
+        } else {
+            life.waitForExit()
         }
-        if handle >= 0 { Darwin.close(handle) }
     }
-
-    deinit { close() }
 }
 
 /// A loopback TCP server: one client at a time, a second connection is closed
 /// the moment it is accepted. One detached thread polls the listening socket
 /// and the current client together.
 final class TCPServer: TCPServing, @unchecked Sendable {
-    private let lock = NSLock()
-    private var listenFD: Int32
+    private let life: ReaderLife
+    private let listenFD: Int32
+    /// Guarded by `life`'s lock (via `whileOpen` / `whileLive`).
     private var clientFD: Int32 = -1
+    private let handlerLock = NSLock()
     private var connectedHandler: (@Sendable () -> Void)?
     private var receiveHandler: (@Sendable (Data) -> Void)?
     private var disconnectedHandler: (@Sendable () -> Void)?
 
     var onClientConnected: (@Sendable () -> Void)? {
-        get { lock.withLock { connectedHandler } }
-        set { lock.withLock { connectedHandler = newValue } }
+        get { handlerLock.withLock { connectedHandler } }
+        set { handlerLock.withLock { connectedHandler = newValue } }
     }
 
     var onReceive: (@Sendable (Data) -> Void)? {
-        get { lock.withLock { receiveHandler } }
-        set { lock.withLock { receiveHandler = newValue } }
+        get { handlerLock.withLock { receiveHandler } }
+        set { handlerLock.withLock { receiveHandler = newValue } }
     }
 
     var onClientDisconnected: (@Sendable () -> Void)? {
-        get { lock.withLock { disconnectedHandler } }
-        set { lock.withLock { disconnectedHandler = newValue } }
+        get { handlerLock.withLock { disconnectedHandler } }
+        set { handlerLock.withLock { disconnectedHandler = newValue } }
     }
 
     init(port: UInt16) throws {
+        guard let life = ReaderLife() else { throw ListenError.failed(port: port, errno: errno) }
         let s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-        guard s >= 0 else { throw ListenError.failed(port: port, errno: errno) }
+        guard s >= 0 else {
+            let e = errno
+            life.release {}
+            throw ListenError.failed(port: port, errno: e)
+        }
         // Lets a restart rebind through TIME_WAIT; a live listener still
         // refuses with EADDRINUSE (no SO_REUSEPORT).
         var on: Int32 = 1
@@ -210,110 +339,132 @@ final class TCPServer: TCPServing, @unchecked Sendable {
         let e = bindLoopback(s, port: port)
         guard e == 0, Darwin.listen(s, 1) == 0 else {
             let failure = e != 0 ? e : errno
-            Darwin.close(s)
+            life.release { Darwin.close(s) }
             throw listenError(port: port, errno: failure)
         }
         makeNonBlocking(s)
+        self.life = life
         listenFD = s
-        let thread = Thread { [weak self] in self?.serveLoop() }
+        let thread = Thread { [self] in serveLoop() }
         thread.name = "TCPServer.\(port)"
+        life.attach(thread)
         thread.start()
     }
 
-    private func descriptors() -> (listen: Int32, client: Int32) {
-        lock.withLock { (listenFD, clientFD) }
+    private func closeDescriptors() {
+        Darwin.close(listenFD)
+        if clientFD >= 0 { Darwin.close(clientFD) }
+        clientFD = -1
     }
 
     private func serveLoop() {
+        defer {
+            life.release { closeDescriptors() }
+            life.readerExited()
+        }
         var buffer = [UInt8](repeating: 0, count: 16384)
-        while true {
-            let (listening, client) = descriptors()
-            guard listening >= 0 else { return }
-            var fds = [pollfd(fd: listening, events: Int16(POLLIN), revents: 0)]
+        while !life.isStopped {
+            // Only this thread changes `clientFD` (besides the final release).
+            guard let client = life.whileOpen({ clientFD }) else { return }
+            var fds = [pollfd(fd: listenFD, events: Int16(POLLIN), revents: 0),
+                       pollfd(fd: life.wakeRead, events: Int16(POLLIN), revents: 0)]
             if client >= 0 { fds.append(pollfd(fd: client, events: Int16(POLLIN), revents: 0)) }
-            let ready = poll(&fds, nfds_t(fds.count), 200)
+            // The wake pipe ends the wait at once; the timeout is a backstop.
+            let ready = poll(&fds, nfds_t(fds.count), 1000)
             if ready < 0 {
                 if errno == EINTR { continue }
                 return
             }
-            guard ready > 0 else { continue }
+            if fds[1].revents != 0 { return }
             if fds[0].revents & Int16(POLLNVAL | POLLERR) != 0 { return }
-            if fds[0].revents & Int16(POLLIN) != 0 { accept(listening) }
-            if fds.count > 1, fds[1].revents != 0 { read(client, into: &buffer) }
+            guard ready > 0 else { continue }
+            if fds[0].revents & Int16(POLLIN) != 0 {
+                acceptClient()
+                if life.isStopped { return }
+            }
+            if fds.count > 2, fds[2].revents != 0 { readClient(client, into: &buffer) }
         }
     }
 
-    private func accept(_ listening: Int32) {
-        let accepted = Darwin.accept(listening, nil, nil)
+    private func acceptClient() {
+        let accepted = Darwin.accept(listenFD, nil, nil)
         guard accepted >= 0 else { return }
         var on: Int32 = 1
         _ = setsockopt(accepted, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-        let taken: Bool = lock.withLock {
-            guard clientFD < 0, listenFD >= 0 else { return false }
-            clientFD = accepted
-            return true
+        makeNonBlocking(accepted)
+        var taken = false
+        life.whileLive {
+            if clientFD < 0 {
+                clientFD = accepted
+                taken = true
+            }
         }
         guard taken else {
             Darwin.close(accepted)
             return
         }
-        makeNonBlocking(accepted)
+        guard !life.isStopped else { return }
         onClientConnected?()
     }
 
-    private func read(_ client: Int32, into buffer: inout [UInt8]) {
+    private func readClient(_ client: Int32, into buffer: inout [UInt8]) {
         let count = buffer.withUnsafeMutableBytes { Darwin.recv(client, $0.baseAddress, $0.count, 0) }
         if count > 0 {
+            guard !life.isStopped else { return }
             onReceive?(Data(buffer[0..<count]))
             return
         }
         if count < 0, errno == EAGAIN || errno == EINTR { return }
-        // EOF or a hard error: the client is gone.
-        let dropped: Bool = lock.withLock {
-            guard clientFD == client else { return false }
-            clientFD = -1
-            return true
+        // EOF or a hard error: the client is gone. Reported exactly once, by
+        // this thread, and not at all once a stop has been requested.
+        var dropped = false
+        life.whileOpen {
+            if clientFD == client {
+                Darwin.close(client)
+                clientFD = -1
+                dropped = true
+            }
         }
-        guard dropped else { return }
-        Darwin.close(client)
+        guard dropped, !life.isStopped else { return }
         onClientDisconnected?()
     }
 
     func send(_ data: Data) {
-        let client = lock.withLock { clientFD }
-        guard client >= 0 else { return }
-        data.withUnsafeBytes { buffer in
-            var offset = 0
-            var spins = 0
-            while offset < buffer.count {
-                let n = Darwin.send(client, buffer.baseAddress! + offset, buffer.count - offset, 0)
-                if n > 0 {
-                    offset += n
-                } else if n < 0, errno == EAGAIN, spins < 50 {
-                    spins += 1
-                    usleep(2000)
-                } else if n < 0, errno == EINTR {
-                    continue
-                } else {
-                    return
+        // Holds the lock while writing so `close()` cannot free the descriptor
+        // mid-write; retries are bounded (about 100 ms) and the socket is
+        // non-blocking.
+        life.whileLive {
+            let client = clientFD
+            guard client >= 0 else { return }
+            data.withUnsafeBytes { buffer in
+                var offset = 0
+                var spins = 0
+                while offset < buffer.count {
+                    let n = Darwin.send(client, buffer.baseAddress! + offset, buffer.count - offset, 0)
+                    if n > 0 {
+                        offset += n
+                    } else if n < 0, errno == EAGAIN, spins < 50 {
+                        spins += 1
+                        usleep(2000)
+                    } else if n < 0, errno == EINTR {
+                        continue
+                    } else {
+                        return
+                    }
                 }
             }
         }
     }
 
-    /// Idempotent; closes the listener and any client, joins nothing, and does
-    /// not report the client as disconnected.
+    /// Idempotent, any thread. Off the read thread it returns once the thread
+    /// has exited and the port is free; from a callback it frees the port
+    /// itself. No callback fires after it returns, and it never reports the
+    /// client as disconnected.
     func close() {
-        let (listening, client): (Int32, Int32) = lock.withLock {
-            defer {
-                listenFD = -1
-                clientFD = -1
-            }
-            return (listenFD, clientFD)
+        if life.requestStop() {
+            life.release { closeDescriptors() }
+        } else {
+            life.waitForExit()
         }
-        if listening >= 0 { Darwin.close(listening) }
-        if client >= 0 { Darwin.close(client) }
     }
-
-    deinit { close() }
 }
