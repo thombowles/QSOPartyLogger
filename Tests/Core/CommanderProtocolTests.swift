@@ -8,8 +8,12 @@ import XCTest
 final class CommanderProtocolTests: XCTestCase {
 
     private func cmd(_ name: String, _ params: String) -> Data {
-        Data("<command:\(name.count)>\(name)<parameters:\(params.count)>\(params)".utf8)
+        // Lengths are UTF-16 units, as QString::size() writes them.
+        Data("<command:\(name.utf16.count)>\(name)<parameters:\(params.utf16.count)>\(params)".utf8)
     }
+
+    private let narrowNBSP = "\u{202F}"   // fr group separator: 3 bytes, 1 unit
+    private let nbsp = "\u{00A0}"         // ru and others: 2 bytes, 1 unit
 
     private func parse(_ data: Data) -> [CommanderRequest] {
         var parser = CommanderParser()
@@ -82,10 +86,72 @@ final class CommanderProtocolTests: XCTestCase {
 
     func testOversizedBufferIsCleared() {
         var parser = CommanderParser()
-        // An unterminated header that never completes.
-        XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:9999>".utf8)), [])
-        XCTAssertEqual(parser.feed(Data(repeating: 0x41, count: 5000)), [])
+        // A 39-byte header declaring 4096 units of parameters: incomplete, kept.
+        XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:4096>".utf8)), [])
+        XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 4000)), [])   // 4039 bytes held
+        // 4100 bytes held, still short of the 4135 the command needs: past the cap.
+        XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 61)), [])
+        // Without the cap this would complete the old command (4200 >= 4135)
+        // and report .getFrequency; with it the tail was dropped.
+        XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 100)), [])
         XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:0>".utf8)), [.getFrequency])
+    }
+
+    // MARK: Lengths count UTF-16 units, not bytes
+
+    func testMultibyteGroupSeparators() {
+        XCTAssertEqual(parse(cmd("CmdSetFreq", "<xcvrfreq:10>14\(narrowNBSP)074,000")),
+                       [.setFrequency(hz: 14_074_000)])
+        XCTAssertEqual(parse(cmd("CmdSetFreq", "<xcvrfreq:10>14\(nbsp)074,000")),
+                       [.setFrequency(hz: 14_074_000)])
+    }
+
+    func testMultibyteSeparatorInSetFreqModeKeepsTheModeAndFlag() {
+        let data = cmd("CmdSetFreqMode",
+                       "<xcvrfreq:10>14\(narrowNBSP)074,000<xcvrmode:6>DATA-U<preservesplitanddual:1>Y")
+        XCTAssertEqual(parse(data), [.setFrequencyAndMode(hz: 14_074_000, mode: "DATA-U")])
+    }
+
+    func testMultibyteRequestSplitInsideTheSeparator() {
+        let whole = cmd("CmdSetFreq", "<xcvrfreq:10>14\(narrowNBSP)074,000")
+        let cut = whole.firstRange(of: Data(narrowNBSP.utf8))!.lowerBound + 1   // between its bytes
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(whole.prefix(cut)), [])
+        XCTAssertEqual(parser.feed(whole.dropFirst(cut)), [.setFrequency(hz: 14_074_000)])
+    }
+
+    func testMultibyteRequestThenAnotherCommandInOneFeed() {
+        let data = cmd("CmdSetFreq", "<xcvrfreq:10>14\(narrowNBSP)074,000")
+            + Data("<command:11>CmdSendMode<parameters:0>".utf8)
+        XCTAssertEqual(parse(data), [.setFrequency(hz: 14_074_000), .getMode])
+    }
+
+    func testInvalidUTF8InAValueCannotTrapOrStall() {
+        // 0xFF is not UTF-8; it counts as one unit, so "x\u{FF}yz" is 4 units.
+        var bad = Data("<command:10>CmdSetMode<parameters:9><1:4>x".utf8)
+        bad.append(0xFF)
+        bad.append(Data("yz".utf8))
+        bad.append(Data("<command:10>CmdGetFreq<parameters:0>".utf8))
+        let out = parse(bad)
+        XCTAssertEqual(out.count, 2)
+        XCTAssertEqual(out.last, .getFrequency)
+    }
+
+    func testSplitInsideTheParametersBlock() {
+        let whole = cmd("CmdSetFreqMode", "<xcvrfreq:10>14,074.000<xcvrmode:6>DATA-U<preservesplitanddual:1>Y")
+        let cut = whole.count - 12   // inside the preservesplitanddual token
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(whole.prefix(cut)), [])
+        XCTAssertEqual(parser.feed(whole.dropFirst(cut)), [.setFrequencyAndMode(hz: 14_074_000, mode: "DATA-U")])
+    }
+
+    func testOneByteAtATime() {
+        let whole = cmd("CmdSetFreqMode",
+                        "<xcvrfreq:10>14\(narrowNBSP)074,000<xcvrmode:6>DATA-U<preservesplitanddual:1>Y")
+        var parser = CommanderParser()
+        var out: [CommanderRequest] = []
+        for byte in whole { out += parser.feed(Data([byte])) }
+        XCTAssertEqual(out, [.setFrequencyAndMode(hz: 14_074_000, mode: "DATA-U")])
     }
 
     func testReplies() {

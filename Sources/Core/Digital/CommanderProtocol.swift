@@ -88,9 +88,51 @@ struct CommanderParser: Sendable {
         guard parts.count == 2, !parts[0].isEmpty,
               let length = Int(parts[1]), length >= 0, length <= bufferLimit else { return .malformed }
         let valueStart = i + 1
-        guard bytes.count >= valueStart + length else { return .incomplete }
-        return .token(name: String(parts[0]), value: Array(bytes[valueStart..<(valueStart + length)]),
-                      next: valueStart + length)
+        guard let valueEnd = byteEnd(of: length, in: bytes, from: valueStart) else { return .incomplete }
+        return .token(name: String(parts[0]), value: Array(bytes[valueStart..<valueEnd]), next: valueEnd)
+    }
+
+    /// Where a value of `units` UTF-16 code units, starting at `from`, ends in
+    /// `bytes`; nil if the buffer does not yet hold all of it.
+    ///
+    /// WSJT-X writes `QString::size()` for every declared length (cpp lines 93-94,
+    /// 214-215, 220-221, 251-252) and then sends the text as UTF-8 bytes
+    /// (`toLocal8Bit`, line 454), so a locale's multibyte group separator makes the
+    /// byte count larger than the declared count. A four-byte scalar is two units.
+    /// A byte that is not valid UTF-8 counts as one unit, so garbage cannot stall
+    /// the parser; a multibyte scalar cut short by the end of the buffer is
+    /// incomplete (wait for the next read).
+    private static func byteEnd(of units: Int, in bytes: [UInt8], from: Int) -> Int? {
+        var pos = from
+        var counted = 0
+        while counted < units {
+            guard pos < bytes.count else { return nil }
+            let lead = bytes[pos]
+            let continuations: Int
+            switch lead {
+            case 0xC2...0xDF: continuations = 1
+            case 0xE0...0xEF: continuations = 2
+            case 0xF0...0xF4: continuations = 3
+            default: continuations = 0   // ASCII, a stray continuation, or an invalid lead
+            }
+            var width = 1
+            var scalarUnits = 1
+            if continuations > 0 {
+                let available = min(continuations, bytes.count - pos - 1)
+                var valid = true
+                for k in 1...max(available, 1) where available > 0 {
+                    if bytes[pos + k] & 0xC0 != 0x80 { valid = false; break }
+                }
+                if valid {
+                    if available < continuations { return nil }
+                    width = continuations + 1
+                    scalarUnits = continuations == 3 ? 2 : 1
+                }
+            }
+            pos += width
+            counted += scalarUnits
+        }
+        return pos
     }
 
     /// Every token in a parameters block, in order, as name to value text.
