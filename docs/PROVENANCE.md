@@ -1219,3 +1219,17 @@ fetched 2026-08-15.
 Two working third-party clients (nDAX, FT8CN) were read as **hints only** for
 the order in which the wiki's commands are issued; no byte comes from either,
 and `voice_transports.md` says where they were consulted.
+
+- **WSJT-X UDP message protocol** (FT8/FT4 link): `Network/NetworkMessage.hpp`
+  from the WSJT-X source repository (sourceforge.net/p/wsjt/wsjtx, master,
+  fetched 2026-12-06), banked unchanged as
+  [`NetworkMessage.hpp`](research/wsjtx/NetworkMessage.hpp). Its leading
+  comment is the protocol's own definition: the magic number, schema
+  negotiation, every message's field list and type numbers, and which
+  Configure fields mean "no change". `WSJTXMessage` follows it field for
+  field. The Qt wire forms (`bool`, `QByteArray`, `QTime`, `QDate`,
+  `QDateTime`) are in
+  [`qt-datastream-format.md`](research/wsjtx/qt-datastream-format.md): Qt's
+  documentation page lists the types but prints no layouts, so they come from
+  qtbase 5.15's own `qdatastream.cpp` and `qdatetime.cpp` (fetched
+  2026-12-06). Nothing was captured from a running WSJT-X.
