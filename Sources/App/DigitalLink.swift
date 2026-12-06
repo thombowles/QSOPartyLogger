@@ -1,0 +1,522 @@
+import AppKit
+import Foundation
+import Observation
+
+/// The link to WSJT-X for FT8 and FT4 (design 2026-12-06): decodes in, replies
+/// out, contacts logged, and — when WSJT-X uses this app as its radio — the
+/// radio relayed (`DigitalLink+Radio.swift`).
+///
+/// One link for the app, like `RadioController.shared`. It owns two loopback
+/// listeners: WSJT-X's UDP messages, where this app is the server and never
+/// sends first, and a TCP server speaking DX Lab Commander's protocol, through
+/// which WSJT-X may reach the radio. Both are behind factories, and so are the
+/// launch, the clock and the watchdog timer, so tests open no socket and start
+/// no program (Article 5).
+///
+/// Every datagram and every TCP read is untrusted input from any process on
+/// this Mac: anything that does not parse is dropped, and nothing here traps.
+///
+/// Listener callbacks arrive on the listener's read thread. Each hops to the
+/// main actor carrying the session it was wired in; a hop that lands after
+/// `stop()` or a restart finds a different session and does nothing — so a
+/// late callback can never re-key the radio, re-link, or log a contact.
+@MainActor
+@Observable
+final class DigitalLink {
+
+    struct Config: Equatable, Sendable {
+        var udpPort: Int = 2237
+        var radioPort: Int = 52002
+        var configuration: String = ""
+    }
+
+    enum Phase: Equatable, Sendable { case off, listening, linked, lost, failed(String) }
+
+    /// Whether WSJT-X reaches the radio through this app or on its own
+    /// connection. A state, not an error.
+    enum RadioPath: Equatable, Sendable { case ownConnection, throughApp }
+
+    /// A contact WSJT-X logged that is not in any log, with the reason.
+    struct Unlogged: Identifiable, Equatable, Sendable {
+        let id: UUID
+        let call: String
+        let reason: String
+    }
+
+    /// The window that owns the panel: where contacts go and what colours them.
+    struct Sink {
+        let document: LogDocument
+        let contest: () -> ContestDefinition?
+        let contestName: () -> String
+        let multiplierKeys: () -> Set<ScoreEngine.MultKey>
+        let worked: (QSO) -> Bool
+        let undoManager: () -> UndoManager?
+    }
+
+    /// Lazy, like `RadioController.shared`: the first panel builds it and
+    /// nothing at launch does. It reads no settings; `start` is handed them.
+    static let shared = DigitalLink(radio: .shared)
+
+    /// The program's name: the TX badge's label while the relay holds the key.
+    nonisolated static let programName = "WSJT-X"
+    nonisolated static let bundleIdentifier = "org.k1jt.wsjtx"
+    /// Three missed 15 s heartbeats.
+    nonisolated static let silenceLimit: TimeInterval = 45
+    nonisolated static let watchdogInterval: TimeInterval = 5
+    nonisolated static let noLogReason = "not logged — no log open"
+    nonisolated static let noContestReason = "not logged — this log's contest rules are not installed"
+
+    @ObservationIgnored let radio: RadioController
+
+    // MARK: Injected; the defaults are the real things
+
+    @ObservationIgnored var makeUDP: (UInt16) throws -> any UDPListening = { try UDPListener(port: $0) }
+    @ObservationIgnored var makeTCP: (UInt16) throws -> any TCPServing = { try TCPServer(port: $0) }
+    @ObservationIgnored var isProgramRunning: () -> Bool = {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier).isEmpty
+    }
+    /// Set in `init` to `launchInstalledProgram`, which needs `self`.
+    @ObservationIgnored var launchProgram: () -> Void = {}
+    @ObservationIgnored var activateProgram: () -> Void = {
+        _ = NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier)
+            .first?.activate()
+    }
+    @ObservationIgnored var now: () -> Date = { Date() }
+    /// Starts a repeating call and returns its cancel. The watchdog's 5 s
+    /// timer; tests hand in one that never fires and call `tick()` themselves.
+    @ObservationIgnored var startTimer: (TimeInterval, @escaping @MainActor @Sendable () -> Void) -> () -> Void = {
+        interval, fire in
+        let task = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                if Task.isCancelled { return }
+                fire()
+            }
+        }
+        return { task.cancel() }
+    }
+
+    // MARK: What the panel shows
+
+    private(set) var phase: Phase = .off
+    /// Set by the radio side too. Swift's `private(set)` does not reach an
+    /// extension in another file, so this and `radioNote` have internal
+    /// setters; nothing outside `DigitalLink` and its `+Radio` file sets them.
+    var radioPath: RadioPath = .ownConnection
+    private(set) var status: WSJTXStatus?
+    private(set) var list = DecodeList()
+    private(set) var notice: String?
+    /// Why a radio request was not carried out: split asked for, a radio that
+    /// cannot be keyed, no radio, no heartbeat, the radio-link port taken.
+    var radioNote: String?
+    private(set) var unlogged: [Unlogged] = []
+    private(set) var ignoredInstances: Set<String> = []
+
+    // MARK: The session
+
+    @ObservationIgnored private var config: Config?
+    /// Non-nil while listening; every callback carries the one it was wired in.
+    @ObservationIgnored private(set) var session: UUID?
+    @ObservationIgnored private var udp: (any UDPListening)?
+    @ObservationIgnored private var cancelTimer: (() -> Void)?
+    /// The WSJT-X instance this link listens to: the first one heard.
+    @ObservationIgnored private var instanceID: String?
+    /// Where that instance's datagrams last came from, and so where replies go.
+    @ObservationIgnored private var peer: UDPPeer?
+    @ObservationIgnored private var schema: UInt32 = WSJTXMessage.highestSchema
+    @ObservationIgnored private var lastHeard: Date?
+    @ObservationIgnored private var switchSentThisSession = false
+    /// Datagrams dropped as unreadable — counted, never acted on.
+    @ObservationIgnored private(set) var droppedDatagrams = 0
+
+    // Kept until `stop`, across a restart: what to put back on letting go.
+    @ObservationIgnored private var launchedProgram = false
+    /// The configuration WSJT-X was found in, set when the link switched it away.
+    @ObservationIgnored private var switchedFrom: String?
+
+    @ObservationIgnored private var sink: Sink?
+    /// Changes with each `attach`, so an old log's observation dies with it.
+    @ObservationIgnored private var sinkToken = UUID()
+    /// What has already been logged or kept unlogged: call, mode, time off to
+    /// the second, Tx frequency. Bounded; oldest forgotten first.
+    @ObservationIgnored private var loggedKeys: [LoggedKey] = []
+    nonisolated static let loggedMemory = 200
+    nonisolated static let unloggedLimit = 50
+    nonisolated static let ignoredInstanceLimit = 8
+
+    // MARK: The radio side's state (DigitalLink+Radio.swift)
+
+    @ObservationIgnored var tcp: (any TCPServing)?
+    /// One parser per client connection: a new connection starts empty.
+    @ObservationIgnored var commander = CommanderParser()
+    @ObservationIgnored var hasClient = false
+    /// Set when the server reports a connection while one is already held —
+    /// which the real server never does. The link cannot then tell whose bytes
+    /// are whose, so it keys nothing until a clean reconnect.
+    @ObservationIgnored var clientIsAmbiguous = false
+
+    init(radio: RadioController) {
+        self.radio = radio
+        launchProgram = { [weak self] in self?.launchInstalledProgram() }
+    }
+
+    // MARK: Starting and stopping
+
+    /// Listen with `newConfig`. Idempotent; a changed config restarts the
+    /// listeners (unkeying first). From off, also launches WSJT-X — not
+    /// activated, so the keyboard stays here — unless it is already running.
+    func start(_ newConfig: Config) {
+        if session != nil {
+            guard newConfig != config else { return }
+            tearDown()
+            open(newConfig)
+            return
+        }
+        open(newConfig)
+        guard session != nil else { return }
+        if !isProgramRunning() {
+            launchedProgram = true
+            launchProgram()
+        }
+    }
+
+    /// Let go: unkey if holding, switch WSJT-X back to the configuration it
+    /// was found in, send `Close` only if this app launched it, and close both
+    /// listeners. Harmless before `start` and when repeated.
+    func stop() {
+        releaseKey()
+        if session != nil {
+            if let original = switchedFrom { send(.switchConfiguration(id: instanceID ?? "", name: original)) }
+            if launchedProgram { send(.close(id: instanceID ?? "")) }
+        }
+        tearDown()
+        launchedProgram = false
+        switchedFrom = nil
+    }
+
+    private func open(_ newConfig: Config) {
+        guard let port = Self.port(newConfig.udpPort) else {
+            phase = .failed("\(newConfig.udpPort) is not a port number. Change the UDP port in Setup.")
+            return
+        }
+        let listener: any UDPListening
+        do {
+            listener = try makeUDP(port)
+        } catch {
+            phase = .failed(Self.portFailure(error, port: port, setting: "UDP port"))
+            return
+        }
+        let session = UUID()
+        self.session = session
+        config = newConfig
+        udp = listener
+        listener.onDatagram = { [weak self] data, peer in
+            Task { @MainActor [weak self] in
+                guard let self, self.session == session else { return }
+                self.receive(data, from: peer)
+            }
+        }
+        phase = .listening
+        openRadioLink(newConfig.radioPort, session: session)
+        cancelTimer = startTimer(Self.watchdogInterval) { [weak self] in self?.tick() }
+    }
+
+    /// Everything a session holds, let go. Unkeys first.
+    private func tearDown() {
+        releaseKey()
+        cancelTimer?()
+        cancelTimer = nil
+        session = nil
+        config = nil
+        udp?.onDatagram = nil
+        udp?.close()
+        udp = nil
+        closeRadioLink()
+        radioNote = nil
+        instanceID = nil
+        peer = nil
+        lastHeard = nil
+        schema = WSJTXMessage.highestSchema
+        switchSentThisSession = false
+        status = nil
+        list.clear()
+        ignoredInstances = []
+        phase = .off
+        refreshVerdicts()
+    }
+
+    nonisolated static func port(_ value: Int) -> UInt16? {
+        (1...65535).contains(value) ? UInt16(value) : nil
+    }
+
+    /// "Port 2237 is already in use by another program. Change the UDP port in Setup."
+    nonisolated static func portFailure(_ error: Error, port: UInt16, setting: String) -> String {
+        let cause = (error as? LocalizedError)?.errorDescription ?? "Could not listen on port \(port)."
+        return "\(cause) Change the \(setting) in Setup."
+    }
+
+    private func launchInstalledProgram() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) else {
+            phase = .failed("WSJT-X is not installed")
+            return
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { [weak self] _, error in
+            guard let error else { return }
+            let text = error.localizedDescription
+            Task { @MainActor [weak self] in
+                guard let self, self.session != nil else { return }
+                self.phase = .failed(text)
+            }
+        }
+    }
+
+    // MARK: The window
+
+    /// Where contacts go and what colours the list; nil when no log is open.
+    func attach(_ sink: Sink?) {
+        self.sink = sink
+        sinkToken = UUID()
+        refreshVerdicts()
+        observeLog()
+    }
+
+    /// Re-colour the list and re-word the notice whenever the log changes.
+    private func observeLog() {
+        guard let document = sink?.document else { return }
+        let token = sinkToken
+        withObservationTracking {
+            _ = document.generation
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.sinkToken == token else { return }
+                self.refreshVerdicts()
+                self.observeLog()
+            }
+        }
+    }
+
+    // MARK: Liveness
+
+    /// The heartbeat watchdog. Lost after `silenceLimit` with nothing heard,
+    /// and the key let go at once.
+    func tick() {
+        guard session != nil, phase == .linked, let lastHeard,
+              now().timeIntervalSince(lastHeard) >= Self.silenceLimit else { return }
+        phase = .lost
+        releaseKey()
+    }
+
+    // MARK: Datagrams in
+
+    private func receive(_ data: Data, from peer: UDPPeer) {
+        guard let message = WSJTXMessage.parse(data) else {
+            droppedDatagrams &+= 1
+            return
+        }
+        let id = message.instanceID
+        if instanceID == nil { instanceID = id }
+        guard id == instanceID else {
+            if ignoredInstances.count < Self.ignoredInstanceLimit {
+                ignoredInstances.insert(String(id.prefix(64)))
+            }
+            return
+        }
+        self.peer = peer
+        lastHeard = now()
+        switch phase {
+        case .listening, .lost, .failed: phase = .linked
+        case .off, .linked: break
+        }
+        switch message {
+        case .heartbeat(_, let maxSchema, _, _):
+            schema = min(WSJTXMessage.highestSchema, max(2, maxSchema))
+        case .status(let s):
+            let bandOrModeChanged = s.dialFrequencyHz != status?.dialFrequencyHz || s.mode != status?.mode
+            status = s
+            adoptConfiguration(of: s)
+            if bandOrModeChanged { refreshVerdicts() }
+        case .decode(let d):
+            let verdicts = Verdicts(self)
+            let caller = DecodeList.caller(in: d.message)
+            list.add(d, status: caller.map { verdicts.status(call: $0.call, grid: $0.grid) } ?? .unworked)
+        case .clear:
+            list.clear()
+        case .qsoLogged(let qso):
+            log(qso)
+        case .close:
+            programClosed()
+        case .other:
+            break
+        }
+    }
+
+    /// WSJT-X quit. Nothing of it is left to talk to, and it is not ours to close.
+    private func programClosed() {
+        releaseKey()
+        instanceID = nil
+        peer = nil
+        lastHeard = nil
+        status = nil
+        list.clear()
+        launchedProgram = false
+        phase = .listening
+        refreshVerdicts()
+    }
+
+    /// On the first Status of a session: switch to the configured
+    /// configuration once if it differs, remembering the one WSJT-X was in.
+    private func adoptConfiguration(of s: WSJTXStatus) {
+        guard !switchSentThisSession else { return }
+        let wanted = (config?.configuration ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty, s.configurationName != wanted else { return }
+        switchSentThisSession = true
+        if switchedFrom == nil, !s.configurationName.isEmpty { switchedFrom = s.configurationName }
+        send(.switchConfiguration(id: s.id, name: wanted))
+    }
+
+    // MARK: Commands out
+
+    private func send(_ command: WSJTXCommand) {
+        guard let udp, let peer, instanceID != nil else { return }
+        udp.send(command.encoded(schema: schema), to: peer)
+    }
+
+    func moveSelection(by delta: Int) {
+        list.moveSelection(by: delta)
+    }
+
+    func answerSelected() {
+        guard let id = list.selectedID else { return }
+        answer(id)
+    }
+
+    /// WSJT-X `Reply`, echoing the decode's own fields exactly.
+    func answer(_ id: UUID) {
+        guard let entry = list.entries.first(where: { $0.id == id }) else { return }
+        send(.reply(to: entry.decode, modifiers: 0))
+    }
+
+    /// `HaltTx`, and unkey if the app holds the key for WSJT-X.
+    func haltTransmit() {
+        if let instanceID { send(.haltTx(id: instanceID, autoTxOnly: false)) }
+        releaseKey()
+    }
+
+    /// "FT8" / "FT4" → `Configure`, every other field "no change"; any other
+    /// mode is not WSJT-X's business.
+    func setMode(_ rawMode: String) {
+        let mode = rawMode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard mode == "FT8" || mode == "FT4", let status, let instanceID else { return }
+        send(.configureMode(id: instanceID, mode: mode, keeping: status))
+    }
+
+    /// Bring the WSJT-X window forward.
+    func showProgram() {
+        activateProgram()
+    }
+
+    // MARK: Colouring
+
+    /// One pass's worth of what the sink knows, asked once per pass.
+    private struct Verdicts {
+        let sink: Sink?
+        let contest: ContestDefinition?
+        let band: Band?
+        let rawMode: String
+        let multiplierKeys: Set<ScoreEngine.MultKey>
+
+        @MainActor init(_ link: DigitalLink) {
+            sink = link.sink
+            contest = link.sink?.contest()
+            // WSJT-X's own dial, never the app's radio: the two arrangements
+            // can then never disagree about a band.
+            band = link.status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) }
+            rawMode = link.status?.mode ?? ""
+            multiplierKeys = contest == nil ? [] : (link.sink?.multiplierKeys() ?? [])
+        }
+
+        @MainActor func status(call: String, grid: String?) -> SpotStatus {
+            guard let sink, let contest, let band else { return .unworked }
+            return DigitalContact.status(call: call, grid: grid, band: band, rawMode: rawMode,
+                                         log: sink.document.log, contest: contest,
+                                         multiplierKeys: multiplierKeys, worked: sink.worked)
+        }
+    }
+
+    /// The whole list re-coloured and the notice re-worded: on a new log, a
+    /// log change, and a band or mode change in WSJT-X.
+    private func refreshVerdicts() {
+        let verdicts = Verdicts(self)
+        list.restatus { verdicts.status(call: $0.call, grid: $0.grid) }
+        if let sink, let contest = verdicts.contest, let status {
+            notice = DigitalContact.notice(rawMode: status.mode, log: sink.document.log, contest: contest,
+                                           contestName: sink.contestName())
+        } else {
+            notice = nil
+        }
+    }
+
+    // MARK: Logging
+
+    private struct LoggedKey: Equatable {
+        let call: String
+        let mode: String
+        let second: Int64
+        let hz: UInt64
+
+        init(_ qso: WSJTXLoggedQSO) {
+            call = qso.dxCall.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            mode = qso.mode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            second = Int64(qso.timeOff.timeIntervalSince1970.rounded(.down))
+            hz = qso.txFrequencyHz
+        }
+    }
+
+    /// One row per contact (or per county on a county line) in the attached
+    /// log, on its window's undo manager. The same contact again — WSJT-X can
+    /// be made to resend — is logged once. What cannot be logged is kept with
+    /// its reason, never dropped silently.
+    private func log(_ qso: WSJTXLoggedQSO) {
+        let key = LoggedKey(qso)
+        guard !loggedKeys.contains(key) else { return }
+        loggedKeys.append(key)
+        if loggedKeys.count > Self.loggedMemory { loggedKeys.removeFirst(loggedKeys.count - Self.loggedMemory) }
+        let call = String(key.call.prefix(20))
+        guard let sink else { return keepUnlogged(call, Self.noLogReason) }
+        guard let contest = sink.contest() else { return keepUnlogged(call, Self.noContestReason) }
+        switch DigitalContact.rows(for: qso, log: sink.document.log, contest: contest) {
+        case .success(let rows):
+            sink.document.append(qsos: rows, undoManager: sink.undoManager())
+        case .failure(let refusal):
+            keepUnlogged(call, refusal.reason)
+        }
+    }
+
+    private func keepUnlogged(_ call: String, _ reason: String) {
+        unlogged.append(Unlogged(id: UUID(), call: call, reason: reason))
+        if unlogged.count > Self.unloggedLimit { unlogged.removeFirst(unlogged.count - Self.unloggedLimit) }
+    }
+}
+
+extension WSJTXMessage {
+    /// The sending instance's id, whatever the message.
+    var instanceID: String {
+        switch self {
+        case .heartbeat(let id, _, _, _), .clear(let id), .close(let id), .other(_, let id): id
+        case .status(let s): s.id
+        case .decode(let d): d.id
+        case .qsoLogged(let q): q.id
+        }
+    }
+}
+
+extension AppSettings {
+    /// The three preferences as the link takes them, in one place so the
+    /// setup popover and the panel cannot drift over which key drives what.
+    var digitalLink: DigitalLink.Config {
+        DigitalLink.Config(udpPort: digitalLinkUDPPort, radioPort: digitalLinkRadioPort,
+                           configuration: digitalLinkConfiguration)
+    }
+}

@@ -1,0 +1,651 @@
+import XCTest
+@testable import QSOPartyLogger
+
+/// WSJT-X's datagrams as it sends them, built field by field in the header's
+/// order (`docs/research/wsjtx/NetworkMessage.hpp`), so a test can play the
+/// program's side of the UDP link without a socket (Article 5).
+enum WSJTXWire {
+    static let peer = UDPPeer(host: "127.0.0.1", port: 50_123)
+
+    private static func header(_ type: UInt32, id: String) -> QtDataStreamWriter {
+        var w = QtDataStreamWriter()
+        w.uint32(WSJTXMessage.magic)
+        w.uint32(3)
+        w.uint32(type)
+        w.utf8(id)
+        return w
+    }
+
+    static func heartbeat(id: String = "WSJT-X", maxSchema: UInt32 = 3) -> Data {
+        var w = header(0, id: id)
+        w.uint32(maxSchema)
+        w.utf8("2.7.0")
+        w.utf8("")
+        return w.data
+    }
+
+    static func status(id: String = "WSJT-X", dialHz: UInt64 = 14_074_000, mode: String = "FT8",
+                       configuration: String = "Default", fastMode: Bool = false, trPeriod: UInt32 = 15) -> Data {
+        var w = header(1, id: id)
+        w.uint64(dialHz)
+        w.utf8(mode)
+        w.utf8("")          // DX call
+        w.utf8("")          // report
+        w.utf8(mode)        // Tx mode
+        w.bool(false)       // Tx enabled
+        w.bool(false)       // transmitting
+        w.bool(true)        // decoding
+        w.uint32(1500)      // Rx DF
+        w.uint32(1500)      // Tx DF
+        w.utf8("KE5CW")
+        w.utf8("EM10")
+        w.utf8("")          // DX grid
+        w.bool(false)       // Tx watchdog
+        w.utf8("")          // submode
+        w.bool(fastMode)
+        w.uint8(0)          // special operation mode
+        w.uint32(.max)      // frequency tolerance
+        w.uint32(trPeriod)
+        w.utf8(configuration)
+        w.utf8("")          // Tx message
+        return w.data
+    }
+
+    static func decode(_ d: WSJTXDecode) -> Data {
+        var w = header(2, id: d.id)
+        w.bool(d.isNew)
+        w.timeMs(d.timeMs)
+        w.int32(d.snr)
+        w.double(d.deltaTime)
+        w.uint32(d.deltaFrequency)
+        w.utf8(d.mode)
+        w.utf8(d.message)
+        w.bool(d.lowConfidence)
+        w.bool(d.offAir)
+        return w.data
+    }
+
+    static func decodeValue(_ message: String, id: String = "WSJT-X", timeMs: UInt32 = 66_135_000) -> WSJTXDecode {
+        WSJTXDecode(id: id, isNew: true, timeMs: timeMs, snr: -7, deltaTime: 0.2, deltaFrequency: 1250,
+                    mode: "~", message: message, lowConfidence: false, offAir: false)
+    }
+
+    static func clear(id: String = "WSJT-X") -> Data { header(3, id: id).data }
+    static func close(id: String = "WSJT-X") -> Data { header(6, id: id).data }
+
+    private static func dateTime(_ w: inout QtDataStreamWriter, _ date: Date) {
+        let seconds = date.timeIntervalSince1970
+        let days = (seconds / 86_400).rounded(.down)
+        w.uint64(UInt64(bitPattern: Int64(days) + 2_440_588))
+        w.uint32(UInt32(((seconds - days * 86_400) * 1000).rounded()))
+        w.uint8(1)
+    }
+
+    static func logged(id: String = "WSJT-X", call: String = "K1ABC", grid: String = "FN42",
+                       hz: UInt64 = 14_075_250, mode: String = "FT8", timeOff: Date) -> Data {
+        var w = header(5, id: id)
+        dateTime(&w, timeOff)
+        w.utf8(call)
+        w.utf8(grid)
+        w.uint64(hz)
+        w.utf8(mode)
+        w.utf8("-07")
+        w.utf8("-12")
+        w.utf8("100")
+        w.utf8("")
+        w.utf8("")
+        dateTime(&w, timeOff.addingTimeInterval(-60))
+        w.utf8("")
+        w.utf8("KE5CW")
+        w.utf8("EM10")
+        w.utf8("")
+        w.utf8("")
+        w.utf8("")
+        return w.data
+    }
+}
+
+/// Everything a link under test talks to, faked: listeners that open no
+/// socket, a program that is never launched or activated, a clock and a
+/// watchdog timer the test drives by hand.
+@MainActor
+final class DigitalLinkHarness {
+    let link: DigitalLink
+    let radio: RadioController
+    private(set) var udps: [FakeUDPListener] = []
+    private(set) var tcps: [FakeTCPServer] = []
+    private(set) var udpPorts: [UInt16] = []
+    private(set) var tcpPorts: [UInt16] = []
+    var udpError: Error?
+    var tcpError: Error?
+    var programRunning = false
+    private(set) var launches = 0
+    private(set) var activations = 0
+    private(set) var timersStarted = 0
+    private(set) var timersCancelled = 0
+    var clock = Date(timeIntervalSince1970: 1_796_582_535)
+
+    var udp: FakeUDPListener { udps[udps.count - 1] }
+    var tcp: FakeTCPServer { tcps[tcps.count - 1] }
+
+    init(radio: RadioController = RadioController()) {
+        self.radio = radio
+        link = DigitalLink(radio: radio)
+        link.makeUDP = { [unowned self] port in
+            if let udpError { throw udpError }
+            let fake = FakeUDPListener()
+            udps.append(fake)
+            udpPorts.append(port)
+            return fake
+        }
+        link.makeTCP = { [unowned self] port in
+            if let tcpError { throw tcpError }
+            let fake = FakeTCPServer()
+            tcps.append(fake)
+            tcpPorts.append(port)
+            return fake
+        }
+        link.isProgramRunning = { [unowned self] in programRunning }
+        link.launchProgram = { [unowned self] in launches += 1 }
+        link.activateProgram = { [unowned self] in activations += 1 }
+        link.now = { [unowned self] in clock }
+        link.startTimer = { [unowned self] _, _ in
+            timersStarted += 1
+            return { [unowned self] in timersCancelled += 1 }
+        }
+    }
+
+    /// Lets the listeners' main-actor hops run.
+    func settle() async {
+        for _ in 0..<20 { await Task.yield() }
+    }
+
+    func datagram(_ data: Data, from peer: UDPPeer = WSJTXWire.peer) async {
+        udp.receive(data, from: peer)
+        await settle()
+    }
+
+    /// Started, and WSJT-X's first heartbeat and status in.
+    func linked(_ config: DigitalLink.Config = .init(), dialHz: UInt64 = 14_074_000,
+                mode: String = "FT8", configuration: String = "Default") async {
+        link.start(config)
+        await datagram(WSJTXWire.heartbeat())
+        await datagram(WSJTXWire.status(dialHz: dialHz, mode: mode, configuration: configuration))
+    }
+
+    /// The UDP datagrams sent so far, parsed back by type number.
+    func sentTypes(on listener: FakeUDPListener? = nil) -> [UInt32] {
+        (listener ?? udp).sent.compactMap { data, _ in
+            var r = QtDataStreamReader(data)
+            _ = try? r.uint32()
+            _ = try? r.uint32()
+            return try? r.uint32()
+        }
+    }
+}
+
+/// The UDP side of the link: liveness, the one instance it listens to, the
+/// configuration it switches and switches back, the decode list and its
+/// colours, the commands it sends, and the contacts it logs.
+@MainActor
+final class DigitalLinkTests: XCTestCase {
+
+    private let timeOff = Date(timeIntervalSince1970: 1_796_582_535)
+
+    private func potaDocument() -> LogDocument {
+        let document = LogDocument()
+        var log = ContestLog(partyID: "pota")
+        log.station.callsign = "KE5CW"
+        document.log = log
+        return document
+    }
+
+    private func sink(_ document: LogDocument, contest: ContestDefinition?, name: String = "Parks on the Air (POTA)",
+                      worked: @escaping (QSO) -> Bool = { _ in false },
+                      undoManager: UndoManager? = nil) -> DigitalLink.Sink {
+        DigitalLink.Sink(document: document, contest: { contest }, contestName: { name },
+                         multiplierKeys: { [] }, worked: worked, undoManager: { undoManager })
+    }
+
+    private var pota: ContestDefinition {
+        get throws { try XCTUnwrap(ContestCatalog.contest(id: "pota")) }
+    }
+
+    // MARK: Starting
+
+    func testStartListensAndLaunchesWhenNotRunning() {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        XCTAssertEqual(h.udpPorts, [2237])
+        XCTAssertEqual(h.tcpPorts, [52002])
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertEqual(h.launches, 1)
+        XCTAssertEqual(h.timersStarted, 1)
+        XCTAssertEqual(h.link.radioPath, .ownConnection)
+        h.link.stop()
+    }
+
+    func testStartDoesNotLaunchAProgramAlreadyRunning() {
+        let h = DigitalLinkHarness()
+        h.programRunning = true
+        h.link.start(.init())
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertEqual(h.launches, 0)
+        h.link.stop()
+    }
+
+    func testPortInUseFailsWithTheSettingNamed() {
+        let h = DigitalLinkHarness()
+        h.udpError = ListenError.portInUse(2237)
+        h.link.start(.init())
+        guard case .failed(let text) = h.link.phase else { return XCTFail("\(h.link.phase)") }
+        XCTAssertTrue(text.contains("2237"), text)
+        XCTAssertTrue(text.contains("UDP port"), text)
+        XCTAssertEqual(h.launches, 0, "nothing is launched to talk to a port the app does not hold")
+        XCTAssertTrue(h.tcps.isEmpty)
+        XCTAssertEqual(h.timersStarted, 0)
+    }
+
+    func testRadioPortInUseLeavesTheUDPLinkUpAndSaysSo() {
+        let h = DigitalLinkHarness()
+        h.tcpError = ListenError.portInUse(52002)
+        h.link.start(.init())
+        XCTAssertEqual(h.link.phase, .listening)
+        let note = h.link.radioNote ?? ""
+        XCTAssertTrue(note.contains("52002"), note)
+        XCTAssertTrue(note.contains("radio-link port"), note)
+        h.link.stop()
+    }
+
+    func testStartTwiceIsHarmlessAndAChangedConfigRestarts() {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        h.link.start(.init())
+        XCTAssertEqual(h.udps.count, 1)
+        XCTAssertEqual(h.launches, 1)
+        h.link.start(.init(udpPort: 2238))
+        XCTAssertEqual(h.udpPorts, [2237, 2238])
+        XCTAssertTrue(h.udps[0].isClosed, "the old listener is closed before the new one opens")
+        XCTAssertTrue(h.tcps[0].isClosed)
+        XCTAssertEqual(h.launches, 1, "a restart launches nothing")
+        XCTAssertEqual(h.link.phase, .listening)
+        h.link.stop()
+        XCTAssertTrue(h.udps[1].isClosed)
+        XCTAssertTrue(h.tcps[1].isClosed)
+        XCTAssertEqual(h.timersCancelled, h.timersStarted)
+    }
+
+    func testStopBeforeStartAndStopTwiceAreHarmless() {
+        let h = DigitalLinkHarness()
+        h.link.stop()
+        XCTAssertEqual(h.link.phase, .off)
+        h.link.start(.init())
+        h.link.stop()
+        h.link.stop()
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertTrue(h.udp.isClosed)
+        XCTAssertTrue(h.tcp.isClosed)
+        XCTAssertEqual(h.timersCancelled, 1)
+    }
+
+    // MARK: Liveness
+
+    func testHeartbeatLinks() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        await h.datagram(WSJTXWire.heartbeat())
+        XCTAssertEqual(h.link.phase, .linked)
+        h.link.stop()
+    }
+
+    func testFortyFiveSecondsOfSilenceIsLost() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        await h.datagram(WSJTXWire.heartbeat())
+        h.clock = h.clock.addingTimeInterval(44)
+        h.link.tick()
+        XCTAssertEqual(h.link.phase, .linked)
+        h.clock = h.clock.addingTimeInterval(2)
+        h.link.tick()
+        XCTAssertEqual(h.link.phase, .lost)
+        await h.datagram(WSJTXWire.heartbeat())
+        XCTAssertEqual(h.link.phase, .linked)
+        h.link.stop()
+    }
+
+    func testSecondInstanceIsIgnoredAndNamed() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        await h.datagram(WSJTXWire.heartbeat())
+        await h.datagram(WSJTXWire.status())
+        let other = UDPPeer(host: "127.0.0.1", port: 50_999)
+        await h.datagram(WSJTXWire.heartbeat(id: "WSJT-X - other"), from: other)
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W9XYZ EN52", id: "WSJT-X - other")), from: other)
+        XCTAssertTrue(h.link.list.entries.isEmpty)
+        XCTAssertEqual(h.link.ignoredInstances, ["WSJT-X - other"])
+        // Replies still go to the first instance.
+        h.link.haltTransmit()
+        XCTAssertEqual(h.udp.sent.last?.1, WSJTXWire.peer)
+        h.link.stop()
+    }
+
+    // MARK: Configuration
+
+    func testSwitchesConfigurationOnceAndRemembersTheOld() async {
+        let h = DigitalLinkHarness()
+        h.programRunning = true
+        await h.linked(.init(configuration: "QSOPartyLogger"), configuration: "Default")
+        await h.datagram(WSJTXWire.status(configuration: "Default"))
+        let expected = WSJTXCommand.switchConfiguration(id: "WSJT-X", name: "QSOPartyLogger").encoded(schema: 3)
+        XCTAssertEqual(h.udp.sent.filter { $0.0 == expected }.count, 1)
+        XCTAssertEqual(h.udp.sent.first?.1, WSJTXWire.peer)
+        h.link.stop()
+
+        let already = DigitalLinkHarness()
+        already.programRunning = true
+        await already.linked(.init(configuration: "QSOPartyLogger"), configuration: "QSOPartyLogger")
+        XCTAssertEqual(already.sentTypes(), [])
+        already.link.stop()
+        XCTAssertEqual(already.sentTypes(on: already.udps[0]), [], "nothing to switch back")
+    }
+
+    func testBlankConfigurationSwitchesNothing() async {
+        let h = DigitalLinkHarness()
+        h.programRunning = true
+        await h.linked(.init(configuration: "  "), configuration: "Default")
+        XCTAssertEqual(h.sentTypes(), [])
+        h.link.stop()
+        XCTAssertEqual(h.sentTypes(on: h.udps[0]), [])
+    }
+
+    func testStopSwitchesBackAndClosesOnlyWhatItLaunched() async {
+        // It was running already: switched back, left open.
+        let found = DigitalLinkHarness()
+        found.programRunning = true
+        await found.linked(.init(configuration: "QSOPartyLogger"), configuration: "Default")
+        let listener = found.udp
+        found.link.stop()
+        XCTAssertEqual(listener.sent.map(\.0), [
+            WSJTXCommand.switchConfiguration(id: "WSJT-X", name: "QSOPartyLogger").encoded(schema: 3),
+            WSJTXCommand.switchConfiguration(id: "WSJT-X", name: "Default").encoded(schema: 3),
+        ])
+
+        // This app launched it: switched back, then closed.
+        let launched = DigitalLinkHarness()
+        launched.programRunning = false
+        await launched.linked(.init(configuration: "QSOPartyLogger"), configuration: "Default")
+        let launchedListener = launched.udp
+        launched.link.stop()
+        XCTAssertEqual(launched.launches, 1)
+        XCTAssertEqual(launchedListener.sent.map(\.0), [
+            WSJTXCommand.switchConfiguration(id: "WSJT-X", name: "QSOPartyLogger").encoded(schema: 3),
+            WSJTXCommand.switchConfiguration(id: "WSJT-X", name: "Default").encoded(schema: 3),
+            WSJTXCommand.close(id: "WSJT-X").encoded(schema: 3),
+        ])
+        XCTAssertTrue(launchedListener.isClosed)
+    }
+
+    // MARK: The decode list
+
+    func testDecodesFillTheListAndClearEmptiesIt() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("W1AW K1ABC -10")))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ POTA W9XYZ EN52")))
+        XCTAssertEqual(h.link.list.entries.map(\.call), ["K1ABC", "W9XYZ"])
+        await h.datagram(WSJTXWire.clear())
+        XCTAssertTrue(h.link.list.entries.isEmpty)
+        h.link.stop()
+    }
+
+    func testDecodeStatusComesFromTheSink() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        var worked = false
+        h.link.attach(sink(document, contest: try pota, worked: { _ in worked }))
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        XCTAssertEqual(h.link.list.entries.first?.status, .unworked)
+        worked = true
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W9XYZ EN52")))
+        XCTAssertEqual(h.link.list.entries.first { $0.call == "W9XYZ" }?.status, .worked)
+        h.link.stop()
+    }
+
+    func testDecodeBandIsWSJTXsDialNotTheRadios() async throws {
+        let driver = DigitalLinkRadioTests.RecordingDriver()
+        let radio = DigitalLinkRadioTests.connectedRadio(driver)
+        defer { radio.disconnect() }
+        radio.driverDidReportState(RadioState(frequencyHz: 14_074_000, rawMode: "RTTY", isTransmitting: false))
+        let h = DigitalLinkHarness(radio: radio)
+        var probe: QSO?
+        h.link.attach(sink(potaDocument(), contest: try pota, worked: { probe = $0; return false }))
+        await h.linked(dialHz: 7_074_000)
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        XCTAssertEqual(probe?.band, .m40)
+        XCTAssertEqual(probe?.rawMode, "FT8")
+        XCTAssertEqual(probe?.call, "K1ABC")
+        h.link.stop()
+    }
+
+    func testALogChangeRecoloursTheList() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota, worked: { probe in
+            document.log.qsos.contains { $0.call == probe.call && $0.band == probe.band }
+        }))
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        XCTAssertEqual(h.link.list.entries.first?.status, .unworked)
+        document.append(qsos: [QSO(call: "K1ABC", band: .m20, modeClass: .digital, rawMode: "FT8",
+                                   sent: [:], rcvd: [:])], undoManager: nil)
+        await h.settle()
+        XCTAssertEqual(h.link.list.entries.first?.status, .worked)
+        h.link.stop()
+    }
+
+    // MARK: Commands out
+
+    func testAnswerSendsAReplyEchoingTheDecode() async throws {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        let decode = WSJTXWire.decodeValue("CQ K1ABC FN42")
+        await h.datagram(WSJTXWire.decode(decode))
+        h.link.moveSelection(by: 1)
+        h.link.answerSelected()
+        let reply = WSJTXCommand.reply(to: decode, modifiers: 0).encoded(schema: 3)
+        XCTAssertEqual(h.udp.sent.last?.0, reply)
+        XCTAssertEqual(h.udp.sent.last?.1, WSJTXWire.peer)
+        // A double-click answers by id, the same way.
+        h.link.answer(try XCTUnwrap(h.link.list.entries.first?.id))
+        XCTAssertEqual(h.udp.sent.map(\.0), [reply, reply])
+        h.link.stop()
+    }
+
+    func testAnswerWithNothingSelectedSendsNothing() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        h.link.answerSelected()
+        h.link.answer(UUID())
+        XCTAssertEqual(h.sentTypes(), [])
+        h.link.stop()
+    }
+
+    func testSchemaFollowsTheHeartbeat() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        await h.datagram(WSJTXWire.heartbeat(maxSchema: 2))
+        h.link.haltTransmit()
+        XCTAssertEqual(h.udp.sent.last?.0, WSJTXCommand.haltTx(id: "WSJT-X", autoTxOnly: false).encoded(schema: 2))
+        h.link.stop()
+    }
+
+    func testHaltSendsHaltTx() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        h.link.haltTransmit()
+        XCTAssertEqual(h.udp.sent.map(\.0), [WSJTXCommand.haltTx(id: "WSJT-X", autoTxOnly: false).encoded(schema: 3)])
+        h.link.stop()
+    }
+
+    func testSetModeSendsConfigureOnlyForFT8AndFT4() async throws {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        let status = try XCTUnwrap(h.link.status)
+        h.link.setMode("CW")
+        h.link.setMode("RTTY")
+        XCTAssertEqual(h.sentTypes(), [])
+        h.link.setMode("FT4")
+        h.link.setMode("ft8")
+        XCTAssertEqual(h.udp.sent.map(\.0), [
+            WSJTXCommand.configureMode(id: "WSJT-X", mode: "FT4", keeping: status).encoded(schema: 3),
+            WSJTXCommand.configureMode(id: "WSJT-X", mode: "FT8", keeping: status).encoded(schema: 3),
+        ])
+        h.link.stop()
+    }
+
+    func testNothingIsSentBeforeWSJTXHasSpoken() {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        h.link.haltTransmit()
+        h.link.setMode("FT8")
+        h.link.answerSelected()
+        XCTAssertEqual(h.udp.sent.count, 0, "the app never sends first")
+        h.link.stop()
+    }
+
+    func testShowProgramActivatesIt() {
+        let h = DigitalLinkHarness()
+        h.link.showProgram()
+        XCTAssertEqual(h.activations, 1)
+    }
+
+    // MARK: Logging
+
+    func testLoggedContactIsAppendedOnceWithTheSinksUndoManager() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        h.link.attach(sink(document, contest: try pota, undoManager: undo))
+        await h.linked()
+        undo.beginUndoGrouping()
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        undo.endUndoGrouping()
+        XCTAssertEqual(document.log.qsos.count, 1)
+        XCTAssertEqual(document.log.qsos.first?.call, "K1ABC")
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(document.log.qsos.count, 1, "the same datagram again is logged once")
+        undo.undo()
+        XCTAssertEqual(document.log.qsos.count, 0, "⌘Z on the window's undo manager removes it")
+        XCTAssertTrue(h.link.unlogged.isEmpty)
+        h.link.stop()
+    }
+
+    func testTheSameContactResentIsLoggedOnceAndADifferentOneIsNot() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota))
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(call: "k1abc", timeOff: timeOff))
+        await h.datagram(WSJTXWire.logged(call: "K1ABC ", timeOff: timeOff.addingTimeInterval(0.4)))
+        XCTAssertEqual(document.log.qsos.count, 1)
+        await h.datagram(WSJTXWire.logged(call: "K1ABC", timeOff: timeOff.addingTimeInterval(120)))
+        await h.datagram(WSJTXWire.logged(call: "K1ABC", hz: 7_075_250, timeOff: timeOff))
+        XCTAssertEqual(document.log.qsos.count, 3)
+        h.link.stop()
+    }
+
+    func testLoggedContactWithNoSinkIsKeptAsUnlogged() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(h.link.unlogged.count, 1)
+        XCTAssertEqual(h.link.unlogged.first?.call, "K1ABC")
+        XCTAssertEqual(h.link.unlogged.first?.reason, "not logged — no log open")
+        h.link.stop()
+    }
+
+    func testUnplaceableContactIsKeptWithItsReason() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota))
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(hz: 14_999_000, timeOff: timeOff))
+        XCTAssertTrue(document.log.qsos.isEmpty)
+        XCTAssertEqual(h.link.unlogged.first?.call, "K1ABC")
+        XCTAssertEqual(h.link.unlogged.first?.reason, DigitalContact.Refusal.noBand(hz: 14_999_000).reason)
+        h.link.stop()
+    }
+
+    func testNoticeFollowsTheSinkAndTheMode() async throws {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        XCTAssertNil(h.link.notice, "no log, no notice")
+        let tqp = try PartyLowering.lower(XCTUnwrap(PartyCatalog.party(id: "tqp")))
+        let document = LogDocument()
+        var log = ContestLog(partyID: "tqp", myLocation: .outOfState(location: "OK"))
+        log.station.callsign = "KE5CW"
+        document.log = log
+        h.link.attach(sink(document, contest: tqp, name: "Texas QSO Party"))
+        XCTAssertEqual(h.link.notice, "Texas QSO Party: FT8 contacts log as received and earn no credit")
+        await h.datagram(WSJTXWire.status(mode: "FT4"))
+        XCTAssertEqual(h.link.notice, "Texas QSO Party: FT4 contacts log as received and earn no credit")
+        h.link.attach(sink(potaDocument(), contest: try pota))
+        XCTAssertNil(h.link.notice)
+        h.link.attach(nil)
+        XCTAssertNil(h.link.notice)
+        h.link.stop()
+    }
+
+    // MARK: Untrusted input and late arrivals
+
+    func testMalformedTruncatedAndOversizedDatagramsChangeNothing() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init())
+        let good = WSJTXWire.heartbeat()
+        let bad: [Data] = [
+            Data(),
+            Data([0xDE, 0xAD]),
+            Data(good.prefix(good.count - 3)),
+            Data(repeating: 0xFF, count: 70_000),
+            WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")).prefix(30),
+        ]
+        for data in bad { await h.datagram(Data(data)) }
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertNil(h.link.status)
+        XCTAssertTrue(h.link.list.entries.isEmpty)
+        XCTAssertTrue(h.link.ignoredInstances.isEmpty)
+        h.link.haltTransmit()
+        XCTAssertEqual(h.udp.sent.count, 0, "no peer was learned from garbage")
+        h.link.stop()
+    }
+
+    func testADatagramArrivingAfterStopIsIgnored() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota))
+        h.link.start(.init())
+        let late = try XCTUnwrap(h.udp.onDatagram)
+        h.link.stop()
+        late(WSJTXWire.heartbeat(), WSJTXWire.peer)
+        late(WSJTXWire.logged(timeOff: timeOff), WSJTXWire.peer)
+        await h.settle()
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertTrue(document.log.qsos.isEmpty)
+        XCTAssertTrue(h.link.unlogged.isEmpty)
+    }
+
+    func testWSJTXClosingUnlinks() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await h.datagram(WSJTXWire.close())
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertNil(h.link.status)
+        XCTAssertTrue(h.link.list.entries.isEmpty)
+        h.link.stop()
+    }
+}

@@ -189,6 +189,29 @@ final class AppSettings {
     static let defaultQSOBroadcastHost = "127.0.0.1"
     static let defaultQSOBroadcastPort = 12060
 
+    // MARK: The link to WSJT-X (FT8 and FT4)
+
+    /// Where WSJT-X's UDP messages arrive: its Reporting › UDP Server port,
+    /// 2237 by default there and here.
+    var digitalLinkUDPPort: Int {
+        didSet { defaults.set(digitalLinkUDPPort, forKey: "digitalLinkUDPPort") }
+    }
+
+    /// Where WSJT-X reaches the radio through this app, as its "DX Lab Suite
+    /// Commander" rig's Network Server port.
+    var digitalLinkRadioPort: Int {
+        didSet { defaults.set(digitalLinkRadioPort, forKey: "digitalLinkRadioPort") }
+    }
+
+    /// The WSJT-X configuration to switch to while linked; blank leaves
+    /// WSJT-X's configuration alone.
+    var digitalLinkConfiguration: String {
+        didSet { defaults.set(digitalLinkConfiguration, forKey: "digitalLinkConfiguration") }
+    }
+
+    static let defaultDigitalLinkUDPPort = 2237
+    static let defaultDigitalLinkRadioPort = 52002
+
     /// Connect to the cluster automatically when a contest opens.
     var clusterAutoConnect: Bool {
         didSet { defaults.set(clusterAutoConnect, forKey: "clusterAutoConnect") }
@@ -601,6 +624,13 @@ final class AppSettings {
         // sender with no destination.
         qsoBroadcastPort = (defaults.object(forKey: "qsoBroadcastPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultQSOBroadcastPort
+        // Out-of-range ports fall back the same way: the link must always
+        // have a port it can try to listen on.
+        digitalLinkUDPPort = (defaults.object(forKey: "digitalLinkUDPPort") as? Int)
+            .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkUDPPort
+        digitalLinkRadioPort = (defaults.object(forKey: "digitalLinkRadioPort") as? Int)
+            .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkRadioPort
+        digitalLinkConfiguration = defaults.string(forKey: "digitalLinkConfiguration") ?? ""
         clusterAutoConnect = defaults.object(forKey: "clusterAutoConnect") as? Bool ?? false
         clusterHistory = defaults.stringArray(forKey: "clusterHistory") ?? []
         clusterCommands = defaults.string(forKey: "clusterCommands") ?? "sh/dx 30"
