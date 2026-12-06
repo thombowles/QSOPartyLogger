@@ -121,6 +121,7 @@
 		271256506953E3BF0B624994 /* PartyLoweringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D068E0A2C3FB191CED57DB7F /* PartyLoweringTests.swift */; };
 		27ABE895F4B03CAC726437C0 /* SpotNetworkAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CF9FA80F46B3FCDDEB440A0 /* SpotNetworkAvailabilityTests.swift */; };
 		27B19A152DE00AAC7DE72A7E /* AdifExportTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E158548019775B5706D58253 /* AdifExportTypeTests.swift */; };
+		28D997271C1E6095958594F5 /* MissingExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 605394E04EEB0D7DE7E72268 /* MissingExchangeTests.swift */; };
 		294B1429E2C4B63F3E48ADF5 /* CTYTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30C3CE8DA89987F517984081 /* CTYTable.swift */; };
 		2972D77BFB792F27EE319AAD /* DashboardUpcomingSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEEA567ED7931AA58B6885D /* DashboardUpcomingSection.swift */; };
 		29E760668224CDB72431795C /* CallHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4DADB486A8C86FA27396EB4 /* CallHistoryStore.swift */; };
@@ -875,6 +876,7 @@
 		5F27BD78F3C7802DAFEB05AE /* DashboardModelExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModelExportTests.swift; sourceTree = "<group>"; };
 		5F8A0D8EDD44C17364359A07 /* SCPClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPClientTests.swift; sourceTree = "<group>"; };
 		5FA34D87EC7908A404F08591 /* SCPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPClient.swift; sourceTree = "<group>"; };
+		605394E04EEB0D7DE7E72268 /* MissingExchangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissingExchangeTests.swift; sourceTree = "<group>"; };
 		60F9E076B4DB0EFFC60C9304 /* LouisianaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LouisianaQSOPartyTests.swift; sourceTree = "<group>"; };
 		6183074E6FEE712AC9AAA24B /* RateColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateColumn.swift; sourceTree = "<group>"; };
 		62964F532E8EF7DFEAAF1F91 /* BandMapBoltAttachmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapBoltAttachmentTests.swift; sourceTree = "<group>"; };
@@ -1552,6 +1554,7 @@
 				6C80842521494976B5E96C54 /* MessageSetsVoiceTests.swift */,
 				96C1CC73171B49CEFB01A99E /* MichiganQSOPartyTests.swift */,
 				7F709BDC71E9A295713CBA38 /* MinnesotaQSOPartyTests.swift */,
+				605394E04EEB0D7DE7E72268 /* MissingExchangeTests.swift */,
 				44F85963D8820FBCA6986965 /* MississippiQSOPartyTests.swift */,
 				7A13480F81C3AAAF48E260E3 /* MissouriQSOPartyTests.swift */,
 				3BDC10D6019DBD4F502B08F0 /* ModeCatalogTests.swift */,
@@ -2505,6 +2508,7 @@
 				D8D18E1ACF630156435191F6 /* MessagesDraftTests.swift in Sources */,
 				04860FF18E630448799E4436 /* MichiganQSOPartyTests.swift in Sources */,
 				4EDC1040C940876CB130ECE2 /* MinnesotaQSOPartyTests.swift in Sources */,
+				28D997271C1E6095958594F5 /* MissingExchangeTests.swift in Sources */,
 				BDE105E89B5774A9A615D824 /* MississippiQSOPartyTests.swift in Sources */,
 				A01A6E37929649457087DDB1 /* MissouriQSOPartyTests.swift in Sources */,
 				DEC96C9F6A4C4EA4E2D46F41 /* ModeCatalogTests.swift in Sources */,

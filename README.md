@@ -380,6 +380,13 @@ the same breakdown the sidebar totals, so a Skeeter Hunt row reads 3, 2 or 1 by
 the number or power it sent, and a dupe reads 0. Hide the sidebar with **⌃⌘S**
 when the window has to be small — the station strip carries the total meanwhile.
 
+- **A contact missing part of its exchange earns nothing.** A contact whose
+  received exchange lacks an element the contest requires — an in-state
+  entrant's row with no location, a name party's row with no name — is flagged
+  **NO CREDIT** and left out of the Cabrillo file; the ADIF keeps it. A missing
+  QSO number alone does not cost the contact its credit (as in N1MM: missing
+  serial numbers "do not matter"), and a report never counts.
+
 Each party names its own multiplier class, so NAQP counts *NA entities*, BCQP
 *districts* and QCQP *regions* — nothing says "county" at a party that doesn't
 have any.
@@ -1684,7 +1691,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3876 unit tests**, none of which need hardware, a network or a microphone —
+**3889 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -5,7 +5,8 @@ import Foundation
 /// overloads in `ScoreEngine.swift` lower first and come here.
 ///
 /// Every row lands in exactly one bucket, in this order of precedence:
-/// invalid mode → out of scope (pairing) → out of time → dupe → valid. Only
+/// invalid mode → out of scope (pairing, or a required received element
+/// missing) → out of time → dupe → valid. Only
 /// valid rows earn points and multipliers.
 extension ScoreEngine {
 
@@ -49,11 +50,15 @@ extension ScoreEngine {
         let invalid = Set(rows.map(\.id)).subtracting(inAllowedMode.map(\.id))
         // Neither are contacts the rules give this entrant no credit for (MDC
         // 10b: non-MDC stations may only work MD/DC) — rows whose worked side
-        // is not one this side is paired with.
+        // is not one this side is paired with. Nor is a row whose received
+        // exchange lacks an element the worked side must send (Tom's decision
+        // (b), 2026-12-06): an as-received FT8 row carries only a report.
         let workable = Set(contest.workableSides(for: side))
         var workedSides: [UUID: String] = [:]
         let contestRows = inAllowedMode.filter { row in
-            guard let worked = workedSideID(of: row, contest: contest), workable.contains(worked) else { return false }
+            guard let worked = workedSideID(of: row, contest: contest), workable.contains(worked),
+                  contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
+            else { return false }
             workedSides[row.id] = worked
             return true
         }

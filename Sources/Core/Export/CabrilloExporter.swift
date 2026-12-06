@@ -65,12 +65,21 @@ enum CabrilloExporter {
     /// `CabrilloSpec.omitsExcludedRawModes` is set, every row but those in a
     /// raw mode the contest bars by name, matched as the engine matches them
     /// (`ContestDefinition.barredRawModes`). Such a row scores nothing either
-    /// way, so the claimed score is the same.
+    /// way, so the claimed score is the same. Never a row whose received
+    /// exchange lacks an element its worked side must send
+    /// (`ContestDefinition.missingRequiredReceived`) — it earns no credit, and
+    /// a line with blanks is not a contact the sponsor can check; the ADIF
+    /// keeps it (Tom's decision (b), 2026-12-06).
     static func writtenRows(_ log: ContestLog, contest: ContestDefinition) -> [QSO] {
-        let rows = log.qsos.sortedChronologically()
-        guard contest.cabrillo.omitsExcludedRawModes else { return rows }
-        let barred = contest.barredRawModes
-        return rows.filter { !barred.contains($0.rawMode.uppercased()) }
+        var rows = log.qsos.sortedChronologically()
+        if contest.cabrillo.omitsExcludedRawModes {
+            let barred = contest.barredRawModes
+            rows = rows.filter { !barred.contains($0.rawMode.uppercased()) }
+        }
+        return rows.filter { row in
+            guard let worked = ScoreEngine.workedSideID(of: row, contest: contest) else { return true }
+            return contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
+        }
     }
 
     /// The `PartyDefinition` overload: lower, then export on the model.
