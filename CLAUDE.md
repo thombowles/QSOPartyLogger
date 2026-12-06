@@ -54,10 +54,12 @@ The non-negotiables, so they are never a surprise:
 | `Sources/Core/History/` | The logs folder read as history (`LogFolder`; the `.qplog` files are the history, each carrying its saved score), season stats, SQP Challenge, upcoming calendar |
 | `Sources/Core/Spotting/` | Cluster protocol, spot parsing, filters, band map scale and bolt geometry; outgoing spots — `SpotNetwork`, `SpotDraft`, `SpotReceipt`, per-network bodies |
 | `Sources/Core/Voice/` | `VoiceAudio` DSP, `VoiceClip`/`VoiceMessageSet`, `VoiceLibrary` (per-party recordings on disk) |
+| `Sources/Core/Digital/` | FT8/FT4 through WSJT-X, pure: `WSJTXMessage` (the UDP protocol, decode and encode, over `QtDataStream`), `CommanderProtocol` (DX Lab Commander's radio protocol, parse and format), `DecodeList` (the CQ list's model), `DigitalContact` (what a WSJT-X contact becomes in a log, and what a caller is worth to it) |
+| `Sources/Hardware/Network/` | `UDPListening` / `TCPServing` and their loopback implementations (`UDPListener`, `TCPServer`), beside `UDPSending` and `TCPTransport` |
 | `Sources/Hardware/Radio/` | `RadioDriver` protocol, `RadioRegistry`, per-radio drivers |
 | `Sources/Hardware/Keying/` | `CWSender` protocol, direct `CWKeyer`, internal-keyer bridge, timing |
 | `Sources/Hardware/Voice/` | Voice transport protocols, `VoicePlayer` keying sequence, recorder, file IO, resampler, device list |
-| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore` |
+| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore`, `DigitalLink` (the link to WSJT-X: its UDP messages, the Commander radio relay, logging) |
 | `Sources/UI/` | SwiftUI views — **no radio-specific or party-specific branching here** |
 | `Resources/Parties/` | Bundled party JSON (user files override by `id`) |
 | `docs/research/` | Banked official rules research + county generators |

@@ -49,6 +49,9 @@ enum KeyMonitorGate {
         var keySheetParent: Int?
         /// This document's band map panel, when open.
         var bandMap: Int?
+        /// This document's decode list panel, when open — like the band map,
+        /// a `becomesKeyOnlyIfNeeded` panel that is still this document's.
+        var decodeList: Int?
         /// `hostWindow.attachedSheet != nil`.
         var hostHasAttachedSheet: Bool
         /// `NSApp.modalWindow` — the app-modal dialog running, if one is
@@ -61,6 +64,7 @@ enum KeyMonitorGate {
             key: Int?,
             keySheetParent: Int? = nil,
             bandMap: Int? = nil,
+            decodeList: Int? = nil,
             hostHasAttachedSheet: Bool = false,
             modal: Int? = nil
         ) {
@@ -68,6 +72,7 @@ enum KeyMonitorGate {
             self.key = key
             self.keySheetParent = keySheetParent
             self.bandMap = bandMap
+            self.decodeList = decodeList
             self.hostHasAttachedSheet = hostHasAttachedSheet
             self.modal = modal
         }
@@ -89,9 +94,10 @@ enum KeyMonitorGate {
         }
 
         let isOurs = key == host || (windows.bandMap.map { $0 == key } ?? false)
+            || (windows.decodeList.map { $0 == key } ?? false)
         guard isOurs else { return .elsewhere }
 
-        // The band map is a `becomesKeyOnlyIfNeeded` panel, so it can hold focus
+        // The band map (and the decode list) is a `becomesKeyOnlyIfNeeded` panel, so it can hold focus
         // while a sheet is up on the document window behind it. Belt and braces:
         // an attached sheet means the sheet owns the keyboard regardless.
         return windows.hostHasAttachedSheet ? .sheet : .document
@@ -132,6 +138,16 @@ enum KeyMonitorGate {
         /// out-of-state log also lands in the in-state one — off or on
         /// (`LogLinker`, 2026-12-02).
         case toggleContactCopying
+        /// ⇧⌘F: the decode list — FT8 and FT4 through WSJT-X — shown or
+        /// hidden; the first show starts the link (2026-12-06).
+        case toggleDecodeList
+        /// ⌥⌘F: the WSJT-X window brought forward, to call CQ or see the
+        /// waterfall.
+        case showDigitalProgram
+        /// ⇧⌘↑ / ⇧⌘↓: the decode list's selection, newest at the top.
+        case moveDecodeSelection(by: Int)
+        /// ⇧⌘Return: answer the selected CQ (WSJT-X `Reply`).
+        case answerDecode
     }
 
     /// One press of ⇧⌘← / ⇧⌘→, in hertz.
@@ -272,6 +288,10 @@ enum KeyMonitorGate {
         // Spot stepping is the vertical axis only: ⌘← / ⌘→ are macOS's own
         // beginning/end-of-line keys and stay with whatever has focus. The map
         // draws high frequency at the top, so up the map is up the band.
+        // With ⇧ the same pair walks the decode list instead, newest at the
+        // top — so these two cases must come before the unshifted ones.
+        case 126 where shift: return .moveDecodeSelection(by: -1)  // ↑
+        case 125 where shift: return .moveDecodeSelection(by: 1)  // ↓
         case 126: return .nextSpot  // ↑
         case 125: return .previousSpot  // ↓
         // The horizontal axis is the VFO, and only with ⇧: ⇧⌘←/⇧⌘→ nudge it
@@ -296,6 +316,13 @@ enum KeyMonitorGate {
         // ⌥⌘L — linked copies between open logs, off or on. ⇧ wins where
         // both are held, so ⇧⌘L means what it always has.
         case 37 where option: return .toggleContactCopying
+        // ⇧⌘F — the decode list; ⌥⌘F — the WSJT-X window. ⌘F alone is the
+        // system's Find and stays free; ⇧ wins where both are held.
+        case 3 where shift: return .toggleDecodeList  // 'f'
+        case 3 where option: return .showDigitalProgram
+        // ⇧⌘Return, main or keypad — answer the selected CQ. Return and
+        // ⌘Return stay with the entry row.
+        case 36 where shift, 76 where shift: return .answerDecode
         default: return nil
         }
     }

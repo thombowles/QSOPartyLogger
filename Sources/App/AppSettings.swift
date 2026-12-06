@@ -402,6 +402,19 @@ final class AppSettings {
         didSet { Self.store(frame: bandMapFrame, forKey: "bandMapFrame", in: defaults) }
     }
 
+    /// Whether the decode list (FT8 and FT4 through WSJT-X) was up when the
+    /// operator last had a say — ⇧⌘F, or the panel's close button. A log
+    /// window opening with this on shows the list, which starts the link.
+    var decodeListShown: Bool {
+        didSet { defaults.set(decodeListShown, forKey: "decodeListShown") }
+    }
+
+    /// Where the decode list was last — saved on its every move and resize.
+    /// Nil until it has been opened once; ignored when off every screen.
+    var decodeListFrame: CGRect? {
+        didSet { Self.store(frame: decodeListFrame, forKey: "decodeListFrame", in: defaults) }
+    }
+
     /// Where the log window was last — one frame for every log window, saved
     /// on its every move and resize, restored to a window that opens alone
     /// (one opening into the tab group takes the group's frame).
@@ -686,6 +699,8 @@ final class AppSettings {
             ?? .right
         bandMapShown = defaults.object(forKey: "bandMapShown") as? Bool ?? false
         bandMapFrame = Self.storedFrame(forKey: "bandMapFrame", in: defaults)
+        decodeListShown = defaults.object(forKey: "decodeListShown") as? Bool ?? false
+        decodeListFrame = Self.storedFrame(forKey: "decodeListFrame", in: defaults)
         logWindowFrame = Self.storedFrame(forKey: "logWindowFrame", in: defaults)
         wpm = defaults.object(forKey: "wpm") as? Int ?? 22
         keyerLineConfig = (defaults.data(forKey: "keyerLineConfig")

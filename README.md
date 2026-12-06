@@ -125,7 +125,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `F12` | Wipe the entry fields and start over |
 | `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it |
 | `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
-| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results |
+| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. With the WSJT-X link up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X) |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
@@ -139,6 +139,11 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘J` | Jump back to your CQ run frequency |
 | `⌘B` | Toggle the band map window — remembered: a log opened next time brings the map back if it was up, where it was |
 | `⇧⌘B` | Bolt the band map to the side of its log window — it moves, raises and hides with the window and can't be dragged off — or set it free. Bolting opens the map if it's closed |
+| `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Remembered like the band map |
+| `⇧⌘↑` / `⇧⌘↓` | Move the selection through the decode list, from the log window — the list never takes the keyboard |
+| `⇧⌘Return` | Answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
+| `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
+| `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
 | `⇧⌘S` | Spot — yourself in Run, the call field in S&P — to the DX cluster, the QSO Party Hub and POTA, whichever apply, from one sheet |
 | `⌘1` / `⌘2` / `⌘3` | In the spot sheet: tick or untick the cluster / the hub / POTA; `Return` posts to every ticked network at once |
 | `⇧⌘R` | Restore the party's default CW messages (Messages editor) |
@@ -366,6 +371,97 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   way it does for a band. Type `RTTY` or `PSK31` to change it. The same note
   shows for a radio sitting in any mode the contest does not run, such as USB
   during NAQP CW.
+
+### FT8 and FT4 with WSJT-X
+
+The app works alongside WSJT-X, the way N1MM Logger+ does. WSJT-X decodes, runs
+the QSO sequence and makes the transmit audio. The app lists who is calling CQ,
+colours each caller by what the open log would make of the contact, answers a
+CQ from the keyboard, and logs every contact WSJT-X completes. You do not type
+anything. Nothing here has been tried against a running WSJT-X yet. Every part
+is covered by tests that run without it, and the first on-air session is still
+to come.
+
+- **⇧⌘F** shows the **decode list**, a panel beside the log window. The first
+  time, it starts the link, and launches WSJT-X in the background if it isn't
+  running. The list shows only stations calling CQ or QRZ, because those are
+  the only lines WSJT-X will answer. The newest period is on top and alternate
+  periods are shaded. Each call is coloured like the band map: grey if already
+  worked, red if it would be a new multiplier, blue for everything else. The
+  colour is worked out from the row that would actually be logged, so a
+  county the app remembers for a call never turns it red. The header shows
+  WSJT-X's mode, dial frequency, Tx state and DX call. A line under it says
+  what the open log will do with an FT8 contact before you make one.
+- **The list never takes the keyboard.** The cursor stays in the entry row,
+  and CW and phone logging carry on with the list open. **⇧⌘↑ / ⇧⌘↓** move the
+  selection. **⇧⌘Return** answers the selected CQ, as a double-click in
+  WSJT-X's Band Activity would. A double-click on a row does the same.
+- **Esc** does everything it did before, and also stops a WSJT-X
+  transmission.
+- **Typing `FT8` or `FT4`** in the call field also switches WSJT-X's mode.
+- **⌥⌘F** brings the WSJT-X window forward. Calling CQ, enabling Tx, choosing
+  a Tx message and watching the waterfall all still happen there. WSJT-X's
+  protocol has no message that lets another program do them.
+- **Contacts are logged to the window that shows the list.** Showing it from
+  another tab moves it there. With the list hidden or its window closed, a
+  contact WSJT-X logs is not lost. The list keeps it as *not logged — no log
+  open*. ⌘Z removes a logged contact like any other. RUMlogNG and linked
+  copies follow the same way as for a typed contact.
+
+**What a contact carries and scores.** A contact arrives with exactly what
+WSJT-X received: the report each way, and the grid when there was one. Nothing
+is looked up or filled in from memory: no county, no state, no name, no serial
+number that never went out on the air. In a **POTA** or **Special Event** log
+it counts normally. In a **QSO party** it is logged but flagged **NO CREDIT**,
+because the party's exchange (county or state, name) never arrived. It is left
+out of the Cabrillo file and kept in the ADIF. A missing QSO number on its own
+never costs a contact its credit. The notice line says all this before you
+call. In a party that bars FT8 it reads "FT8 not valid for …", the same note
+as the radio bar's. The row can be completed by hand in Edit Contact.
+
+**Two ways for WSJT-X to reach the radio.** The app works with both and does
+not ask which one you use. The header says which one is in force.
+
+- **On its own radio connection.** Nothing changes in WSJT-X's Radio settings.
+  WSJT-X does its own CAT, PTT and audio, as it does standalone. This is for a
+  radio with two CAT connections, which an SDR program gives you. The header
+  reads *WSJT-X is using its own radio connection*. The app keys nothing, and
+  Esc sends WSJT-X its HaltTx.
+- **Through this app.** In WSJT-X: Settings › Radio, Rig **DX Lab Suite
+  Commander**, Network Server **127.0.0.1:52002**, PTT method **CAT**, Split
+  **Fake It** or **None**. WSJT-X then tunes and keys the radio the app is
+  connected to, so any radio the app can key works, serial ones included. The
+  app keys only when WSJT-X asks, and unkeys at once on Esc, or if WSJT-X's
+  connection drops, its reports stop, or the link is let go. A radio the app
+  cannot key from CAT stays unkeyed, and the list says to set WSJT-X's PTT to
+  VOX.
+
+**One-time WSJT-X settings, for either way:** Settings › Reporting › **UDP
+Server 127.0.0.1**, port **2237**, **Accept UDP requests** on. UDP reporting
+has to be on for WSJT-X to transmit through the app at all: the app keys the
+radio only while WSJT-X's UDP reports are arriving. Turn on **Log
+automatically** (or *Prompt me to log QSO*). If you want a single click there
+to start calling, also turn on General › **Double-click on call sets Tx
+enable**. Without it, ⇧⌘Return selects the station and you enable Tx in
+WSJT-X.
+
+**Setup** is the gear on the list, or **Help › WSJT-X Link Setup…** from the
+keyboard, which shows the list first if it is hidden. It holds the UDP port,
+the radio-link port, and an optional WSJT-X *configuration* to switch to while
+linked; WSJT-X is switched back on letting go. Return applies changes. The
+checklist there ticks an item only once the link has seen it working. The two
+settings it cannot see are listed without a tick. **Disconnect** lets go of
+WSJT-X: its configuration is put back, and it is closed if the app opened it.
+The same happens when the last log window closes and when the app quits.
+Errors appear beside the setting they concern, never as an alert. For
+example, a UDP port another program already holds is named with the setting
+to change. JTAlert, GridTracker and RUMlogNG can all want port 2237, and only
+one program at a time can have it.
+
+**RUMlogNG.** If RUMlogNG also gets contacts directly from WSJT-X, through its
+own UDP listener or WSJT-X's secondary UDP server, every FT8 contact reaches
+it twice: once from WSJT-X and once from this app's broadcast. Turn one off.
+The app's copy carries the contest in its Note.
 
 ## Scoring
 
@@ -1691,7 +1787,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3974 unit tests**, none of which need hardware, a network or a microphone —
+**4006 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

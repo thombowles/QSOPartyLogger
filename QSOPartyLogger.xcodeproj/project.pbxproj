@@ -93,6 +93,7 @@
 		1D3AD37B41937B2DA133D206 /* ksqp-inside-county-line.log in Resources */ = {isa = PBXBuildFile; fileRef = 30AA217BAB92939C372D052D /* ksqp-inside-county-line.log */; };
 		1DAC9D9495B4F17E4872E359 /* PartyDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4CBD3A2D0AB1FB85B4B439A /* PartyDefinition.swift */; };
 		1DE8400897440B2CC96380F5 /* DashboardPotaSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5749F1C4795C57BBD737921D /* DashboardPotaSection.swift */; };
+		1E53107D70E116F7AAD12B25 /* DecodeListPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CED3BB1A15A81567EB3DFF9 /* DecodeListPanel.swift */; };
 		1E69003A387A4B75D174E36E /* ElecraftKXDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DB914F01A5E4A2501DCDC3A /* ElecraftKXDriver.swift */; };
 		1E7FDC4C244F2B6F88CA2229 /* Band.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CC975E303DB2512FF84C86 /* Band.swift */; };
 		1EC7D9BE19DDADF65859BD39 /* nyqp-inside-vhf-fm-digital.adi in Resources */ = {isa = PBXBuildFile; fileRef = 02CBEFF820F7ABA47323DA4D /* nyqp-inside-vhf-fm-digital.adi */; };
@@ -310,8 +311,10 @@
 		7ADA5960CB328DEF58F35B29 /* TCIProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C13B8D8C209EB1AA2F7A86F5 /* TCIProtocolTests.swift */; };
 		7AE3D4F81276D6F42E895941 /* MultiplierRosterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AACC54DA31CF56398BD99B6 /* MultiplierRosterTests.swift */; };
 		7AFC46B00E954C466FB322F6 /* ClusterProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8F09518732D969C418274DB /* ClusterProtocol.swift */; };
+		7B5873FA885CD26B68A1EBDC /* DigitalLinkPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1EE0E0318F6991172CBE9F /* DigitalLinkPane.swift */; };
 		7B696E39CC9AA9AAB8B6DB59 /* PotaParkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FF41186D203AD847CB46B4 /* PotaParkStore.swift */; };
 		7B80F91FBFC63B0E63E229F2 /* MessageMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD0B60341F5F0643FF06DF6 /* MessageMemory.swift */; };
+		7B9BC6CA44CC48E4C44AF50C /* DecodeListPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B27DF13FA3C4B57D85C6D13 /* DecodeListPanelTests.swift */; };
 		7BAFE548E15B03441408AB7A /* FlexDAXPacketizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340ED4C605CDF7A0CB74E26C /* FlexDAXPacketizer.swift */; };
 		7BCDED76DBBED20E327F6C10 /* TCIAudioFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E11AADA9211DCEF0A22F8287 /* TCIAudioFrameTests.swift */; };
 		7BD916C1B52B135ADEA0EB0E /* EntryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C942E87BA6E5499DF57A6A8 /* EntryBar.swift */; };
@@ -793,6 +796,7 @@
 		39350B722AC6CC7C5065897C /* sevenqp-outside-barred-modes.adi */ = {isa = PBXFileReference; path = "sevenqp-outside-barred-modes.adi"; sourceTree = "<group>"; };
 		3A0906D967C114B94D58178D /* VoicePaneKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePaneKeysTests.swift; sourceTree = "<group>"; };
 		3B07E26A34F4A74B9165A344 /* EntryState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryState.swift; sourceTree = "<group>"; };
+		3B27DF13FA3C4B57D85C6D13 /* DecodeListPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecodeListPanelTests.swift; sourceTree = "<group>"; };
 		3BD6F1CD9E4B5D9387123E6C /* SpotFrequency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotFrequency.swift; sourceTree = "<group>"; };
 		3BDC10D6019DBD4F502B08F0 /* ModeCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeCatalogTests.swift; sourceTree = "<group>"; };
 		3C2E3EC3370FBB8DDF642B43 /* VoiceLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceLibraryTests.swift; sourceTree = "<group>"; };
@@ -879,6 +883,7 @@
 		5C072FD90C8F3366B386F66D /* ContestShortLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestShortLabelTests.swift; sourceTree = "<group>"; };
 		5C2BAF28C33E175242E46CCF /* OklahomaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OklahomaQSOPartyTests.swift; sourceTree = "<group>"; };
 		5C942E87BA6E5499DF57A6A8 /* EntryBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryBar.swift; sourceTree = "<group>"; };
+		5E1EE0E0318F6991172CBE9F /* DigitalLinkPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalLinkPane.swift; sourceTree = "<group>"; };
 		5EEF467249C2C6AB91F4EF7D /* QSOPartyLogger.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QSOPartyLogger.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EF451982097DB70E21A4A6D /* DashboardWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardWidgets.swift; sourceTree = "<group>"; };
 		5F01ACCE3E8BBB30BB6AFFB0 /* EditQSOSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditQSOSheet.swift; sourceTree = "<group>"; };
@@ -1017,6 +1022,7 @@
 		9B5BB13275558363A7A27B2E /* SpotScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotScope.swift; sourceTree = "<group>"; };
 		9C9DCD0C4B3D8954CA2352A9 /* ContestCatalogStandaloneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestCatalogStandaloneTests.swift; sourceTree = "<group>"; };
 		9CDA62C0033DE71F4781CC89 /* PartyCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartyCatalog.swift; sourceTree = "<group>"; };
+		9CED3BB1A15A81567EB3DFF9 /* DecodeListPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecodeListPanel.swift; sourceTree = "<group>"; };
 		9D222D2D642B661FCA00F173 /* RadioRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioRegistryTests.swift; sourceTree = "<group>"; };
 		9D6CA29923AB4D082D7503AE /* AudioDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDevices.swift; sourceTree = "<group>"; };
 		9DDA53C6BAD44B8D3B92F592 /* DashboardContestsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardContestsSection.swift; sourceTree = "<group>"; };
@@ -1397,6 +1403,7 @@
 				4DFBB554A5050EEC235AC9E7 /* DashboardExportRowTests.swift */,
 				B66F2696A258C16403F99824 /* DashboardPotaRowTests.swift */,
 				90271904CB1B7B918B0F0C30 /* DashboardWidgetsTests.swift */,
+				3B27DF13FA3C4B57D85C6D13 /* DecodeListPanelTests.swift */,
 				D07925E31BA0FCA7B24DF428 /* EntryLayoutTests.swift */,
 				AEAE4B7510826320F51C1CF5 /* EventSpreadTests.swift */,
 				71632B8792B4599E3B28478F /* LogTablePointsTests.swift */,
@@ -1735,6 +1742,8 @@
 				E6A774ECBA23001D909734E9 /* CenteredDialog.swift */,
 				02590141050CF40EEF90B0C1 /* CombinedBreakdownSection.swift */,
 				8D8C43BC0C6C5932ECF83B4B /* ContestNotice.swift */,
+				9CED3BB1A15A81567EB3DFF9 /* DecodeListPanel.swift */,
+				5E1EE0E0318F6991172CBE9F /* DigitalLinkPane.swift */,
 				5F01ACCE3E8BBB30BB6AFFB0 /* EditQSOSheet.swift */,
 				5C942E87BA6E5499DF57A6A8 /* EntryBar.swift */,
 				A77DD2E724B2662706CEB848 /* EntryLayout.swift */,
@@ -2460,6 +2469,7 @@
 				C8D75CDEDA03D6C333F7F36C /* DashboardModelTests.swift in Sources */,
 				AEB7904A22533EFAB1CB77ED /* DashboardPotaRowTests.swift in Sources */,
 				91EE03774131C43BF0A89810 /* DashboardWidgetsTests.swift in Sources */,
+				7B9BC6CA44CC48E4C44AF50C /* DecodeListPanelTests.swift in Sources */,
 				24450269954D10D0C45D80D9 /* DecodeListTests.swift in Sources */,
 				241A9D98907398CD1DFD522A /* DelawareQSOPartyTests.swift in Sources */,
 				5EDE438D7051A8CDFAE8BF14 /* DesignatedCountyScoringTests.swift in Sources */,
@@ -2761,9 +2771,11 @@
 				4711366A73C9961DC8B7BD13 /* DashboardView.swift in Sources */,
 				6355451C03A7F20C8D4FE6EE /* DashboardWidgets.swift in Sources */,
 				3E665206D5488DD7AAEF29A6 /* DecodeList.swift in Sources */,
+				1E53107D70E116F7AAD12B25 /* DecodeListPanel.swift in Sources */,
 				BF9D7C82A459227BD12FCD22 /* DigitalContact.swift in Sources */,
 				81075A47AC529A02B8195191 /* DigitalLink+Radio.swift in Sources */,
 				B366F43DE80B0B0F3545E0B5 /* DigitalLink.swift in Sources */,
+				7B5873FA885CD26B68A1EBDC /* DigitalLinkPane.swift in Sources */,
 				87DFF3866AB92FA4A0F51166 /* DupeChecker.swift in Sources */,
 				FBD66968904E12B522405DA0 /* ESM.swift in Sources */,
 				F2BE6B5E0868F72361011DCF /* EditQSOSheet.swift in Sources */,
