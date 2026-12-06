@@ -1,0 +1,497 @@
+# FT8 and FT4 through WSJT-X — design
+
+2026-12-06. Status: approved by Tom 2026-12-06, with option (b) of the
+scoring decision ("Go with b").
+
+## Intent
+
+Make FT8 and FT4 contacts from QSO Party Logger. WSJT-X does the decoding,
+sequencing and transmit audio; the app is its radio, shows who is calling CQ
+and what each call is worth to the open log, answers a CQ from the keyboard,
+and logs every contact WSJT-X completes — the way N1MM Logger+ wraps WSJT-X.
+
+Tom's decisions, in his words or by his pick:
+
+- "it should use wsjtx in the background but be fully controlable in the
+  qsoparty logger app" — the request.
+- N1MM's model (option 1 of three, 2026-12-06), after the WSJT-X protocol turned
+  out not to allow full control: the app launches WSJT-X, acts as its radio,
+  shows a keyboard-driven decode list with dupe and multiplier colours, answers
+  CQs and logs automatically; the WSJT-X window is where CQ is called and the
+  waterfall is seen.
+- "Day one, as received" — an FT8 contact lands in a party log from the first
+  build, carrying exactly what WSJT-X received and nothing invented.
+
+Everything else below is my call, marked as such.
+
+## Goals
+
+1. One radio connection. WSJT-X reaches the radio through the app, so any
+   radio the app can key works, serial ones included.
+2. A decode list in the app: stations calling CQ, coloured by what the open
+   log says about them, answered from the keyboard without leaving the entry
+   row.
+3. Every contact WSJT-X logs is appended to the open log, with no typing.
+4. Esc in the app stops a WSJT-X transmission.
+5. Tests run with no WSJT-X, no socket and no radio.
+
+## Non-goals (day one)
+
+- Calling CQ, enabling Tx, choosing a Tx message or the Tx audio offset from
+  the app. WSJT-X's protocol has no message for any of them (Sources, 1).
+- Hiding the WSJT-X window. It is the operating surface for running.
+- Modelling any sponsor's FT8 exchange. That is per-party work, one party per
+  commit, after this lands (Constitution Part III).
+- Hopping bands to FT8 watering holes from the app. Bands are changed in
+  WSJT-X's band menu, or by typing a frequency in the app as today.
+- JTDX, WSJT-X Improved, a second WSJT-X for a second radio, multicast,
+  rig split.
+
+## Anti-goals
+
+- **A row that claims more than was received.** No county from call history,
+  no state from a grid, no serial that was never sent.
+- **A radio left keyed.** If WSJT-X, its connection, or the app's window goes
+  away while the app is holding PTT for it, the radio is unkeyed at once.
+- **The entry row taken over.** N1MM copies WSJT-X's DX call into the Entry
+  window and then forbids typing there. This app leaves its entry row alone:
+  CW and phone logging keep working with WSJT-X running.
+- **A colour that promises credit the log will not give.**
+
+## Sources (Article 1)
+
+1. **WSJT-X `Network/NetworkMessage.hpp`**, master, fetched 2026-12-06 from
+   sourceforge.net/p/wsjt/wsjtx. The UDP protocol: magic `0xadbccbda`, schema 3
+   (QDataStream Qt_5_4, fall back to 2), message types 0–16 and their fields.
+   Inbound to WSJT-X: Heartbeat, Clear, Reply, Close, Replay, HaltTx, FreeText,
+   Location, HighlightCallsign, SwitchConfiguration, Configure, AnnotationInfo.
+   Nothing inbound sets the dial frequency, enables Tx, picks Tx1–Tx6, calls CQ
+   or sets Tx DF. Reply acts only on a decode that is a CQ or QRZ.
+2. **WSJT-X `Transceiver/DXLabSuiteCommanderTransceiver.cpp` / `.hpp`**, master,
+   fetched 2026-12-06. WSJT-X is a TCP client, default `127.0.0.1:52002`. The
+   full command and reply set is in "The radio link" below.
+3. **Installed WSJT-X 3.0.2** (`/Applications/wsjtx.app`, bundle id
+   `org.k1jt.wsjtx`): the binary's own strings confirm `--rig-name`; Tom's
+   settings show UDP `127.0.0.1:2237`, Accept UDP Requests on, AutoLog on.
+4. **macOS SDK `NSWorkspace.h`**: `OpenConfiguration.arguments` — "If the
+   calling process is sandboxed, the value of this property is ignored."
+5. **Qt "Serializing Qt Data Types"** — for `bool` and `QColor` on the wire. To
+   be fetched and banked by the builder before the first codec test; the
+   WSJT-X header defers to it.
+6. **N1MM Logger+ manual**, "The WSJT Decode List Window" and "Digital Modes"
+   (n1mmwp.hamdocs.com, pages dated 2022), fetched 2026-12-06. Reference for the
+   *workflow* only. It is not authority for any protocol byte or contest rule.
+
+Open provenance, to close before code that depends on it: the bank copies of
+1, 2 and 5 go in `docs/research/wsjtx/` with fetch dates, and
+`docs/PROVENANCE.md` gains their rows.
+
+## Approaches
+
+**What the operator gets** — three were put to Tom:
+
+1. N1MM's model. **Picked.**
+2. WSJT-X hidden, hunt only. Never calls CQ.
+3. WSJT-X hidden, the app pressing its buttons through macOS accessibility.
+   Covers CQ; fragile, needs an Accessibility grant, breaks when WSJT-X
+   changes its window.
+
+**How WSJT-X reaches the radio** — my call:
+
+- **A. The app answers as DX Lab Suite Commander. Chosen.** It is what N1MM
+  does, WSJT-X's client is two small source files with every byte visible, and
+  the whole exchange is six queries and six commands.
+- B. The app answers as Hamlib `rigctld`. Tom's WSJT-X is set to that today,
+  but the client is all of Hamlib's net backend, with a `dump_state` handshake
+  far larger than Commander's protocol.
+- **C. WSJT-X keeps its own radio connection and the app only listens. Also
+  supported, from day one** (see "WSJT-X on its own radio connection"). It
+  needs a radio with two CAT doors, which is what an SDR program is — and it
+  is how Tom's WSJT-X is set up today, so the first build runs on his station
+  with nothing in WSJT-X changed. N1MM's manual documents the same
+  arrangement for such radios.
+
+A is for a radio with one door. C is for a radio with two. The app does not
+ask which: it listens on both sockets and uses what WSJT-X connects to.
+
+**How WSJT-X is started** — my call, and a change from what I told Tom:
+
+- `--rig-name`, a separately-configured copy as N1MM uses, **cannot be done**:
+  the app is sandboxed and macOS drops launch arguments (Sources, 4).
+- **Chosen:** the app launches plain WSJT-X and, over UDP, asks it to switch
+  to a named WSJT-X *configuration* (`SwitchConfiguration`), switching back
+  when it lets go. Tom creates that configuration once in WSJT-X.
+
+## Design
+
+### What the operator sees
+
+A panel beside the log window, toggled with **⇧⌘F**, built like the band map
+panel (an `NSPanel`, frame and shown-state remembered):
+
+```
+ WSJT-X  FT8  14.074  ·  Tx off  ·  DX —            [linked]
+ Texas QSO Party: FT8 contacts log as received and earn no credit
+ ───────────────────────────────────────────────────────────────
+  UTC     dB   DF    Call      Grid   Message
+  1842   -07  1250   K1ABC     FN42   CQ K1ABC FN42
+  1842   -15   780   W9XYZ     EN52   CQ POTA W9XYZ EN52      worked
+  1842:15 +02  2100  VE3AAA    FN03   CQ VE3AAA FN03
+```
+
+- **Only stations calling CQ or QRZ** — the only lines WSJT-X will act on.
+- **Newest period on top; alternate periods shaded** so last period's calls
+  read as last period's.
+- **Colour**, the band map's three: grey for worked, blue for workable, red
+  for a new multiplier. See "Colouring".
+- **Header line**: WSJT-X's mode, dial frequency, Tx enabled / transmitting,
+  DX call and the Tx message, straight from its Status message.
+- **Notice line**: what the open log will make of an FT8 contact, before the
+  call is made. It reuses the radio bar's "FT8 not valid for …" for a barred
+  mode, and says "log as received and earn no credit" for a party whose FT8
+  exchange is not modelled.
+
+The panel never takes the keyboard, exactly like the band map panel
+(`becomesKeyOnlyIfNeeded`): the cursor stays in the entry row, plain Return
+and the arrows keep their meaning there, and CW and phone logging carry on
+with the list open. The list is driven by chords from the log window, the way
+⌘↑ and ⌘↓ walk the band map (Article 7), all through `KeyMonitorGate`:
+
+| Key | Does |
+| --- | --- |
+| ⇧⌘F | Show or hide the decode list; starts the link on first show |
+| ⇧⌘↑ ⇧⌘↓ | Move the selection through the list |
+| ⇧⌘Return | Answer the selected CQ (WSJT-X `Reply`) |
+| Esc | As today, and also stops a WSJT-X transmission: `HaltTx`, and unkey if the app holds PTT |
+| ⌥⌘F | Bring the WSJT-X window forward (to call CQ, see the waterfall) |
+| `FT8` / `FT4` in the call field | As today, and also switches WSJT-X's mode (`Configure`) |
+
+A double-click on a row answers it too. The chords are mine; all were free on
+2026-12-06.
+
+Setup lives in a popover from the panel, like the RUMlog pane: UDP port
+(default 2237), radio-link port (default 52002), the WSJT-X configuration name
+to switch to (blank: leave WSJT-X's configuration alone), and a short checklist
+of the WSJT-X settings the link needs, each ticked or not from what the app
+can actually observe:
+
+- Reporting › UDP Server `127.0.0.1` and the port; Accept UDP Requests on —
+  ticked when a Heartbeat arrives.
+- Radio, one of two. *Through this app:* Rig "DX Lab Suite Commander",
+  Network Server `127.0.0.1:52002`, PTT CAT, Split "Fake It" or "None" —
+  ticked when WSJT-X connects and polls. *On its own connection:* nothing to
+  set; the panel reads "WSJT-X is using its own radio connection".
+- Reporting › "Log automatically" or "Prompt me to log QSO" — cannot be
+  observed; stated, never ticked (Article 3).
+- General › "Double-click on call sets Tx enable" — cannot be observed;
+  stated. Without it, Return selects the station and Tx is enabled in WSJT-X.
+
+Errors are inline in the panel with the detail in a tooltip, never a modal.
+
+### Starting and stopping
+
+- First show of the panel: if `org.k1jt.wsjtx` is not running, launch it
+  with `NSWorkspace.openApplication`, not activated, so the keyboard stays in
+  the logger. If it is already running, use it as it is.
+- On the first Heartbeat, remember WSJT-X's instance id. On the first Status,
+  remember its configuration name; if a configuration is set in the popover
+  and differs, send `SwitchConfiguration`.
+- Letting go — the panel's "Disconnect", the last log window closing, or the
+  app quitting: unkey if holding PTT, switch WSJT-X back to the configuration
+  it was found in, and send `Close` only if this app launched it.
+- One link for the app, like `RadioController.shared`. The log window that
+  shows the panel is the one contacts are logged to; showing it from another
+  tab moves it there.
+
+### The UDP link
+
+A listener on `127.0.0.1:<port>`. The app is the server in WSJT-X's terms:
+it never sends first, and it answers to the address each datagram came from.
+
+- **In:** Heartbeat (liveness; link is "lost" after three missed 15 s
+  pulses), Status, Decode, Clear (drop the list — WSJT-X says old decodes can
+  no longer be replied to), QSOLogged, Close. Everything else is ignored,
+  including LoggedADIF, which repeats QSOLogged.
+- **Out:** Reply, HaltTx, Configure (mode only; every other field "no
+  change"), SwitchConfiguration, Close, and HighlightCallsign in the last
+  commit.
+- Schema: decode 2 and 3; send the lower of 3 and what the Heartbeat offers.
+- A Reply must echo the decode's time, snr, delta time, delta frequency, mode
+  and message exactly, so the list keeps each decode's original fields.
+- A datagram with the wrong magic, an unknown type or a short body is counted
+  and dropped. It never traps.
+- A second WSJT-X instance on the same port is ignored, and the panel says so.
+- The port already in use (JTAlert, GridTracker, another logger): the panel
+  says the port is taken and names the setting. No retry loop.
+
+### The radio link
+
+A TCP listener on `127.0.0.1:<port>`, one client at a time, speaking
+Commander's protocol as WSJT-X's client sends it (Sources, 2).
+
+Queries, each answered at once:
+
+| WSJT-X sends | The app answers |
+| --- | --- |
+| `<command:10>CmdGetFreq<parameters:0>` | `<CmdFreq:N>` + kHz, 3 decimals, no group separator |
+| `<command:12>CmdGetTXFreq<parameters:0>` | `<CmdTXFreq:N>` + the same frequency |
+| `<command:12>CmdSendSplit<parameters:0>` | `<CmdSplit:3>OFF`, always |
+| `<command:11>CmdSendMode<parameters:0>` | `<CmdMode:N>` + mode, table below |
+| `<command:9>CmdSendTx<parameters:0>` | `<CmdTX:N>` + `ON` or `OFF` |
+
+Commands, never answered:
+
+| WSJT-X sends | The app does |
+| --- | --- |
+| `CmdSetFreq` with `<xcvrfreq:M>F` | `RadioController.setFrequency` |
+| `CmdSetFreqMode` with `<xcvrfreq>`, `<xcvrmode>` | frequency, then mode |
+| `CmdSetMode` with `<1:K>MODE` | `RadioController.setMode` |
+| `CmdTX` / `CmdRX` | key / unkey, see "Keying" |
+| `CmdQSXSplit`, `CmdSplit` | nothing; the panel says WSJT-X asked for rig split and names "Fake It" |
+
+Details that decide whether it works:
+
+- **Frequency in.** WSJT-X writes kHz with exactly three decimals in the
+  user's locale (`14,074.000` or `14.074,000`), possibly space-padded. Every
+  digit, with everything else dropped, is the frequency in Hz. No locale
+  parsing.
+- **Frequency out.** WSJT-X reads the reply with the C locale. `14074.000`
+  parses under it without question.
+- **The commanded frequency outranks the poll.** At startup WSJT-X sets a test
+  frequency 55 Hz off, reads it back two seconds later, and restores it. The
+  radio's own poll can lag that. `CmdGetFreq` answers from the frequency this
+  link last commanded while that command is fresher than the poll, the rule
+  `RadioController.nudgeBase` already follows.
+- **Modes.** In: `USB`, `LSB`, `CW`, `CW-R`, `AM`, `FM`, `RTTY`, `RTTY-R` go
+  to the radio by name; `DATA-U` and `DATA-L` go as the data mode
+  (`ModeCatalog.dataModeToken`). Out: the radio's `USB`, `LSB`, `CW`, `AM`,
+  `FM` by name; its data mode (every driver's "RTTY") as `DATA-U`; anything
+  else as `USB`, because an unknown word makes WSJT-X raise an error.
+- **A partial read is a partial command.** Bytes are buffered until a whole
+  `<command:…><parameters:N>` plus N bytes is in hand.
+- **No radio connected:** `CmdGetFreq` gets no answer, WSJT-X reports its own
+  rig error, and the panel says the radio is not connected. The link does not
+  invent a frequency.
+- The Commander link is not a radio in `RadioRegistry` and adds no driver.
+  Nothing radio-specific enters `Sources/App` or `Sources/UI` (Article 10).
+
+### WSJT-X on its own radio connection
+
+When WSJT-X never connects to the radio link, nothing is wrong. WSJT-X is
+doing its own CAT, PTT and audio, as it does standalone.
+
+- The decode list, Return-to-answer, `HaltTx`, mode switching and logging all
+  work over UDP alone.
+- The app relays nothing and holds no PTT. Esc sends `HaltTx` and that is all.
+- The band a decode or a contact belongs to always comes from WSJT-X — its
+  Status dial frequency, its QSOLogged Tx frequency — never from the app's
+  radio. That is true in both arrangements, so the two can never disagree in
+  the log.
+- The panel's header says which arrangement is in force. It is a state, not
+  an error, and it has its own tests and README paragraph.
+
+### Keying
+
+Applies only when WSJT-X is connected to the radio link.
+
+`RadioController` gains one call for a transmit the app relays rather than
+plays: key or unkey through the driver's `TransmitControlCapable`.
+
+- A radio whose driver has it (the Elecraft pair today) is keyed on `CmdTX`
+  and unkeyed on `CmdRX`. `CmdSendTx` answers from what the link asked for,
+  so WSJT-X's one-second confirmation loop is not hostage to poll lag.
+- A radio whose driver does not: `CmdTX` does nothing, `CmdSendTx` answers
+  `OFF`, WSJT-X reports that PTT did not respond, and the panel says "This
+  radio cannot be keyed from the app — set WSJT-X's PTT to VOX". Inert, with
+  the reason (Article 11's rule for a source that is not ready).
+- The app unkeys, without being asked, when: Esc is pressed; WSJT-X's TCP
+  connection drops; Heartbeats are lost; the link is let go; the radio
+  disconnects.
+- It keys only on `CmdTX` from the connected WSJT-X. Never on connect, never
+  on launch.
+- The TX badge shows "WSJT-X" while the link holds PTT.
+
+**Constitution, Article 11 — amendment proposed with this design.** The
+article lists who may ask the app to key: an F-key, Return under ESM, repeat
+CQ, the editor's play-to-radio. This adds a fifth, in these words:
+
+> a transmit request from the digital-mode program linked to this app, relayed
+> through the app, which Esc stops and which ends the moment that program's
+> connection does.
+
+Approving this document approves that amendment.
+
+**Radios, one per commit (Article 9), after the link itself:**
+
+- The network SDR radios key only inside their own audio stream today, and
+  they are the radios with two doors: they run "on their own connection" and
+  need nothing. Routing them through the app instead is optional later work —
+  each would gain `TransmitControlCapable` in its own commit, with the bytes
+  quoted from its banked reference, a test that the phone path still picks
+  the stream, and **an answer from the bench on which transmit audio source
+  the key-on command selects** when WSJT-X's audio arrives through the
+  program's virtual sound device. The wrong source puts a dead carrier or the
+  microphone on the air. Not part of this design's first landing.
+- The radio with no CAT transmit command stays inert, as above.
+
+### Colouring
+
+**A decode is coloured by the row that would actually be logged.** The app
+builds the probe row an answered CQ would become — this call, WSJT-X's band
+and mode, the decode's grid, and nothing else received — and asks the engine
+about that row:
+
+- **Grey** — the probe is a dupe under the log's own dupe rule.
+- **Red** — the probe is a valid row and
+  `ScoreEngine.wouldAddMultiplier(received:call:…)` says it adds a multiplier.
+- **Blue** — everything else.
+
+This is deliberately *not* the band map's path. The band map looks a station's
+county up in `StationMemory` and call history, because a CW or phone contact
+will copy that county on the air. An FT8 contact will not, so a remembered
+county must not turn a decode red. Red therefore appears only where the
+multiplier comes from what FT8 carries — the callsign today, a grid once a
+party's rules model one — and never in a log that bars the mode. No code is
+lifted out of `BandMapModel`.
+
+The last commit pushes the same three colours into WSJT-X's Band Activity
+pane with `HighlightCallsign`, as N1MM does.
+
+### Logging
+
+On `QSOLogged`, one row is appended to the panel's log with
+`LogDocument.append`, on that window's undo manager, so ⌘Z removes it like
+any contact. RUMlog broadcast, linked copies and the live score follow from
+the document's own observer, as they do for a typed contact.
+
+| Row field | From QSOLogged |
+| --- | --- |
+| `call` | DX call |
+| `timestampUTC` | Date & Time Off |
+| `band`, `freqKHz` | Tx frequency |
+| `rawMode` | Mode (`FT8`, `FT4`) |
+| `sent[rst]` | Report sent |
+| `rcvd[rst]` | Report received |
+| `rcvd[grid]` | DX grid, when not empty |
+| `notes` | WSJT-X's Exchange sent / received strings, verbatim, when it supplies any (its special operating activities). Never matched against the log's exchange: that is the per-party modelling this design defers |
+| my side | What a typed contact carries about *this* station: `myPotaRefs`, the sent location (one row per county on a county line, sharing a `groupID`), `posture` |
+
+- `grid` is a new received-exchange key. Scoring ignores it until a party's
+  rules say otherwise. ADIF export writes it as `GRIDSQUARE`; no existing
+  export fixture holds one, so the fixtures stay byte-identical.
+- "Invent nothing" is about the other station. No county, state or name is
+  looked up for them, and no serial is assigned, because none went out on the
+  air. This station's own facts are stamped as always — a POTA activation
+  counts its contacts by `myPotaRefs`.
+- The row can be completed by hand in Edit Contact.
+
+**What the row scores.** The engine before this work, read from
+`PartyLowering.sides` and `CabrilloExporter.columns`:
+
+| Log | A row with no received exchange |
+| --- | --- |
+| POTA, special event | Valid contact. Nothing more was ever required. |
+| Party that bars FT8 | **INVALID MODE**, no points. |
+| Party, entrant outside the state | **NO CREDIT** — the worked station is not a county of the party. |
+| Party, entrant inside the state; single-side contests | **Counted, with full digital points and no multiplier** — the row reads as an out-of-state station. Cabrillo writes the line with blanks where the exchange belongs. |
+
+The last row is what Tom's decision changes. See "Decided: a row missing its
+exchange" below.
+- Time Off is my call: it is when the contact was completed, which is when a
+  typed contact is stamped.
+- The same QSOLogged delivered twice (same call, time off, mode and Tx
+  frequency) is logged once.
+- A QSOLogged that arrives with no log window attached is not dropped
+  silently: the panel keeps it listed as "not logged — no log open".
+
+### Sandbox
+
+- `com.apple.security.network.server` is added to the entitlements and
+  `project.yml`. Both listeners bind loopback only.
+- `NSLocalNetworkUsageDescription` gains WSJT-X.
+- Launching is `NSWorkspace.openApplication`; no `Process`, no Apple Events.
+
+### Where the code goes
+
+| Path | Contents |
+| --- | --- |
+| `Sources/Core/Digital/` | `WSJTXMessage` (decode and encode, pure), `CommanderProtocol` (parse and format, pure), `DecodeList` (the list's model: CQ filter, periods, max lines) |
+| `Sources/Core/Spotting/` | The call verdict lifted from `BandMapModel` |
+| `Sources/Hardware/Network/` | `UDPListening` and `TCPServing` protocols with their socket implementations, beside `UDPSending` |
+| `Sources/App/` | `DigitalLink` — `@MainActor @Observable`, owns both listeners behind injectable factories, the launch, the relay to `RadioController`, and logging |
+| `Sources/UI/` | `DecodeListPanel`, its settings popover |
+
+## Decided: a row missing its exchange
+
+A party row with no received exchange, logged by an entrant inside the state,
+was counted (table above). Two ways were put to Tom:
+
+- (a) Leave the engine alone. The claimed score includes those contacts and
+  the Cabrillo file carries lines with blanks.
+- **(b) A row missing a required received element earns no credit, in every
+  contest, and is left out of the Cabrillo file; ADIF keeps it. Picked by
+  Tom, 2026-12-06.** A general engine rule in its own party-free commit
+  (Article 4, rule 10). The golden corpus and the export fixtures are
+  expected not to move; if either does, the commit stops and the diff goes to
+  Tom.
+
+With (b), every party gives an as-received FT8 row no credit until its FT8
+exchange is modelled, so the notice line reads the same in all of them.
+
+## Commits, in order
+
+1. Entitlement and the two listener primitives, with tests over loopback-free
+   fakes.
+2. `WSJTXMessage` codec — bytes quoted in the tests.
+3. `CommanderProtocol` codec — strings quoted in the tests.
+4. `RadioController`: the relayed-transmit call. Constitution Article 11
+   amendment in this commit.
+5. Engine: a row missing a required received element earns no credit and
+   stays out of Cabrillo (Tom's decision, option b).
+6. `DigitalLink`, logging, the decode list panel, keys, README — the feature,
+   in both radio arrangements.
+7. `HighlightCallsign` colour push.
+
+Docs ride with 6: README feature section, keyboard table, test count, the
+one-time WSJT-X setup; `PROVENANCE.md` rows ride with 2 and 3.
+
+## Verification
+
+- Unit tests, no network: both codecs against quoted bytes, including a
+  truncated datagram and a split TCP read; the relay against a recording radio
+  seam; every unkey trigger; logging into a POTA log, a party log, a
+  barred-mode party log and a dupe; double delivery; the colour rule for each
+  of those logs.
+- `xcodebuild test` — command and summary reported.
+- **Bench, with Tom, before commit 6 is polished** — three things only a live
+  WSJT-X 3.0.2 can show:
+  1. WSJT-X follows the app when the app moves the radio. Inferred, not read.
+  2. `SwitchConfiguration` keeps the UDP link up across the switch.
+  3. Real datagrams match the codec: a few seconds captured from the running
+     WSJT-X become test fixtures.
+  Tom's WSJT-X is running now on its own radio connection; nothing touches it
+  until he says so. The first bench is that arrangement, unchanged: decode
+  list, answer, halt, log. The radio link is benched second, on a radio with
+  one CAT door, with WSJT-X switched to the Commander rig.
+
+## Open risks, stated
+
+- **Risk 1 above** decides whether typing a frequency in the app moves
+  WSJT-X. If it does not, bands are changed in WSJT-X only; nothing else in
+  the design depends on it.
+- **UDP port sharing.** One program can hold 2237. If RUMlogNG or another
+  listener already takes WSJT-X's datagrams on this Mac, one of them moves.
+- **WSJT-X and RUMlogNG both logging** the same contact — WSJT-X directly and
+  this app's broadcast — would double it in RUMlogNG. The README says which
+  to turn off.
+- **Qt wire formats for `bool` and `QColor`** are not yet read from Qt's own
+  page (Sources, 5).
+- **The N1MM pages are from 2022.** They shaped the workflow, not the bytes.
+
+## Left to the builder
+
+- Decode list length and whether worked stations are hidden or greyed by
+  default.
+- The panel's exact layout and its place in `KeyMonitorGate`.
+- Names: `DigitalLink`, `DecodeList` and the rest are placeholders.
+- Whether the Commander parser tolerates commands WSJT-X does not send today.
