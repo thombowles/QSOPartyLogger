@@ -445,7 +445,9 @@ Therefore:
   abandons the play. Wrong audio on the air is worse than silence.
 - **Never transmit on connect**, exactly as for CW. No socket, no stream, no
   `TX;` until an F-key, Return under ESM, repeat CQ, or the editor's
-  play-to-radio asks.
+  play-to-radio asks, or a transmit request from the digital-mode program
+  linked to this app, relayed through the app, which Esc stops and which ends
+  the moment that program's connection does.
 - **The transport is tested without a radio:** the exact CAT bytes and the exact
   packet bytes over mock transports, the keying sequence (lead, play, tail,
   unkey; abort at every point) over a fake player, and the flow's choice of
@@ -478,6 +480,16 @@ Therefore:
 > stays in force for the radio's memories; see
 > [`2026-08-15-voice-messages-design.md`](superpowers/specs/2026-08-15-voice-messages-design.md)
 > for the recordings.
+
+> **Amended 2026-12-06.** Linking the app to WSJT-X for FT8 and FT4 lets that
+> program reach the radio through the app, so its key and unkey requests must
+> arrive by a path the article did not list. They are relayed only on the linked
+> program's explicit request, never on connect, and Esc, a disconnect, or the
+> end of that program's connection unkeys at once — the article's real
+> principle, that the app never keys a radio it has not been asked to key and
+> can always stop what it keyed. See
+> [`2026-12-06-wsjtx-ft8-ft4-design.md`](superpowers/specs/2026-12-06-wsjtx-ft8-ft4-design.md)
+> ("Keying").
 
 ### Article 12 — Protocol provenance
 

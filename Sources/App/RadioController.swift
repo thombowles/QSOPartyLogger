@@ -155,6 +155,9 @@ final class RadioController {
     /// UID → the device's name if it is present now. Tests inject; the app
     /// asks CoreAudio.
     var resolveOutputDevice: (String) -> String? = { AudioDevices.device(uid: $0)?.name }
+    /// Builds the connected radio's driver from its descriptor. Tests hand in
+    /// a fake that records what it is told; the app asks the descriptor.
+    var makeDriver: (RadioDescriptor) -> any RadioDriver = { $0.makeDriver() }
     /// The reason shown while the sound-card path has no device chosen.
     nonisolated static let chooseOutputReason = "Choose the radio's audio output in Messages → Phone."
 
@@ -285,7 +288,7 @@ final class RadioController {
             newTransport = tcp
         }
 
-        let newDriver = descriptor.makeDriver()
+        let newDriver = makeDriver(descriptor)
         newDriver.onStateChange = { [weak self] state in
             Task { @MainActor [weak self] in
                 self?.driverDidReportState(state)
@@ -341,6 +344,9 @@ final class RadioController {
             let keyer = CWKeyer(transport: newTransport, config: settings.keyerLineConfig, wpm: settings.wpm)
             keyer.onSending = { [weak self] text in
                 Task { @MainActor [weak self] in
+                    // A chunk from a send a relayed transmit has since
+                    // replaced must not paint over the badge of the key held.
+                    guard self?.relayedTransmitLabel == nil else { return }
                     self?.nowSending = text
                     // A chunk from a queued CW send may start while the voice
                     // path still (wrongly) thinks it owns the badge — every
@@ -355,8 +361,9 @@ final class RadioController {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     // A send that began while this hop was in flight owns the
-                    // badge now — only the genuinely idle keyer clears it.
-                    guard self.directKeyer?.isIdle == true else { return }
+                    // badge now — only the genuinely idle keyer clears it, and
+                    // never the badge of a relayed transmit still held.
+                    guard self.directKeyer?.isIdle == true, self.relayedTransmitLabel == nil else { return }
                     self.nowSending = nil
                 }
             }
@@ -480,6 +487,9 @@ final class RadioController {
         // player unkeys through `transmitControl`, which must still exist.
         stopRecordingPlayback()
         recordingIsPlaying = false
+        // A transmit relayed for a linked program unkeys here too, for the
+        // same reason: `transmitControl` is about to go.
+        endRelayedTransmit()
         directKeyer?.shutdown()
         directKeyer = nil
         internalKeyer = nil
@@ -531,6 +541,16 @@ final class RadioController {
         lastCommandedHz = hz
         lastCommandedAt = Date()
         driver.setFrequency(hz: hz)
+    }
+
+    /// Where the radio is, preferring a frequency this app commanded within
+    /// `nudgeWindow` — the rule a nudge builds on, for a linked program that
+    /// sets a frequency and reads it straight back, before the poll can have
+    /// caught up. Nil with no radio connected: nothing is invented.
+    func reckonedFrequencyHz(now: Date) -> Int? {
+        guard isConnected else { return nil }
+        return Self.nudgeBase(polledHz: radioState?.frequencyHz, lastTargetHz: lastCommandedHz,
+                              lastIssuedAt: lastCommandedAt, now: now)
     }
 
     // MARK: VFO nudge (⇧⌘← / ⇧⌘→)
@@ -614,6 +634,8 @@ final class RadioController {
     func sendCW(_ text: String, settings: AppSettings) {
         guard isConnected else { return }
         guard let sender = activeSender(settings) else { return }
+        // The operator's message takes the key from a relayed transmit.
+        endRelayedTransmit()
         sender.wpm = settings.wpm
         sender.send(text)
 
@@ -670,6 +692,9 @@ final class RadioController {
     func playVoiceMessage(memory: Int, caption: String) {
         guard isConnected, voiceStatus.isReady,
               memory >= 1, memory <= voiceStatus.memoryCount else { return }
+        // The operator's message takes the key from a relayed transmit —
+        // before the snapshot, so a `.busy` restore cannot bring its badge back.
+        endRelayedTransmit()
         // Local state commits before the driver call, not after: the driver
         // can refuse synchronously (`.busy`), and that refusal's restore
         // must find a snapshot of what came *before* this claim — not rely
@@ -770,6 +795,8 @@ final class RadioController {
     /// the path and owns the badge.
     func playRecording(_ audio: VoiceAudio, caption: String, settings: AppSettings) {
         guard isConnected, voicePathStatus.isReady else { return }
+        // The operator's message takes the key from a relayed transmit.
+        endRelayedTransmit()
         stopRecordingPlayback()
         recordingGeneration += 1
         let generation = recordingGeneration
@@ -862,6 +889,7 @@ final class RadioController {
     /// is already nil on a radio that lacks that path, so gating on a status
     /// on top of that would buy nothing.
     func abortTransmission(settings: AppSettings) {
+        endRelayedTransmit()
         activeSender(settings)?.abort()
         voiceDriver?.stopVoiceMessage()
         let wasPlayingRecording = recordingIsPlaying
@@ -872,6 +900,71 @@ final class RadioController {
         nowSending = nil
         nowSendingIsVoice = false
         badgeBeforeVoiceClaim = nil
+    }
+
+    // MARK: A transmit relayed for a linked program
+
+    /// True when the connected radio's driver can be keyed over CAT.
+    var canRelayTransmit: Bool { transmitControl != nil }
+
+    /// Non-nil while a relayed transmit is held: the label the TX badge shows.
+    /// The caller supplies it, so this layer never names the program.
+    private(set) var relayedTransmitLabel: String?
+
+    /// Key or unkey for a linked program (Article 11, amended 2026-12-06).
+    /// False when there is no radio or it cannot be keyed — nothing is sent
+    /// then. Only ever an explicit call: nothing here keys on connect.
+    ///
+    /// Keying takes the radio from whatever else the app has on the air — a
+    /// CW message, a voice memory, a recording — which is stopped first, the
+    /// way a second recording replaces the first: one owner of the key at a
+    /// time. Keying again while held updates the label and sends nothing
+    /// more. Unkeying when nothing is held sends nothing.
+    @discardableResult
+    func setRelayedTransmit(_ on: Bool, label: String) -> Bool {
+        guard isConnected, let control = transmitControl else { return false }
+        guard on else {
+            endRelayedTransmit()
+            return true
+        }
+        if relayedTransmitLabel == nil {
+            stopMessagesOnTheAir()
+            control.setTransmit(true)
+        }
+        relayedTransmitLabel = label
+        sendingClearTask?.cancel()
+        sendingClearTask = nil
+        nowSending = label
+        nowSendingIsVoice = false
+        badgeBeforeVoiceClaim = nil
+        return true
+    }
+
+    /// Unkey a held relayed transmit and clear its badge. Nothing goes to the
+    /// radio when none is held. Every other path that puts something on the
+    /// air, Esc, and `disconnect` call this first, so a held key never
+    /// outlives its owner.
+    private func endRelayedTransmit() {
+        guard relayedTransmitLabel != nil else { return }
+        relayedTransmitLabel = nil
+        transmitControl?.setTransmit(false)
+        nowSending = nil
+        nowSendingIsVoice = false
+        badgeBeforeVoiceClaim = nil
+    }
+
+    /// Bring down what the app's own keys have on the air, and only that: a
+    /// path with nothing going out is sent nothing.
+    private func stopMessagesOnTheAir() {
+        if recordingIsPlaying || voicePlayer != nil {
+            stopRecordingPlayback()
+            isVoicePlaying = false
+        } else if nowSending != nil, nowSendingIsVoice {
+            voiceDriver?.stopVoiceMessage()
+        } else if nowSending != nil {
+            let sender: (any CWSender)? = directKeyer ?? internalKeyer
+            sender?.abort()
+        }
     }
 
     /// Push a speed change out immediately — it has to reach a message already
