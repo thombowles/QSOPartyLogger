@@ -309,6 +309,13 @@ enum AdifExporter {
             r += field("cont", m.continent)
         }
 
+        // Their grid as received over a digital mode (WSJT-X's DX grid) —
+        // on-air data, written where no contest grid element already wrote
+        // one. A row without the key writes nothing new.
+        let hasGridElement = contest.exchange.contains(where: { $0.kind == .grid })
+        let receivedGrid = q.rcvd[ExchangeElementID.grid] ?? ""
+        if !hasGridElement { r += field("gridsquare", receivedGrid) }
+
         // The callbook stamp — advisory station data recorded at logging
         // (spec 2026-08-25 decision 5). On-air data always wins: each field
         // is written only where nothing upstream already wrote it.
@@ -323,8 +330,7 @@ enum AdifExporter {
             if q.theirLoc.isEmpty, (q.theirState ?? "").isEmpty, let state = cb.state {
                 r += field("state", state.uppercased())
             }
-            if !contest.exchange.contains(where: { $0.kind == .grid }),
-               let grid = cb.grid {
+            if !hasGridElement, receivedGrid.isEmpty, let grid = cb.grid {
                 r += field("gridsquare", grid)
             }
         }

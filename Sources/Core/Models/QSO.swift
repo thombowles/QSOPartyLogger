@@ -13,6 +13,10 @@ enum ExchangeElementID {
     /// carried in `rcvd` like any received token, but declared by no
     /// contest's exchange spec, so the engine and Cabrillo never read it.
     static let state = "state"
+    /// Their Maidenhead grid as received over a digital mode (WSJT-X's DX
+    /// grid) — carried in `rcvd`, read by no party's scoring until its rules
+    /// model one; ADIF writes it as `GRIDSQUARE`.
+    static let grid = "grid"
 }
 
 /// One logged line. County-line contacts produce multiple `QSO` rows sharing a `groupID`
