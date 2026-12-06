@@ -158,6 +158,84 @@ final class DecodeListTests: XCTestCase {
         XCTAssertEqual(list.entries.map(\.status), [.worked, .neededMultiplier])
     }
 
+    private func fullList(from start: UInt32) -> DecodeList {
+        var list = DecodeList()
+        for i in 0..<60 {
+            list.add(decode("CQ K\(i)AB", at: start + UInt32(i) * 15_000), status: .unworked)
+        }
+        return list
+    }
+
+    func testADecodeAfterALongGapGoesOnTop() {
+        var list = fullList(from: ms(8, 0, 0))
+        list.add(decode("CQ W9NEW", at: ms(21, 0, 0)), status: .unworked)
+        XCTAssertEqual(list.entries.first?.call, "W9NEW")
+        XCTAssertEqual(list.entries.count, 60)
+        XCTAssertFalse(list.entries.contains { $0.call == "K0AB" })
+        XCTAssertTrue(list.entries.contains { $0.call == "K1AB" })
+    }
+
+    func testADecodeAfterALongGapTheOtherWayRoundTheClock() {
+        var list = fullList(from: ms(21, 0, 0))
+        list.add(decode("CQ W9NEW", at: ms(8, 0, 0)), status: .unworked)
+        XCTAssertEqual(list.entries.first?.call, "W9NEW")
+        XCTAssertEqual(list.entries.count, 60)
+        XCTAssertFalse(list.entries.contains { $0.call == "K0AB" })
+    }
+
+    func testALateDecodeWithinTwoMinutesSitsWithItsPeriod() {
+        var list = DecodeList()
+        list.add(decode("CQ A1AAA", at: ms(18, 52, 0)), status: .unworked)
+        list.add(decode("CQ B1BBB", at: ms(18, 52, 15)), status: .unworked)
+        list.add(decode("CQ C1CCC", at: ms(18, 52, 30)), status: .unworked)
+        list.add(decode("CQ D1DDD", at: ms(18, 52, 15)), status: .unworked)
+        XCTAssertEqual(list.entries.map(\.call), ["C1CCC", "B1BBB", "D1DDD", "A1AAA"])
+        // Exactly two minutes behind is still late.
+        list.add(decode("CQ E1EEE", at: ms(18, 50, 30)), status: .unworked)
+        XCTAssertEqual(list.entries.last?.call, "E1EEE")
+    }
+
+    func testADecodeJustOutsideTheLateWindowGoesOnTop() {
+        var list = DecodeList()
+        list.add(decode("CQ A1AAA", at: ms(18, 52, 30)), status: .unworked)
+        list.add(decode("CQ B1BBB", at: ms(18, 50, 29)), status: .unworked)
+        XCTAssertEqual(list.entries.map(\.call), ["B1BBB", "A1AAA"])
+    }
+
+    func testAnOlderDecodeDoesNotReplaceANewerOne() {
+        var list = DecodeList()
+        list.add(decode("CQ K1ABC FN42", at: ms(18, 52, 15)), status: .unworked)
+        list.add(decode("CQ K1ABC EN52", at: ms(18, 52, 0)), status: .worked)
+        XCTAssertEqual(list.entries.count, 1)
+        XCTAssertEqual(list.entries.first?.grid, "FN42")
+        XCTAssertEqual(list.entries.first?.status, .unworked)
+        list.add(decode("CQ K1ABC EN52", at: ms(18, 52, 15)), status: .worked)
+        XCTAssertEqual(list.entries.first?.grid, "EN52")
+    }
+
+    func testReplacingTheSelectedCallKeepsTheSelectionOnThatStation() {
+        var list = DecodeList()
+        list.add(decode("CQ K1ABC FN42", at: ms(18, 52, 0)), status: .unworked)
+        list.add(decode("CQ W9XYZ EN52", at: ms(18, 52, 0)), status: .unworked)
+        list.moveSelection(by: 1)
+        XCTAssertEqual(list.selected?.call, "K1ABC")
+        list.add(decode("CQ K1ABC FN43", at: ms(18, 52, 15)), status: .unworked)
+        XCTAssertEqual(list.selected?.call, "K1ABC")
+        XCTAssertEqual(list.selected?.grid, "FN43")
+        XCTAssertEqual(list.selected?.id, list.entries.first?.id)
+    }
+
+    func testReplacingAnotherCallLeavesTheSelectionAlone() {
+        var list = DecodeList()
+        list.add(decode("CQ K1ABC FN42", at: ms(18, 52, 0)), status: .unworked)
+        list.add(decode("CQ W9XYZ EN52", at: ms(18, 52, 0)), status: .unworked)
+        list.moveSelection(by: 1)
+        let id = list.selectedID
+        list.add(decode("CQ W9XYZ EN53", at: ms(18, 52, 15)), status: .unworked)
+        XCTAssertEqual(list.selectedID, id)
+        XCTAssertEqual(list.selected?.call, "K1ABC")
+    }
+
     func testAlternatePeriodParity() {
         var list = DecodeList()
         list.add(decode("CQ A1AAA", at: ms(18, 52, 0)), status: .unworked)

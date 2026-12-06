@@ -69,6 +69,8 @@ struct DecodeList: Equatable, Sendable {
         guard let who = Self.caller(in: decode.message) else { return }
         var inheritsSelection = false
         if let old = entries.firstIndex(where: { $0.call == who.call }) {
+            // An older decode of a listed call does not displace the newer one.
+            if Self.isLate(decode.timeMs, relativeTo: entries[old].decode.timeMs) { return }
             inheritsSelection = entries[old].id == selectedID
             entries.remove(at: old)
         }
@@ -84,21 +86,33 @@ struct DecodeList: Equatable, Sendable {
         }
     }
 
-    /// Periods are ordered by their time relative to the newest listed one,
-    /// measured around the clock, so 00:00:00 arriving after 23:59:45 is newer
-    /// and a decode a period or two late sits below the top.
+    /// A decode this far behind the newest listed period (or less) is a late
+    /// arrival for an older period; WSJT-X reports a period's decodes within a
+    /// few seconds, so two minutes is generous and keeps every other decode live.
+    static let lateWindowMs: Int64 = 120_000
+
+    /// How far `time` is behind `reference`, around the 24-hour clock.
+    private static func behind(_ reference: UInt32, _ time: UInt32) -> Int64 {
+        ((Int64(reference) - Int64(time)) % dayMs + dayMs) % dayMs
+    }
+
+    /// Whether `time` is a late arrival (strictly older, within the window)
+    /// relative to `reference`.
+    private static func isLate(_ time: UInt32, relativeTo reference: UInt32) -> Bool {
+        (1...lateWindowMs).contains(behind(reference, time))
+    }
+
+    /// A late decode sits among the listed periods, after its own period's
+    /// entries. Anything else is the newest: the same period as the top joins
+    /// the top group in arrival order, a different period goes on top.
     private func insertionIndex(for timeMs: UInt32) -> Int {
         guard let top = entries.first else { return 0 }
-        let reference = Int64(top.decode.timeMs)
-        func ahead(_ t: UInt32) -> Int64 {
-            var d = (Int64(t) - reference) % Self.dayMs
-            if d > Self.dayMs / 2 { d -= Self.dayMs }
-            if d <= -Self.dayMs / 2 { d += Self.dayMs }
-            return d
-        }
-        let mine = ahead(timeMs)
+        let reference = top.decode.timeMs
+        let mine = Self.behind(reference, timeMs)
+        guard mine <= Self.lateWindowMs else { return 0 }
         var index = 0
-        while index < entries.count, ahead(entries[index].decode.timeMs) >= mine { index += 1 }
+        while index < entries.count,
+              Self.behind(reference, entries[index].decode.timeMs) <= mine { index += 1 }
         return index
     }
 
