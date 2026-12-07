@@ -773,6 +773,26 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   and MCW under CW; sections are ARRL's 85, where the sponsor's resources
   page mentions a new RAC section `YT`; bands below 160 m and above 23 cm
   cannot be logged. `verified: partial`.
+- **ARRL International DX Contest, CW** (Feb 20–21, 2027; 0000Z Saturday –
+  2359Z Sunday) — 160–10 m, built from ARRL's rules Version 2.0. **W/VE
+  work DX and DX works W/VE; nothing else counts.** W/VE (the 48 contiguous
+  states, DC and Canada) send a report and their state or province; DX —
+  Alaska and Hawaii included — sends a report and its power. So the row
+  shows a State/Prov field and a Power field and asks only for the one the
+  station in the call field sends; a W/VE entrant who types a W/VE call is
+  told the contact earns nothing and may still log it. Every contact is 3
+  points and a station counts once per band. **A W/VE entrant's multipliers
+  are DXCC entities per band** (found through `cty.dat`, the US and Canada
+  excluded); **a DX entrant's are states and provinces per band**. Contest
+  Setup puts your callsign on its side and asks for your state or province
+  and, for the Cabrillo header, your ARRL/RAC section — or, on the DX side,
+  the power you send. Default messages: `{RST} {EXCH}` (`5NN TX`). **Known
+  limitations, each a caveat in the app:** a single-band entry is scored on
+  every band in the log; a received power is a whole number or `K`/`KW`;
+  the Limited Antennas overlay is claimed on ARRL's upload form; a /MM or
+  /AM station with a W/VE call is treated as W/VE; the multi-operator
+  transmitter column is always 0; a W/VE log whose Setup was never given a
+  section says `LOCATION: DX`. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

@@ -4,9 +4,9 @@ import XCTest
 final class ContestCatalogTests: XCTestCase {
     func testBundledCatalogueIsEveryPartyLoweredPlusBundledV2() {
         let contests = ContestCatalog.loadBundled()
-        XCTAssertEqual(contests.count, 57)                    // 53 parties + pota (2026-08-25) + specialevent (2026-12-03) + own-exchange contests: 2
+        XCTAssertEqual(contests.count, 58)                    // 53 parties + pota (2026-08-25) + specialevent (2026-12-03) + own-exchange contests: 3
         XCTAssertEqual(Set(contests.map(\.id)),
-                       Set(PartyCatalog.loadBundled().map(\.id)).union(["pota", "specialevent", "arrl10m", "wfd"]))
+                       Set(PartyCatalog.loadBundled().map(\.id)).union(["pota", "specialevent", "arrl10m", "arrldxcw", "wfd"]))
         XCTAssertEqual(contests.map(\.name), contests.map(\.name).sorted())
     }
 
@@ -38,13 +38,13 @@ final class ContestCatalogTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("ksqp.json"))
         let all = ContestCatalog.all(userContestsDirectory: dir)
         XCTAssertEqual(all.first { $0.id == "ksqp" }?.name, "Kansas, overridden")
-        XCTAssertEqual(all.count, 57)                          // 53 parties + pota + specialevent + own-exchange contests: 2
+        XCTAssertEqual(all.count, 58)                          // 53 parties + pota + specialevent + own-exchange contests: 3
     }
 
     func testBundledLoadIsMemoisedAndComplete() {
         let a = ContestCatalog.loadBundled(), b = ContestCatalog.loadBundled()
         XCTAssertEqual(a.map(\.id), b.map(\.id))
-        XCTAssertEqual(a.count, 57)                            // 53 parties + pota + specialevent + own-exchange contests: 2
+        XCTAssertEqual(a.count, 58)                            // 53 parties + pota + specialevent + own-exchange contests: 3
         XCTAssertEqual(ContestCatalog.contest(id: "ksqp")?.id, "ksqp")
         XCTAssertEqual(ContestCatalog.contest(id: "ksqp")?.cabrillo.contest, "KS-QSO-PARTY")
     }

@@ -260,6 +260,22 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `X-EXCHANGE:` header line and `END-OF-LOG: ` with its trailing space — is
   the sponsor's own example log. Research write-up:
   [`wfd_rules.md`](research/wfd_rules.md).
+- arrldxcw and arrldxssb (ARRL International DX Contest, CW and Phone): one
+  rules document governs both — "ARRL International DX Contest Rules",
+  Version 2.0 (contests.arrl.org/ContestRules/DX-Rules.pdf, HTTP
+  Last-Modified 3 March 2025), fetched 2026-08-17 and re-fetched
+  byte-identical on 2026-12-07, banked in
+  [`arrldx_rules_2026.txt`](research/arrldx_rules_2026.txt). The 2027 dates
+  are the sponsor's contest pages and calendar, and the states and
+  provinces ARRL's Contest Multipliers List ("Revised: May 12, 2023"), all
+  fetched 2026-12-07 and banked in
+  [`arrldx_rules_2027.txt`](research/arrldx_rules_2027.txt). Both files are **generated** from one template by
+  [`gen_arrldx.py`](research/gen_arrldx.py), which asserts every quoted
+  sentence and the list counts, and differ in mode, name, dates and Cabrillo
+  name only (`ARRL-DX-CW`, `ARRL-DX-SSB`, from WWROF's Cabrillo header
+  specification). DXCC entities are found through the bundled `cty.dat`,
+  each record resolved to its DXCC entity. Research write-up:
+  [`arrldx_rules.md`](research/arrldx_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

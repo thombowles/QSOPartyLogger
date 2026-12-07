@@ -1,0 +1,262 @@
+ARRL INTERNATIONAL DX CONTEST — RAW SPONSOR SOURCE TEXT, 2027 RUNNING (re-check of arrldx_rules_2026.txt)
+Fetched: 2026-12-07 (UTC) by curl -A Mozilla/5.0 ; HTML converted with a tag-stripping script (nav boilerplate retained; table cells tab-separated)
+Sponsor: American Radio Relay League (ARRL), Contest Program, contests@arrl.org
+
+INDEX OF DOCUMENTS IN THIS FILE
+  [A] https://contests.arrl.org/dxcw/  — DX CW portal page: the 2027 window and log deadline as printed. HTTP 200; the server sends NO Last-Modified header (dynamic PHP page); page footer 'Version: 1.5.1, Revised: August 16, 2023'.
+  [B] https://contests.arrl.org/dxph/  — DX Phone portal page: likewise. HTTP 200; no Last-Modified header; footer 'Version: 1.5.1, Revised: August 16, 2023'.
+  [C] https://contests.arrl.org/calendar.php  — ARRL contest calendar 2026–2031. HTTP 200; no Last-Modified header; footer 'Version: 1.5.2, Revised: July 9, 2025'.
+  [D] https://contests.arrl.org/contestmultipliers.php?a=usa and ?a=ve  — the 'ARRL Contest Multipliers List' that rules 4.2.1 and 5.2.3 name. HTTP 200; no Last-Modified header; footer 'Version: 1.2.0, Revised: May 12, 2023'.
+  [E] https://contests.arrl.org/ContestRules/DX-Rules.pdf  — RE-FETCH RECORD ONLY, text not repeated: 250769 bytes, HTTP Last-Modified 'Mon, 03 Mar 2025 16:56:12 GMT', sha256 bd87f1b3f635c4cd25c8d80f4b0ca06dca0a4a0f10c819289634492ae1fefee9 — byte-identical (cmp, and the same sha256) to docs/research/arrldx_rules_v2.0.pdf banked 2026-08-17; pdftotext -layout output identical to section [1] of arrldx_rules_2026.txt. Still 'ARRL International DX Contest Rules Version 2.0'. UNCHANGED AS OF 2026-12-07.
+  [F] https://contest-log-submission.arrl.org/index.php?eid=13  — the log upload form, EXCERPT. On 2026-12-07 the 'DX' link (eid=13) answered HTTP 200 with the form headed 'Log Submission - 160M Contest' (hidden field eid=20): the DX form is not being served between runnings. Footer 'Version: 3.13.2, Revised: December 1, 2026'. Banked for one fact only: the sponsor's upload form asks for the Limited Antennas overlay itself. Whether the DX form carries the same checkbox when it opens is NOT confirmed by this fetch.
+
+==================================================================================================
+[A] https://contests.arrl.org/dxcw/   (fetched 2026-12-07)
+==================================================================================================
+ARRL International DX CW Contest
+ARRL Home
+Contests Home
+Calendar
+Log Submission
+Logs Received
+Scores
+Certificates
+Clubs
+Non-Contest Events
+Contests - International DX CW Contest
+Rules
+Club Competition
+Calendar
+Logs Received
+Raw Scores
+Soapbox
+Articles/Line Scores
+Scores
+Club Scores
+Records
+LCRs
+Public Logs
+Other Contests
+2027: 0000Z, Feb 20 - 2359Z, Feb 21	 Logs due: 2359Z Feb 28	
+To encourage W/VE stations to expand knowledge of DX propagation on the HF and MF bands, improve operating skills, and improve station capability by creating a competition in which DX stations may only contact W/VE stations.
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 1.5.1, Revised: August 16, 2023
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+(Rules link on the page: <a target="_new" href="http://www.arrl.org/arrl-dx">Rules</a>)
+
+==================================================================================================
+[B] https://contests.arrl.org/dxph/   (fetched 2026-12-07)
+==================================================================================================
+ARRL International DX Phone Contest
+ARRL Home
+Contests Home
+Calendar
+Log Submission
+Logs Received
+Scores
+Certificates
+Clubs
+Non-Contest Events
+Contests - International DX Phone Contest
+Rules
+Club Competition
+Calendar
+Logs Received
+Raw Scores
+Soapbox
+Articles/Line Scores
+Scores
+Club Scores
+Records
+LCRs
+Public Logs
+Other Contests
+2027: 0000Z, Mar 6 - 2359Z, Mar 7	 Logs due: 2359Z Mar 14	
+To encourage W/VE stations to expand knowledge of DX propagation on the HF and MF bands, improve operating skills, and improve station capability by creating a competition in which DX stations may only contact W/VE stations.
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 1.5.1, Revised: August 16, 2023
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+
+==================================================================================================
+[C] https://contests.arrl.org/calendar.php   (fetched 2026-12-07)
+==================================================================================================
+ARRL Contest Calendar
+ARRL Home
+Contests Home
+Calendar
+Log Submission
+Logs Received
+Scores
+Certificates
+Clubs
+Non-Contest Events
+Contests - Calendar
+10 GHz
+10 Meter
+160 Meter
+222 MHz
+Digital
+DX CW
+DX Phone
+EME
+Field Day
+IARU HF
+Jan VHF
+Jun VHF
+Rookie Roundup, CW
+Rookie Roundup, RTTY
+Rookie Roundup, SSB
+RTTY Roundup
+School Club Roundup, February
+School Club Roundup, October
+Sep VHF
+Straight Key Night
+Sweepstakes CW
+Sweepstakes Phone
+Legacy Contests
+The calendar below shows the dates of ARRL contests for the current and next five years.
+Contest	2026	2027	2028	2029	2030	2031	
+10 GHz 	Aug 15-17
+Sep 19-21 	Aug 21-23
+Sep 18-20 Aug 19-21
+Sep 16-18 Aug 18-20
+Sep 15-17 Aug 17-19
+Sep 21-23 Aug 16-18
+Sep 20-22
+10M 	Dec 12-13 	Dec 11-12 Dec 9-10 Dec 8-9 Dec 14-15 Dec 13-14
+160M 	Dec 4-6 	Dec 3-5 Dec 1-3 -Dec 2 Nov 30Dec 6-8 Dec 5-7
+222 MHz 	Aug 1-2 	Aug 7-8 Aug 5-6 Aug 4-5 Aug 3-4 Aug 2-3
+Digital 	Jun 6-7 	Jun 5-6 Jun 3-4 Jun 2-3 Jun 1-2 Jun 7-8
+DX CW 	Feb 21-22 	Feb 20-21 	Feb 19-20 Feb 17-18 Feb 16-17 Feb 15-16
+DX Phone 	Mar 7-8 	Mar 6-7 	Mar 4-5 Mar 3-4 Mar 2-3 Mar 1-2
+EME 	Aug 8-9
+Sep 5-6
+Oct 31-Nov 1
+Nov 28-29 	tbd	tbd	tbd	tbd	tbd	
+Field Day 	Jun 27-28 	Jun 26-27 Jun 24-25 Jun 23-24 Jun 22-23 Jun 28-29
+IARU HF 	Jul 11-12 	Jul 10-11 Jul 8-9 Jul 14-15 Jul 13-14 Jul 12-13
+Jan VHF 	Jan 17-19 	Jan 16-18 	Jan 15-17 Jan 20-22 Jan 19-21 Jan 18-20
+Jun VHF 	Jun 13-15 	Jun 12-14 Jun 10-12 Jun 9-11 Jun 8-10 Jun 14-16
+Kids Day January 	Jan 3 Jan 2 Jan 8 Jan 6 Jan 5 Jan 4
+Kids Day June 	Jun 20 	Jun 19 Jun 17 Jun 16 Jun 15 Jun 21
+Rookie RU CW 	Dec 20 	Dec 19 Dec 17 Dec 16 Dec 22 Dec 21
+Rookie RU RTTY 	Aug 16 	Aug 22 Aug 20 Aug 19 Aug 18 Aug 17
+Rookie RU SSB 	Apr 19 	Apr 18 Apr 9 Apr 22 Apr 14 Apr 20
+RTTY RU 	Jan 3-4 	Jan 2-3 	Jan 8-9 Jan 6-7 Jan 5-6 Jan 4-5
+SCR February 	Feb 9-13 	Feb 8-12 Feb 14-18 Feb 12-16 Feb 11-15 Feb 10-14
+SCR October 	Oct 19-23 	Oct 18-22 Oct 16-20 Oct 15-19 Oct 21-25 Oct 20-24
+Sep VHF 	Sep 12-14 	Sep 11-13 Sep 9-11 Sep 8-10 Sep 14-16 Sep 13-15
+SKN 	Jan 1 	Jan 1 Jan 1 Jan 1 Jan 1 Jan 1
+SS CW 	Nov 7-9 	Nov 6-8 Nov 4-6 Nov 3-5 Nov 2-4 Nov 1-3
+SS Phone 	Nov 21-23 	Nov 20-22 Nov 18-20 Nov 17-19 Nov 16-18 Nov 15-17
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 1.5.2, Revised: July 9, 2025
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+
+==================================================================================================
+[D] https://contests.arrl.org/contestmultipliers.php   (fetched 2026-12-07)
+==================================================================================================
+--- ?a=usa ---
+These are the names of the United States, along with their standard abbreviations. (Note: District of Columbia may only be considered as a separate multiplier for some contests.)
+United States	
+Alabama 	AL	
+Alaska 	AK	
+Arizona 	AZ	
+Arkansas 	AR	
+California 	CA	
+Colorado 	CO	
+Connecticut 	CT	
+District of Columbia 	DC	
+Delaware 	DE	
+Florida 	FL	
+Georgia 	GA	
+Hawaii 	HI	
+Idaho 	ID	
+Illinois 	IL	
+Indiana 	IN	
+Iowa 	IA	
+Kansas 	KS	
+Kentucky 	KY	
+Louisiana 	LA	
+Maine 	ME	
+Maryland 	MD	
+Massachusetts 	MA	
+Michigan 	MI	
+Minnesota 	MN	
+Mississippi 	MS	
+Missouri 	MO	
+Montana 	MT	
+Nebraska 	NE	
+Nevada 	NV	
+New Hampshire 	NH	
+New Jersey 	NJ	
+New Mexico 	NM	
+New York 	NY	
+North Carolina 	NC	
+North Dakota 	ND	
+Ohio 	OH	
+Oklahoma 	OK	
+Oregon 	OR	
+Pennsylvania 	PA	
+Rhode Island 	RI	
+South Carolina 	SC	
+South Dakota 	SD	
+Tennessee 	TN	
+Texas 	TX	
+Utah 	UT	
+Vermont 	VT	
+Virginia 	VA	
+Washington 	WA	
+West Virginia 	WV	
+Wisconsin 	WI	
+Wyoming 	WY	
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 1.2.0, Revised: May 12, 2023
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+--- ?a=ve ---
+These are the names of the Canadian Provinces and Territories, along with their standard abbreviations. (Note: Labrador may only be considered a separate province for some contests.)
+Canada	
+Alberta (VE6) 	AB	
+British Columbia (VE7) 	BC	
+Labrador (VO2) 	LB	
+Manitoba (VE4) 	MB	
+New Brunswick (VE9) 	NB	
+Newfoundland and Labrador (VO1/VO2) 	NF	
+Nova Scotia (VE1) 	NS	
+Northwest Territories (VE8) 	NT	
+Nunavut (VY0) 	NU	
+Ontario (VE3) 	ON	
+Prince Edward Island (VY2) 	PE	
+Quebec (VE2) 	QC	
+Saskatchewan (VE5) 	SK	
+Yukon Territories (VY1) 	YT	
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 1.2.0, Revised: May 12, 2023
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+
+==================================================================================================
+[F] https://contest-log-submission.arrl.org/index.php?eid=13   (fetched 2026-12-07; excerpt — the affiliated-club list between the two runs of lines is omitted)
+==================================================================================================
+Log Submission - 160M Contest
+Attention! Click on the appropriate link in the left-navigation column if you wish to submit a log for a different ARRL contest.
+Use this form to submit your Cabrillo-formatted log to the ARRL for log checking. It will briefly check your log for proper formatting and completeness before uploading to the log-checking database. All fields are required. Click on the Submit Log button after completing the form.
+Submitter's E-mail Address: Call Sign Used During Contest:
+Location During Contest:Select ARRL/RAC sections or DX
+[... ARRL/RAC section list and ARRL-affiliated club list omitted ...]
+Attention: Maximum power for LP entries is now 100W
+What's the highest output power you used during the contest?
+5W or less 100W or less More than 100W
+How many people operated under the call used during the contest?
+Only one More than one
+At any time during the contest, did you use spotting assistance of any kind,
+or software capable of simultaneously decoding multiple call signs?
+Yes No
+If you are 25 years old or younger, please enter your age:
+Click on any overlay categories that describe your operation:
+Limited Antennas (see rules)
+Select Log File on Your Computer: OR Paste your ADIF or Cabrillo-formatted log into the text area below:
+By submitting a log, I certify that I have observed all competition rules, as well as all regulations for Amateur Radio in my country. My report is correct and true to the best of my knowledge. I agree to be bound by the decisions of the ARRL Awards Committee. All contest rules are available at www.arrl.org/contest-rules/
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 3.13.2, Revised: December 1, 2026
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+(Raw markup of the overlay line: <input  type="checkbox" name="LIMITED" value="1" /><span class="formfield">Limited Antennas (see rules) </span>)
