@@ -108,11 +108,12 @@ declare the contest's token, the prefix must claim the filename, each mapped
 column must be one the file declares and the bank tallied, and each mapped
 element must say it may be offered from a call history file).
 
-**How it was read.** On 2026-12-07 the listing answered plain script clients
-with HTTP 403 ("Unauthorized Access"), so `gen_callhistory.py --fetch` was not
-run and no file was saved: the listing (165 files) and each file were read in
-a web browser, and the record holds what they showed. The app's own download
-path against the listing was not exercised that day.
+**How it was read.** In a web browser, on 2026-12-07: the listing (165 files)
+and each file, and the record holds what they showed. A plain scripted fetch
+of the listing made that day was answered HTTP 403 ("Unauthorized Access"),
+and `gen_callhistory.py`'s own fetch path serves party files only, so it was
+not run and no file was saved. The app's own download of these seven files
+was not exercised that day.
 
 | Contest | File (listed) | `!!Order!!` | Mapped | Left unmapped, and why |
 | --- | --- | --- | --- | --- |

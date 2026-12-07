@@ -345,8 +345,8 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   Winter Field Day read, and which column of each holds which piece of the
   exchange, are banked in
   [`docs/research/n1mm_contest_callhistory_verify.json`](research/n1mm_contest_callhistory_verify.json)
-  (listing and files read in a browser 2026-12-07 — the listing refused
-  script clients that day) and written into each contest file by its own
+  (listing and files read in a browser 2026-12-07; no file was saved) and
+  written into each contest file by its own
   generator through
   [`docs/research/contest_callhistory.py`](research/contest_callhistory.py),
   which refuses a mapping the banked record does not bear out.

@@ -4,7 +4,7 @@
   "listing": "https://n1mmwp.hamdocs.com/mmfiles/categories/callhistory/",
   "listingFiles": 165,
   "read": "2026-12-07",
-  "how": "Read in a web browser on 2026-12-07: the listing answers plain script clients with HTTP 403 as of that date, so gen_callhistory.py --fetch was not run and no file was saved. Each record is what the listing and the file itself showed: the listed date, the file page, every !!Order!! line, the # comment that declares the contest, the record count, the UTF-8 byte count, and a tally of each column this app maps or deliberately leaves unmapped.",
+  "how": "Read in a web browser on 2026-12-07. A plain scripted fetch of the listing made that day was answered HTTP 403, and gen_callhistory.py's own fetch path serves party files only, so it was not run and no file was saved. Each record is what the listing and the file itself showed: the listed date, the file page, every !!Order!! line, the # comment that declares the contest, the record count, the UTF-8 byte count, and a tally of each column this app maps or deliberately leaves unmapped.",
   "authority": "Hint data only, never rule authority (Constitution, Article 1). Nothing here reaches scoring; every value is offered only where the contest's own validator takes it."
  },
  "contests": {
