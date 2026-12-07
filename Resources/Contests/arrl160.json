@@ -252,5 +252,16 @@
       "summary": "Limited Antennas overlay: no Cabrillo header value is published. Claim it on ARRL's upload form.",
       "detail": "OPEN QUESTION 3: Is there a Cabrillo header value for the Limited Antennas overlay? The rules define the overlay and the upload form has a 'Limited Antennas (see rules)' checkbox, but neither they nor the Cabrillo specification's CATEGORY-OVERLAY list names a header value, so Contest Setup offers no overlay here: claim it on the upload form, which also takes the entry category from its own power, operator and assistance questions rather than from the header."
     }
-  ]
+  ],
+  "sources": {
+    "callHistory": {
+      "filePrefix": "ARRL160",
+      "token": "ARRL160",
+      "fields": {
+        "section": [
+          "Exch1"
+        ]
+      }
+    }
+  }
 }

@@ -659,4 +659,51 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertEqual(s.validQSOs, 0)
         XCTAssertEqual(s.outOfScopeCount, 1)
     }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysARRL160File() throws {
+        let source = try XCTUnwrap(try contest.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "ARRL160")
+        XCTAssertEqual(source.token, "ARRL160")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["section": ["Exch1"]])
+        XCTAssertTrue(source.claims(fileNamed: "ARRL160-2026-002.txt"))
+    }
+
+    /// Rows in the shape of `ARRL160-2026-002.txt` (listed 2026-12-04;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`): one column
+    /// after the call, the section.
+    func testASectionIsOfferedForAWVECallAndNothingForADXOne() throws {
+        let contest = try contest
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Exch1,
+        # ARRL160
+        K5NA,STX
+        VE3EJ,ONE
+        DL1AA,CT
+        K0BAD,ZZ
+        """)
+        XCTAssertTrue(try XCTUnwrap(contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, as side: String = "wve", index: StationMemory.Index = .empty,
+                    file: CallHistoryFile.Parsed? = nil) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: ContestEntryForm(contest: contest, sideID: side),
+                                  log: [], index: index, callHistory: file)
+        }
+
+        XCTAssertEqual(offers("K5NA", file: file), ["section": .init(value: "STX", source: .callHistory)])
+        XCTAssertEqual(offers("VE3EJ", file: file), ["section": .init(value: "ONE", source: .callHistory)])
+        XCTAssertEqual(offers("K5NA", as: "dx", file: file), ["section": .init(value: "STX", source: .callHistory)],
+                       "a DX entrant copies a W/VE station's section too")
+        XCTAssertEqual(offers("DL1AA", file: file), [:], "a DX station sends a report and nothing else")
+        XCTAssertEqual(offers("K0BAD", file: file), [:], "ZZ is no section")
+
+        // Last year's log of this contest outranks the file.
+        let earlier = StationMemory.Index(byCall: ["K5NA": [StationMemory.ArchiveEntry(
+            call: "K5NA", theirLoc: "", partyID: "arrl160", year: 2026,
+            timestampUTC: Date(timeIntervalSince1970: 1_796_000_000), isCountyOfItsParty: false,
+            rcvd: ["rst": "599", "section": "NTX"])]])
+        XCTAssertEqual(offers("K5NA", index: earlier, file: file),
+                       ["section": .init(value: "NTX", source: .archive(partyID: "arrl160", year: 2026))])
+    }
 }

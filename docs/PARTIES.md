@@ -895,6 +895,12 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   a maritime or aeronautical mobile's ITU region; the Limited Antennas
   overlay is claimed on ARRL's upload form; the rules are re-read before
   December 2027. `verified: partial`.
+  **What a station sends is offered**: a W/VE station's section from an
+  earlier 160-Meter log, a section copied in another contest, or the N1MM
+  community's `ARRL160` call history file (its one column;
+  `ARRL160-2026-002.txt`, 10864 stations, as listed 2026-12-04) — grey
+  until you type, and only where the field's own check takes it. Nothing
+  is offered for a DX call, which sends a report alone.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

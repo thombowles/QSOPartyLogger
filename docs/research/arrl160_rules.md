@@ -277,3 +277,22 @@ refused.
    has a scored precedent (K1EO); the first does not (OPEN QUESTION 2).
 9. **Not modelled:** the Limited Antennas overlay (no header value), and
    "no QRP for Multioperator" (categories are independent lists).
+
+## 15. Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1): what the app
+may *offer* for a W/VE station, grey, into the section field.
+
+- **The N1MM community's file.** `ARRL160-2026-002.txt` (listed 2026-12-04,
+  10864 stations) declares `# ARRL160`; `!!Order!!,Call,Exch1,` — one column
+  after the call, 85 distinct values, the ARRL/RAC sections. The contest file
+  names the prefix `ARRL160`, the token `ARRL160`, and maps `section` ←
+  `Exch1`. The prefix also claims `ARRL160-2026-001 (2).txt` (2026-12-01),
+  which the newest-first listing puts second. Read 2026-12-07 in a browser;
+  banked in `n1mm_contest_callhistory_verify.json`, mechanics in
+  `n1mm_callhistory.md`.
+- **Your own logs first.** An earlier running's log offers the section you
+  copied; a section — or a state that is also a section — copied in another
+  contest carries over. The file ranks last.
+- **Only a W/VE call.** A DX station sends a report and nothing else, so
+  nothing is offered for one, whatever the file lists.

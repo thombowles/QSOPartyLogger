@@ -66,9 +66,12 @@ Run:  python3 docs/research/gen_arrl160.py
 import json
 import os
 import re
+import sys
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import contest_callhistory  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 SOURCE = os.path.join(HERE, "arrl160_rules_2027.txt")
 DXCC_TEXT = os.path.join(HERE, "arrl_dxcc_current_2026.txt")
@@ -494,10 +497,17 @@ contest = {
     "caveats": caveats,
 }
 
+# The N1MM community's call history file (hint data, never a rule - banked in
+# n1mm_contest_callhistory_verify.json): one column after the call, Exch1,
+# which holds the section a W/VE station sends.
+contest["sources"] = {
+    "callHistory": contest_callhistory.source("arrl160", {"section": ["Exch1"]}, contest["exchange"]),
+}
+
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(contest, f, indent=2, ensure_ascii=False)
     f.write("\n")
 print(f"wrote {os.path.normpath(OUT)}: {iso(start)} to {iso(end)}, {len(WVE_CODES)} W/VE entities, "
-      f"{len(bundled_abbrs)} sections")
+      f"{len(bundled_abbrs)} sections; {contest_callhistory.describe('arrl160')}")
 print("OK: rule sentences, results figures and published-log lines present; the calendar's "
       f"{YEAR} date is the formula's; the Contest Multipliers List is the bundled 85.")
