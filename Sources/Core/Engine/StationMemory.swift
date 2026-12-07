@@ -47,6 +47,15 @@ enum StationMemory {
             return rcvd.filter { $0.key != ExchangeElementID.rst && $0.key != ExchangeElementID.serial }
                 .sorted { $0.key < $1.key }.map(\.value).joined(separator: " ")
         }
+
+        /// "KSQP 2025 — JOH": where and when the station was last copied,
+        /// and what was copied — the contest and year alone where the
+        /// contact carried nothing but a report (a DX station on 160 m).
+        var provenanceLine: String {
+            let what = copied
+            let head = "\(partyID.uppercased()) \(year)"
+            return what.isEmpty ? head : "\(head) — \(what)"
+        }
     }
 
     /// Calls → their archived contacts, newest first. Built once, off the main

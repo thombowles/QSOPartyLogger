@@ -277,5 +277,8 @@ final class ContestPrefillRowTests: XCTestCase {
                        "72 A STX")
         XCTAssertEqual(entry(loc: "", rcvd: ["class": "3A", "section": "CT"]).copied, "3A CT")
         XCTAssertEqual(entry(loc: "", rcvd: ["rst": "599"]).copied, "")
+        XCTAssertEqual(entry(loc: "JOH", rcvd: ["rst": "599", "location": "JOH"]).provenanceLine, "X 2025 — JOH")
+        XCTAssertEqual(entry(loc: "", rcvd: ["class": "3A", "section": "CT"]).provenanceLine, "X 2025 — 3A CT")
+        XCTAssertEqual(entry(loc: "", rcvd: ["rst": "599"]).provenanceLine, "X 2025", "nothing copied but a report")
     }
 }

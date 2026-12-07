@@ -353,7 +353,7 @@ struct EntrySection: View {
     private func workedBeforeArchiveLine(contacts: [DupeChecker.WorkedContact]) -> String? {
         guard contacts.isEmpty, !entry.callNormalized.isEmpty else { return nil }
         if let seen = flow.archiveIndex.entries(for: entry.callNormalized).first {
-            return "\(seen.partyID.uppercased()) \(seen.year) — \(seen.copied)"
+            return seen.provenanceLine
         }
         guard let (contestID, parsed) = flow.callHistoryIndex,
               contestID == flow.callHistoryFeed?.id,
