@@ -52,6 +52,12 @@ final class LiveScore {
     /// live, where `dupeKeys` is the set the warning reads.
     var ruleDupeKeys: Set<DupeChecker.RuleKey>? { refreshed().ruleDupeKeys }
 
+    /// The sidebar's multiplier classes, factors and bonuses for a contest
+    /// that is its own exchange spec (`ContestScoreboard`) — built from the
+    /// fold's own breakdown, once per log change, never per render. Nil for a
+    /// party, POTA and a special event.
+    var contestScoreboard: ContestScoreboard? { refreshed().contestScoreboard }
+
     /// Whether this log's id resolved to installed rules. False for a log
     /// from a build with parties this Mac does not have — the save's stamp
     /// then falls back to its legacy counts-only path rather than freezing
@@ -89,6 +95,7 @@ final class LiveScore {
         var dupeKeys: Set<DupeChecker.DupeKey>
         var ruleDupeKeys: Set<DupeChecker.RuleKey>?
         var scoresWithRules = false
+        var contestScoreboard: ContestScoreboard?
     }
 
     @ObservationIgnored private var cache: Cache?
@@ -130,6 +137,7 @@ final class LiveScore {
             fresh.breakdown = ScoreEngine.score(log: log, contest: contest)
             fresh.bandModeCounts = ScoreEngine.bandModeCounts(log: log, contest: contest)
             fresh.ruleDupeKeys = Set(log.qsos.map { DupeChecker.key($0, rule: contest.dupe) })
+            fresh.contestScoreboard = ContestScoreboard.ownExchange(log: log, contest: contest, score: fresh.breakdown)
             fresh.scoresWithRules = true
             foldCount += 1
         }

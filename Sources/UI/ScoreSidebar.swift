@@ -24,6 +24,12 @@ struct ScoreSidebar: View {
     /// count and drops the points, mults and bonus rows, and the event's
     /// spread — states and DX — is drawn under it.
     var showsEventSpread: Bool = false
+    /// The log's contest where it is its own exchange spec (ARRL DX,
+    /// Sweepstakes, Field Day): its multiplier classes, score factors and
+    /// declared bonuses, built by the window's `LiveScore` from the same fold
+    /// as `score`. This view only draws it. `nil` for a party, POTA and a
+    /// special event, whose sidebar is exactly as it was.
+    var contest: ContestScoreboard? = nil
 
     /// Which multiplier lists the operator has collapsed, remembered per party.
     @State private var settings = AppSettings.shared
@@ -52,6 +58,10 @@ struct ScoreSidebar: View {
                     bonusSection(party)
                     multiplierSection(party)
                     oneByOneSection(party)
+                } else if let contest {
+                    bandModeGrid(counts: bandModeCounts ?? [:], modes: contest.modeClasses)
+                    contestFactorSection(contest)
+                    contestMultiplierSection(contest)
                 }
             }
             .padding(12)
@@ -68,8 +78,14 @@ struct ScoreSidebar: View {
     // MARK: QSOs by band/mode
 
     private func bandModeSection(_ party: PartyDefinition) -> some View {
-        let counts = bandModeCounts ?? ScoreEngine.bandModeCounts(log: log, party: party)
-        let modes = party.allowedModeClasses
+        bandModeGrid(
+            counts: bandModeCounts ?? ScoreEngine.bandModeCounts(log: log, party: party),
+            modes: party.allowedModeClasses
+        )
+    }
+
+    /// The matrix itself, for whichever contest supplied the counts.
+    private func bandModeGrid(counts: [Band: [ModeClass: Int]], modes: [ModeClass]) -> some View {
         let bands = Band.allCases.filter { counts[$0] != nil }
 
         func bandTotal(_ band: Band) -> Int {
@@ -613,17 +629,29 @@ struct ScoreSidebar: View {
         entries: [MultiplierRoster.Entry],
         worked: Set<String>
     ) -> some View {
-        let columns = roster.columns
+        chipGrid(entries: entries, columns: roster.columns, slots: roster.slots) { entry in
+            // An award-tracking list holds no multiplier keys, so its
+            // worked set is the one already derived from the log.
+            roster.isMultClass
+                ? MultiplierRoster.workedSlots(entry, in: roster, score: score)
+                : (worked.contains(entry.token) ? [""] : [])
+        }
+    }
+
+    /// The grid behind `chips`, for any checklist: `held` answers which of
+    /// an entry's slots the log holds.
+    private func chipGrid(
+        entries: [MultiplierRoster.Entry],
+        columns: [MultiplierRoster.Column],
+        slots: [MultiplierRoster.Slot],
+        held heldSlots: @escaping (MultiplierRoster.Entry) -> Set<String>
+    ) -> some View {
         let perBand = columns.count > 1
         return LazyVGrid(
             columns: [GridItem(.adaptive(minimum: perBand ? 46 : 40), spacing: 3)], spacing: 3
         ) {
             ForEach(entries) { entry in
-                // An award-tracking list holds no multiplier keys, so its
-                // worked set is the one already derived from the log.
-                let held = roster.isMultClass
-                    ? MultiplierRoster.workedSlots(entry, in: roster, score: score)
-                    : (worked.contains(entry.token) ? [""] : [])
+                let held = heldSlots(entry)
                 VStack(spacing: 1) {
                     Text(entry.token)
                         .font(.system(size: 9, design: .monospaced).weight(.medium))
@@ -642,10 +670,10 @@ struct ScoreSidebar: View {
                 }
                 .padding(.vertical, 2)
                 .background(
-                    chipFill(held: held.count, of: roster.slots.count),
+                    chipFill(held: held.count, of: slots.count),
                     in: RoundedRectangle(cornerRadius: 3)
                 )
-                .help(chipHelp(entry, roster: roster, held: held))
+                .help(chipHelp(entry, slots: slots, held: held))
             }
         }
     }
@@ -665,15 +693,15 @@ struct ScoreSidebar: View {
 
     private func chipHelp(
         _ entry: MultiplierRoster.Entry,
-        roster: MultiplierRoster.ClassRoster,
+        slots: [MultiplierRoster.Slot],
         held: Set<String>
     ) -> String {
         var parts: [String] = []
         if let name = entry.name { parts.append(name) }
         if entry.granted {
             parts.append("credited by the rules — nothing to work")
-        } else if roster.slots.count > 1 {
-            let needed = roster.slots.filter { !held.contains($0.scope) }
+        } else if slots.count > 1 {
+            let needed = slots.filter { !held.contains($0.scope) }
             parts.append(needed.isEmpty
                 ? "worked on every band"
                 : "still needed: " + needed.map(\.scope).joined(separator: ", "))
@@ -681,6 +709,154 @@ struct ScoreSidebar: View {
             parts.append(held.isEmpty ? "not yet worked" : "worked")
         }
         return parts.joined(separator: " — ")
+    }
+
+    // MARK: A contest that is its own exchange spec
+
+    /// What scales the score and what is added to it, each line with whether
+    /// this log claims it — Field Day's and Winter Field Day's checklists.
+    /// Nothing for a contest with no score factors.
+    @ViewBuilder
+    private func contestFactorSection(_ board: ContestScoreboard) -> some View {
+        if !board.factors.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                heading("SCORE FACTORS" + (board.categoryFactor.map { " — \($0)" } ?? ""))
+                ForEach(board.factors) { factorLine($0) }
+            }
+        }
+        if !board.bonuses.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                heading("BONUS — +\(board.bonusPoints)")
+                ForEach(board.bonuses) { factorLine($0) }
+            }
+        }
+    }
+
+    private func factorLine(_ line: ContestScoreboard.Line) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: line.claimed ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(line.claimed ? .green : .secondary)
+            Text(line.label)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Text(line.value).monospacedDigit()
+        }
+        .font(.callout)
+        .foregroundStyle(line.claimed ? .primary : .secondary)
+    }
+
+    /// Every multiplier class the entrant's side counts: its count, the count
+    /// by band or by mode where it counts that way, and the checklist —
+    /// worked and still needed — where the class has one.
+    private func contestMultiplierSection(_ board: ContestScoreboard) -> some View {
+        let keys = board.classes.map { contestSectionKey(board, $0) }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                heading("MULTIPLIERS — \(board.multiplierCount)")
+                Spacer(minLength: 4)
+                Button {
+                    toggleAllSections(keys: keys)
+                } label: {
+                    Image(systemName: allCollapsed(keys: keys)
+                          ? "chevron.down.square" : "chevron.up.square")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                .help("Expand or collapse every multiplier list (⇧⌘M)")
+                .shortcutHint("⇧⌘M")
+            }
+            if board.classes.isEmpty {
+                Text("This entry counts no multipliers")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(board.classes) { section in
+                contestClassSection(section, key: contestSectionKey(board, section))
+            }
+        }
+    }
+
+    private func contestSectionKey(_ board: ContestScoreboard, _ section: ContestScoreboard.ClassSection) -> String {
+        "\(board.contestID).\(section.id)"
+    }
+
+    @ViewBuilder
+    private func contestClassSection(_ section: ContestScoreboard.ClassSection, key: String) -> some View {
+        let isCollapsed = settings.collapsedMultSections.contains(key)
+        VStack(alignment: .leading, spacing: 3) {
+            Button {
+                toggleSection(key)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+                        .font(.system(size: 8))
+                    Text(section.title + scopeSuffix(section.scope))
+                    Spacer(minLength: 4)
+                    Text(Self.contestCounts(section))
+                        .monospacedDigit()
+                        .foregroundStyle(
+                            !section.entries.isEmpty && section.workedListed == section.entries.count
+                                ? .green : .secondary
+                        )
+                }
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if !isCollapsed {
+                if !section.breakdown.isEmpty {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 58), spacing: 6, alignment: .leading)],
+                        alignment: .leading, spacing: 2
+                    ) {
+                        ForEach(section.breakdown) { cell in
+                            HStack(spacing: 3) {
+                                Text(cell.label).foregroundStyle(.secondary)
+                                Text("\(cell.count)").fontWeight(.semibold)
+                            }
+                        }
+                    }
+                    .font(.caption.monospacedDigit())
+                }
+                if !section.entries.isEmpty {
+                    chipGrid(entries: section.entries, columns: section.columns, slots: section.slots) {
+                        section.heldSlots($0)
+                    }
+                }
+                // Values with no checklist to sit in — every DXCC entity
+                // worked, where the class has no finite list.
+                if !section.unlisted.isEmpty {
+                    Text(section.unlisted.joined(separator: " "))
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    /// `12/83` against a checklist — then the multipliers held where a value
+    /// counts more than once — or the bare count where there is no list.
+    nonisolated static func contestCounts(_ section: ContestScoreboard.ClassSection) -> String {
+        guard !section.entries.isEmpty else {
+            return section.slots.count > 1 ? "\(section.worked) · \(section.count)" : "\(section.count)"
+        }
+        let head = "\(section.workedListed)/\(section.entries.count)"
+        return section.slots.count > 1 ? "\(head) · \(section.count)" : head
+    }
+
+    private func allCollapsed(keys: [String]) -> Bool {
+        !keys.isEmpty && keys.allSatisfy(settings.collapsedMultSections.contains)
+    }
+
+    private func toggleAllSections(keys: [String]) {
+        if allCollapsed(keys: keys) {
+            settings.collapsedMultSections.subtract(keys)
+        } else {
+            settings.collapsedMultSections.formUnion(keys)
+        }
     }
 
     @ViewBuilder

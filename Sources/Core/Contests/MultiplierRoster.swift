@@ -79,9 +79,12 @@ enum MultiplierRoster {
     static func slots(
         party: PartyDefinition, rule: PartyDefinition.MultRule
     ) -> [Slot] {
-        let scope = rule.countScope
-        let bands = party.validBands
-        let modes = party.allowedModeClasses
+        slots(scope: rule.countScope, bands: party.validBands, modes: party.allowedModeClasses)
+    }
+
+    /// The same for any contest: every scope value a class counted under
+    /// `scope` can hold, over the contest's own bands and mode classes.
+    static func slots(scope: CountScope, bands: [Band], modes: [ModeClass]) -> [Slot] {
         // A party with no legal band or mode has nothing to count per band or
         // per mode; fall back to the single unscoped slot rather than trap.
         guard let anyBand = bands.first, let anyMode = modes.first else {
