@@ -217,9 +217,9 @@ final class EntryFlow {
     }
 
     /// The history calls the strip may use: the downloaded file's, and only
-    /// while its tag is this party's.
+    /// while its tag is this log's contest.
     private var historyCallsForParty: [String] {
-        guard let historyCalls, historyCalls.partyID == party?.id else { return [] }
+        guard let historyCalls, historyCalls.partyID == document.log.partyID else { return [] }
         return historyCalls.calls
     }
 
@@ -1011,7 +1011,7 @@ final class EntryFlow {
             serialRcvd: entry.serialRcvd,
             nameRcvd: entry.nameIsAutoFilled ? "" : entry.nameRcvd,
             memberRcvd: entry.memberIsAutoFilled ? "" : entry.memberRcvd,
-            elements: entry.elementValues
+            elements: entry.typedElementValues
         )
         guard !pending.isEmpty else { return }
         entry.pendingExchanges[outgoing] = pending
@@ -1060,14 +1060,21 @@ final class EntryFlow {
         // the state and trip the erase rule.
         offerState()
 
-        // A contest that is its own exchange spec has nothing to offer yet —
-        // no call history, no station memory — but what the operator copied
+        // A contest that is its own exchange spec. What the operator copied
         // for this station and never logged is his, and comes back with the
-        // call. Only into a row with nothing copied in it.
-        if contestForm != nil, !call.isEmpty,
-           entry.elementValues.isEmpty, entry.serialRcvd.isEmpty,
-           let pending = entry.pendingExchanges[call] {
-            entry.restorePending(pending)
+        // call — only into a row with nothing copied in it. Then, per field,
+        // what the app knows the station sends: this log, earlier logs, the
+        // contest's call history file (`ContestPrefill`). An offer goes only
+        // into a field the operator has not typed in, and leaves with the
+        // call it was for.
+        if let form = contestForm {
+            if !call.isEmpty, entry.typedElementValues.isEmpty, entry.serialRcvd.isEmpty,
+               let pending = entry.pendingExchanges[call] {
+                entry.restorePending(pending)
+            }
+            entry.offerElements(call.isEmpty ? [:] : ContestPrefill.offers(
+                call: call, form: form, log: document.log.qsos, index: archiveIndex,
+                callHistory: callHistoryParsed(id: form.contest.id)))
         }
 
         guard let party else { return }
@@ -1172,8 +1179,21 @@ final class EntryFlow {
     /// The party's parsed call history file, or nil when the one loaded is
     /// another party's (the download may land after a party change).
     private func callHistoryParsed(for party: PartyDefinition) -> CallHistoryFile.Parsed? {
-        guard let callHistoryIndex, callHistoryIndex.partyID == party.id else { return nil }
+        callHistoryParsed(id: party.id)
+    }
+
+    private func callHistoryParsed(id: String) -> CallHistoryFile.Parsed? {
+        guard let callHistoryIndex, callHistoryIndex.partyID == id else { return nil }
         return callHistoryIndex.parsed
+    }
+
+    /// The call history file this log's contest reads — a party's, or that
+    /// of a contest that is its own exchange spec — under the id its cache
+    /// and its index are tagged with. Nil where the contest has none.
+    var callHistoryFeed: (id: String, source: CallHistorySource)? {
+        if let party { return party.callHistory.map { (party.id, $0) } }
+        if let contest = standaloneContest { return contest.sources.callHistory.map { (contest.id, $0) } }
+        return nil
     }
 
     /// Mode changes (radio or manual): swap pre-filled RST defaults (599 ↔ 59)

@@ -157,6 +157,20 @@ the same Enter-sends-message rules as a party. A station you can log but earn
 nothing from — W/VE working W/VE in the ARRL DX Contest — says so beside
 the row, in the contest's own words, and still logs.
 
+**What a station sends is offered, never assumed.** Work a station on a
+second band or mode and the pieces of its exchange that stay the same —
+section, state or province, class, check, power — are already in their
+fields, in grey, from your earlier contact. A station you logged in an
+earlier running of the same contest gets the same from that log, and a state
+or section you copied in any other contest carries into a field that takes
+one (a QSO party's county never does). Where the contest names an N1MM call
+history file, what the file lists comes last, and the row says **log what
+you copy**. Every piece is offered only where the contest's own check
+accepts it, and only into a field you have not typed in; a QSO number is
+never offered, and neither is a Sweepstakes precedence, which follows this
+year's power. Typing in a field makes its text yours, an offer leaves with
+the call it was for, and nothing offered reaches the log until you log it.
+
 **Contest Setup asks for what you send.** Which side you are on (W/VE or DX)
 follows your callsign until you choose otherwise; then one field per piece
 of your own exchange — section, check, class, power — checked the same way.
@@ -180,8 +194,8 @@ contest counts it — per band, per mode, or once; the band and mode pickers
 offer only what the contest allows; and Cabrillo and ADIF are written from
 the contest's own exchange. What each contest cannot yet express is listed,
 contest by contest, in [docs/PARTIES.md](docs/PARTIES.md) and shown in
-orange in Contest Setup before you start. Not yet for these contests: call
-history and station-memory prefill, and logging them from WSJT-X.
+orange in Contest Setup before you start. Not yet for these contests:
+logging them from WSJT-X.
 
 ## Keyboard reference
 
@@ -1978,7 +1992,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4658 unit tests**, none of which need hardware, a network or a microphone —
+**4674 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

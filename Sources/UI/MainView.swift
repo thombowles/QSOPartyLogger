@@ -1329,10 +1329,10 @@ struct MainView: View {
             notify: { copyNotice = $0 }
         )
         // The download may land after the operator has moved to another
-        // party; the tag check keeps a late file from leaking into it.
-        callHistoryClient.onIndex = { [weak flow] partyID, parsed in
-            guard let flow, flow.party?.id == partyID else { return }
-            flow.callHistoryIndex = (partyID, parsed)
+        // contest; the tag check keeps a late file from leaking into it.
+        callHistoryClient.onIndex = { [weak flow] contestID, parsed in
+            guard let flow, flow.callHistoryFeed?.id == contestID else { return }
+            flow.callHistoryIndex = (contestID, parsed)
             bandMapModel?.callHistory = parsed
         }
         scpClient.onDatabase = { [weak flow] database in
@@ -1395,17 +1395,17 @@ struct MainView: View {
         restoreBandMapIfWanted()
     }
 
-    /// Serve the active party's cached call history at once, then let the
-    /// client consult the listing in the background. Runs at appear, at party
-    /// change, and when the toggle flips — and clears the index first, so a
-    /// disabled toggle or a party with no file stops the offers immediately.
+    /// Serve the active contest's cached call history at once, then let the
+    /// client consult the listing in the background. Runs at appear, at
+    /// contest change, and when the toggle flips — and clears the index
+    /// first, so a disabled toggle or a contest with no file stops the
+    /// offers immediately.
     private func activateCallHistory() {
         flow.callHistoryIndex = nil
         bandMapModel?.callHistory = nil
-        guard settings.callHistoryEnabled,
-              let party, party.callHistory != nil else { return }
-        callHistoryClient.publishCached(party: party)
-        Task { await callHistoryClient.refreshIfStale(party: party) }
+        guard settings.callHistoryEnabled, let feed = flow.callHistoryFeed else { return }
+        callHistoryClient.publishCached(id: feed.id, source: feed.source)
+        Task { await callHistoryClient.refreshIfStale(id: feed.id, source: feed.source) }
     }
 
     /// Serve the cached MASTER.SCP at once, then let the client consult

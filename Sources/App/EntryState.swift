@@ -69,28 +69,73 @@ final class EntryState {
     /// spec (`ContestEntryForm.fields`), keyed by element id — Sweepstakes'
     /// precedence, check and section, Field Day's class and section. The
     /// received report and number keep their own slots (`rstRcvd`,
-    /// `serialRcvd`). Always the operator's own text: nothing is offered into
-    /// these fields, so there is no ownership flag to carry. A key is never
-    /// held for empty text, so two empty rows compare equal. Empty for every
-    /// party, and for POTA.
+    /// `serialRcvd`). A key is never held for empty text, so two empty rows
+    /// compare equal. Empty for every party, and for POTA.
+    ///
+    /// A field holds either the operator's own text or an offer the app put
+    /// there (`elementOrigins`) — what this station sent earlier in this
+    /// log or an earlier one, or what the contest's call history file says
+    /// it sends. The exchange field's ownership rule, per field: an offer
+    /// only ever goes into a field that is empty or already the app's, the
+    /// first keystroke makes the text the operator's, and the app takes back
+    /// only what it wrote.
     private(set) var elementValues: [String: String] = [:]
+
+    /// The element fields holding text the app offered, and where each offer
+    /// came from. A field absent from here is the operator's.
+    private(set) var elementOrigins: [String: ExchangeOrigin] = [:]
 
     func elementValue(_ id: String) -> String { elementValues[id] ?? "" }
 
+    /// The field as the operator edits it — the view binds here. Writing
+    /// through it is what makes the text theirs.
     func setElementValue(_ text: String, for id: String) {
         if text.isEmpty {
             elementValues.removeValue(forKey: id)
         } else {
             elementValues[id] = text
         }
+        if elementOrigins[id] != nil { elementOrigins.removeValue(forKey: id) }
     }
 
     func clearElementValues() {
         if !elementValues.isEmpty { elementValues = [:] }
+        if !elementOrigins.isEmpty { elementOrigins = [:] }
+    }
+
+    func elementIsAutoFilled(_ id: String) -> Bool { elementOrigins[id] != nil }
+
+    /// Whether any field on the row is showing the call history file's
+    /// word — the row says so, as it does for a party's exchange.
+    var hasCallHistoryElement: Bool { elementOrigins.values.contains(.callHistory) }
+
+    /// The element fields the operator typed — what is worth keeping for a
+    /// station left unlogged. An offer is re-derivable, and stashing it
+    /// would launder a hint into "something he copied".
+    var typedElementValues: [String: String] {
+        elementOrigins.isEmpty ? elementValues : elementValues.filter { elementOrigins[$0.key] == nil }
+    }
+
+    /// What the app has to offer for the station now in the call field, by
+    /// element id — everything it has, or nothing when the call is gone. A
+    /// field the operator typed in is never touched; a field the app owns
+    /// takes the new offer, or empties where there no longer is one. Writes
+    /// only what moved: the row observes these on every call keystroke.
+    func offerElements(_ offers: [String: ContestPrefill.Offer]) {
+        for id in Array(elementOrigins.keys) where offers[id] == nil {
+            elementValues.removeValue(forKey: id)
+            elementOrigins.removeValue(forKey: id)
+        }
+        for (id, offer) in offers where !offer.value.isEmpty {
+            guard elementOrigins[id] != nil || elementValues[id] == nil else { continue }
+            let origin: ExchangeOrigin = offer.source == .callHistory ? .callHistory : .ownLog
+            if elementValues[id] != offer.value { elementValues[id] = offer.value }
+            if elementOrigins[id] != origin { elementOrigins[id] = origin }
+        }
     }
 
     private var hasElementText: Bool {
-        elementValues.values.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        typedElementValues.values.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
     /// The typed row as `ContestEntryForm.read` takes it: every element
@@ -280,6 +325,7 @@ final class EntryState {
         nameRcvd = pending.nameRcvd
         memberRcvd = pending.memberRcvd
         elementValues = pending.elements.filter { !$0.value.isEmpty }
+        elementOrigins = [:]
         exchangeIsAutoFilled = false
         nameIsAutoFilled = false
         memberIsAutoFilled = false
@@ -653,6 +699,7 @@ final class EntryState {
         stateIsAutoFilled = false
         notesTyped = ""
         elementValues = [:]
+        elementOrigins = [:]
         exchange = ""
         exchangeIsAutoFilled = false
         exchangeStatus = .idle

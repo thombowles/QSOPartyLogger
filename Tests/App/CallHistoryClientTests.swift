@@ -325,6 +325,45 @@ final class CallHistoryClientTests: XCTestCase {
             partyID: "ksqp", revision: "QSOP_KS-2025-001.txt", records: 2))
     }
 
+    // MARK: A contest that is not a party
+
+    /// A contest that is its own exchange spec names its file the same way
+    /// and is served by the same path, under its own id.
+    func testAContestsFileInstallsUnderTheContestsID() async throws {
+        let source = CallHistorySource(filePrefix: "ARRL10M", token: "ARRL10M", fields: ["location": ["State"]])
+        scriptHappyPath(file: "ARRL10M_2026-003.txt", slug: "arrl10m_2026-003-txt", date: "2026-03-05", body: """
+        !!Order!!,Call,State,
+        # ARRL10M
+        K5NA,TX
+        VE3EJ,ON
+        XE2X,TAM
+        """)
+        await client.refreshIfStale(id: "t-10m", source: source, now: now)
+
+        XCTAssertEqual(client.status, .ready(partyID: "t-10m", revision: "ARRL10M_2026-003.txt", records: 3))
+        XCTAssertEqual(published.map(\.partyID), ["t-10m"])
+        XCTAssertTrue(fetcher.requests.first?.contains("CMDsearch=ARRL10M") ?? false)
+        let cached = try XCTUnwrap(store.loadCached(partyID: "t-10m"))
+        XCTAssertEqual(cached.meta?.listedDate, "2026-03-05")
+        XCTAssertEqual(source.values(for: "location", in: try XCTUnwrap(cached.parsed.entry(for: "XE2X"))), ["TAM"])
+
+        // Served from the cache next time, and throttled like a party's.
+        published = []
+        client.publishCached(id: "t-10m", source: source)
+        XCTAssertEqual(published.map(\.partyID), ["t-10m"])
+        let before = fetcher.requests.count
+        await client.refreshIfStale(id: "t-10m", source: source, now: now.addingTimeInterval(3600))
+        XCTAssertEqual(fetcher.requests.count, before)
+    }
+
+    func testAContestWithNoSourceIsUntouched() async throws {
+        client.publishCached(id: "t-fd", source: nil)
+        await client.refreshIfStale(id: "t-fd", source: nil, now: now, force: true)
+        XCTAssertTrue(published.isEmpty)
+        XCTAssertTrue(fetcher.requests.isEmpty)
+        XCTAssertEqual(client.status, .idle)
+    }
+
     func testPublishCachedIsQuietWithNothingCached() throws {
         client.publishCached(party: try party("ksqp"))
         XCTAssertTrue(published.isEmpty)

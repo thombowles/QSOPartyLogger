@@ -76,14 +76,21 @@ final class CallHistoryClient {
     /// The cached index for a party, published immediately — what a party
     /// selection calls before any network is considered.
     func publishCached(party: PartyDefinition) {
-        guard party.callHistory != nil else { return }
-        guard let cached = store.loadCached(partyID: party.id) else { return }
+        publishCached(id: party.id, source: party.callHistory)
+    }
+
+    /// The same, for any contest that names a file — a party, or a contest
+    /// that is its own exchange spec. `id` is the contest's: what the cache
+    /// and the published index are tagged with.
+    func publishCached(id: String, source: CallHistorySource?) {
+        guard source != nil else { return }
+        guard let cached = store.loadCached(partyID: id) else { return }
         status = .ready(
-            partyID: party.id,
+            partyID: id,
             revision: cached.meta?.sourceFileName ?? "local file",
             records: cached.parsed.recordCount
         )
-        onIndex?(party.id, cached.parsed)
+        onIndex?(id, cached.parsed)
     }
 
     /// Consult the source when it has not been consulted lately, and install
@@ -92,9 +99,16 @@ final class CallHistoryClient {
     func refreshIfStale(
         party: PartyDefinition, now: Date = Date(), force: Bool = false
     ) async {
-        guard let source = party.callHistory else { return }
+        await refreshIfStale(id: party.id, source: party.callHistory, now: now, force: force)
+    }
 
-        let meta = store.loadMeta(partyID: party.id)
+    /// The same, for any contest that names a file (`publishCached(id:source:)`).
+    func refreshIfStale(
+        id: String, source: CallHistorySource?, now: Date = Date(), force: Bool = false
+    ) async {
+        guard let source else { return }
+
+        let meta = store.loadMeta(partyID: id)
         if !force, let meta,
            now.timeIntervalSince(meta.lastCheckedAt) < Self.checkInterval {
             return
@@ -102,16 +116,16 @@ final class CallHistoryClient {
 
         switch source.kind {
         case .n1mm:
-            await refreshFromListing(party: party, source: source, meta: meta, now: now)
+            await refreshFromListing(id: id, source: source, meta: meta, now: now)
         case .w2ljRosterPage:
-            await refreshFromRosterPage(party: party, source: source, now: now)
+            await refreshFromRosterPage(id: id, source: source, now: now)
         case .arsFobbRoster:
-            await refreshFromFOBBRoster(party: party, source: source, now: now)
+            await refreshFromFOBBRoster(id: id, source: source, now: now)
         }
     }
 
     private func refreshFromListing(
-        party: PartyDefinition,
+        id: String,
         source: CallHistorySource,
         meta: CallHistoryStore.Meta?,
         now: Date
@@ -125,9 +139,9 @@ final class CallHistoryClient {
             if let meta,
                newest.filename == meta.sourceFileName,
                newest.listedDate == meta.listedDate {
-                try? store.touchLastChecked(partyID: party.id, at: now)
+                try? store.touchLastChecked(partyID: id, at: now)
                 log("*** \(meta.sourceFileName) is still current")
-                if case .ready = status {} else { publishCached(party: party) }
+                if case .ready = status {} else { publishCached(id: id, source: source) }
                 return
             }
 
@@ -136,7 +150,7 @@ final class CallHistoryClient {
             let parsed = try await download(newest, source: source)
 
             try store.save(
-                partyID: party.id,
+                partyID: id,
                 data: parsed.data,
                 meta: CallHistoryStore.Meta(
                     sourceFileName: newest.filename,
@@ -146,12 +160,12 @@ final class CallHistoryClient {
                 )
             )
             status = .ready(
-                partyID: party.id,
+                partyID: id,
                 revision: newest.filename,
                 records: parsed.file.recordCount
             )
             log("*** installed \(newest.filename) — \(parsed.file.recordCount) stations")
-            onIndex?(party.id, parsed.file)
+            onIndex?(id, parsed.file)
         } catch let error as RefreshProblem {
             fail(error.message)
         } catch {
@@ -168,7 +182,7 @@ final class CallHistoryClient {
     /// until the day before the event — so there is no unchanged-revision
     /// short circuit; the once-a-day throttle alone paces the re-download.
     private func refreshFromRosterPage(
-        party: PartyDefinition,
+        id: String,
         source: CallHistorySource,
         now: Date
     ) async {
@@ -231,7 +245,7 @@ final class CallHistoryClient {
 
             let revision = "roster " + Self.dayStamp(now)
             try store.save(
-                partyID: party.id,
+                partyID: id,
                 data: data,
                 meta: CallHistoryStore.Meta(
                     sourceFileName: revision,
@@ -241,12 +255,12 @@ final class CallHistoryClient {
                 )
             )
             status = .ready(
-                partyID: party.id,
+                partyID: id,
                 revision: revision,
                 records: parsed.recordCount
             )
             log("*** installed the roster — \(parsed.recordCount) stations")
-            onIndex?(party.id, parsed)
+            onIndex?(id, parsed)
         } catch let error as RefreshProblem {
             fail(error.message)
         } catch {
@@ -263,7 +277,7 @@ final class CallHistoryClient {
     /// unchanged-revision short circuit; the once-a-day throttle alone paces
     /// the re-download, exactly as for the roster-page kind above.
     private func refreshFromFOBBRoster(
-        party: PartyDefinition,
+        id: String,
         source: CallHistorySource,
         now: Date
     ) async {
@@ -305,7 +319,7 @@ final class CallHistoryClient {
 
             let revision = "roster " + Self.dayStamp(now)
             try store.save(
-                partyID: party.id,
+                partyID: id,
                 data: data,
                 meta: CallHistoryStore.Meta(
                     sourceFileName: revision,
@@ -315,12 +329,12 @@ final class CallHistoryClient {
                 )
             )
             status = .ready(
-                partyID: party.id,
+                partyID: id,
                 revision: revision,
                 records: parsed.recordCount
             )
             log("*** installed the roster — \(parsed.recordCount) stations")
-            onIndex?(party.id, parsed)
+            onIndex?(id, parsed)
         } catch let error as RefreshProblem {
             fail(error.message)
         } catch {

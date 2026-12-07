@@ -37,6 +37,16 @@ enum StationMemory {
         /// Sweepstakes check and section, a Field Day class). Read only by
         /// `ContestPrefill`; a party's memory is still `theirLoc` alone.
         var rcvd: [String: String] = [:]
+
+        /// What that contact copied, for a line of provenance on screen: the
+        /// location, or — for a contest whose exchange has no single place
+        /// (a check and a section, a class and a section) — the received
+        /// pieces other than the report and the number, in element-id order.
+        var copied: String {
+            guard theirLoc.isEmpty else { return theirLoc }
+            return rcvd.filter { $0.key != ExchangeElementID.rst && $0.key != ExchangeElementID.serial }
+                .sorted { $0.key < $1.key }.map(\.value).joined(separator: " ")
+        }
     }
 
     /// Calls → their archived contacts, newest first. Built once, off the main

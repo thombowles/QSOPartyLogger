@@ -101,7 +101,8 @@ struct EntryBar: View {
                       systemImage: "dot.radiowaves.left.and.right")
                     .font(.callout)
                     .foregroundStyle(.orange)
-            } else if entry.exchangeIsAutoFilled, entry.exchangeOrigin == .callHistory {
+            } else if (entry.exchangeIsAutoFilled && entry.exchangeOrigin == .callHistory)
+                        || entry.hasCallHistoryElement {
                 // Quieter than the spot warning on purpose: the file is a
                 // curated roster, not a stranger's live claim — but it is
                 // still last season's data, and what is heard always wins.
@@ -281,8 +282,10 @@ struct EntryBar: View {
         }
     }
 
-    /// One element field. Text the form cannot read is ringed in red at the
-    /// field itself, with the validator's words as its tooltip; a field the
+    /// One element field. Text the app offered — what the station sent
+    /// before, or what the call history file says it sends — is grey until
+    /// the operator types in the field. Text the form cannot read is ringed
+    /// in red at the field itself, with the validator's words as its tooltip; a field the
     /// station in the call field does not send is dimmed — still there, and
     /// still reached by Tab, because the side is a guess from a callsign.
     private func contestField(
@@ -291,7 +294,8 @@ struct EntryBar: View {
         let failure = reading?.failure(for: element.id)
         let asked = form?.applies(element, workedSide: reading?.workedSide) ?? true
         return field(label, text: text, width: EntryLayout.fieldWidth(columns: element.columns),
-                     focusTag: .element(element.id))
+                     focusTag: .element(element.id),
+                     provisional: entry.elementIsAutoFilled(element.id))
             .overlay {
                 if failure != nil {
                     RoundedRectangle(cornerRadius: 5)

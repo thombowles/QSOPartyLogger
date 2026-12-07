@@ -157,7 +157,10 @@ struct SetupSheet: View {
                         verificationNotice(standaloneContest)
                     }
                     if let party {
-                        callHistoryRow(party)
+                        callHistoryRow(id: party.id, source: party.callHistory)
+                    } else if let standaloneContest {
+                        callHistoryRow(id: standaloneContest.id,
+                                       source: standaloneContest.sources.callHistory)
                     }
                     if standaloneContest?.potaProgram == true {
                         Text("Always on — no schedule. Pick your park(s) below "
@@ -854,18 +857,18 @@ struct SetupSheet: View {
         }
     }
 
-    /// The party's N1MM call history file: the toggle, what revision is
+    /// The contest's N1MM call history file: the toggle, what revision is
     /// cached, and a Refresh that overrides the once-a-day check. Hidden for
-    /// the parties with no file upstream — there is nothing to control.
+    /// the contests with no file upstream — there is nothing to control.
     @ViewBuilder
-    private func callHistoryRow(_ party: PartyDefinition) -> some View {
-        if party.callHistory != nil {
+    private func callHistoryRow(id: String, source: CallHistorySource?) -> some View {
+        if let source {
             Toggle("Download call history (what stations usually send)",
                    isOn: $settings.callHistoryEnabled)
                 .font(.caption)
             if settings.callHistoryEnabled {
                 HStack(spacing: 8) {
-                    let status = callHistoryStatus(party)
+                    let status = callHistoryStatus(id: id)
                     Text(status.text)
                         .font(.caption)
                         .foregroundStyle(status.isError
@@ -876,7 +879,7 @@ struct SetupSheet: View {
                         Button("Refresh") {
                             Task {
                                 await callHistory.refreshIfStale(
-                                    party: party, force: true)
+                                    id: id, source: source, force: true)
                             }
                         }
                         .font(.caption)
@@ -936,21 +939,21 @@ struct SetupSheet: View {
         return ("Downloads automatically — nothing to set up.", false)
     }
 
-    private func callHistoryStatus(_ party: PartyDefinition) -> (text: String, isError: Bool) {
+    private func callHistoryStatus(id: String) -> (text: String, isError: Bool) {
         guard let callHistory else { return ("", false) }
         switch callHistory.status {
         case .checking:
             return ("Checking the community listing…", false)
         case .downloading:
             return ("Downloading…", false)
-        case .ready(let partyID, let revision, let records) where partyID == party.id:
+        case .ready(let partyID, let revision, let records) where partyID == id:
             return ("\(revision) — \(records) stations", false)
         case .failed(let message):
             return (message, true)
         default:
             break
         }
-        if let meta = callHistory.cachedMeta(partyID: party.id) {
+        if let meta = callHistory.cachedMeta(partyID: id) {
             return ("\(meta.sourceFileName) — updated \(meta.listedDate)", false)
         }
         return ("Downloads automatically when this contest starts.", false)

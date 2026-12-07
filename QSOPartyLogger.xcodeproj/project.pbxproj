@@ -263,6 +263,7 @@
 		5AB0A34A5A5F1D3D57E1A4B6 /* WPXPrefixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD99402A6E0B2B31626ECAD5 /* WPXPrefixTests.swift */; };
 		5B5CD943CF933BBED18082D7 /* CallbookCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3F57A1883BE447C75C4201 /* CallbookCaption.swift */; };
 		5BB4EA06E9D31340FE8BDBE5 /* MemberExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD2185248112D1AF977D2F2 /* MemberExchange.swift */; };
+		5C03CBD3900B24F4911CA942 /* ContestPrefillRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 996C31C437833C0D22281C3A /* ContestPrefillRowTests.swift */; };
 		5D3E380BD57BE407AC3A5738 /* ContestScalePerfTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14ABCC40BC293F613B9D80C3 /* ContestScalePerfTests.swift */; };
 		5D6E4003CED98C63EE383F7B /* ARRLDXSSBTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1449E406A546C4A21F1FE08D /* ARRLDXSSBTests.swift */; };
 		5D99EF910C46F58428506244 /* MultiplierTermTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2F19912CD8C3334A165D73 /* MultiplierTermTests.swift */; };
@@ -1084,6 +1085,7 @@
 		97C1A05FDABF63DE21084124 /* RadioControllerSharedConnectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioControllerSharedConnectionTests.swift; sourceTree = "<group>"; };
 		98AB9C7110E1F087E71F6A58 /* AdvisorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorTests.swift; sourceTree = "<group>"; };
 		98C7901C387194C4894C1B52 /* ndqp-outside-barred-modes.adi */ = {isa = PBXFileReference; path = "ndqp-outside-barred-modes.adi"; sourceTree = "<group>"; };
+		996C31C437833C0D22281C3A /* ContestPrefillRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestPrefillRowTests.swift; sourceTree = "<group>"; };
 		99AB2A7AD88B5D79B5A0C377 /* mdc-inside-no-rst.log */ = {isa = PBXFileReference; path = "mdc-inside-no-rst.log"; sourceTree = "<group>"; };
 		9A39D1408949FD95B50D1EFC /* CallHistorySourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistorySourceTests.swift; sourceTree = "<group>"; };
 		9A9686FA67461A793AE9DEA1 /* ilqp-outside-barred-modes.adi */ = {isa = PBXFileReference; path = "ilqp-outside-barred-modes.adi"; sourceTree = "<group>"; };
@@ -2126,6 +2128,7 @@
 				57263564A0C38ADE1B3E1897 /* CloudMirrorTests.swift */,
 				B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */,
 				FFFAE7F4B04ED92FF9FCA6D9 /* ContestEntryRowTests.swift */,
+				996C31C437833C0D22281C3A /* ContestPrefillRowTests.swift */,
 				0E179A22661120BA069ACDFA /* ContestSetupDocumentTests.swift */,
 				5C072FD90C8F3366B386F66D /* ContestShortLabelTests.swift */,
 				5F27BD78F3C7802DAFEB05AE /* DashboardModelExportTests.swift */,
@@ -2593,6 +2596,7 @@
 				50C2B2CEDFC0587659FEE59A /* ContestNoticeTests.swift in Sources */,
 				1D7EB0FBB396E81CB3DE8A17 /* ContestOfferTests.swift in Sources */,
 				74A07D53F3FB78595B12E9BA /* ContestPotaFieldsTests.swift in Sources */,
+				5C03CBD3900B24F4911CA942 /* ContestPrefillRowTests.swift in Sources */,
 				F13185ACC6F5D236695A86B1 /* ContestPrefillTests.swift in Sources */,
 				9FB65D8A9A5EBC5BC3D3694E /* ContestRowEditTests.swift in Sources */,
 				6E088F38D7D40B9432EBD501 /* ContestRulesTests.swift in Sources */,
