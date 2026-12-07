@@ -24,12 +24,15 @@ struct UpcomingContest: Equatable, Sendable, Identifiable {
 
 enum UpcomingContests {
     /// Remaining contests as of `now`, soonest next-window first. Installed
-    /// parties (bundled or user) supply their own schedules; calendar rows
+    /// parties (bundled or user) supply their own schedules, and so do the
+    /// contests no party lowers into (`contests` — ARRL DX, Sweepstakes,
+    /// Field Day), from the same sponsor-verified `schedule`; calendar rows
     /// cover the rest, deduplicated by party id *and* by contest name — so the
     /// calendar's known-wrong NJQP date can never shadow the sponsor's.
     static func upcoming(
         now: Date,
         parties: [PartyDefinition],
+        contests: [ContestDefinition] = [],
         calendar: ChallengeCalendar?,
         records: [ContestRecord]
     ) -> [UpcomingContest] {
@@ -68,6 +71,30 @@ enum UpcomingContests {
                 dateSource: .partyDefinition,
                 isApproved: isApproved,
                 enteredThisYear: enteredKeys.contains("\(party.id)|\(next.start.utcYear)")
+            ))
+        }
+
+        // A contest that is its own exchange spec, with dates of its own. A
+        // party of the same id has already taken the row; one with no dated
+        // schedule (POTA, a special event) has none to show.
+        for contest in contests where !claimedIDs.contains(contest.id) {
+            guard let schedule = contest.schedule, !schedule.isEmpty else { continue }
+            claimedNames.insert(contest.name.lowercased())
+            claimedIDs.insert(contest.id)
+            let windows = schedule.sorted { $0.start < $1.start }
+            guard let next = windows.first(where: { $0.end > now }) else { continue }
+            let isApproved = calendar.map {
+                $0.contest(partyID: contest.id) != nil || $0.contest(named: contest.name) != nil
+            } ?? false
+            out.append(UpcomingContest(
+                name: contest.name,
+                partyID: contest.id,
+                windows: windows,
+                nextWindow: next,
+                isLive: next.start <= now,
+                dateSource: .partyDefinition,
+                isApproved: isApproved,
+                enteredThisYear: enteredKeys.contains("\(contest.id)|\(next.start.utcYear)")
             ))
         }
 

@@ -20,6 +20,9 @@ final class DashboardModel {
     var downloading = 0
 
     private(set) var parties: [PartyDefinition] = []
+    /// The contests no party lowers into — their dated runnings join the
+    /// upcoming list beside the parties'.
+    private(set) var standaloneContests: [ContestDefinition] = []
     let challengeCalendar = ChallengeCalendar.loadBundled()
     /// The downloaded park list — the cache Contest Setup's POTA section
     /// fills — for each park's name and state in the POTA list. Nil until
@@ -157,6 +160,7 @@ final class DashboardModel {
         UpcomingContests.upcoming(
             now: Date(),
             parties: parties,
+            contests: standaloneContests,
             calendar: challengeCalendar,
             records: archive.records
         )
@@ -195,6 +199,7 @@ final class DashboardModel {
             lastRefreshed = Date()
         }
         parties = PartyCatalog.allParties()
+        standaloneContests = ContestCatalog.standalone()
 
         guard let folder = logsFolder() else {
             archive = .empty

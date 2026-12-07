@@ -223,4 +223,50 @@ final class UpcomingContestsTests: XCTestCase {
         XCTAssertEqual(rows.first?.dateSource, .partyDefinition)
         XCTAssertEqual(rows.first?.isApproved, true)
     }
+
+    // MARK: Contests that are their own exchange spec
+
+    private func dated(_ id: String, _ name: String, _ windows: [(String, String)]) -> ContestDefinition {
+        ContestDefinition(
+            id: id, name: name, family: .dx,
+            schedule: windows.map { .init(start: instant($0.0), end: instant($0.1)) },
+            bands: [.m10], modeClasses: [.cw],
+            sides: [Side(id: "all", label: "Everyone", predicate: .always, workedPredicate: .always)],
+            exchange: [ExchangeElement(id: "rst", kind: .rst, sentBy: ["all": .init()])],
+            multipliers: [], points: [PointRule(points: 1)], dupe: DupeRule(scope: .band),
+            cabrillo: CabrilloSpec(contest: "X", location: .state))
+    }
+
+    func testADatedContestJoinsTheListFromItsOwnSchedule() {
+        let ten = dated("ten", "Ten Metre Test", [("2026-12-12T00:00:00Z", "2026-12-14T00:00:00Z")])
+        let undated = ContestDefinition(
+            id: "program", name: "A Program", family: .program, bands: [.m20], modeClasses: [.cw],
+            sides: [Side(id: "all", label: "Everyone", predicate: .always, workedPredicate: .always)],
+            exchange: [ExchangeElement(id: "rst", kind: .rst, sentBy: ["all": .init()])],
+            multipliers: [], points: [PointRule(points: 1)], dupe: DupeRule(scope: .band),
+            cabrillo: CabrilloSpec(contest: "X", location: .state))
+        let before = UpcomingContests.upcoming(now: instant("2026-12-07T00:00:00Z"), parties: parties,
+                                               contests: [ten, undated], calendar: calendar, records: [])
+        let row = before.first { $0.partyID == "ten" }
+        XCTAssertEqual(row?.name, "Ten Metre Test")
+        XCTAssertEqual(row?.dateSource, .partyDefinition)
+        XCTAssertEqual(row?.isLive, false)
+        XCTAssertEqual(row?.isApproved, false, "not a State QSO Party")
+        XCTAssertFalse(before.contains { $0.partyID == "program" }, "no dates, no row")
+
+        let during = UpcomingContests.upcoming(now: instant("2026-12-12T18:00:00Z"), parties: parties,
+                                               contests: [ten], calendar: calendar, records: [])
+        XCTAssertEqual(during.first { $0.partyID == "ten" }?.isLive, true)
+        let after = UpcomingContests.upcoming(now: instant("2026-12-14T00:00:01Z"), parties: parties,
+                                              contests: [ten], calendar: calendar, records: [])
+        XCTAssertFalse(after.contains { $0.partyID == "ten" }, "its windows have passed")
+    }
+
+    func testAPartyOfTheSameIDKeepsItsRowAndTheDefaultIsNoContests() {
+        let shadow = dated("ksqp", "Kansas, as a contest", [("2027-08-28T14:00:00Z", "2027-08-29T20:00:00Z")])
+        let now = instant("2026-07-25T12:00:00Z")
+        let with = UpcomingContests.upcoming(now: now, parties: parties, contests: [shadow], calendar: calendar, records: [])
+        let without = UpcomingContests.upcoming(now: now, parties: parties, calendar: calendar, records: [])
+        XCTAssertEqual(with, without)
+    }
 }
