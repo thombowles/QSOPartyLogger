@@ -215,6 +215,11 @@ enum PartyLowering {
                 return MultiplierClass(id: "member", term: p.memberExchange?.term ?? "member", termPlural: p.memberExchange?.memberPlural,
                                        resolvers: [Resolver(kind: .workedStation, element: "member")],
                                        counting: counting, layout: .workedOnly)
+            case .callsign:
+                // A `workedStation` resolver that names no element: the call is
+                // the value, with no member number to gate it.
+                return MultiplierClass(id: "callsign", term: "callsign", resolvers: [Resolver(kind: .workedStation)],
+                                       counting: counting, layout: .workedOnly)
             }
         }
     }

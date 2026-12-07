@@ -21,6 +21,13 @@ enum MultClass: String, Codable, CaseIterable, Sendable {
     /// only fires where the party lists it, so every party without it is
     /// untouched.
     case member
+    /// Every different callsign worked, whatever it sent. ICWC's MST and
+    /// CWops' CWT print the same sentence: "multiplying total points by the
+    /// number of unique callsigns worked". Unlike `member`, nothing in the
+    /// exchange decides it — the call alone is the multiplier, keyed by the
+    /// raw logged callsign — and the class only fires where a party lists
+    /// it, so every other party is untouched.
+    case callsign
 
     /// 50 US states. DC is additionally accepted as a loggable token (see
     /// `acceptedStateTokens`) and counted with `.state` — sponsors' checkers accept it.

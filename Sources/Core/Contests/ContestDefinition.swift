@@ -328,7 +328,10 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
                 if let mapTo = r.mapTo, mapTo != "group" { throw bad }
                 switch r.kind {
                 case .receivedToken: guard r.element != nil, r.set != nil else { throw bad }
-                case .grid, .workedStation: guard r.element != nil else { throw bad }
+                case .grid: guard r.element != nil else { throw bad }
+                // With an element, the worked call counts when that element
+                // holds a member number; with none, every worked call counts.
+                case .workedStation: break
                 case .dxccEntity:
                     guard let from = r.from else { throw bad }
                     if from != .callsign { guard r.element != nil else { throw bad } }

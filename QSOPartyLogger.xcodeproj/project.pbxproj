@@ -271,6 +271,7 @@
 		6B571AFEC1B753E010B0EEEB /* SuperCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664054B23A5FFD3251287DA8 /* SuperCheck.swift */; };
 		6BF3DED2F60FF03D19B6F4F0 /* sevenqp-inside-multistate.log in Resources */ = {isa = PBXBuildFile; fileRef = E7C2A81A0257AA4865E05ABA /* sevenqp-inside-multistate.log */; };
 		6C629DE454B510083A28B07D /* ArkansasQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCD28963E087488CA3722809 /* ArkansasQSOPartyTests.swift */; };
+		6D0257C461BB38B170C5CFF0 /* CallsignMultiplierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25C90E015E9D69A1D5E4EB34 /* CallsignMultiplierTests.swift */; };
 		6E03D0D761456460A15CD764 /* OperatingTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF76C89A7FB5EC5C2DA78C7 /* OperatingTimeTests.swift */; };
 		6E088F38D7D40B9432EBD501 /* ContestRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FDA83F14632158930C48B9 /* ContestRulesTests.swift */; };
 		6F4E90CFE0F8A311059869C1 /* MacroToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DC23CBE9D9FF78C2719ABE0 /* MacroToken.swift */; };
@@ -721,6 +722,7 @@
 		250F1FBFEB632D5492568FE7 /* NorthAmericanQSOPartyCWTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NorthAmericanQSOPartyCWTests.swift; sourceTree = "<group>"; };
 		2559BE76C4D55ED692590BD6 /* MultClass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultClass.swift; sourceTree = "<group>"; };
 		256735340D033423D4396DBA /* BandMapLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapLayoutTests.swift; sourceTree = "<group>"; };
+		25C90E015E9D69A1D5E4EB34 /* CallsignMultiplierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallsignMultiplierTests.swift; sourceTree = "<group>"; };
 		26120DE41ED0E944E1F984FA /* swpc_f107_cm_flux_2026-08-09.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "swpc_f107_cm_flux_2026-08-09.json"; sourceTree = "<group>"; };
 		26C770738C3FEFA2071FBF53 /* AudioFileIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFileIO.swift; sourceTree = "<group>"; };
 		273A1C77EBE557460270764F /* IowaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IowaQSOPartyTests.swift; sourceTree = "<group>"; };
@@ -1448,6 +1450,7 @@
 				A69FC9A0E6956A1F2C208BF1 /* CallHistoryPageParserTests.swift */,
 				9A39D1408949FD95B50D1EFC /* CallHistorySourceTests.swift */,
 				BBCF2F37A32D904FCCB58446 /* CallHistoryStoreTests.swift */,
+				25C90E015E9D69A1D5E4EB34 /* CallsignMultiplierTests.swift */,
 				A15A3E3524BBC36EAEF9C3D6 /* CatalogCacheTests.swift */,
 				BA7BD3A749CC81C285D0CA38 /* CatalogConsistencyTests.swift */,
 				132CBF19C2B05E02E5B784A9 /* CaveatRosterTests.swift */,
@@ -2363,6 +2366,7 @@
 				667D53EA8632F9A2B8046A51 /* CallbookClientTests.swift in Sources */,
 				4B497C5BF5CCE7E985E25D77 /* CallbookParserTests.swift in Sources */,
 				253F67178C8812AEAE40C5D4 /* CallbookStampTests.swift in Sources */,
+				6D0257C461BB38B170C5CFF0 /* CallsignMultiplierTests.swift in Sources */,
 				C882100B919C90A0F8FCA41B /* CatalogCacheTests.swift in Sources */,
 				B331E68905D18A8BC2D62682 /* CatalogConsistencyTests.swift in Sources */,
 				7BE97A35880D3C0C58FBF1FC /* CaveatRosterTests.swift in Sources */,

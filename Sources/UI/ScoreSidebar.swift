@@ -551,6 +551,7 @@ struct ScoreSidebar: View {
         // is never reached by a bundled party, since the class only counts
         // where a member exchange exists.
         case .member: party.memberExchange?.memberPlural ?? "Members"
+        case .callsign: "Callsigns"
         }
     }
 

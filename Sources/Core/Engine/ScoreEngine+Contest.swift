@@ -354,8 +354,11 @@ extension ScoreEngine {
             // element parses as a member number; a power or a blank is not a
             // member. The empty-call guard keeps a locations-only caller (the
             // band map) from minting a valueless key.
-            guard !call.isEmpty, let element = r.element, let raw = rcvd[element],
-                  case .member = MemberExchange.parse(raw) else { return nil }
+            guard !call.isEmpty else { return nil }
+            // No element named: every worked call is the multiplier (MST,
+            // CWT — "the number of unique callsigns worked").
+            guard let element = r.element else { return call.uppercased() }
+            guard let raw = rcvd[element], case .member = MemberExchange.parse(raw) else { return nil }
             return call.uppercased()
         }
     }

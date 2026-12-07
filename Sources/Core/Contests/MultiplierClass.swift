@@ -78,7 +78,9 @@ struct Resolver: Codable, Equatable, Sendable {
         case wpxPrefix
         /// The received `element` holds a Maidenhead grid; value = its first `precision` characters.
         case grid
-        /// The worked call itself, when the received member element parses as a member number.
+        /// The worked call itself: when the received member `element` parses
+        /// as a member number (FOBB), or — with no `element` — always (MST
+        /// and CWT count "unique callsigns worked").
         case workedStation
     }
     enum From: String, Codable, Sendable { case callsign, receivedToken, receivedTokenOrCallsign, received }
