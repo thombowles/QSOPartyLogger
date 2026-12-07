@@ -756,6 +756,23 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   multiplier; an entity is where `cty.dat` puts the callsign; a Mexican
   entrant's `LOCATION:` is `DX`, not its state; CW below 28.3 MHz and the
   mode-category rules are not checked. `verified: partial`.
+- **Winter Field Day** (Jan 23–24, 2027; 1600Z Saturday – 2159Z Sunday) —
+  the Winter Field Day Association's event, built from its 2027 rules
+  (Version 3, 04 OCT 2026). The exchange is **a class and a section, no
+  report**: the class is a transmitter count and one letter — `H` home, `I`
+  indoor, `O` outdoor, `M` mobile — and the place is an ARRL/RAC section,
+  `MX` for Mexico or `DX`. Phone is 1 point, CW and digital 2; a station
+  counts once per band and mode. **There are no multipliers on the air**:
+  the score is QSO points × (objectives claimed + 1), and the thirteen
+  objectives are ticked in Contest Setup — the app checks none of them. The
+  Cabrillo file carries the sponsor's `X-EXCHANGE:` line and its
+  `END-OF-LOG: ` spelling. The default messages are `CQ WFD` and `{EXCH}`
+  (`3O NTX`). **Known limitations, each a caveat in the app:** a contact on
+  12, 17, 30 or 60 m is scored where the sponsor bars those bands; DMR, C4FM
+  and MCW are filed under Digital where the sponsor files voice under Phone
+  and MCW under CW; sections are ARRL's 85, where the sponsor's resources
+  page mentions a new RAC section `YT`; bands below 160 m and above 23 cm
+  cannot be logged. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

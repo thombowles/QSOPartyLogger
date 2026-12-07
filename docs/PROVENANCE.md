@@ -247,6 +247,19 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   not from a rule sentence — recorded as a rule inference. DXCC entities are
   found through the bundled `cty.dat`. Research write-up:
   [`arrl10m_rules.md`](research/arrl10m_rules.md).
+- wfd (Winter Field Day): rules from the Winter Field Day Association's own
+  page (winterfieldday.org/sop.php) and the rules PDF it links
+  (`2027-rules-v3.pdf`, cover "Version 3, 04 OCT 2026", Last-Modified
+  2026-10-04), both fetched 2026-12-07 and banked as
+  [`wfd_rules_2027.txt`](research/wfd_rules_2027.txt) and
+  [`wfd_rules_2027.pdf`](research/wfd_rules_2027.pdf); the two carry the
+  same rules text word for word. [`gen_wfd.py`](research/gen_wfd.py)
+  asserts every quoted sentence against the banked text; the section list
+  is the bundled ARRL/RAC list, with `MX` and `DX` beside it. The Cabrillo
+  shape — `CONTEST: WFD`, the
+  `X-EXCHANGE:` header line and `END-OF-LOG: ` with its trailing space — is
+  the sponsor's own example log. Research write-up:
+  [`wfd_rules.md`](research/wfd_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification
