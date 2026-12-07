@@ -82,6 +82,14 @@ struct EntrySection: View {
                 // may count the worked station itself), so it revalidates
                 // like the exchange rather than only gating the log.
                 .onChange(of: entry.memberRcvd) { flow.revalidate(self.context()) }
+                // Where the exchange has no location (MST) the number and
+                // the name are the whole of it, so they decide the status.
+                .onChange(of: entry.serialRcvd) {
+                    if party?.exchangeIncludesLocation == false { flow.revalidate(self.context()) }
+                }
+                .onChange(of: entry.nameRcvd) {
+                    if party?.exchangeIncludesLocation == false { flow.revalidate(self.context()) }
+                }
 
             superCheckStrip
 

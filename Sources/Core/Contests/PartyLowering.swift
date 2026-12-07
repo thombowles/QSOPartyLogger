@@ -133,8 +133,19 @@ enum PartyLowering {
         let all = Dictionary(uniqueKeysWithValues: sideIDs.map { ($0, ExchangeElement.SentSpec()) })
         var out: [ExchangeElement] = []
         if p.exchangeIncludesRST { out.append(ExchangeElement(id: "rst", kind: .rst, sentBy: all, cabrilloWidth: 3)) }
-        if p.exchangeIncludesSerial { out.append(ExchangeElement(id: "serial", kind: .serial, label: "QSO #", sentBy: all, cabrilloWidth: 3)) }
-        if p.exchangeIncludesName { out.append(ExchangeElement(id: "name", kind: .name, sentBy: all, fixed: true, cabrilloWidth: 3, prefill: [.callHistory, .stationMemory])) }
+        let serial = ExchangeElement(id: "serial", kind: .serial, label: "QSO #", sentBy: all, cabrilloWidth: 3)
+        let name = ExchangeElement(id: "name", kind: .name, sentBy: all, fixed: true, cabrilloWidth: 3, prefill: [.callHistory, .stationMemory])
+        // Number, then name — unless the sponsor prints the name first (MST).
+        // The order is the sent order: the default messages and the Cabrillo
+        // line both read it.
+        for (included, element) in p.nameBeforeSerial
+            ? [(p.exchangeIncludesName, name), (p.exchangeIncludesSerial, serial)]
+            : [(p.exchangeIncludesSerial, serial), (p.exchangeIncludesName, name)] where included {
+            out.append(element)
+        }
+        // No location in the exchange (MST): no element, so no field, no
+        // `{EXCH}` in the default messages and no Cabrillo column.
+        guard p.exchangeIncludesLocation else { return out + memberElements(for: p, all: all) }
         let cap = min(ExchangeParser.maxCounties, p.maxSimultaneousCounties)
         let inside = ExchangeElement.SentSpec(sets: ["counties"], multi: .init(max: cap))
         // A party with no counties (Skeeter, FOBB) has no `counties` set to send.
@@ -153,16 +164,20 @@ enum PartyLowering {
             id: "location", kind: .token,
             label: p.hasHomeRegion ? "\(p.countyTerm.sentenceCased)/State" : "Location",
             sentBy: sentBy, fixed: true, cabrilloWidth: 6, prefill: [.spot, .callHistory, .stationMemory]))
-        if let m = p.memberExchange {
-            // A blank member element is a valid QRO station, not a missing
-            // field: `MemberExchange.workedClass(forReceived: nil)` is `.other`,
-            // and `EntryState` logs a row without one.
-            out.append(ExchangeElement(
-                id: "member", kind: .memberOrPower, label: m.term, shortLabel: m.shortTerm, sentBy: all, fixed: true,
-                required: false, cabrilloWidth: 3, prefill: [.callHistory, .stationMemory],
-                member: MemberSpec(term: m.term, shortTerm: m.shortTerm, memberPlural: m.memberPlural, qrpMaxWatts: m.qrpMaxWatts)))
-        }
-        return out
+        return out + memberElements(for: p, all: all)
+    }
+
+    /// The member-or-power element, where the party exchanges one — last, the
+    /// way it is sent ("559 NJ NR 13").
+    private static func memberElements(for p: PartyDefinition, all: [String: ExchangeElement.SentSpec]) -> [ExchangeElement] {
+        guard let m = p.memberExchange else { return [] }
+        // A blank member element is a valid QRO station, not a missing
+        // field: `MemberExchange.workedClass(forReceived: nil)` is `.other`,
+        // and `EntryState` logs a row without one.
+        return [ExchangeElement(
+            id: "member", kind: .memberOrPower, label: m.term, shortLabel: m.shortTerm, sentBy: all, fixed: true,
+            required: false, cabrilloWidth: 3, prefill: [.callHistory, .stationMemory],
+            member: MemberSpec(term: m.term, shortTerm: m.shortTerm, memberPlural: m.memberPlural, qrpMaxWatts: m.qrpMaxWatts))]
     }
 
     // MARK: Multipliers

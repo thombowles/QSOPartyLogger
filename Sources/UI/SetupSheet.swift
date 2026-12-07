@@ -311,7 +311,9 @@ struct SetupSheet: View {
                 // Only where a party defines an exchange location — a POTA
                 // log's whereabouts is its park list, chosen above.
                 if party != nil {
-                    Section("My Location") {
+                    // "My Exchange" where the exchange has no location (MST):
+                    // the name is then all there is to set.
+                    Section(party?.exchangeIncludesLocation == false ? "My Exchange" : "My Location") {
                         if let party {
                         // The other half of "what I send", for the parties
                         // whose exchange carries a name (NAQP, MNQP). One
@@ -362,7 +364,7 @@ struct SetupSheet: View {
 
                         if isInState && party.hasHomeRegion {
                             countyPicker(party)
-                        } else {
+                        } else if party.exchangeIncludesLocation {
                             // LabeledContent, not the TextField's own title. In
                             // a grouped Form the title is pulled out into the
                             // leading label column, so a .frame(width:) on the
@@ -554,6 +556,10 @@ struct SetupSheet: View {
     private var initialFocus: Field {
         if station.callsign.trimmingCharacters(in: .whitespaces).isEmpty {
             return .callsign
+        }
+        // No location to ask for (MST): the name is what is left to set.
+        if let party, !party.exchangeIncludesLocation {
+            return party.exchangeIncludesName ? .exchangeName : .callsign
         }
         if !isInState && stateToken.isEmpty {
             return .stateToken
@@ -845,6 +851,8 @@ struct SetupSheet: View {
            MemberExchange.parse(exchangeMember) == nil {
             return false
         }
+        // An exchange with no location (MST) has none to gate on.
+        guard party.exchangeIncludesLocation else { return true }
         if isInState && party.hasHomeRegion {
             return !selectedCounties.isEmpty
         }
@@ -902,7 +910,12 @@ struct SetupSheet: View {
         station = station.normalized()
         // No home region, no in-state case: every entrant is a peer location,
         // and the token they typed is what the exports carry.
-        let location: MyLocation = isInState && party?.hasHomeRegion != false
+        // And where the exchange has no location at all (MST) the log stores
+        // none — the state seeded from the station profile was never shown,
+        // and stamping it on every row would log something never sent.
+        let location: MyLocation = party?.exchangeIncludesLocation == false
+            ? .outOfState(location: "")
+            : isInState && party?.hasHomeRegion != false
             ? .inState(counties: selectedCounties)
             : .outOfState(location: stateToken.trimmingCharacters(in: .whitespaces).uppercased())
         document.updateStation(

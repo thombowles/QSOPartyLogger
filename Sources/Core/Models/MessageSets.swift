@@ -98,15 +98,19 @@ struct MessageSets: Codable, Equatable, Sendable {
         let includesRST = party?.exchangeIncludesRST ?? true
         let includesSerial = party?.exchangeIncludesSerial ?? false
         let includesName = party?.exchangeIncludesName ?? false
+        let includesLocation = party?.exchangeIncludesLocation ?? true
         let includesMember = party?.memberExchange != nil
         // Report, then number, then name, then location, then the member
         // element — the order they are sent in ("BILL MOW", "TOM TX": the
         // name leads the location; "559 NJ NR 13": the member trails it).
+        // A party may put the name ahead of the number (MST: "TOM 12").
+        let nameFirst = party?.nameBeforeSerial ?? false
         let exchange: [MacroToken?] = [
             includesRST ? .rst : nil,
+            includesName && nameFirst ? .name : nil,
             includesSerial ? .serial : nil,
-            includesName ? .name : nil,
-            .exchange,
+            includesName && !nameFirst ? .name : nil,
+            includesLocation ? .exchange : nil,
             includesMember ? .member : nil,
         ]
         let sent = exchange.compactMap { $0?.rawValue }.joined(separator: " ")
@@ -148,10 +152,15 @@ struct MessageSets: Codable, Equatable, Sendable {
         let includesName = contest.exchange.contains { $0.kind == .name }
         let includesLocation = contest.exchange.contains { $0.id == ExchangeElementID.location }
         let includesMember = contest.exchange.contains { $0.kind == .memberOrPower }
+        // The name leads the number where the exchange lists it first.
+        let nameIndex = contest.exchange.firstIndex { $0.kind == .name }
+        let serialIndex = contest.exchange.firstIndex { $0.kind == .serial }
+        let nameFirst = if let nameIndex, let serialIndex { nameIndex < serialIndex } else { false }
         let exchange: [MacroToken?] = [
             includesRST ? .rst : nil,
+            includesName && nameFirst ? .name : nil,
             includesSerial ? .serial : nil,
-            includesName ? .name : nil,
+            includesName && !nameFirst ? .name : nil,
             includesLocation ? .exchange : nil,
             includesMember ? .member : nil,
         ]
@@ -260,7 +269,13 @@ struct MessageSets: Codable, Equatable, Sendable {
         // is judged as though its exchange message existed and were blank, since
         // it cannot send the exchange either. ("Sends no {EXCH}" is a fourth
         // kind of mistake, outside this enum's three.)
-        let carriers = live.filter { $0.mentions(.exchange) }
+        // Where the exchange has no location (MST) nothing mentions `{EXCH}`;
+        // the number and the name are what an exchange message carries.
+        let carriers = live.filter {
+            party.exchangeIncludesLocation
+                ? $0.mentions(.exchange)
+                : $0.mentions(.serial) || $0.mentions(.name)
+        }
         let judged = carriers.isEmpty ? [""] : carriers
 
         // A *missing* token is judged per exchange-bearing message, because

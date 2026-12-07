@@ -352,6 +352,11 @@ final class EntryState {
             exchangeStatus = .idle
             return
         }
+        guard party.exchangeIncludesLocation else {
+            revalidateWithoutLocation(party: party, log: log, band: band, modeClass: modeClass,
+                                      currentMultKeys: currentMultKeys, loggedDupeKeys: loggedDupeKeys)
+            return
+        }
         let trimmedExchange = exchange.trimmingCharacters(in: .whitespaces)
         guard !trimmedExchange.isEmpty else {
             exchangeStatus = .idle
@@ -385,12 +390,68 @@ final class EntryState {
                     memberRcvd: typedMember.isEmpty ? nil : typedMember
                 )
             }
-            updateDupeWarning(parsed: parsed, log: log, band: band, modeClass: modeClass,
-                              logged: loggedDupeKeys)
+            updateDupeWarning(myLocs: log.myLocation.sentExchanges, theirLocs: parsed.locations,
+                              log: log, band: band, modeClass: modeClass, logged: loggedDupeKeys)
         case .failure(let error):
             exchangeStatus = .invalid(error.localizedDescription)
             isNewMult = false
             dupeWarning = nil
+        }
+    }
+
+    /// The one location a row of a party with no location carries, each way:
+    /// none. A row stores no empty value, so this is what such a row reads
+    /// back as, and what the dupe key and the multiplier probe must be asked
+    /// with.
+    static let noLocation = [""]
+
+    /// Revalidation for a party whose exchange has no location (MST: name
+    /// and QSO number). There is no exchange text to parse, so the row is
+    /// `.valid` once what the party does exchange has been copied — the
+    /// number where it sends one, the name where it sends one — and `.idle`
+    /// until then, which is what keeps Return calling rather than logging.
+    /// A number that is not a number is `.invalid`: it would otherwise go
+    /// into the log as no number at all.
+    ///
+    /// The dupe warning needs nothing but the call, so it shows as soon as
+    /// one is typed — before a word of the exchange.
+    private func revalidateWithoutLocation(
+        party: PartyDefinition,
+        log: ContestLog,
+        band: Band,
+        modeClass: ModeClass,
+        currentMultKeys: Set<ScoreEngine.MultKey>?,
+        loggedDupeKeys: Set<DupeChecker.DupeKey>?
+    ) {
+        guard !callNormalized.isEmpty else {
+            exchangeStatus = .idle
+            dupeWarning = nil
+            isNewMult = false
+            return
+        }
+        let typedMember = memberRcvd.trimmingCharacters(in: .whitespaces)
+        isNewMult = if let currentMultKeys {
+            ScoreEngine.wouldAddMultiplier(
+                theirLocs: Self.noLocation, band: band, modeClass: modeClass, log: log, party: party,
+                call: callNormalized, memberRcvd: typedMember.isEmpty ? nil : typedMember,
+                current: currentMultKeys
+            )
+        } else {
+            ScoreEngine.wouldAddMultiplier(
+                theirLocs: Self.noLocation, band: band, modeClass: modeClass, log: log, party: party,
+                call: callNormalized, memberRcvd: typedMember.isEmpty ? nil : typedMember
+            )
+        }
+        updateDupeWarning(myLocs: Self.noLocation, theirLocs: Self.noLocation,
+                          log: log, band: band, modeClass: modeClass, logged: loggedDupeKeys)
+
+        let number = serialRcvd.trimmingCharacters(in: .whitespaces)
+        if party.exchangeIncludesSerial, !number.isEmpty, Int(number) == nil {
+            exchangeStatus = .invalid("\"\(number)\" is not a QSO number")
+        } else if (party.exchangeIncludesSerial && number.isEmpty) || missingName(party: party) {
+            exchangeStatus = .idle
+        } else {
+            exchangeStatus = .valid(Self.noLocation)
         }
     }
 
@@ -429,7 +490,8 @@ final class EntryState {
     }
 
     private func updateDupeWarning(
-        parsed: ExchangeParser.ParsedExchange,
+        myLocs: [String],
+        theirLocs: [String],
         log: ContestLog,
         band: Band,
         modeClass: ModeClass,
@@ -445,8 +507,8 @@ final class EntryState {
                 call: callSign,
                 band: band,
                 modeClass: modeClass,
-                myLocs: log.myLocation.sentExchanges,
-                theirLocs: parsed.locations,
+                myLocs: myLocs,
+                theirLocs: theirLocs,
                 logged: logged
             )
         } else {
@@ -454,14 +516,18 @@ final class EntryState {
                 call: callSign,
                 band: band,
                 modeClass: modeClass,
-                myLocs: log.myLocation.sentExchanges,
-                theirLocs: parsed.locations,
+                myLocs: myLocs,
+                theirLocs: theirLocs,
                 log: log.qsos
             )
         }
+        // Where they were, for a contact that can be worked again from
+        // somewhere else; nothing, where the exchange has no location.
+        let places = dupes.map(\.theirLoc).filter { !$0.isEmpty }
+        let whereFrom = places.isEmpty ? "" : " (\(places.joined(separator: ", ")))"
         dupeWarning = dupes.isEmpty
             ? nil
-            : "DUPE: \(callSign) already worked on \(band.rawValue) \(modeClass.displayName) (\(dupes.map(\.theirLoc).joined(separator: ", ")))"
+            : "DUPE: \(callSign) already worked on \(band.rawValue) \(modeClass.displayName)\(whereFrom)"
     }
 
     /// Swap pre-filled default reports when the operating mode changes

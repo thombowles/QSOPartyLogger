@@ -248,6 +248,25 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var exchangeIncludesName: Bool { exchangeIncludesNameRaw ?? false }
     private let exchangeIncludesNameRaw: Bool?
 
+    /// Whether the exchange carries a location at all. Every QSO party's
+    /// does, which is the default. ICWC's MST does not — "Exchange: Name and
+    /// QSO serial number" — so its entry row has no exchange field, Contest
+    /// Setup asks for no location, and its rows carry none either way.
+    ///
+    /// A party that sets this `false` can count only what needs no location
+    /// (`validate()`): the worked callsign or the member element.
+    var exchangeIncludesLocation: Bool { exchangeIncludesLocationRaw ?? true }
+    private let exchangeIncludesLocationRaw: Bool?
+
+    /// Whether the name is sent ahead of the QSO number, where a party
+    /// exchanges both. The default order is number, then name; ICWC's MST
+    /// prints it the other way — "Exchange: Name and QSO serial number" —
+    /// so its default messages send `{NAME} {SERIAL}` and its Cabrillo line
+    /// lists them in that order. The entry row keeps its own order (number,
+    /// then name) either way. Inert unless both elements are exchanged.
+    var nameBeforeSerial: Bool { nameBeforeSerialRaw ?? false }
+    private let nameBeforeSerialRaw: Bool?
+
     /// Whether an out-of-state entrant earns credit *only* for contacts with
     /// home-state stations. MDC rule 10b: "Stations not located in the state of
     /// Maryland, or the District of Columbia may only receive credit for
@@ -985,6 +1004,16 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         guard !counties.isEmpty || !hasHomeRegion else {
             throw PartyValidationError.noCounties
         }
+        // With no location in the exchange there is nothing for a county,
+        // state, province, section or DX class to count, and no home region
+        // to be inside of.
+        if !exchangeIncludesLocation {
+            let locationFree: Set<MultClass> = [.callsign, .member]
+            let counted = Set(multipliers.inState.classes).union(multipliers.outState.classes)
+            guard !hasHomeRegion, counties.isEmpty, counted.isSubset(of: locationFree) else {
+                throw PartyValidationError.locationRequired
+            }
+        }
         for session in weeklySessions where !session.isValid {
             throw PartyValidationError.badWeeklySession("\(session.weekday.rawValue) \(session.startUTC)")
         }
@@ -1035,6 +1064,8 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case exchangeIncludesRSTRaw = "exchangeIncludesRST"
         case exchangeIncludesSerialRaw = "exchangeIncludesSerial"
         case exchangeIncludesNameRaw = "exchangeIncludesName"
+        case exchangeIncludesLocationRaw = "exchangeIncludesLocation"
+        case nameBeforeSerialRaw = "nameBeforeSerial"
         case outStateWorksHomeStationsOnlyRaw = "outStateWorksHomeStationsOnly"
     }
 }
@@ -1045,10 +1076,13 @@ enum PartyValidationError: Error, Equatable, LocalizedError {
     case noCounties
     case badHomeState(String)
     case badWeeklySession(String)
+    case locationRequired
 
     var errorDescription: String? {
         switch self {
         case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
+        case .locationRequired: "A party whose exchange has no location (exchangeIncludesLocation: false) "
+            + "can have no home region, no counties, and only callsign or member multipliers."
         case .badAbbreviation(let a): "County abbreviation '\(a)' must be non-empty uppercase."
         case .duplicateAbbreviation(let a): "County abbreviation '\(a)' appears more than once."
         case .noCounties: "Party has no counties."

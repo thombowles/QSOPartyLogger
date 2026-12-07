@@ -36,7 +36,8 @@ struct EntryLayout: Equatable {
             showsSerial = party.exchangeIncludesSerial
             showsName = party.exchangeIncludesName
             member = party.memberExchange
-            showsLocation = true
+            // Every QSO party's exchange has a location; MST's has none.
+            showsLocation = party.exchangeIncludesLocation
             locationLabel = Self.locationLabel(for: party)
             showsTheirPark = isActivation
             theirParkInSpaceCycle = false
@@ -87,6 +88,21 @@ struct EntryLayout: Equatable {
 }
 
 extension EntryBar.Field {
+    /// What Return reads the cursor as. Only the call and exchange fields
+    /// change what it does; the signal reports and QSO numbers behave like
+    /// the exchange without being it — except where the row has no exchange
+    /// field at all (MST), and the received number and name *are* the
+    /// exchange: sitting in one with something unreadable asks him to
+    /// repeat, the way an unmatched county does.
+    func esmCursor(hasExchangeField: Bool) -> ESM.Cursor {
+        switch self {
+        case .call: .call
+        case .exchange: .exchange
+        case .serialRcvd, .nameRcvd: hasExchangeField ? .other : .exchange
+        default: .other
+        }
+    }
+
     /// Where Space moves next under `layout` — the routing that lived on the
     /// field enum as `next(includesRST:includesSerial:includesName:
     /// includesMember:)`, with one addition: a POTA layout routes into the

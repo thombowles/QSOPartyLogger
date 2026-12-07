@@ -85,7 +85,9 @@ enum CabrilloExporter {
     /// their location setting's (NYQP's county) — else the entrant's sent
     /// location token, resolved to its group where the token has one (a
     /// county to its state), else `exchangeDefaults["state"]`, else `DX`.
-    /// `.entrantToken`: the sent token verbatim, else `DX`. `.section`: the
+    /// `.entrantToken`: the sent token verbatim — else, for a contest whose
+    /// exchange has no location element, the station profile's state or
+    /// province — else `DX`. `.section`: the
     /// sent section, else `exchangeDefaults["section"]`, else `DX`.
     /// Byte-identical to `MyLocation.entrantToken` for every party but NYQP.
     static func location(log: ContestLog, contest: ContestDefinition) -> String {
@@ -93,7 +95,15 @@ enum CabrilloExporter {
         let sentLocation = log.sentExchange[ExchangeElementID.location]?.first?.uppercased()
         switch contest.cabrillo.location {
         case .entrantToken:
-            return sentLocation ?? "DX"
+            if let sentLocation { return sentLocation }
+            // A contest that exchanges no location at all (MST) has no sent
+            // token to write — the station profile's own state or province
+            // is the only thing the entrant has said about where they are.
+            if !contest.exchange.contains(where: { $0.id == ExchangeElementID.location }),
+               !log.station.stateProvince.isEmpty {
+                return log.station.stateProvince.uppercased()
+            }
+            return "DX"
         case .state:
             let onHomeSide = side == contest.sides.first?.id
             if onHomeSide, contest.cabrillo.homeSideWritesSentToken, let token = firstContactLocation(log) ?? sentLocation {

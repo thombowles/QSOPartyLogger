@@ -1623,11 +1623,7 @@ struct MainView: View {
     /// Only the call and exchange fields change what Return does; the signal
     /// reports and QSO numbers behave like the exchange without being it.
     private var esmCursor: ESM.Cursor {
-        switch focusedField {
-        case .call: .call
-        case .exchange: .exchange
-        default: .other
-        }
+        focusedField?.esmCursor(hasExchangeField: party?.exchangeIncludesLocation ?? true) ?? .other
     }
 
     /// The F-key slot Return will send next, or nil when ESM isn't driving it.

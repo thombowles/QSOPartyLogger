@@ -51,7 +51,8 @@ enum BulkEdit {
     /// in every log; the two sent elements exist only where the exchange
     /// carries them.
     static func fields(for party: PartyDefinition?) -> [Field] {
-        var fields: [Field] = [.band, .mode, .myLoc]
+        // …except where the exchange has no location at all (MST).
+        var fields: [Field] = party?.exchangeIncludesLocation == false ? [.band, .mode] : [.band, .mode, .myLoc]
         if party?.exchangeIncludesName == true { fields.append(.nameSent) }
         if party?.memberExchange != nil { fields.append(.memberSent) }
         // Party-independent, unlike the two above: POTA rides any contest.

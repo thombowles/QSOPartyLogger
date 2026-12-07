@@ -135,7 +135,9 @@ struct EntryBar: View {
         guard !entry.callNormalized.isEmpty else { return false }
         // A row with an exchange field logs only a parsed exchange; a row
         // without one (POTA) has nothing to parse — call and parks decide.
-        if layout.showsLocation {
+        // A party with no location (MST) is still a party: its row is valid
+        // once its number and name are copied (`revalidateWithoutLocation`).
+        if layout.showsLocation || party != nil {
             guard case .valid = entry.exchangeStatus else { return false }
         }
         return !entry.missingName(party: party)

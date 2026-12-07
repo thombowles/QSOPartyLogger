@@ -663,7 +663,11 @@ final class EntryFlow {
         // mid-contest park change affects later rows only.
         let myParks = document.log.myPotaRefs
 
-        let myLocs = document.log.myLocation.sentExchanges.filter { !$0.isEmpty }
+        // A party with no location in its exchange (MST) has none to set up:
+        // its rows carry none either way.
+        let myLocs = party.exchangeIncludesLocation
+            ? document.log.myLocation.sentExchanges.filter { !$0.isEmpty }
+            : EntryState.noLocation
         guard !myLocs.isEmpty else { return .needsSetup }
 
         // One contact, one QSO number — every row of a county-line contact
@@ -967,7 +971,12 @@ final class EntryFlow {
             document.log.myLocation.isInState ? .inState : .outOfState
         let history = callHistoryCandidate(call: call, party: party, role: role)
 
-        if entry.exchange.isEmpty || entry.exchangeIsAutoFilled {
+        // "Nothing copied yet" is an empty exchange field — or, where the
+        // party has no such field (MST), an empty number and no typed name.
+        let nothingCopied = party.exchangeIncludesLocation
+            ? entry.exchange.isEmpty || entry.exchangeIsAutoFilled
+            : entry.serialRcvd.isEmpty && (entry.nameRcvd.isEmpty || entry.nameIsAutoFilled)
+        if nothingCopied {
             // What the operator copied outranks anything the app can derive
             // — including what he copied for this station and never logged.
             if let pending = entry.pendingExchanges[call] {
@@ -975,8 +984,9 @@ final class EntryFlow {
             }
             // The pending stash can hold a serial or name with no exchange;
             // an exchange the operator owns ends the matter, an empty one
-            // still deserves a hint.
-            if entry.exchange.isEmpty || entry.exchangeIsAutoFilled {
+            // still deserves a hint. A party with no location has no field
+            // to hint into — a remembered state would be logged unseen.
+            if party.exchangeIncludesLocation, entry.exchange.isEmpty || entry.exchangeIsAutoFilled {
                 // This log, the archive, then the call history file — the
                 // community's roster ranks below anything we copied ourselves.
                 // The band map colours spots by the same call, so a red spot

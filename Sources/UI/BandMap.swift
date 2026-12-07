@@ -166,6 +166,9 @@ final class BandMapModel {
     /// Memoised per call and per location+band+mode; see the caches.
     func verdict(for spot: Spot) -> LocationVerdict? {
         guard let party, let log, let band = spot.band else { return nil }
+        // No location in the exchange (MST), so no location to judge: a state
+        // remembered from another contest is not something this one counts.
+        guard party.exchangeIncludesLocation else { return nil }
         let located: Located?
         if let county = spot.county, !county.isEmpty {
             located = Located(location: county, source: .spot)

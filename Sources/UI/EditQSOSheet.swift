@@ -100,17 +100,21 @@ struct EditQSOSheet: View {
                         }
                     }
                 }
-                GridRow {
-                    Text("My exchange")
-                    uppercasingTextField("", text: $myLoc)
-                        .font(.body.monospaced())
-                        .frame(width: 100)
-                }
-                GridRow {
-                    Text("Their exchange")
-                    uppercasingTextField("", text: $theirLoc)
-                        .font(.body.monospaced())
-                        .frame(width: 100)
+                // Not where the exchange has no location (MST): there is
+                // nothing to correct, and nothing for the parser to accept.
+                if party?.exchangeIncludesLocation ?? true {
+                    GridRow {
+                        Text("My exchange")
+                        uppercasingTextField("", text: $myLoc)
+                            .font(.body.monospaced())
+                            .frame(width: 100)
+                    }
+                    GridRow {
+                        Text("Their exchange")
+                        uppercasingTextField("", text: $theirLoc)
+                            .font(.body.monospaced())
+                            .frame(width: 100)
+                    }
                 }
                 // Always shown, unlike the exchange elements above: tagging a
                 // park after the fact is legitimate even for a log that was
@@ -199,7 +203,7 @@ struct EditQSOSheet: View {
 
     private func save() {
         let theirTrimmed = theirLoc.trimmingCharacters(in: .whitespaces).uppercased()
-        if let party {
+        if let party, party.exchangeIncludesLocation {
             // A row holds exactly one location per side.
             let parsed = ExchangeParser.parse(theirTrimmed, party: party, role: role)
             switch parsed {
