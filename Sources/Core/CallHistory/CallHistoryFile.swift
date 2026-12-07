@@ -29,8 +29,17 @@ enum CallHistoryFile {
         let locations: [String]
         /// Free text from the file's maintainer ("Etowah (ETOW)", "MOBILE").
         let userText: String?
+        /// Every other column the file declared for this row, by its
+        /// `!!Order!!` name lowercased (`sect`, `ck`, `power`, `exch1`) and
+        /// its value uppercased — what a contest whose exchange has more
+        /// pieces than a place reads through `CallHistorySource.fields`
+        /// (a Sweepstakes check, a DX station's power). The call, the name
+        /// and the free text keep their own slots above. A file with no
+        /// `!!Order!!` line has only the documented default's Sect, State and
+        /// Exch1 here — its other columns have no names to go by.
+        var columns: [String: String] = [:]
 
-        var isEmpty: Bool { name == nil && locations.isEmpty && userText == nil }
+        var isEmpty: Bool { name == nil && locations.isEmpty && userText == nil && columns.isEmpty }
     }
 
     /// A parsed file: entries by call plus the file's self-declarations.
@@ -111,11 +120,18 @@ enum CallHistoryFile {
         case call, name, exch1, sect, state, usertext
     }
 
+    /// One declared column: the field this app stores it under, if any, and
+    /// the name the file gave it (lowercased; empty where none is known).
+    private struct Slot {
+        let field: Field?
+        let name: String
+    }
+
     /// The documented default order, for files with no `!!Order!!` line.
-    private static let defaultOrder: [Field?] = [
+    private static let defaultOrder: [Slot] = ([
         .call, .name, nil, nil, .sect, .state, nil, nil, .exch1, nil,
         nil, nil, nil, .usertext,
-    ]
+    ] as [Field?]).map { Slot(field: $0, name: $0?.rawValue ?? "") }
 
     static func parse(data: Data) -> Parsed? {
         // The files are UTF-8 today (Quebec's accents included), but they are
@@ -166,7 +182,8 @@ enum CallHistoryFile {
                     name: entry.name ?? existing.name,
                     locations: entry.locations.isEmpty
                         ? existing.locations : entry.locations,
-                    userText: entry.userText ?? existing.userText
+                    userText: entry.userText ?? existing.userText,
+                    columns: existing.columns.merging(entry.columns) { _, later in later }
                 )
             } else {
                 entries[entry.call] = entry
@@ -178,7 +195,7 @@ enum CallHistoryFile {
     /// `!!Order!!,Call,Name,Exch1,UserText,` — case-insensitive names,
     /// tolerant of spaces and the trailing comma. `nil` if this is some other
     /// `!!…!!` directive.
-    private static func parseOrderDirective(_ line: String) -> [Field?]? {
+    private static func parseOrderDirective(_ line: String) -> [Slot]? {
         let parts = split(line)
         guard let first = parts.first,
               first.caseInsensitiveCompare("!!Order!!") == .orderedSame
@@ -188,10 +205,10 @@ enum CallHistoryFile {
         // field rather than into a phantom column.
         var names = Array(parts.dropFirst())
         while names.last?.isEmpty == true { names.removeLast() }
-        return names.map { Field(rawValue: $0.lowercased()) }
+        return names.map { Slot(field: Field(rawValue: $0.lowercased()), name: $0.lowercased()) }
     }
 
-    private static func parseRecord(_ line: String, order: [Field?]) -> Entry? {
+    private static func parseRecord(_ line: String, order: [Slot]) -> Entry? {
         var values = split(line)
         // The last declared field absorbs any extra delimiters, so free text
         // with a comma in it ("Mobile with Melody, KI4HVY") survives whole.
@@ -206,20 +223,24 @@ enum CallHistoryFile {
         var name: String?
         var userText: String?
         var byField: [Field: String] = [:]
+        var columns: [String: String] = [:]
 
         for (slot, value) in zip(order, values) where !value.isEmpty {
-            switch slot {
+            switch slot.field {
             case .call: call = value.uppercased()
             case .name: name = value.uppercased()
             case .usertext: userText = value
-            case .exch1, .sect, .state: byField[slot!] = value.uppercased()
-            case nil: break
+            case .exch1, .sect, .state:
+                byField[slot.field!] = value.uppercased()
+                columns[slot.name] = value.uppercased()
+            case nil:
+                if !slot.name.isEmpty { columns[slot.name] = value.uppercased() }
             }
         }
 
         guard let call, !call.isEmpty else { return nil }
         let locations = [Field.exch1, .sect, .state].compactMap { byField[$0] }
-        return Entry(call: call, name: name, locations: locations, userText: userText)
+        return Entry(call: call, name: name, locations: locations, userText: userText, columns: columns)
     }
 
     /// Comma or semicolon delimited (both documented), tokens trimmed.

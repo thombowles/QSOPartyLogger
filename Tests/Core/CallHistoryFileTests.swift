@@ -401,4 +401,78 @@ final class CallHistoryFileTests: XCTestCase {
             for: "AA4GA", in: parsed, party: ksqp, role: .inState),
             "MOBILE user text with no county and no name offers nothing")
     }
+
+    // MARK: Named columns
+
+    /// SSCW.txt as listed 2026-11-02: a column this app has no slot for (CK)
+    /// is kept under the name the file gave it, beside the ones it has.
+    func testEveryNamedColumnIsKeptUnderItsOrderName() {
+        let parsed = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,State,CK,Exch1,
+        # SSCW
+        AA0AW,MN,MN,90,
+        k5na,STX,TX,72,b
+        """)
+        XCTAssertEqual(parsed.entry(for: "AA0AW")?.columns, ["sect": "MN", "state": "MN", "ck": "90"])
+        XCTAssertEqual(parsed.entry(for: "K5NA")?.columns,
+                       ["sect": "STX", "state": "TX", "ck": "72", "exch1": "B"],
+                       "values are uppercased, like every other column")
+        XCTAssertEqual(parsed.entry(for: "K5NA")?.locations, ["B", "STX", "TX"],
+                       "a party's reading of the same row is what it was")
+    }
+
+    /// ARRLDXCW_USDX-2026-001.txt: a second `!!Order!!` line part-way down
+    /// re-declares the columns for the rows under it.
+    func testASecondOrderLineRenamesTheColumnsBelowIt() {
+        let parsed = CallHistoryFile.parse("""
+        !!Order!!,Call,Name,State,Power,UserText,
+        # ARRLDXCW
+        # ARRLDXSSB
+        DL1AA,HANS,,KW,
+        JA1ABC,,,100,club station
+        !!Order!!,Call,Name,State,
+        K1ABC,AL,MA
+        """)
+        XCTAssertEqual(parsed.entry(for: "DL1AA")?.columns, ["power": "KW"])
+        XCTAssertEqual(parsed.entry(for: "DL1AA")?.name, "HANS")
+        XCTAssertEqual(parsed.entry(for: "JA1ABC")?.columns, ["power": "100"])
+        XCTAssertEqual(parsed.entry(for: "JA1ABC")?.userText, "club station",
+                       "the name and the free text keep their own slots")
+        XCTAssertEqual(parsed.entry(for: "K1ABC")?.columns, ["state": "MA"])
+        XCTAssertEqual(parsed.tokens, ["ARRLDXCW", "ARRLDXSSB"])
+    }
+
+    func testAnEmptyNamedColumnIsAbsentNotBlank() {
+        let parsed = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,Exch1,UserText,
+        W1AW,CT,,
+        """)
+        XCTAssertEqual(parsed.entry(for: "W1AW")?.columns, ["sect": "CT"])
+    }
+
+    /// A call listed twice keeps both rows' columns; the later row wins a
+    /// column they both fill and never blanks one it leaves empty.
+    func testALaterRowMergesItsColumnsIntoAnEarlierOne() {
+        let parsed = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,State,CK,Exch1,
+        N5XX,NTX,TX,,
+        N5XX,STX,,88,
+        """)
+        XCTAssertEqual(parsed.entry(for: "N5XX")?.columns, ["sect": "STX", "state": "TX", "ck": "88"])
+    }
+
+    /// No `!!Order!!` line: the documented default names only Sect, State
+    /// and Exch1, so those are all a contest can ask for.
+    func testTheDefaultOrderNamesOnlyTheColumnsItKnows() {
+        let parsed = CallHistoryFile.parse("K1ABC,AL,,,EMA,MA,,,A,,,,,note")
+        XCTAssertEqual(parsed.entry(for: "K1ABC")?.columns, ["sect": "EMA", "state": "MA", "exch1": "A"])
+    }
+
+    func testARowWithOnlyANamedColumnIsNotEmpty() {
+        let parsed = CallHistoryFile.parse("""
+        !!Order!!,Call,Name,State,Power,UserText,
+        DL1AA,,,KW,
+        """)
+        XCTAssertEqual(parsed.entry(for: "DL1AA")?.isEmpty, false)
+    }
 }
