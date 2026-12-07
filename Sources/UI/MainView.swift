@@ -174,7 +174,24 @@ struct MainView: View {
     /// Cabrillo exists for every party, and for a v2 contest only where its
     /// spec says so — POTA's says not (`cabrillo.submittable`).
     private var cabrilloOffered: Bool {
-        party != nil || (flow.standaloneContest?.cabrillo.submittable ?? false)
+        CabrilloExporter.submittedContest(party: party, standalone: flow.standaloneContest) != nil
+    }
+
+    /// The log's contest as its own exchange spec (ARRL DX, Sweepstakes,
+    /// Field Day) — what the log table, the edit sheets and the exports read
+    /// in place of a party. `nil` for a party, POTA and a special event.
+    private var contestForm: ContestEntryForm? {
+        ContestEntryForm.ownExchange(contest: flow.standaloneContest, sideID: document.log.sideID)
+    }
+
+    /// The bands and mode classes the log's contest offers — a party's own,
+    /// else the standalone contest's (`ContestOffer`).
+    private var offeredBands: [Band] {
+        ContestOffer.bands(party: party, standalone: flow.standaloneContest)
+    }
+
+    private var offeredModeClasses: [ModeClass]? {
+        ContestOffer.modeClasses(party: party, standalone: flow.standaloneContest)
     }
 
     /// The one place the view describes "right now" to the flow. Built in a
@@ -317,7 +334,8 @@ struct MainView: View {
                 EditQSOSheet(
                     original: qso,
                     party: party,
-                    role: document.log.myLocation.isInState ? .inState : .outOfState
+                    role: document.log.myLocation.isInState ? .inState : .outOfState,
+                    contestEdit: contestForm.map(ContestRowEdit.init)
                 ) { updated in
                     document.update(qso: updated, undoManager: undoManager)
                 }
@@ -327,7 +345,8 @@ struct MainView: View {
                     rows: request.rows,
                     allRows: document.log.qsos,
                     party: party,
-                    isInState: document.log.myLocation.isInState
+                    isInState: document.log.myLocation.isInState,
+                    contestForm: contestForm
                 ) { updated in
                     document.update(
                         qsos: updated,
@@ -360,7 +379,8 @@ struct MainView: View {
                     log: document.log, party: party, score: score, members: flow.combinedMembers,
                     advisorInput: advisorInput, onTune: tune,
                     bandModeCounts: liveScore.bandModeCounts,
-                    showsEventSpread: isEventLog
+                    showsEventSpread: isEventLog,
+                    contest: liveScore.contestScoreboard
                 )
             }
         }
@@ -415,7 +435,7 @@ struct MainView: View {
             spotStore.spots(band: band),
             options: settings.spotFilterOptions(
                 workedCalls: workedCalls(on: band),
-                allowedModes: party?.allowedModeClasses ?? [],
+                allowedModes: offeredModeClasses ?? [],
                 workedCallCounties: workedCallCounties(on: band)
             )
         )
@@ -451,6 +471,7 @@ struct MainView: View {
             settings: settings,
             radio: radio,
             party: party,
+            standalone: flow.standaloneContest,
             manualBand: $manualBand,
             manualRawMode: $manualRawMode,
             loggedRawMode: currentRawMode,
@@ -656,8 +677,8 @@ struct MainView: View {
         // numbering the moment Contest Setup chooses it.
         .onChange(of: document.log.partyID) {
             refusedMode = nil
-            bandMapModel?.partyBands = party?.validBands ?? Band.allCases
-            bandMapModel?.allowedModes = party?.allowedModeClasses ?? []
+            bandMapModel?.partyBands = offeredBands
+            bandMapModel?.allowedModes = offeredModeClasses ?? []
             bandMapModel?.party = party
             bandMapModel?.canSpot = canSpotStation
             refreshBandMapTitle()
@@ -681,6 +702,7 @@ struct MainView: View {
             onDeleteGroup: { document.removeGroup(groupID: $0.groupID, undoManager: undoManager) },
             onEdit: { editingQSO = $0 },
             showsPotaColumns: flow.standaloneContest.map { $0.rowShowsState || $0.rowShowsNotes } ?? false,
+            contestExchange: contestForm.map { ExchangeSummary.Columns(contest: $0.contest, sideID: $0.side) },
             onBulkEdit: { bulkEditing = BulkEditSheet.Request(rows: $0) },
             canSpot: canSpotStation,
             onSpotStation: { qso in
@@ -1344,8 +1366,8 @@ struct MainView: View {
             let model = BandMapModel(radio: radio, spotStore: spotStore, settings: settings)
             model.band = currentBand
             model.workedCalls = workedCallsOnCurrentBandMode
-            model.partyBands = party?.validBands ?? Band.allCases
-            model.allowedModes = party?.allowedModeClasses ?? []
+            model.partyBands = offeredBands
+            model.allowedModes = offeredModeClasses ?? []
             model.workedCallCounties = workedCallCountiesOnCurrentBandMode
             model.party = party
             model.log = document.log
@@ -1820,8 +1842,8 @@ struct MainView: View {
     private func applyBandPlanMode(kHz: Double) {
         guard let rawMode = BandPlan.rawModeToCommand(
             toKHz: kHz, currentRawMode: currentRawMode,
-            followBandPlan: settings.followBandPlan, allowedClasses: party?.allowedModeClasses,
-            excludedRawModes: party?.excludedRawModes ?? [])
+            followBandPlan: settings.followBandPlan, allowedClasses: offeredModeClasses,
+            excludedRawModes: ContestOffer.excludedRawModes(party: party, standalone: flow.standaloneContest))
         else { return }
         if radio.isConnected {
             radio.setMode(rawMode: rawMode)
@@ -2727,11 +2749,11 @@ struct MainView: View {
             dismissed: spotWarningDismissed,
             conflict: spotClaimConflict
         )
-        guard let party else { return }
+        guard let text = CabrilloExporter.export(
+            log: document.log, party: party, standalone: flow.standaloneContest, score: score
+        ) else { return }
         presentExport(
-            TextExportDocument(
-                text: CabrilloExporter.export(log: document.log, party: party, score: score)
-            ),
+            TextExportDocument(text: text),
             type: .plainText,
             name: LogDocument.exportBaseName(fileURL: exportFileURL, log: document.log) + ".log"
         )
