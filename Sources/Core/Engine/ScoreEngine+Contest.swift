@@ -373,7 +373,8 @@ extension ScoreEngine {
     /// apart, else the literal `DX`; nil for a call no list resolves or an
     /// excluded entity. `arrl` reads the ARRL roster (`DXCCTable`);
     /// `arrlPlusWAE` reads cty (`CTYTable`), whose WAE-only records count as
-    /// their own multipliers (CQ WW).
+    /// their own multipliers (CQ WW); `arrlViaCTY` reads cty too and credits
+    /// a WAE-only record as its DXCC entity (ARRL DX).
     static func entityValue(callsign call: String, resolver r: Resolver) -> String? {
         switch r.list ?? .arrl {
         case .arrl:
@@ -384,6 +385,11 @@ extension ScoreEngine {
             guard let m = CTYTable.shared?.match(callsign: call) else { return nil }
             if let code = m.entity.entityCode, r.exclude.contains(code), !m.entity.waeOnly { return nil }
             return r.countEntities ? m.entity.primaryPrefix : MultClass.dxToken
+        case .arrlViaCTY:
+            guard let table = CTYTable.shared, let m = table.match(callsign: call) else { return nil }
+            let entity = table.dxccEntity(of: m.entity)
+            if let code = entity.entityCode, r.exclude.contains(code) { return nil }
+            return r.countEntities ? entity.primaryPrefix : MultClass.dxToken
         }
     }
 

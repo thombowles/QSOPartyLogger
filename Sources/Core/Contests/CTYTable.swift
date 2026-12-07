@@ -137,6 +137,15 @@ struct CTYTable: Sendable {
         return nil
     }
 
+    /// The DXCC entity a record belongs to: itself, or — for a WAE-only
+    /// record, which carries its parent's entity code — the DXCC record with
+    /// that code (Sicily → Italy). A WAE-only record whose parent the file
+    /// does not list stays itself.
+    func dxccEntity(of entity: Entity) -> Entity {
+        guard entity.waeOnly, let code = entity.entityCode else { return entity }
+        return entities.first { !$0.waeOnly && $0.entityCode == code } ?? entity
+    }
+
     private func make(_ rule: Rule, exact: Bool) -> Match {
         let e = entities[rule.entity]
         return Match(entity: e, cqZone: rule.cq ?? e.cqZone, ituZone: rule.itu ?? e.ituZone, continent: e.continent, exact: exact)

@@ -115,6 +115,26 @@ final class ContestScoreEngineTests: XCTestCase {
         XCTAssertEqual(keys(s, "zone"), ["14|20m", "14|40m"])
     }
 
+    // MARK: DXCC entities through cty
+
+    func testAWAEOnlyRecordIsItsOwnCountryOrItsDXCCEntityAsTheListSays() throws {
+        func countries(_ list: Resolver.EntityList, exclude: [Int] = []) throws -> Set<String> {
+            let c = try contest(multipliers: [MultiplierClass(
+                id: "country", term: "country",
+                resolvers: [Resolver(kind: .dxccEntity, from: .callsign, list: list, exclude: exclude)],
+                counting: ["all": .once])])
+            let s = ScoreEngine.score(log: log(c, rows: [row("I1ABC"), row("IT9ABC"), row("DL1AA")]), contest: c)
+            return Set(s.multiplierKeys.filter { $0.classID == "country" }.map(\.value))
+        }
+        // CQ WW's list: Sicily is a multiplier of its own.
+        XCTAssertEqual(try countries(.arrlPlusWAE), ["I", "IT9", "DL"])
+        // The DXCC list through cty: Sicily is Italy (entity 248).
+        XCTAssertEqual(try countries(.arrlViaCTY), ["I", "DL"])
+        // And an excluded entity takes its WAE-only records with it.
+        XCTAssertEqual(try countries(.arrlViaCTY, exclude: [248]), ["DL"])
+        XCTAssertEqual(try countries(.arrlPlusWAE, exclude: [248]), ["IT9", "DL"], "unchanged: the WAE record survives its parent's exclusion")
+    }
+
     // MARK: Operating time
 
     func testRowsPastTheOperatingLimitAreLoggedButNotScored() throws {

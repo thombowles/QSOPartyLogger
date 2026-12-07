@@ -84,7 +84,18 @@ struct Resolver: Codable, Equatable, Sendable {
         case workedStation
     }
     enum From: String, Codable, Sendable { case callsign, receivedToken, receivedTokenOrCallsign, received }
-    enum EntityList: String, Codable, Sendable { case arrl, arrlPlusWAE }
+    enum EntityList: String, Codable, Sendable {
+        /// The ARRL DXCC roster's printed prefix ranges (`DXCCTable`).
+        case arrl
+        /// cty's records, the WAE-only ones counted as entities of their own
+        /// (CQ WW: Sicily is not Italy).
+        case arrlPlusWAE
+        /// The DXCC list, found through cty: the same callsign resolution,
+        /// with a WAE-only record credited as the DXCC entity it belongs to —
+        /// Sicily is Italy, Shetland is Scotland. For a contest that counts
+        /// "DXCC entities" (ARRL DX) and needs cty's reach over callsigns.
+        case arrlViaCTY
+    }
 
     let kind: Kind
     let element: String?
