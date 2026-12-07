@@ -93,6 +93,38 @@ final class ContestExportTests: XCTestCase {
         XCTAssertTrue(decoded.callEchoColumn)
     }
 
+    func testTheExchangeHeaderLineAndTheSpacedEndOfLog() throws {
+        // Winter Field Day's body: `X-EXCHANGE: 3O` after NAME, and
+        // "END-OF-LOG: (add a space after the colon)".
+        func fd(_ spec: CabrilloSpec) throws -> ContestDefinition {
+            let c = ContestDefinition(
+                id: "fd", name: "FD", family: .fieldDay, bands: [.m20], modeClasses: [.cw],
+                sides: [Side(id: "all", label: "Everyone", predicate: .always, workedPredicate: .always)],
+                exchange: [ExchangeElement(id: "class", kind: .classToken, sentBy: ["all": .init()], fixed: true, cabrilloWidth: 3,
+                                           letters: ["H", "I", "O", "M"]),
+                           ExchangeElement(id: "section", kind: .token, sentBy: ["all": .init(sets: ["sections"])], fixed: true, cabrilloWidth: 3)],
+                multipliers: [], points: [PointRule(points: 2)], dupe: DupeRule(scope: .bandMode), cabrillo: spec)
+            try c.validate()
+            return c
+        }
+        func file(_ c: ContestDefinition, sent: [String: [String]]) -> [String] {
+            var log = ContestLog(partyID: c.id)
+            log.station.callsign = "K4SCO"; log.station.name = "Fred Hampton"; log.sideID = "all"; log.sentExchange = sent
+            return CabrilloExporter.export(log: log, contest: c, score: ScoreEngine.score(log: log, contest: c))
+                .components(separatedBy: "\n")
+        }
+        let wfd = try fd(CabrilloSpec(contest: "WFD", location: .section, exchangeHeader: "class", endOfLogSpace: true))
+        let lines = file(wfd, sent: ["class": ["3O"], "section": ["AL"]])
+        let name = try XCTUnwrap(lines.firstIndex(of: "NAME: Fred Hampton"))
+        XCTAssertEqual(lines[name + 1], "X-EXCHANGE: 3O")
+        XCTAssertEqual(Array(lines.suffix(2)), ["END-OF-LOG: ", ""])
+        XCTAssertFalse(file(wfd, sent: ["section": ["AL"]]).contains { $0.hasPrefix("X-EXCHANGE") }, "no value, no line")
+        // Additive: a spec that says nothing writes neither.
+        let plain = file(try fd(CabrilloSpec(contest: "ARRL-FD", location: .section)), sent: ["class": ["3A"], "section": ["AL"]])
+        XCTAssertFalse(plain.contains { $0.hasPrefix("X-EXCHANGE") })
+        XCTAssertEqual(Array(plain.suffix(2)), ["END-OF-LOG:", ""])
+    }
+
     func testReportColumnWritesTheRowsReportOrTheModeDefault() throws {
         let md = try PartyLowering.lower(XCTUnwrap(PartyCatalog.party(id: "mdc")))
         XCTAssertTrue(md.cabrillo.reportColumn)

@@ -37,6 +37,12 @@ enum CabrilloExporter {
         lines.append("OPERATORS: \(s.operators.isEmpty ? s.callsign.uppercased() : s.operators.uppercased())")
         if !s.club.isEmpty { lines.append("CLUB: \(s.club)") }
         lines.append("NAME: \(s.name)")
+        // The entrant's own exchange, where the sponsor's format has a line
+        // for it (Winter Field Day: `X-EXCHANGE: 3O`).
+        if let id = contest.cabrillo.exchangeHeader, let element = contest.exchange.first(where: { $0.id == id }) {
+            let value = ContestEntryForm.sentValue(of: element, log: log)
+            if !value.isEmpty { lines.append("X-EXCHANGE: \(value)") }
+        }
         if !s.address.isEmpty { lines.append("ADDRESS: \(s.address)") }
         if !s.city.isEmpty { lines.append("ADDRESS-CITY: \(s.city)") }
         if !s.stateProvince.isEmpty { lines.append("ADDRESS-STATE-PROVINCE: \(s.stateProvince)") }
@@ -57,7 +63,7 @@ enum CabrilloExporter {
         for q in rows {
             lines.append(qsoLine(q, myCall: myCall, contest: contest, side: side))
         }
-        lines.append("END-OF-LOG:")
+        lines.append(contest.cabrillo.endOfLogSpace ? "END-OF-LOG: " : "END-OF-LOG:")
         return lines.joined(separator: "\n") + "\n"
     }
 

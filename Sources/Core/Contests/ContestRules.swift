@@ -190,12 +190,23 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
     /// keeps the element for the entry row and the messages and leaves it out
     /// of the file. Default true: the element is written, as before.
     let callEchoColumn: Bool
+    /// The id of a sent exchange element to write as an `X-EXCHANGE:` header
+    /// line, after `NAME:` — Winter Field Day's "The main body must follow
+    /// this format or we will reject your log", whose example carries
+    /// `X-EXCHANGE: 3O`, the entrant's class. The line is left out while the
+    /// log has no value for the element. Default nil: no line.
+    let exchangeHeader: String?
+    /// End the file `END-OF-LOG: ` — with a space — where the sponsor asks
+    /// for one: Winter Field Day's "END-OF-LOG: (add a space after the
+    /// colon)". Default false: `END-OF-LOG:`.
+    let endOfLogSpace: Bool
 
     init(contest: String, location: Location, transmitterColumn: Bool = false,
          serialSequence: SerialSequence = .contest, categoryMode: String? = nil,
          homeLocation: String? = nil, reportColumn: Bool = false,
          submittable: Bool = true, homeSideWritesSentToken: Bool = false,
-         omitsExcludedRawModes: Bool = false, callEchoColumn: Bool = true) {
+         omitsExcludedRawModes: Bool = false, callEchoColumn: Bool = true,
+         exchangeHeader: String? = nil, endOfLogSpace: Bool = false) {
         self.contest = contest
         self.location = location
         self.transmitterColumn = transmitterColumn
@@ -207,11 +218,14 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
         self.homeSideWritesSentToken = homeSideWritesSentToken
         self.omitsExcludedRawModes = omitsExcludedRawModes
         self.callEchoColumn = callEchoColumn
+        self.exchangeHeader = exchangeHeader
+        self.endOfLogSpace = endOfLogSpace
     }
 
     private enum CodingKeys: String, CodingKey {
         case contest, location, transmitterColumn, serialSequence, categoryMode, homeLocation, reportColumn
         case submittable, homeSideWritesSentToken, omitsExcludedRawModes, callEchoColumn
+        case exchangeHeader, endOfLogSpace
     }
 
     init(from decoder: Decoder) throws {
@@ -226,7 +240,9 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
                   submittable: try c.decodeIfPresent(Bool.self, forKey: .submittable) ?? true,
                   homeSideWritesSentToken: try c.decodeIfPresent(Bool.self, forKey: .homeSideWritesSentToken) ?? false,
                   omitsExcludedRawModes: try c.decodeIfPresent(Bool.self, forKey: .omitsExcludedRawModes) ?? false,
-                  callEchoColumn: try c.decodeIfPresent(Bool.self, forKey: .callEchoColumn) ?? true)
+                  callEchoColumn: try c.decodeIfPresent(Bool.self, forKey: .callEchoColumn) ?? true,
+                  exchangeHeader: try c.decodeIfPresent(String.self, forKey: .exchangeHeader),
+                  endOfLogSpace: try c.decodeIfPresent(Bool.self, forKey: .endOfLogSpace) ?? false)
     }
 }
 
