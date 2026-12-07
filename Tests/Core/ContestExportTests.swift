@@ -67,6 +67,32 @@ final class ContestExportTests: XCTestCase {
         XCTAssertEqual(CabrilloExporter.location(log: log, contest: ss), "NTX")
     }
 
+    func testACallEchoWithNoColumnOfItsOwnLeavesEachCallOnceOnTheLine() throws {
+        // The Sweepstakes line as ARRL prints it — `W1AW 1 M 38 CT K8MM 1 Q
+        // 92 MI`: the call is said inside the exchange on the air, and
+        // written once per side in the file.
+        let ss = ContestDefinition(
+            id: "ss", name: "SS", family: .domestic, bands: [.m20], modeClasses: [.cw],
+            sides: [Side(id: "all", label: "Everyone", predicate: .always, workedPredicate: .always)],
+            exchange: [ExchangeElement(id: "serial", kind: .serial, sentBy: ["all": .init()], cabrilloWidth: 4),
+                       ExchangeElement(id: "precedence", kind: .precedence, sentBy: ["all": .init()], letters: ["Q", "A", "B", "U", "M", "S"]),
+                       ExchangeElement(id: "call", kind: .callEcho, sentBy: ["all": .init()]),
+                       ExchangeElement(id: "check", kind: .check, sentBy: ["all": .init()]),
+                       ExchangeElement(id: "section", kind: .token, sentBy: ["all": .init(sets: ["sections"])], fixed: true, cabrilloWidth: 3)],
+            multipliers: [], points: [PointRule(points: 2)], dupe: DupeRule(scope: .contest),
+            cabrillo: CabrilloSpec(contest: "ARRL-SS-CW", location: .section, callEchoColumn: false))
+        try ss.validate()
+        let q = QSO(timestampUTC: t, call: "K1ABC", band: .m20, modeClass: .cw, rawMode: "CW", freqKHz: 14042,
+                    sent: ["serial": "1", "precedence": "A", "check": "65", "section": "NTX"],
+                    rcvd: ["serial": "17", "precedence": "B", "check": "72", "section": "EMA"])
+        XCTAssertEqual(CabrilloExporter.qsoLine(q, myCall: "KE5CW", contest: ss, side: "all"),
+                       "QSO: 14042 CW 2026-11-28 0002 KE5CW         1    A 65 NTX K1ABC         17   B 72 EMA")
+        // The switch is additive: absent from a file it reads true, and a spec that says nothing writes the column.
+        XCTAssertTrue(CabrilloSpec(contest: "X", location: .state).callEchoColumn)
+        let decoded = try JSONDecoder().decode(CabrilloSpec.self, from: Data(#"{"contest":"X","location":"state"}"#.utf8))
+        XCTAssertTrue(decoded.callEchoColumn)
+    }
+
     func testReportColumnWritesTheRowsReportOrTheModeDefault() throws {
         let md = try PartyLowering.lower(XCTUnwrap(PartyCatalog.party(id: "mdc")))
         XCTAssertTrue(md.cabrillo.reportColumn)

@@ -225,7 +225,9 @@ enum CabrilloExporter {
         }
         for element in elements {
             if element.kind == .callEcho {
-                out += " " + call.padded(to: 13)
+                // Sweepstakes' line carries each call once, in the call
+                // column the line already has (`callEchoColumn: false`).
+                if contest.cabrillo.callEchoColumn { out += " " + call.padded(to: 13) }
                 continue
             }
             let value = (values[element.id] ?? "").uppercased()

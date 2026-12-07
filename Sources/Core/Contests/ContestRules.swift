@@ -182,12 +182,20 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
     /// (NCQP). ADIF keeps every row: it is the station's record, not the
     /// submission. Default false: every row is written.
     let omitsExcludedRawModes: Bool
+    /// Whether a `callEcho` element writes a column of its own in the QSO
+    /// line. Sweepstakes says the call inside the exchange on the air — "Your
+    /// call sign must be included in the exchange transmitted to the other
+    /// station" — but its log line carries each call once, in the call column
+    /// every QSO line already has: `W1AW 1 M 38 CT K8MM 1 Q 92 MI`. False
+    /// keeps the element for the entry row and the messages and leaves it out
+    /// of the file. Default true: the element is written, as before.
+    let callEchoColumn: Bool
 
     init(contest: String, location: Location, transmitterColumn: Bool = false,
          serialSequence: SerialSequence = .contest, categoryMode: String? = nil,
          homeLocation: String? = nil, reportColumn: Bool = false,
          submittable: Bool = true, homeSideWritesSentToken: Bool = false,
-         omitsExcludedRawModes: Bool = false) {
+         omitsExcludedRawModes: Bool = false, callEchoColumn: Bool = true) {
         self.contest = contest
         self.location = location
         self.transmitterColumn = transmitterColumn
@@ -198,11 +206,12 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
         self.submittable = submittable
         self.homeSideWritesSentToken = homeSideWritesSentToken
         self.omitsExcludedRawModes = omitsExcludedRawModes
+        self.callEchoColumn = callEchoColumn
     }
 
     private enum CodingKeys: String, CodingKey {
         case contest, location, transmitterColumn, serialSequence, categoryMode, homeLocation, reportColumn
-        case submittable, homeSideWritesSentToken, omitsExcludedRawModes
+        case submittable, homeSideWritesSentToken, omitsExcludedRawModes, callEchoColumn
     }
 
     init(from decoder: Decoder) throws {
@@ -216,7 +225,8 @@ struct CabrilloSpec: Codable, Equatable, Sendable {
                   reportColumn: try c.decodeIfPresent(Bool.self, forKey: .reportColumn) ?? false,
                   submittable: try c.decodeIfPresent(Bool.self, forKey: .submittable) ?? true,
                   homeSideWritesSentToken: try c.decodeIfPresent(Bool.self, forKey: .homeSideWritesSentToken) ?? false,
-                  omitsExcludedRawModes: try c.decodeIfPresent(Bool.self, forKey: .omitsExcludedRawModes) ?? false)
+                  omitsExcludedRawModes: try c.decodeIfPresent(Bool.self, forKey: .omitsExcludedRawModes) ?? false,
+                  callEchoColumn: try c.decodeIfPresent(Bool.self, forKey: .callEchoColumn) ?? true)
     }
 }
 
