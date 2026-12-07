@@ -119,8 +119,37 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     nonisolated static func upgradingUntouchedMessages(_ log: ContestLog) -> ContestLog {
         guard log.messages == MessageSets.standard else { return log }
         var upgraded = log
-        upgraded.messages = MessageSets.defaults(for: ContestCatalog.contest(id: log.partyID))
+        upgraded.messages = defaultMessages(contestID: log.partyID, sideID: log.sideID)
         return upgraded
+    }
+
+    /// The contest an id names when it is its own exchange spec: one no
+    /// party lowers into. Nil for a party's id — a party's messages, like
+    /// its Setup, are read off the `PartyDefinition` shape.
+    nonisolated static func catalogStandaloneContest(id: String) -> ContestDefinition? {
+        guard PartyCatalog.party(id: id) == nil else { return nil }
+        return ContestCatalog.contest(id: id)
+    }
+
+    /// How this document finds a standalone contest's rules: the catalog,
+    /// everywhere but a test, which hands in a contest built on the spot
+    /// rather than read a bundled one.
+    @ObservationIgnored var standaloneContest: (String) -> ContestDefinition? = LogDocument.catalogStandaloneContest
+
+    /// The F-key defaults for a log of `contestID` whose entrant is on
+    /// `sideID`. A standalone contest's are what that side sends
+    /// (`MessageSets.defaults(for:sideID:)`) — a W/VE entrant in ARRL DX and
+    /// a DX one do not send the same exchange. A party's, and an unknown
+    /// id's, are the side-less defaults they have always been; so are POTA's
+    /// and a special event's, whose one side sends a report and nothing else.
+    nonisolated static func defaultMessages(
+        contestID: String, sideID: String,
+        standalone: (String) -> ContestDefinition? = LogDocument.catalogStandaloneContest
+    ) -> MessageSets {
+        if let contest = standalone(contestID) {
+            return MessageSets.defaults(for: contest, sideID: sideID)
+        }
+        return MessageSets.defaults(for: ContestCatalog.contest(id: contestID))
     }
 
     func snapshot(contentType: UTType) throws -> SaveSnapshot {
@@ -346,9 +375,17 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         myPotaRefs: [String]? = nil,
         eventName: String? = nil,
         sendsToLogbook: Bool? = nil,
+        sideID: String? = nil,
+        sentExchange: [String: [String]]? = nil,
+        selectedObjectives: [String]? = nil,
+        declaredBonuses: [String: Int]? = nil,
         undoManager: UndoManager?
     ) {
         let (oldStation, oldLoc, oldParty) = (log.station, log.myLocation, log.partyID)
+        let oldSideID = log.sideID
+        let oldSentExchange = log.sentExchange
+        let oldObjectives = log.selectedObjectives
+        let oldBonuses = log.declaredBonuses
         let oldEventName = log.eventName
         let oldSendsToLogbook = log.sendsToLogbook
         let oldMessages = log.messages
@@ -368,6 +405,23 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         }
         if let entryClassID {
             log.entryClassID = entryClassID.trimmingCharacters(in: .whitespaces)
+        }
+        // A contest that is its own exchange spec (`ContestSetup`): the side
+        // is one of the contest's own, not the party pair `location` implies,
+        // and what is sent is the whole map — its elements are the contest's,
+        // not a party's location, name and member. After the three above, so
+        // these are what the log keeps.
+        if let sideID {
+            log.sideID = sideID
+        }
+        if let sentExchange {
+            log.sentExchange = sentExchange
+        }
+        if let selectedObjectives {
+            log.selectedObjectives = selectedObjectives
+        }
+        if let declaredBonuses {
+            log.declaredBonuses = declaredBonuses.filter { $0.value > 0 }
         }
         // Already grammar-checked by whatever offered them: the picker only
         // ever adds references `PotaRef` accepted.
@@ -400,11 +454,18 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         // they are saved, so taking the new party's set loses nothing — the
         // old habit is one setup away. A set matching neither is theirs and
         // is left alone. Undo restores it exactly, below.
-        let untouched = oldMessages == MessageSets.defaults(for: ContestCatalog.contest(id: oldParty))
+        //
+        // A standalone contest's defaults are its side's
+        // (`defaultMessages(contestID:sideID:)`), so the same rule moves an
+        // untouched set when Setup moves the side: still the old side's
+        // defaults — or the side-less ones a log starts with — it becomes the
+        // new side's. For a party the two forms are one and nothing changes.
+        let untouched = oldMessages == Self.defaultMessages(contestID: oldParty, sideID: oldSideID, standalone: standaloneContest)
+            || oldMessages == MessageSets.defaults(for: standaloneContest(oldParty) ?? ContestCatalog.contest(id: oldParty))
             || oldMessages == messageMemory?.messages(for: oldParty)
         if untouched {
             log.messages = messageMemory?.messages(for: partyID)
-                ?? MessageSets.defaults(for: ContestCatalog.contest(id: partyID))
+                ?? Self.defaultMessages(contestID: partyID, sideID: log.sideID, standalone: standaloneContest)
         }
         // Crossing the state line is the one location change that implies a
         // different operating style — the in-state station is the multiplier
@@ -431,6 +492,8 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
                     exchangeName: oldExchangeName, exchangeMember: oldExchangeMember,
                     entryClassID: oldEntryClassID, myPotaRefs: oldMyPotaRefs,
                     eventName: oldEventName, sendsToLogbook: oldSendsToLogbook,
+                    sideID: oldSideID, sentExchange: oldSentExchange,
+                    selectedObjectives: oldObjectives, declaredBonuses: oldBonuses,
                     undoManager: undoManager
                 )
                 // Restore the macros and the mode exactly afterwards, whatever
