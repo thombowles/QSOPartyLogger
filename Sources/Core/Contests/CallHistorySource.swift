@@ -59,16 +59,34 @@ struct CallHistorySource: Codable, Equatable, Sendable {
     /// the same gate proves the conversion produced what it claims.
     let token: String?
 
-    init(filePrefix: String, token: String?, kind: Kind = .n1mm, pageURL: String? = nil) {
+    /// Which of the file's columns hold which piece of the exchange, for a
+    /// contest that is its own exchange spec: an element id to the
+    /// `!!Order!!` names that carry it, in trust order (`"section":
+    /// ["Sect"]`, `"check": ["CK"]`, `"power": ["Power"]`). Nil — absent from
+    /// every party file — leaves a party's reading as it always was: Exch1,
+    /// Sect, State into its one exchange field. A value is offered only
+    /// where the element's own validator takes it (`ContestPrefill`).
+    let fields: [String: [String]]?
+
+    init(filePrefix: String, token: String?, kind: Kind = .n1mm, pageURL: String? = nil,
+         fields: [String: [String]]? = nil) {
         self.filePrefix = filePrefix
         self.token = token
         self.kindRaw = kind == .n1mm ? nil : kind
         self.pageURL = pageURL
+        self.fields = fields
     }
 
     private enum CodingKeys: String, CodingKey {
-        case filePrefix, token, pageURL
+        case filePrefix, token, pageURL, fields
         case kindRaw = "kind"
+    }
+
+    /// What `entry` holds for the exchange element `elementID`, in trust
+    /// order — the mapped columns' values, verbatim, for the element's
+    /// validator to judge. Empty where the element has no column.
+    func values(for elementID: String, in entry: CallHistoryFile.Entry) -> [String] {
+        (fields?[elementID] ?? []).compactMap { entry.columns[$0.lowercased()] }
     }
 
     /// Whether `filename` is a revision of this party's file: the prefix

@@ -149,4 +149,33 @@ final class CallHistorySourceTests: XCTestCase {
             from: Data(#"{"filePrefix": "QSOP_KS"}"#.utf8))
         XCTAssertNil(bare.token)
     }
+
+    // MARK: Column map
+
+    func testFieldsAreAbsentUnlessDeclaredAndRoundTrip() throws {
+        let bare = try JSONDecoder().decode(
+            CallHistorySource.self, from: Data(#"{"filePrefix": "QSOP_KS", "token": "QSOPARTY KS"}"#.utf8))
+        XCTAssertNil(bare.fields, "a party file declares none and reads as it always did")
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(bare), as: UTF8.self).contains("fields"))
+
+        let mapped = try JSONDecoder().decode(
+            CallHistorySource.self,
+            from: Data(#"{"filePrefix": "SSCW", "token": "SSCW", "fields": {"section": ["Sect"], "check": ["CK"]}}"#.utf8))
+        XCTAssertEqual(mapped.fields, ["section": ["Sect"], "check": ["CK"]])
+        XCTAssertEqual(try JSONDecoder().decode(CallHistorySource.self, from: JSONEncoder().encode(mapped)), mapped)
+    }
+
+    func testValuesReadTheMappedColumnsInTrustOrder() {
+        let entry = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,State,CK,Exch1,
+        K5NA,STX,TX,72,
+        """).entry(for: "K5NA")!
+        let source = CallHistorySource(filePrefix: "SSCW", token: "SSCW",
+                                       fields: ["section": ["Sect", "State"], "check": ["ck"], "prec": ["Exch1"]])
+        XCTAssertEqual(source.values(for: "section", in: entry), ["STX", "TX"])
+        XCTAssertEqual(source.values(for: "check", in: entry), ["72"], "column names match in any case")
+        XCTAssertEqual(source.values(for: "prec", in: entry), [], "an empty column offers nothing")
+        XCTAssertEqual(source.values(for: "class", in: entry), [], "an element with no column offers nothing")
+        XCTAssertEqual(CallHistorySource(filePrefix: "QSOP_KS", token: nil).values(for: "section", in: entry), [])
+    }
 }
