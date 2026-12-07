@@ -8,6 +8,10 @@ struct RadioBar: View {
     @Bindable var settings: AppSettings
     var radio: RadioController
     let party: PartyDefinition?
+    /// The log's contest where no party claims it (`EntryFlow.standaloneContest`)
+    /// — its own bands and modes fill the pickers (`ContestOffer`). `nil`
+    /// whenever `party` is set.
+    var standalone: ContestDefinition? = nil
 
     @Binding var manualBand: Band
     @Binding var manualRawMode: String
@@ -211,7 +215,8 @@ struct RadioBar: View {
                 // The band typed with no radio stays in the list even when the
                 // party's file does not carry it — the note beside says so —
                 // rather than the control going blank (`Band.pickerList`).
-                ForEach(Band.pickerList(offered: party?.validBands ?? Band.allCases, current: manualBand)) { band in
+                ForEach(Band.pickerList(offered: ContestOffer.bands(party: party, standalone: standalone),
+                                        current: manualBand)) { band in
                     Text(band.rawValue).tag(band)
                 }
             }
@@ -223,7 +228,7 @@ struct RadioBar: View {
     private var modeGroup: some View {
         captioned("Mode") {
             Picker("", selection: $manualRawMode) {
-                ForEach(ModeCatalog.offered(for: party), id: \.self) { mode in
+                ForEach(ContestOffer.modes(party: party, standalone: standalone), id: \.self) { mode in
                     Text(mode).tag(mode)
                 }
             }
@@ -323,8 +328,8 @@ struct RadioBar: View {
     /// either way: the app does what was asked and says what the party thinks.
     @ViewBuilder
     private func invalidBandNote(_ band: Band) -> some View {
-        if let party, !party.validBands.contains(band) {
-            Label("\(band.rawValue) not valid for \(party.name)", systemImage: "exclamationmark.triangle.fill")
+        if let contestName = ContestOffer.contestRefusing(band, party: party, standalone: standalone) {
+            Label("\(band.rawValue) not valid for \(contestName)", systemImage: "exclamationmark.triangle.fill")
                 .font(.caption)
                 .foregroundStyle(.orange)
                 .fixedSize()
