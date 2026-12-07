@@ -58,7 +58,14 @@ final class ARRLSweepstakesSSBTests: XCTestCase {
         XCTAssertEqual(cw.sponsor, ssb.sponsor)
         XCTAssertEqual(cw.bands, ssb.bands)
         XCTAssertEqual(cw.sides, ssb.sides)
-        XCTAssertEqual(cw.exchange, ssb.exchange)
+        // The CW weekend's check and section already say they may be offered
+        // (its own commit); the Phone weekend's follow in theirs. The pieces
+        // themselves are one exchange.
+        XCTAssertEqual(cw.exchange.map(\.id), ssb.exchange.map(\.id))
+        XCTAssertEqual(cw.exchange.map(\.kind), ssb.exchange.map(\.kind))
+        XCTAssertEqual(cw.exchange.map(\.sentBy), ssb.exchange.map(\.sentBy))
+        XCTAssertEqual(cw.exchange.map(\.letters), ssb.exchange.map(\.letters))
+        XCTAssertEqual(cw.exchange.map(\.derived), ssb.exchange.map(\.derived))
         XCTAssertEqual(cw.multipliers, ssb.multipliers)
         XCTAssertEqual(cw.points, ssb.points)
         XCTAssertEqual(cw.dupe, ssb.dupe)

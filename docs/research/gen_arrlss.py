@@ -51,8 +51,11 @@ import datetime
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import contest_callhistory  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 CONTESTS = os.path.join(ROOT, "Resources", "Contests")
 YEAR = 2027
@@ -504,7 +507,20 @@ assert NOTES.endswith(ITEMS[-1][3])
 SIDE = "wve"
 
 
-def exchange():
+# The N1MM community's call history file for each weekend, by the columns
+# that carry each piece of the exchange (hint data, never a rule - banked in
+# n1mm_contest_callhistory_verify.json, read through contest_callhistory.py).
+# A weekend named here also says its check and section may be offered: both
+# are the station's to keep - the year first licensed, and where it is. The
+# number is never offered, nor the precedence, which follows this year's
+# power; the file's precedence column (Exch1) is all but empty and unmapped.
+CALL_HISTORY = {
+    "arrlsscw": {"section": ["Sect"], "check": ["CK"]},
+}
+OFFERED = ["callHistory", "stationMemory"]
+
+
+def exchange(offered):
     sent = {SIDE: {}}
     elements = [
         {"id": "serial", "kind": "serial", "label": "Nr", "sentBy": sent, "fixed": False, "cabrilloWidth": 4},
@@ -518,12 +534,15 @@ def exchange():
         {"id": "section", "kind": "token", "label": "Section", "shortLabel": "Sec", "sentBy": {SIDE: {"sets": ["sections"]}},
          "fixed": True, "cabrilloWidth": SECTION_WIDTH},
     ]
+    if offered:
+        for element in elements[-2:]:
+            element["prefill"] = OFFERED
     return elements
 
 
 def contest(cid, name, mode):
     predicate = {"kind": "dxccIn", "codes": WVE_CODES}
-    return {
+    c = {
         "schemaVersion": 2,
         "id": cid,
         "name": name,
@@ -537,7 +556,7 @@ def contest(cid, name, mode):
         "modeClasses": [mode],
         "tokenSets": [],
         "sides": [{"id": SIDE, "label": "W/VE", "predicate": predicate, "workedPredicate": predicate}],
-        "exchange": exchange(),
+        "exchange": exchange(cid in CALL_HISTORY),
         "multipliers": [{
             "id": "section", "term": "section",
             "resolvers": [{"kind": "receivedToken", "element": "section", "set": "sections"}],
@@ -550,6 +569,9 @@ def contest(cid, name, mode):
         "notes": NOTES,
         "caveats": CAVEATS,
     }
+    if cid in CALL_HISTORY:
+        c["sources"] = {"callHistory": contest_callhistory.source(cid, CALL_HISTORY[cid], c["exchange"])}
+    return c
 
 
 def columns(c):
@@ -565,9 +587,12 @@ def columns(c):
 
 
 def assert_twins(a, b):
-    differing = {k for k in a if a[k] != b[k]}
-    assert set(a) == set(b)
-    assert differing == {"id", "name", "modeClasses", "cabrillo", "schedule"}, differing
+    # The CW weekend names its call history file and says what may be offered;
+    # the Phone weekend's is its own commit.
+    assert set(a) - set(b) == {"sources"} and set(b) <= set(a)
+    differing = {k for k in b if a[k] != b[k]}
+    assert differing == {"id", "name", "modeClasses", "cabrillo", "schedule", "exchange"}, differing
+    assert [{k: v for k, v in e.items() if k != "prefill"} for e in a["exchange"]] == b["exchange"]
     assert {k for k in a["cabrillo"] if a["cabrillo"][k] != b["cabrillo"][k]} == {"contest", "categoryMode"}
 
 

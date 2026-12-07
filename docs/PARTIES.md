@@ -864,6 +864,12 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   W/VE is inferred (US, Canada, Alaska, Hawaii and the KP/KH possessions);
   a contact that earns nothing does not interrupt an off time; the Limited
   Antennas overlay has no Cabrillo word. `verified: partial`.
+  **What a station sends is offered**: the check and section from an
+  earlier Sweepstakes CW log, a section copied in another contest, or the
+  N1MM community's `SSCW` call history file (`SSCW.txt`, 13200 stations,
+  as listed 2026-11-02) — grey until you type, and only where the field's
+  own check takes it (the file's one-digit checks are not offered). The
+  number and the precedence are never offered.
 - **ARRL November Sweepstakes, Phone** (Nov 20–22, 2027; 2100Z Saturday –
   0259Z Monday) — the same rules text on its phone weekend: the CW entry
   above with phone contacts and the Cabrillo name `ARRL-SS-SSB`. One more

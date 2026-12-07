@@ -573,4 +573,70 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         XCTAssertTrue(text.components(separatedBy: "\n").contains("CATEGORY-MODE: CW"), text)
         XCTAssertTrue(text.components(separatedBy: "\n").contains("LOCATION: NTX"), text)
     }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysSSCWFile() throws {
+        let source = try XCTUnwrap(try fixture.contest.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "SSCW")
+        XCTAssertEqual(source.token, "SSCW")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["section": ["Sect"], "check": ["CK"]],
+                       "the file's precedence column is all but empty, and a precedence is not the station's to keep")
+        XCTAssertTrue(source.claims(fileNamed: "SSCW.txt"))
+        XCTAssertFalse(source.claims(fileNamed: "SSSSB_002.txt"), "the Phone weekend has its own file")
+    }
+
+    /// The check (the year first licensed) and the section are the station's
+    /// to keep; the number changes every contact and the precedence with
+    /// this year's power. Rows in the shape of `SSCW.txt` (listed 2026-11-02;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`), its one-digit
+    /// and `-1` checks included.
+    func testCheckAndSectionAreOfferedAndTheNumberAndPrecedenceNeverAre() throws {
+        let contest = try fixture.contest
+        let offered = Dictionary(uniqueKeysWithValues: contest.exchange.map { ($0.id, $0.prefill) })
+        XCTAssertEqual(offered["check"], [.callHistory, .stationMemory])
+        XCTAssertEqual(offered["section"], [.callHistory, .stationMemory])
+        XCTAssertEqual(offered["serial"], [])
+        XCTAssertEqual(offered["precedence"], [])
+        XCTAssertEqual(offered["call"], [])
+
+        let form = ContestEntryForm(contest: contest, sideID: "wve")
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,State,CK,Exch1,
+        # SSCW
+        K5NA,STX,TX,72,
+        W1AW,CT,CT,3,
+        N0XX,MN,MN,-1,
+        K9ZZ,IL,IL,88,B
+        """)
+        XCTAssertTrue(try XCTUnwrap(contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, index: StationMemory.Index = .empty,
+                    file: CallHistoryFile.Parsed? = nil) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: form, log: [], index: index, callHistory: file)
+        }
+
+        XCTAssertEqual(offers("K5NA", file: file), [
+            "check": .init(value: "72", source: .callHistory),
+            "section": .init(value: "STX", source: .callHistory),
+        ])
+        XCTAssertEqual(offers("W1AW", file: file), ["section": .init(value: "CT", source: .callHistory)],
+                       "a one-digit check is no check")
+        XCTAssertEqual(offers("N0XX", file: file), ["section": .init(value: "MN", source: .callHistory)])
+        XCTAssertEqual(offers("K9ZZ", file: file), [
+            "check": .init(value: "88", source: .callHistory),
+            "section": .init(value: "IL", source: .callHistory),
+        ], "the one precedence the file lists is not offered")
+
+        // Last year's log of this contest: what he sent outranks the file,
+        // and still no number and no precedence.
+        let earlier = StationMemory.Index(byCall: ["K5NA": [StationMemory.ArchiveEntry(
+            call: "K5NA", theirLoc: "", partyID: "arrlsscw", year: 2026,
+            timestampUTC: Date(timeIntervalSince1970: 1_794_000_000), isCountyOfItsParty: false,
+            rcvd: ["serial": "40", "precedence": "A", "check": "72", "section": "NTX"])]])
+        XCTAssertEqual(offers("K5NA", index: earlier, file: file), [
+            "check": .init(value: "72", source: .archive(partyID: "arrlsscw", year: 2026)),
+            "section": .init(value: "NTX", source: .archive(partyID: "arrlsscw", year: 2026)),
+        ])
+    }
 }

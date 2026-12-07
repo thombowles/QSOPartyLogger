@@ -393,3 +393,30 @@ app cannot do or had to choose (3–6). The numbered text lives in
 4. ruleInference — how the 24 hours of on time are counted.
 5. cosmetic — the Limited Antennas Overlay cannot be claimed in the file.
 6. cosmetic — FM rows are written `FM`, not `PH`.
+
+## Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1): what the app
+may *offer* for a station, grey, into the check and section fields.
+
+- **What is the station's to keep.** The check ("the last two digits of the
+  year first licensed") and the section. Never the serial number, and never
+  the precedence: it follows this year's power and operating arrangement,
+  not the station.
+- **The N1MM community's files**, one per weekend, both read 2026-12-07 in a
+  browser and banked in `n1mm_contest_callhistory_verify.json` (mechanics in
+  `n1mm_callhistory.md`); both are `!!Order!!,Call,Sect,State,CK,Exch1,`:
+  - CW: `SSCW.txt` (listed 2026-11-02, 13200 stations), prefix `SSCW`, token
+    `SSCW`. The prefix also claims an older `SSCW_new.txt` (2025-11-03),
+    which the newest-first listing puts second. Some checks are one digit
+    (`3`) or `-1`; the check's validator wants two digits, so those rows
+    offer a section and no check.
+  - Phone: `SSSSB_002.txt` (listed 2026-11-19, 13238 stations), prefix
+    `SSSSB`, token `SSSSB`; checks zero-padded.
+  `section` ← Sect, `check` ← CK. Exch1 — where a precedence would be — is
+  filled in one row of the CW file and is not mapped; State is not mapped.
+- **Your own logs first.** An earlier running's log of the same weekend
+  offers the check and section you copied; from any other contest only a
+  section carries over (so the CW weekend's check is not carried to the
+  Phone weekend two weeks later — the Phone file supplies it). The file
+  ranks last.
