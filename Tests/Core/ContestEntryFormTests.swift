@@ -283,6 +283,21 @@ final class ContestEntryFormTests: XCTestCase {
         XCTAssertEqual(ContestEntryForm(contest: mixed, sideID: "dx").exchangeMacro(log: log(mixed, side: "dx")), "")
     }
 
+    func testDefaultMessagesSendWhatTheEntrantsSideSends() throws {
+        let ss = MessageSets.defaults(for: try sweepstakes(), sideID: "all")
+        XCTAssertEqual(ss.run[1], "{CALL} {SERIAL} {EXCH}")
+        XCTAssertEqual(ss.searchPounce[1], "{SERIAL} {EXCH}")
+        XCTAssertEqual(ss.searchPounce[6], "R {SERIAL} {EXCH}")
+
+        let mixed = try mixedContest()
+        XCTAssertEqual(MessageSets.defaults(for: mixed, sideID: "na").run[1], "{CALL} {RST} {EXCH}")
+        XCTAssertEqual(MessageSets.defaults(for: mixed, sideID: "dx").run[1], "{CALL} {RST} {SERIAL}")
+
+        // A report-only contest derives exactly as it did with no side.
+        let report = try contest(sides: oneSide, exchange: [ExchangeElement(id: "rst", kind: .rst, sentBy: ["all": .init()])])
+        XCTAssertEqual(MessageSets.defaults(for: report, sideID: "all"), MessageSets.defaults(for: report))
+    }
+
     // MARK: The entrant's side
 
     func testTheDefaultSideComesFromTheCallsign() throws {

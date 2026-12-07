@@ -146,6 +146,21 @@ struct MessageSets: Codable, Equatable, Sendable {
     /// (`MessageSetsContestDefaultsTests`), which is what lets the document
     /// resolve defaults through the ContestCatalog.
     static func defaults(for contest: ContestDefinition?) -> MessageSets {
+        defaults(for: contest, sent: nil)
+    }
+
+    /// The defaults for an entrant on `sideID` of a contest that is its own
+    /// exchange spec: what that side sends, in send order
+    /// (`ContestEntryForm.sentTemplate`) — W/VE send `{RST} {EXCH}` in ARRL
+    /// DX where DX sends the same two tokens with a power behind `{EXCH}`,
+    /// and the 10-Meter Contest's DX side sends `{RST} {SERIAL}`. A contest
+    /// with nothing but a report (POTA) derives exactly as before.
+    static func defaults(for contest: ContestDefinition, sideID: String) -> MessageSets {
+        let form = ContestEntryForm(contest: contest, sideID: sideID)
+        return defaults(for: contest, sent: form.hasExchange ? form.sentTemplate : nil)
+    }
+
+    private static func defaults(for contest: ContestDefinition?, sent override: String?) -> MessageSets {
         guard let contest else { return defaults(for: nil as PartyDefinition?) }
         let includesRST = contest.exchange.contains { $0.kind == .rst }
         let includesSerial = contest.exchange.contains { $0.kind == .serial }
@@ -164,7 +179,7 @@ struct MessageSets: Codable, Equatable, Sendable {
             includesLocation ? .exchange : nil,
             includesMember ? .member : nil,
         ]
-        let sent = exchange.compactMap { $0?.rawValue }.joined(separator: " ")
+        let sent = override ?? exchange.compactMap { $0?.rawValue }.joined(separator: " ")
         let cq = "CQ \(contest.cqLabel ?? "TEST") \(MacroToken.myCall)"
 
         return MessageSets(
