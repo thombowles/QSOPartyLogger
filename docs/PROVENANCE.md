@@ -276,6 +276,20 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   specification). DXCC entities are found through the bundled `cty.dat`,
   each record resolved to its DXCC entity. Research write-up:
   [`arrldx_rules.md`](research/arrldx_rules.md).
+- arrlfd (ARRL Field Day): rules from ARRL's own document, "ARRL Field Day
+  2026 Rules", footer "Revised 4/2026"
+  (contests.arrl.org/ContestRules/Field-Day-Rules.pdf, Last-Modified
+  2026-06-11), fetched 2026-12-07 — the same bytes as the copy fetched
+  2026-08-17 with the FAQ, the Field Day packet, the summary sheet and the
+  web-app entry form (field-day.arrl.org/fdentry.php, "Version: 1.18.3,
+  Revised: July 6, 2025"). The 2027 date is ARRL's contest calendar
+  ("Version: 1.5.2, Revised: July 9, 2025"), fetched 2026-12-07; **the 2027
+  rules are not published**, so the file is the 2026 edition on the 2027
+  date and says so. Banked as
+  [`arrlfd_rules_2027.txt`](research/arrlfd_rules_2027.txt);
+  [`gen_arrlfd.py`](research/gen_arrlfd.py) asserts every quoted sentence
+  and the bonus table. Research write-up:
+  [`arrlfd_rules.md`](research/arrlfd_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

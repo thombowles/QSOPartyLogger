@@ -799,6 +799,24 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   `ARRL-DX-SSB`. One generator writes both files, and they differ in mode,
   name, dates and Cabrillo name only. `verified: partial`, with the same
   caveats.
+- **ARRL Field Day** (Jun 26–27, 2027; 1800Z Saturday – 2059Z Sunday) —
+  built from ARRL's 2026 rules (revised 4/2026) on the date ARRL's calendar
+  gives for 2027; **the 2027 rules are not published yet**, which is a
+  caveat. The exchange is **a class and a section, no report**: a
+  transmitter count and a letter `A`–`F`, then an ARRL/RAC section or `DX`.
+  Phone is 1 point, CW and digital 2; a station counts once per band and
+  mode. **There are no multipliers on the air**: QSO points are multiplied
+  by the power multiplier of the entry class you pick in Contest Setup
+  (500 W or less, 100 W or less, or 5 W or less on battery), and the bonus points you
+  claim there are added — nineteen bonuses, entered as claimed. The default
+  messages are `CQ FD` and `{EXCH}` (`3A NTX`). **Known limitations, each a
+  caveat in the app:** the Cabrillo file is only the list of stations
+  worked — the entry itself is the summary on ARRL's web app; bonus
+  eligibility by class is not checked; the GOTA station's contacts are not
+  in this log; a contact on 60, 30, 17 or 12 m is scored where ARRL bars
+  those bands; DMR and C4FM are filed under Digital; the 24-hour limit for
+  stations that set up early applies only when the log's time category is
+  `24-HOURS`; there is no satellite band. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 2,
+  "id": "arrlfd",
+  "name": "ARRL Field Day",
+  "family": "fieldDay",
+  "sponsor": "ARRL, the National Association for Amateur Radio, arrl.org/field-day",
+  "cqLabel": "FD",
+  "schedule": [
+    {
+      "start": "2027-06-26T18:00:00Z",
+      "end": "2027-06-27T21:00:00Z"
+    }
+  ],
+  "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m",
+    "6m",
+    "2m",
+    "1.25m",
+    "70cm",
+    "33cm",
+    "23cm"
+  ],
+  "modeClasses": [
+    "phone",
+    "cw",
+    "digital"
+  ],
+  "sides": [
+    {
+      "id": "all",
+      "label": "Everyone",
+      "predicate": {
+        "kind": "always"
+      },
+      "workedPredicate": {
+        "kind": "always"
+      }
+    }
+  ],
+  "exchange": [
+    {
+      "id": "class",
+      "kind": "classToken",
+      "label": "Class",
+      "sentBy": {
+        "all": {}
+      },
+      "fixed": true,
+      "letters": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "minNumber": 1,
+      "cabrilloWidth": 3,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
+    },
+    {
+      "id": "section",
+      "kind": "token",
+      "label": "Section",
+      "shortLabel": "Sect",
+      "sentBy": {
+        "all": {
+          "sets": [
+            "sections",
+            "dxToken"
+          ]
+        }
+      },
+      "fixed": true,
+      "cabrilloWidth": 3,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
+    }
+  ],
+  "multipliers": [],
+  "points": [
+    {
+      "when": [
+        {
+          "modeClass": [
+            "phone"
+          ]
+        }
+      ],
+      "points": 1
+    },
+    {
+      "points": 2
+    }
+  ],
+  "dupe": {
+    "scope": "bandMode"
+  },
+  "sideRules": {
+    "all": {
+      "multiplierFloor": 1
+    }
+  },
+  "scoreFactors": {
+    "entryClasses": [
+      {
+        "id": "over100W",
+        "label": "500 watts or less (Class A, B or C only)",
+        "factor": 1
+      },
+      {
+        "id": "upTo100W",
+        "label": "100 watts or less",
+        "factor": 2
+      },
+      {
+        "id": "qrpBattery",
+        "label": "5 watts or less and battery powered",
+        "factor": 5
+      }
+    ],
+    "declaredBonuses": [
+      {
+        "id": "emergencyPower",
+        "label": "100% Emergency Power",
+        "points": 100,
+        "perCount": {
+          "label": "transmitters",
+          "max": 20
+        }
+      },
+      {
+        "id": "mediaPublicity",
+        "label": "Media Publicity",
+        "points": 100
+      },
+      {
+        "id": "publicLocation",
+        "label": "Public Location",
+        "points": 100
+      },
+      {
+        "id": "publicInformationTable",
+        "label": "Public Information Table",
+        "points": 100
+      },
+      {
+        "id": "messageToSectionManager",
+        "label": "Message Origination to Section Manager",
+        "points": 100
+      },
+      {
+        "id": "messageHandling",
+        "label": "Message Handling",
+        "points": 10,
+        "perCount": {
+          "label": "messages",
+          "max": 10
+        }
+      },
+      {
+        "id": "satelliteQSO",
+        "label": "Satellite QSO",
+        "points": 100
+      },
+      {
+        "id": "alternatePower",
+        "label": "Alternate Power",
+        "points": 100
+      },
+      {
+        "id": "w1awBulletin",
+        "label": "W1AW Bulletin",
+        "points": 100
+      },
+      {
+        "id": "educationalActivity",
+        "label": "Educational activity bonus",
+        "points": 100
+      },
+      {
+        "id": "electedOfficialVisit",
+        "label": "Site Visitation by an elected governmental official",
+        "points": 100
+      },
+      {
+        "id": "agencyVisit",
+        "label": "Site Visitation by a representative of an agency",
+        "points": 100
+      },
+      {
+        "id": "gotaContacts",
+        "label": "GOTA Bonus: each contact made at the GOTA station",
+        "points": 5,
+        "perCount": {
+          "label": "GOTA contacts",
+          "max": 100000
+        }
+      },
+      {
+        "id": "gotaCoach",
+        "label": "GOTA Bonus: GOTA Coach",
+        "points": 100
+      },
+      {
+        "id": "webSubmission",
+        "label": "Web submission",
+        "points": 50
+      },
+      {
+        "id": "youthParticipation",
+        "label": "Field Day Youth Participation",
+        "points": 20,
+        "perCount": {
+          "label": "participants age 18 or younger",
+          "max": 5
+        }
+      },
+      {
+        "id": "socialMedia",
+        "label": "Social Media",
+        "points": 100
+      },
+      {
+        "id": "safetyOfficer",
+        "label": "Safety Officer Bonus",
+        "points": 100
+      },
+      {
+        "id": "siteResponsibilities",
+        "label": "Field Day Site Responsibilities Bonus",
+        "points": 50
+      }
+    ]
+  },
+  "operatingTime": {
+    "maxMinutes": 1440,
+    "minOffMinutes": 1620,
+    "appliesTo": {
+      "time": "24-HOURS"
+    }
+  },
+  "categories": {
+    "power": [
+      "QRP",
+      "LOW",
+      "HIGH"
+    ],
+    "time": [
+      "24-HOURS"
+    ]
+  },
+  "cabrillo": {
+    "contest": "ARRL-FD",
+    "location": "section",
+    "categoryMode": "MIXED"
+  },
+  "notes": "Rules from the sponsor's own document: 'ARRL Field Day 2026 Rules', footer 'Revised 4/2026', ARRL, contests.arrl.org/ContestRules/Field-Day-Rules.pdf (Last-Modified 2026-06-11), fetched 2026-12-07 and read verbatim; the same bytes as the copy fetched 2026-08-17 with the FAQ, the Field Day packet, the summary sheet and the web-app entry form (field-day.arrl.org/fdentry.php, 'Version: 1.18.3, Revised: July 6, 2025'). The 2027 date is ARRL's contest calendar, contests.arrl.org/calendar.php ('Version: 1.5.2, Revised: July 9, 2025'), fetched 2026-12-07. Research: docs/research/arrlfd_rules.md; generated by docs/research/gen_arrlfd.py. verified: partial - the rules are the 2026 edition, the 2027 edition is not published, and what is open or not modelled is listed at the end. NOT A STATE QSO PARTY, and ARRL says not a contest: 'Field Day is not a contest'. WHEN: 'Field Day is ALWAYS the fourth full weekend of June, beginning at 1800 UTC Saturday and ending at 2059 UTC Sunday.' ARRL's calendar prints 'Jun 26-27' for 2027, and June 26-27 is the fourth full weekend of June 2027. Shipped as 2027-06-26 18:00Z to 2027-06-27 21:00Z: 2059 names the last minute, and the period is the rules' 'entire 27-hour Field Day period'. WHO: 'Field Day is open to all amateurs in the areas covered by the ARRL/RAC Field Organizations and countries within IARU Region 2. DX stations residing in other regions may be contacted for credit and may submit entries as check-logs.' THE EXCHANGE HAS NO RST: 'Stations in ARRL / RAC sections will exchange their Field Day operating Class and ARRL / RAC section.' The example is a station that would send \"3A CT\" on CW or Digital, or \"3 Alpha Connecticut\" on Phone. 'DX stations send operating class and the term DX (i.e. 2A DX).' The class is the number of transmitters and a letter, sent as one token: 'Field Day entries are classified according to the maximum number of simultaneously transmitted signals, followed by a designator indicating the nature of their individual or group participation. The minimum number of transmitters that must be claimed is one (1).' The letters are A (club or non-club group portable), B (one or two person portable), C (mobile), D (home station, commercial power), E (home station, emergency power) and F (emergency operations center). 'Class D may work all Field Day stations.' 'Class E may work all Field Day stations.' BANDS: 'To work as many stations as possible on the 160-, 80-, 40-, 20-, 15- and 10-Meter HF bands, as well as all bands 50 MHz and above' - and from ARRL's Field Day page: '[No Field Day activity is permitted on the 60-, 30-, 17- or 12- Meter HF Bands.]' Of the bands this app knows that is 160, 80, 40, 20, 15, 10, 6 and 2 m, 1.25 m, and 70, 33 and 23 cm. MODES, POINTS AND DUPES: 'Field Day contacts are allowed using Phone, CW and Digital (non-CW) modes. Stations can be worked once per band per mode under this rule.' 'All voice contacts are equivalent.' 'All non-CW digital contacts are equivalent.' Phone contacts count one point each, CW contacts two, digital contacts two (7.1). FT8 and FT4 count: 'All digital modes can be used during Field Day, provided they can accommodate the Field Day exchange.' 'Cross-band contacts are not permitted (Satellite QSOs cross-band contacts are exempted).' 'No repeater contacts are allowed.' 'Fully automated contacts are prohibited.' A mobile that changes section is still one station: 'Give the section in which you are currently located. You may work a station only once per band/mode, even if you change sections while mobile.' NO MULTIPLIERS FROM CONTACTS - THE SCORE IS QSO POINTS x THE POWER MULTIPLIER, PLUS BONUS POINTS: 'Scores are based on the total number of QSO points times the power multiplier corresponding to the highest power level under which any contact was made during the Field Day period plus the bonus points.' THE POWER MULTIPLIER is the entry class chosen for the log, in the web app's words: 500 watts or less (Class A, B or C only) - x1; 100 watts or less - x2; 5 watts or less and battery powered - x5. A log that has not chosen is scored x1. The conditions are the rules' own: 'If all contacts are made using a power of 5 watts or less and if a power source other than commercial mains or motor-driven generator is used (batteries, solar cells, water-driven generator), the power multiplier is five (5).' 'If all contacts are made using a power of 5 watts or less, but the power source is from a commercial main or from a motor-driven generator, the power multiplier is 2.' 'If any or all contacts are made using an output power up to 100 watts or less, the power multiplier is two (2).' 'If any or all contacts are made using an output power greater than 100 watts, the power multiplier is one (1).' 'The power multiplier for an entry is determined by the maximum output power used by any transmitter used to complete any contact during the event.' 'Power output for classes A, B and C cannot exceed 500 watts Peak Envelope Power (PEP) transmitter output. Power output for classes D, E and F cannot exceed 100 watts Peak Envelope Power (PEP) transmitter output.' THE BONUS POINTS are the ones claimed for the log: 'The following bonus points will be added to the score, after the multiplier is applied, to determine the final Field Day score.' 'Bonus points will be applied only when the claim is made on the summary sheet and any proof required accompanies the entry or is received via email or normal mail delivery.' Rule 7.3's eighteen, with the classes each is open to: 100% Emergency Power (100 each, up to 20; Classes A, B, C, E, and F); Media Publicity (100; all Classes); Public Location (100; Classes A, B and F); Public Information Table (100; Classes A, B and F); Message Origination to Section Manager (100; all Classes); Message Handling (10 each, up to 10; all Classes); Satellite QSO (100; Classes A, B, and F); Alternate Power (100; Classes A, B, E, and F); W1AW Bulletin (100; all Classes); Educational activity bonus (100; Classes A & F entries and available clubs or groups operating from a club station in class D and E with 3 or more participants); Site Visitation by an elected governmental official (100; all Classes); Site Visitation by a representative of an agency (100; all Classes); GOTA Bonus: each contact made at the GOTA station (5 each, no limit; Class A and F stations operating a GOTA station); GOTA Bonus: GOTA Coach (100; Class A and F stations operating a GOTA station); Web submission (50; all Classes); Field Day Youth Participation (20 each, up to 5; Class A, C, D, E, or F; Class B to a maximum of 40 points); Social Media (100; all classes); Safety Officer Bonus (100; Class A entries only); Field Day Site Responsibilities Bonus (50; Class B, C, D, E, or F entries). 'The GOTA station bonus points are not multiplied by the power multiplier'. SUBMISSION is ARRL's web app or a mailed summary sheet, not this file: 'Cabrillo format log files are NOT required for Field Day entries, but they will be accepted in lieu of the dupe sheets (but do not constitute an entry unless the web app or a corresponding summary sheet with complete mailed entry) is also submitted.' THE CABRILLO NAME ARRL-FD is the WA7BNM registry's (contestcalendar.com/cabnames.php, id 57, fetched 2026-08-17); ARRL publishes no Cabrillo template for Field Day, so the QSO line is this app's own - frequency, mode, date, time, your call, your class, your section, their call, their class, their section. THE DEFAULT CQ, CQ FD, is not a rule: ARRL prints no CQ call, and FD is its own abbreviation ('FD Form'). CHANGED SINCE THE LAST EDITION: nothing - 'No changes have been made to the rules in the past year.' is the 2026 document's first line, and the document fetched 2026-12-07 is byte for byte the one fetched 2026-08-17. Nothing may follow the last marked item below: each caveat's detail is copied from its item. OPEN QUESTION 1: THE 2027 RULES ARE NOT PUBLISHED - THESE ARE THE 2026 RULES ON THE 2027 DATE. As fetched 2026-12-07 ARRL's rules document and its Field Day page still describe the 2026 running; only the contest calendar carries 2027. The date is safe - the calendar and the rules' 'ALWAYS the fourth full weekend of June' agree. The bonus list, the power multipliers and the entry deadline are the 2026 ones and must be read again when ARRL posts the 2027 rules, normally in the spring. KNOWN LIMITATION 2: THE CABRILLO FILE IS NOT AN ENTRY - THE SUMMARY IS FILLED IN ON ARRL'S WEB APP. 'Cabrillo format log files are NOT required for Field Day entries, but they will be accepted in lieu of the dupe sheets (but do not constitute an entry unless the web app or a corresponding summary sheet with complete mailed entry) is also submitted.' 'Any submission without a completed summary (either paper or electronic) will be classified as a checklog.' The file this app writes is the list of stations worked that ARRL takes in place of a dupe sheet. The entry itself - the number of transmitters, the class, the participants, the power multiplier, the contacts by band and mode, each bonus and its proof - is typed into field-day.arrl.org/fdentry.php or onto the paper summary sheet. KNOWN LIMITATION 3: THE BONUS POINTS ARE WHAT YOU CLAIM - THE APP PROVES NONE AND DOES NOT KNOW YOUR CLASS. Each bonus is open to some classes only, and the app adds whatever is ticked: a Class D station that ticks 'Public Location' is given 100 points ARRL will not give. Youth participation is counted to five participants (100 points) for every class, where a Class B station's limit is two (40 points). ARRL's web app works out the satellite, GOTA and web-submission bonuses itself. KNOWN LIMITATION 4: THE GOTA STATION'S CONTACTS ARE NOT IN THIS LOG. 'This station must use a different callsign from the primary Field Day station.' 'QSOs made by this station may be claimed for credit by its primary Field Day operation.' 'The QSOs made at the GOTA station will also count toward the total QSO points, but those QSOs will be scored the same as all other QSOs made by the primary Field Day operation.' A log here has one callsign, so the GOTA station's contacts are logged somewhere else: their QSO points are missing from this total and must be added on the summary sheet. The five bonus points each are claimed as a count. KNOWN LIMITATION 5: A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED. '[No Field Day activity is permitted on the 60-, 30-, 17- or 12- Meter HF Bands.]' Nothing in the score voids a row on a band the contest does not run - that has never been checked for any contest in this app - so such a contact earns its one or two points here and nothing from ARRL. Do not log Field Day contacts on those four bands. KNOWN LIMITATION 6: A DIGITAL-VOICE CONTACT IS FILED UNDER DIGITAL. 'All voice contacts are equivalent.' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word under Digital, so a contact whose mode is logged as DMR or C4FM earns two points in the Digital group where ARRL gives one in the Phone group. Log a digital-voice contact under a Phone mode. OPEN QUESTION 7: THE CLASS IS A NUMBER AND ONE LETTER, A TO F - A BATTERY STATION IS LOGGED AS A OR B. Rule 4.2 names 'Class A - Battery' and says 'Class AB is eligible for a GOTA station if GOTA requirements are met'; rule 4.4 names 'Class B - Battery'. The exchange rule's example is '3A CT', ARRL's web app offers the six letters and no battery letter, and its help says a station is 'classified as Class B-Battery' from its power and power source ('Class B stations using an output power of 5 watts or less and a power source other than commercial mains or motor-driven generator will be classified as Class B-Battery.'). So the battery classes are read here as listings, not as letters sent on the air, and a class typed as 1AB or 1BB is refused. OPEN QUESTION 8: THE 24-HOUR LIMIT IS APPLIED ONLY TO A LOG THAT ASKS FOR IT. 'Class A and B (see below) stations that do not begin setting up until 1800 UTC on Saturday may operate the entire 27-hour Field Day period.' 'Stations who begin setting up before 1800 UTC Saturday may work only 24 consecutive hours, commencing when on-the-air operations begin.' The app cannot know when a station began setting up, so every log may use all 27 hours unless its time category is 24-HOURS; then contacts more than 24 hours after the first one are logged and exported but earn nothing. Whether a home station (Class D or E), which is never set up for Field Day, falls under the 24-hour sentence is not stated. KNOWN LIMITATION 9: SATELLITE CONTACTS AND BANDS THIS APP DOES NOT KNOW. 'Satellite QSOs also count for regular QSO credit. Show them listed separately on the summary sheet as a separate \"band.\"' This app has no satellite band, so a satellite contact is logged on a band of the pass and is counted - and checked for dupes - with that band's contacts; and it knows no band above 23 cm, where ARRL allows 'all bands 50 MHz and above'.",
+  "caveats": [
+    {
+      "kind": "exportBlocking",
+      "summary": "The Cabrillo file is only the list of stations worked. The entry is the summary filled in on ARRL's web app.",
+      "detail": "THE CABRILLO FILE IS NOT AN ENTRY - THE SUMMARY IS FILLED IN ON ARRL'S WEB APP. 'Cabrillo format log files are NOT required for Field Day entries, but they will be accepted in lieu of the dupe sheets (but do not constitute an entry unless the web app or a corresponding summary sheet with complete mailed entry) is also submitted.' 'Any submission without a completed summary (either paper or electronic) will be classified as a checklog.' The file this app writes is the list of stations worked that ARRL takes in place of a dupe sheet. The entry itself - the number of transmitters, the class, the participants, the power multiplier, the contacts by band and mode, each bonus and its proof - is typed into field-day.arrl.org/fdentry.php or onto the paper summary sheet."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "Bonus points are added as claimed; the app does not check that your class is eligible, and counts youth to five for Class B too.",
+      "detail": "THE BONUS POINTS ARE WHAT YOU CLAIM - THE APP PROVES NONE AND DOES NOT KNOW YOUR CLASS. Each bonus is open to some classes only, and the app adds whatever is ticked: a Class D station that ticks 'Public Location' is given 100 points ARRL will not give. Youth participation is counted to five participants (100 points) for every class, where a Class B station's limit is two (40 points). ARRL's web app works out the satellite, GOTA and web-submission bonuses itself."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "The GOTA station's contacts are not in this log; their QSO points are missing from the total.",
+      "detail": "THE GOTA STATION'S CONTACTS ARE NOT IN THIS LOG. 'This station must use a different callsign from the primary Field Day station.' 'QSOs made by this station may be claimed for credit by its primary Field Day operation.' 'The QSOs made at the GOTA station will also count toward the total QSO points, but those QSOs will be scored the same as all other QSOs made by the primary Field Day operation.' A log here has one callsign, so the GOTA station's contacts are logged somewhere else: their QSO points are missing from this total and must be added on the summary sheet. The five bonus points each are claimed as a count."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "A contact logged on 60, 30, 17 or 12 m is scored here; ARRL bars those bands.",
+      "detail": "A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED. '[No Field Day activity is permitted on the 60-, 30-, 17- or 12- Meter HF Bands.]' Nothing in the score voids a row on a band the contest does not run - that has never been checked for any contest in this app - so such a contact earns its one or two points here and nothing from ARRL. Do not log Field Day contacts on those four bands."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "A contact logged as DMR or C4FM is filed under Digital; ARRL counts voice as Phone.",
+      "detail": "A DIGITAL-VOICE CONTACT IS FILED UNDER DIGITAL. 'All voice contacts are equivalent.' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word under Digital, so a contact whose mode is logged as DMR or C4FM earns two points in the Digital group where ARRL gives one in the Phone group. Log a digital-voice contact under a Phone mode."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "The class is a number and one letter A to F; the battery classes are read as listings, not letters.",
+      "detail": "THE CLASS IS A NUMBER AND ONE LETTER, A TO F - A BATTERY STATION IS LOGGED AS A OR B. Rule 4.2 names 'Class A - Battery' and says 'Class AB is eligible for a GOTA station if GOTA requirements are met'; rule 4.4 names 'Class B - Battery'. The exchange rule's example is '3A CT', ARRL's web app offers the six letters and no battery letter, and its help says a station is 'classified as Class B-Battery' from its power and power source ('Class B stations using an output power of 5 watts or less and a power source other than commercial mains or motor-driven generator will be classified as Class B-Battery.'). So the battery classes are read here as listings, not as letters sent on the air, and a class typed as 1AB or 1BB is refused."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "The 24-consecutive-hours limit applies only to a log whose time category is 24-HOURS.",
+      "detail": "THE 24-HOUR LIMIT IS APPLIED ONLY TO A LOG THAT ASKS FOR IT. 'Class A and B (see below) stations that do not begin setting up until 1800 UTC on Saturday may operate the entire 27-hour Field Day period.' 'Stations who begin setting up before 1800 UTC Saturday may work only 24 consecutive hours, commencing when on-the-air operations begin.' The app cannot know when a station began setting up, so every log may use all 27 hours unless its time category is 24-HOURS; then contacts more than 24 hours after the first one are logged and exported but earn nothing. Whether a home station (Class D or E), which is never set up for Field Day, falls under the 24-hour sentence is not stated."
+    },
+    {
+      "kind": "provenance",
+      "summary": "These are ARRL's 2026 rules on the 2027 date; the 2027 rules are not published yet.",
+      "detail": "THE 2027 RULES ARE NOT PUBLISHED - THESE ARE THE 2026 RULES ON THE 2027 DATE. As fetched 2026-12-07 ARRL's rules document and its Field Day page still describe the 2026 running; only the contest calendar carries 2027. The date is safe - the calendar and the rules' 'ALWAYS the fourth full weekend of June' agree. The bonus list, the power multipliers and the entry deadline are the 2026 ones and must be read again when ARRL posts the 2027 rules, normally in the spring."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "There is no satellite band and no band above 23 cm.",
+      "detail": "SATELLITE CONTACTS AND BANDS THIS APP DOES NOT KNOW. 'Satellite QSOs also count for regular QSO credit. Show them listed separately on the summary sheet as a separate \"band.\"' This app has no satellite band, so a satellite contact is logged on a band of the pass and is counted - and checked for dupes - with that band's contacts; and it knows no band above 23 cm, where ARRL allows 'all bands 50 MHz and above'."
+    }
+  ]
+}
