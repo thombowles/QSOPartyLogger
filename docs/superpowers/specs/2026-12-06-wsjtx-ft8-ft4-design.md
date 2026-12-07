@@ -584,9 +584,23 @@ the owning log could write the log file itself.
 
 **On quitting with the radio keyed for WSJT-X,** the app unkeys and then
 brings the link's radio down before it exits. Every radio that can be keyed
-over CAT is a serial radio, and closing a serial port drains its queued
-writes, so the unkey reaches the radio. A test guards that every CAT-keyable
-radio stays serial.
+over CAT is a serial radio, and closing a serial port runs behind its queued
+writes, so the unkey has been written to the port before the process can
+exit. A test guards that every CAT-keyable radio stays serial.
+
+*Not proven:* that those bytes leave the Mac. The port is opened
+non-blocking, and the kernel's close of a non-blocking terminal discards
+output still queued rather than waiting for it; nothing waits for the output
+queue to empty before the close. The window is a few bytes written
+milliseconds earlier, and it is narrower than before this work (there was no
+quit handling at all), but it is open. It is the first item for the bench:
+quit while keyed, into a dummy load. The candidate fix, if the bench shows the
+radio left keyed, is a bounded wait for the port's output queue to empty
+before the close (R16).
+
+**Order on Disconnect and on quit.** Nothing reaches the radio before the
+unkey, but the unkey is not the first thing sent: the highlight clears (up to
+100 loopback datagrams to WSJT-X) go first. Recorded as a follow-up.
 
 **Qt's wire formats for `bool` and `QColor`** (Open risks, above) are now read
 from Qt's own `qdatastream.h`, banked in `docs/research/wsjtx/`.

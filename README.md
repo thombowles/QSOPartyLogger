@@ -478,8 +478,9 @@ in Setup, or **Help › Disconnect WSJT-X** from the keyboard — lets go of
 WSJT-X: its configuration is put back, and it is closed if the app opened it.
 It also hides the list, so the next ⇧⌘F shows it and connects again. WSJT-X
 is let go the same way when the window holding the list closes, when the last
-log window closes, and when the app quits; on quitting, a radio the app was
-keying for WSJT-X is unkeyed and disconnected before the app exits.
+log window closes, and when the app quits; on quitting, the app sends the
+unkey to a radio it was keying for WSJT-X and disconnects it before exiting
+(not yet tried on a radio).
 Errors appear beside the setting they concern, never as an alert. For
 example, a UDP port another program already holds is named with the setting
 to change. JTAlert, GridTracker and RUMlogNG can all want port 2237, and only

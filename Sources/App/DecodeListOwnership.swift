@@ -300,9 +300,12 @@ final class DecodeListOwnership {
     /// and — when this run used the link — the link's radio is brought down
     /// here, before the process exits. The unkey `stopLink` sends is a queued
     /// write on the radio's transport; `RadioController.disconnect` closes
-    /// that transport, and a close drains what is queued (`SerialPort.close`
-    /// runs on the same serial queue as its writes), so the unkey reaches the
-    /// radio rather than dying with the process. The radio is the one the link
+    /// that transport, and the close runs behind what is queued
+    /// (`SerialPort.close` is on the same serial queue as its writes), so the
+    /// unkey has been written to the port rather than dying with the process.
+    /// Not proven: that the bytes leave the Mac — the port is non-blocking,
+    /// and closing one discards output the kernel still holds. See the spec's
+    /// "As built" and the bench list. The radio is the one the link
     /// holds, never a fresh lookup: with nothing linked, nothing is built and
     /// no setting is read.
     func applicationWillTerminate() {

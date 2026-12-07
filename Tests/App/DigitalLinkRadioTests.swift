@@ -564,8 +564,9 @@ final class DigitalLinkRadioTests: XCTestCase {
     // MARK: App quit
 
     /// Quitting with the relay keyed: the unkey reaches the driver, and then
-    /// the radio is brought down — which closes its transport, draining the
-    /// queued unkey before the process exits (final review, C2).
+    /// the radio is brought down — which closes its transport behind the
+    /// queued unkey, so it is written before the process exits (final review,
+    /// C2). This proves the order at the driver, not that the bytes left.
     func testQuittingWithTheKeyHeldUnkeysThenDisconnectsTheRadio() async {
         let driver = RecordingDriver()
         let radio = radio(driver)

@@ -330,10 +330,10 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         XCTAssertEqual(radio.nowSending, "WSJT-X", "the chunk's text and the finish's nil are both refused")
     }
 
-    /// App quit drains the unkey by closing the radio's transport
+    /// App quit gets the unkey written by closing the radio's transport
     /// (`DecodeListOwnership.applicationWillTerminate`), which holds only
     /// where the close runs behind the queued write — `SerialPort`. A radio
-    /// keyed over CAT on any other transport would need its own drain.
+    /// keyed over CAT on any other transport would need its own wait.
     func testEveryRadioKeyedOverCATIsASerialRadio() {
         let keyable = RadioRegistry.all.filter { $0.makeDriver() is any TransmitControlCapable }
         XCTAssertFalse(keyable.isEmpty)
