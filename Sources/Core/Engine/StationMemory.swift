@@ -32,6 +32,11 @@ enum StationMemory {
         let timestampUTC: Date
         /// Whether `theirLoc` was a county of the party that recorded it.
         let isCountyOfItsParty: Bool
+        /// Everything that contact received, by exchange element id — what a
+        /// contest that is its own exchange spec remembers a station by (a
+        /// Sweepstakes check and section, a Field Day class). Read only by
+        /// `ContestPrefill`; a party's memory is still `theirLoc` alone.
+        var rcvd: [String: String] = [:]
     }
 
     /// Calls → their archived contacts, newest first. Built once, off the main
@@ -69,7 +74,8 @@ enum StationMemory {
                             partyID: record.partyID,
                             year: record.year,
                             timestampUTC: qso.timestampUTC,
-                            isCountyOfItsParty: counties.contains(qso.theirLoc.uppercased())
+                            isCountyOfItsParty: counties.contains(qso.theirLoc.uppercased()),
+                            rcvd: qso.rcvd
                         )
                     )
                 }
