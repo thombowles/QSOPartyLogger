@@ -842,6 +842,22 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   above with phone contacts and the Cabrillo name `ARRL-SS-SSB`. One more
   caveat: an FM contact is written with mode `FM`, where the sponsor's
   template says `PH`. `verified: partial`.
+- **ARRL 160-Meter Contest** (Dec 3–5, 2027; 2200Z Friday – 1559Z Sunday) —
+  160 m CW only, built from ARRL's rules Version 1.2b, the edition current
+  when it was read. **W/VE work everyone; DX works only W/VE.** W/VE send a
+  report and their ARRL/RAC section; DX sends the report alone — so with a
+  DX call in the row the Section field is dimmed and nothing waits on it.
+  A W/VE entrant earns 2 points for a W/VE contact and 5 for DX. **The
+  multipliers are the ARRL/RAC sections, once, and — for a W/VE entrant —
+  DXCC entities.** Contest Setup puts your callsign on its side and asks a
+  W/VE entrant for the section. **Read from the sponsor's summary sheet,
+  2025 results and a published log, not from a rule sentence:** a DX
+  entrant's contacts score 2 points, and the United States and Canada are
+  never DXCC multipliers. **Known limitations, each a caveat in the app:**
+  a stateside `KG4` call is scored as Guantanamo Bay; there is no field for
+  a maritime or aeronautical mobile's ITU region; the Limited Antennas
+  overlay is claimed on ARRL's upload form; the rules are re-read before
+  December 2027. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

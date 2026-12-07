@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 2,
+  "id": "arrl160",
+  "name": "ARRL 160-Meter Contest",
+  "family": "dx",
+  "sponsor": "American Radio Relay League (ARRL)",
+  "cabrillo": {
+    "contest": "ARRL-160",
+    "location": "section",
+    "categoryMode": "CW"
+  },
+  "bands": [
+    "160m"
+  ],
+  "modeClasses": [
+    "cw"
+  ],
+  "sides": [
+    {
+      "id": "wve",
+      "label": "W/VE",
+      "predicate": {
+        "kind": "dxccIn",
+        "codes": [
+          1,
+          6,
+          9,
+          20,
+          43,
+          103,
+          110,
+          123,
+          138,
+          166,
+          174,
+          182,
+          197,
+          202,
+          285,
+          291,
+          297,
+          515
+        ]
+      },
+      "workedPredicate": {
+        "kind": "dxccIn",
+        "codes": [
+          1,
+          6,
+          9,
+          20,
+          43,
+          103,
+          110,
+          123,
+          138,
+          166,
+          174,
+          182,
+          197,
+          202,
+          285,
+          291,
+          297,
+          515
+        ]
+      }
+    },
+    {
+      "id": "dx",
+      "label": "DX",
+      "predicate": {
+        "kind": "always"
+      },
+      "workedPredicate": {
+        "kind": "always"
+      }
+    }
+  ],
+  "exchange": [
+    {
+      "id": "rst",
+      "kind": "rst",
+      "sentBy": {
+        "wve": {},
+        "dx": {}
+      }
+    },
+    {
+      "id": "section",
+      "kind": "token",
+      "label": "Section",
+      "shortLabel": "Sec",
+      "sentBy": {
+        "wve": {
+          "sets": [
+            "sections"
+          ]
+        }
+      },
+      "fixed": true,
+      "required": true,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "section",
+      "term": "section",
+      "termPlural": "sections",
+      "resolvers": [
+        {
+          "kind": "receivedToken",
+          "element": "section",
+          "set": "sections"
+        }
+      ],
+      "counting": {
+        "wve": "once",
+        "dx": "once"
+      },
+      "roster": "sections"
+    },
+    {
+      "id": "dx",
+      "term": "DXCC entity",
+      "termPlural": "DXCC entities",
+      "resolvers": [
+        {
+          "kind": "dxccEntity",
+          "from": "callsign",
+          "list": "arrlViaCTY",
+          "exclude": [
+            1,
+            6,
+            9,
+            20,
+            43,
+            103,
+            110,
+            123,
+            138,
+            166,
+            174,
+            182,
+            197,
+            202,
+            285,
+            291,
+            297,
+            515
+          ],
+          "unlessSuffix": [
+            "MM",
+            "AM"
+          ]
+        }
+      ],
+      "counting": {
+        "wve": "once"
+      },
+      "layout": "workedOnly"
+    }
+  ],
+  "points": [
+    {
+      "when": [
+        {
+          "side": [
+            "wve"
+          ],
+          "workedSide": [
+            "dx"
+          ]
+        }
+      ],
+      "points": 5
+    },
+    {
+      "points": 2
+    }
+  ],
+  "dupe": {
+    "scope": "band",
+    "locationSensitive": false
+  },
+  "pairing": {
+    "dx": [
+      "wve"
+    ]
+  },
+  "categories": {
+    "operator": [
+      "SINGLE-OP",
+      "MULTI-OP",
+      "CHECKLOG"
+    ],
+    "assisted": [
+      "NON-ASSISTED",
+      "ASSISTED"
+    ],
+    "power": [
+      "HIGH",
+      "LOW",
+      "QRP"
+    ],
+    "mode": [
+      "CW"
+    ],
+    "transmitter": [
+      "ONE"
+    ]
+  },
+  "schedule": [
+    {
+      "start": "2027-12-03T22:00:00Z",
+      "end": "2027-12-05T16:00:00Z"
+    }
+  ],
+  "notes": "ARRL 160-Meter Contest, the December 2027 running. verified: partial - the rules are the sponsor's 'ARRL 160-Meter Contest Rules' PDF, Version 1.2b (contests.arrl.org/ContestRules/160M-Rules.pdf, HTTP Last-Modified 2024-08-22), the rules document current on 2026-12-07; ARRL had published nothing dated for 2027. Fetched 2026-12-07 together with the contest page (arrl.org/160-meter), the portal, the calendar, the Contest Multipliers List, the 2020 summary sheet, the upload form, the 2025 results database and two logs the sponsor publishes; all banked in docs/research/arrl160_rules_2027.txt, written up in docs/research/arrl160_rules.md, and this file is generated from them by docs/research/gen_arrl160.py. DATES: the rules give the formula 'First full weekend in December. Begins 2200 UTC Friday and runs through 1559 UTC Sunday.', the calendar (Version 1.5.2, Revised July 9, 2025) prints 2027 as 'Dec 3-5', and the two agree for every year the calendar prints (2026-2031). The window is 2027-12-03T22:00:00Z to 2027-12-05T16:00:00Z: 'through 1559' closes at 1600, the rules' 'entire 42-hour period'. CW only, 1.8 MHz only, no operating time limit. SIDES: W/VE is the United States and Canada and, by rule 2.1.1, Alaska, Hawaii, the Caribbean US possessions KP1-KP5 and the Pacific territories KH0-KH9, which 'participate as W/VE stations and count as ARRL sections' - 18 DXCC entities, taken by code from the ARRL DXCC List (January 2026 Edition). Guantanamo Bay (KG4), St. Paul (CY9) and Sable (CY0) are DX. W/VE may work anyone; DX may work only W/VE. EXCHANGE: W/VE send a report and their ARRL/RAC section; DX send a report only, so a DX station's row has no section and is complete without one. POINTS: 5 for a W/VE entrant's contact with a DX station ('Each contact with a DX station counts five (5) points'), 2 for every other contact - rule 5.1.1 for W/VE to W/VE, and for a DX entrant the sponsor's summary sheet ('Count 2 points for W/VE QSO, 5 points for DX') and its 2025 results database, where all 97 DX entries score a whole multiple of 2 x multipliers and none scores more than 2 x QSOs x multipliers. MULTIPLIERS, each once: W/VE count the 85 ARRL/RAC sections plus DXCC entities, and the 18 W/VE entities never count as entities - a 2025 log the sponsor publishes (K1EO) has 17 sections, Canadian ones among them, and one DX station, and the sponsor lists it at 18 multipliers; DX count sections only. Maritime and aeronautical mobiles outside the US and Canada give contact credit and no multiplier (OPRG.5.1). No bonuses, no score factors. Dupes: one band and one mode, so a station counts once. Cabrillo CONTEST: ARRL-160 - the 'cabrillo_id' of the sponsor's own results database and the header of the logs it publishes; LOCATION is the section, or DX ('Outside US/Canada' on the upload form). OPEN QUESTION 1: Are the rules unchanged for December 2027? The rules read are Version 1.2b (HTTP Last-Modified 2024-08-22), the document current on 2026-12-07, the day after the 2026 running ended; ARRL had published nothing dated for 2027. Re-fetch the PDF and the calendar before the running. OPEN QUESTION 2: What should a DX entrant's Cabrillo QSO line look like? The sponsor publishes no QSO-line template. This app writes a DX entrant's sent exchange as the report alone, and leaves the exchange column of a DX station worked empty. A W/VE log written the second way was accepted and scored in 2025 (K1EO's line for PJ2T), but the one DX entrant's log examined (4U1UN) carried a filler in the sent column, so the DX entrant's line is unconfirmed against ARRL's robot. OPEN QUESTION 3: Is there a Cabrillo header value for the Limited Antennas overlay? The rules define the overlay and the upload form has a 'Limited Antennas (see rules)' checkbox, but neither they nor the Cabrillo specification's CATEGORY-OVERLAY list names a header value, so Contest Setup offers no overlay here: claim it on the upload form, which also takes the entry category from its own power, operator and assistance questions rather than from the header. KNOWN LIMITATION 1: A station is W/VE or DX by its callsign alone, so a stateside KG4 call is scored as Guantanamo Bay. KG4 with a one- or three-letter suffix is an ordinary United States call - K1EO's 2025 log has KG4W sending VA, which the sponsor scored as a W/VE contact - but the country table gives every KG4 call to Guantanamo Bay: a W/VE entrant gets 5 points and a KG4 entity for it where the sponsor gives 2 points, and a DX entrant gets no credit for it at all. The section it sent is still logged, exported and counted. The model takes one test per side; this contest needs 'sent a section, or signs from one of these entities'. KNOWN LIMITATION 2: A maritime or aeronautical mobile's ITU region cannot be logged. Rule 4.3: 'Maritime mobile (and aeronautical mobile stations if outside W/VE) also send their ITU region (1-3)'. There is no field for it. A /MM or /AM signing a DX call logs with an empty exchange and scores as the sponsor scores it (5 points, no multiplier: 'count for contact credit only'), but its Cabrillo line lacks the region; one signing a W/VE call is asked for a section it did not send, so it earns no credit and is left out of the Cabrillo file.",
+  "caveats": [
+    {
+      "kind": "scoreAffecting",
+      "summary": "A stateside KG4 call (KG4W) is scored as Guantanamo Bay: 5 points and an entity for a W/VE entrant where ARRL gives 2 points, and no credit for a DX entrant.",
+      "detail": "KNOWN LIMITATION 1: A station is W/VE or DX by its callsign alone, so a stateside KG4 call is scored as Guantanamo Bay. KG4 with a one- or three-letter suffix is an ordinary United States call - K1EO's 2025 log has KG4W sending VA, which the sponsor scored as a W/VE contact - but the country table gives every KG4 call to Guantanamo Bay: a W/VE entrant gets 5 points and a KG4 entity for it where the sponsor gives 2 points, and a DX entrant gets no credit for it at all. The section it sent is still logged, exported and counted. The model takes one test per side; this contest needs 'sent a section, or signs from one of these entities'."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "No field for a maritime or aeronautical mobile's ITU region; one signing a W/VE call earns no credit and is left out of the Cabrillo file.",
+      "detail": "KNOWN LIMITATION 2: A maritime or aeronautical mobile's ITU region cannot be logged. Rule 4.3: 'Maritime mobile (and aeronautical mobile stations if outside W/VE) also send their ITU region (1-3)'. There is no field for it. A /MM or /AM signing a DX call logs with an empty exchange and scores as the sponsor scores it (5 points, no multiplier: 'count for contact credit only'), but its Cabrillo line lacks the region; one signing a W/VE call is asked for a section it did not send, so it earns no credit and is left out of the Cabrillo file."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "A DX entrant's contacts score 2 points, and the United States and Canada are never DXCC multipliers: read from ARRL's summary sheet, 2025 results and a published log, not from a rule sentence.",
+      "detail": "POINTS: 5 for a W/VE entrant's contact with a DX station ('Each contact with a DX station counts five (5) points'), 2 for every other contact - rule 5.1.1 for W/VE to W/VE, and for a DX entrant the sponsor's summary sheet ('Count 2 points for W/VE QSO, 5 points for DX') and its 2025 results database, where all 97 DX entries score a whole multiple of 2 x multipliers and none scores more than 2 x QSOs x multipliers. MULTIPLIERS, each once: W/VE count the 85 ARRL/RAC sections plus DXCC entities, and the 18 W/VE entities never count as entities - a 2025 log the sponsor publishes (K1EO) has 17 sections, Canadian ones among them, and one DX station, and the sponsor lists it at 18 multipliers; DX count sections only."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "DX entrants: the Cabrillo line carries the report alone as the sent exchange. ARRL publishes no template to check that against.",
+      "detail": "OPEN QUESTION 2: What should a DX entrant's Cabrillo QSO line look like? The sponsor publishes no QSO-line template. This app writes a DX entrant's sent exchange as the report alone, and leaves the exchange column of a DX station worked empty. A W/VE log written the second way was accepted and scored in 2025 (K1EO's line for PJ2T), but the one DX entrant's log examined (4U1UN) carried a filler in the sent column, so the DX entrant's line is unconfirmed against ARRL's robot."
+    },
+    {
+      "kind": "provenance",
+      "summary": "Rules read are Version 1.2b, the edition current on 2026-12-07. Re-check before December 2027.",
+      "detail": "OPEN QUESTION 1: Are the rules unchanged for December 2027? The rules read are Version 1.2b (HTTP Last-Modified 2024-08-22), the document current on 2026-12-07, the day after the 2026 running ended; ARRL had published nothing dated for 2027. Re-fetch the PDF and the calendar before the running."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Limited Antennas overlay: no Cabrillo header value is published. Claim it on ARRL's upload form.",
+      "detail": "OPEN QUESTION 3: Is there a Cabrillo header value for the Limited Antennas overlay? The rules define the overlay and the upload form has a 'Limited Antennas (see rules)' checkbox, but neither they nor the Cabrillo specification's CATEGORY-OVERLAY list names a header value, so Contest Setup offers no overlay here: claim it on the upload form, which also takes the entry category from its own power, operator and assistance questions rather than from the header."
+    }
+  ]
+}

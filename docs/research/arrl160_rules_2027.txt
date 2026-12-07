@@ -1,0 +1,957 @@
+ARRL 160-METER CONTEST — RAW SPONSOR SOURCE TEXT (the rules document current on 2026-12-07, read for the December 2027 running)
+Fetched: 2026-12-07 (UTC) by curl -A "Mozilla/5.0" ; PDFs converted with pdftotext -layout ; HTML converted with a tag-stripping script (nav boilerplate retained where short, dropped where marked)
+Sponsor: American Radio Relay League (ARRL), Contest Program, contests@arrl.org, 860-594-0232
+
+WHY "2027" IS IN THE FILE NAME: the 2026 running (2200Z Dec 4 - 1559Z Dec 6) ended the day before this was fetched. ARRL has published no
+rules document dated for 2027; what is banked is the rules PDF current on 2026-12-07 (Version 1.2b, HTTP Last-Modified 2024-08-22) together
+with the sponsor's calendar, which prints the 2027 dates. Re-fetch before the 2027 running (Article 20).
+
+INDEX OF DOCUMENTS IN THIS FILE
+  [1] https://contests.arrl.org/ContestRules/160M-Rules.pdf — 'ARRL 160-Meter Contest Rules', page footer 'Version 1.2b', 9 pages;
+      embedded 'Entry Categories for ARRL 160-Meter Contest Version 1.5 – 25 Aug 2022', 'Rules for Entry Version 1.2 – 15 Jul 2022',
+      'Log Submission Rules Version 1.01 – 30 April 2020', 'Definitions and Glossary Version 1.06 – 15 Jul 2022'.
+      HTTP Last-Modified: Thu, 22 Aug 2024 16:05:18 GMT; 193962 bytes;
+      sha256 d8b489caa5a9893de96d1edbdc9d9d87b63b6de83bb29b3d2d1c5e8fc4e830ef. Linked from https://www.arrl.org/160-meter as
+      'Click Here for the Complete ARRL 160-Meter Contest Rules (PDF)'.
+  [2] https://www.arrl.org/160-meter — sponsor's contest web page (HTML, no Last-Modified header). Content section only.
+  [3] https://contests.arrl.org/160m/ — per-contest portal page ('Version: 1.5.1, Revised: August 16, 2023'), no Last-Modified header.
+      Still shows the 2026 running on the fetch date.
+  [4] https://contests.arrl.org/calendar.php — 'Version: 1.5.2, Revised: July 9, 2025' — dates 2026-2031. Header row and the 160M row.
+  [5] https://contests.arrl.org/contestmultipliers.php?a=wve — the 'ARRL Contest Multipliers List' rules 4.2 and 5.2.1 name; the 85
+      W/VE sections as fetched 2026-12-07 (compare docs/research/arrl_sections_2026.txt, fetched 2026-08-17, which generates
+      Resources/Data/arrl_sections.json).
+  [6] https://www.arrl.org/files/file/Contest%20Forms/160%20Meter%20Summary%2012-2020.pdf — '160M Summary Sheet', 'Rev 12-2020',
+      HTTP Last-Modified: Fri, 11 Dec 2020 14:09:23 GMT; 327940 bytes. Linked from [2] under 'here are the historical forms used in
+      the past'. STALE (its check-off list still shows GTA, MAR and NT, and 'less than 150 W') but it carries the sponsor's one
+      sentence on what a contact is worth to each kind of entrant.
+  [7] https://contest-log-submission.arrl.org/index.php?eid=20 — sponsor's log upload form 'Log Submission - 160M Contest'
+      ('Version: 3.13.2, Revised: December 1, 2026'). Location list and category questions; the club list is dropped.
+  [8] https://contests.arrl.org/dbdownloads.php?eid=20&iid=1121&tsv — 'arrl-160-2025.tsv', the sponsor's published results database
+      for the December 2025 running, linked from https://contests.arrl.org/scores.php?cn=160m. 80145 bytes, 1085 entries;
+      sha256 bda9c0d1237ae09865a602110101da00e58fa9f42150b10d946d0d75314acd5f. Header row, selected rows, and figures computed
+      from the whole file.
+  [9] https://contests.arrl.org/showpubliclog.php?cn=160m&yr=2025&call=K1EO and ...&call=4U1UN — two logs the sponsor publishes
+      ('Public Logs'). Header lines and a few QSO lines each, for the shape of the lines ARRL's robot accepted. Not the whole logs.
+  ALREADY BANKED ELSEWHERE, NOT REPEATED HERE:
+      docs/research/arrl_dxcc_current_2026.txt — ARRL DXCC List, Current Entities, January 2026 Edition (the entity codes).
+      docs/research/cabrillo_v3_header_spec.txt — wwrof.org Cabrillo V3 header specification ('Last update: 5 June 2025'), which
+        the rules name as the official format (ELOG.1) and which lists ARRL-160 among its contest names.
+      docs/research/cabrillo_qso_templates.txt — the generic QSO template and N5KO's 1997-dated 'Example 160 Meter Contest log'.
+
+==================================================================================================
+[1] https://contests.arrl.org/ContestRules/160M-Rules.pdf   (fetched 2026-12-07; pdftotext -layout; 'ARRL 160-Meter Contest Rules Version 1.2b')
+==================================================================================================
+ARRL 160-Meter Contest Rules
+Introduction and How to Operate
+Contest Objective: For amateurs worldwide to exchange information with W/VE amateurs on 160-meter
+CW.
+
+
+   Your ARRL membership helps support the ARRL Contest Program – the world’s largest with
+   many different events from HF through microwave. Along with your membership, you’ll get
+  free access to the National Contest Journal, the ARRL’s online archive of QST articles, and the
+  Technical Information Service. Contesting builds skills and understanding – come join the fun!
+
+
+Contest Period (All dates are maintained in the ARRL contest calendar):
+       First full weekend in December. Begins 2200 UTC Friday and runs through 1559 UTC Sunday.
+       There is no operating time limitation in any category
+
+Log Deadline: Upload your log at contest-log-submission.arrl.org no later than SEVEN (7) days after
+the contest is over at 1559 UTC. Paper log forms are available on the ARRL 160 Meter Contest web
+page.
+
+Bands and Modes: Use only CW on the 1.8 MHz band.
+
+Categories: Single Operator, Single Operator Unlimited, and Multioperator, Single Transmitter. See the
+Special Rules and HF Categories sections for details.
+
+Limited Antennas Overlay: Any Single Operator or Single Operator Unlimited entrant can enter using
+the Limited Antennas Overlay. Operation is limited to the use of single-element antennas such as a single
+vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its highest point.
+The antenna(s) may cover multiple bands, as in the case of multiband verticals and dipoles with fan or
+trap constructions.
+
+Contacts: W/VE stations may contact any other station. DX stations may only contact W/VE stations.
+Stations located in overseas and non-contiguous US Territories count only as ARRL sections and may be
+contacted by DX stations. Alaska (KL7 – AK) and Hawaii (KH6 – PAC), the Caribbean US possessions
+(KP1- KP5 – PR or VI), and all of the Pacific Ocean territories (KHØ-KH9 – PAC). These stations can
+work BOTH domestic stations (US and VE) as well as DX stations. Check your software before the
+contest to be sure it will accept these QSOs.
+
+Exchange: W/VE stations send a signal report and their ARRL/RAC Section. DX stations send a signal
+report.
+
+
+
+
+ARRL 160-Meter Contest Rules                        Version 1.2b                              Page 1 of 9
+
+This is a typical contest contact:
+        CQing Station: CQ TEST DE W1AW
+        Answering Station: W1BB
+        CQer: W1BB 599 CT
+        Answer: 599 EMA
+        CQer: TU W1AW
+
+        Or
+
+        CQing Station: CQ TEST DE W1AW
+        Answering Station: ON4UN
+        CQer: ON4UN 599 CT
+        Answer: 599
+        CQer: TU W1AW
+
+As the answering station, it is not necessary to send the CQing station's call before the exchange unless
+you think there might be some confusion about which station you are responding to.
+
+Scoring: Each contact between W/VE stations counts for two (2) QSO points. Each contact with a DX
+station counts five (5) QSO points. To calculate your final score, multiply the total QSO points by the
+number of ARRL/RAC sections (ARRL Contest Multipliers List) and DXCC entities you contacted.
+
+Club Competition: You can contribute your score to your ARRL Affiliated Club by selecting the club
+name when you upload your log. Club Competition rules are available here: Affiliated Club Competition
+Rules.
+
+Feedback about the contest:
+Send us your stories and photos! Tell us what fun you had, how you did, and what challenges you faced
+at the ARRL Contest Program’s “Soapbox” page.
+
+Additional Resources:
+ARRL Section Map
+
+All contest queries should be directed to contests@arrl.org or 860-594-0232.
+
+
+
+
+ARRL 160-Meter Contest Rules                     Version 1.2b                                  Page 2 of 9
+
+Special ARRL 160-Meter Contest Rules
+  1. Operating Period: 2200 UTC Friday through 1559 UTC Sunday.
+     1.1 All stations may operate the entire 42-hour period.
+  2. Contacts
+     2.1 W/VE stations may contact other W/VE and DX stations for contest credit.
+     2.1.1 Alaska (KL7 – AK) and Hawaii (KH6 – PAC), the Caribbean US possessions (KP1-KP5 -
+     PR or VI), and all of the Pacific Ocean territories (KHØ-KH9 – PAC) participate as W/VE stations
+     and count as ARRL sections.
+     2.2 DX stations may only contact W/VE stations for contest credit.
+     2.3 Use only the 1.8 MHz band.
+     2.4 Use only the CW mode.
+  3. Categories
+     3.1 See the HF Categories section for power sub-categories. 3.2 Single Operator
+     3.3 Single Operator Unlimited
+     3.4 Multioperator, Single Transmitter
+  4. Contest Exchange - the required exchange consists of:
+     4.1 Signal report
+     4.2 W/VE stations also send their ARRL/RAC Section. A list of abbreviations is available at
+     ARRL Contest Multipliers List.
+     4.3 Maritime mobile (and aeronautical mobile stations if outside W/VE) also send their ITU region
+     (1-3)
+  5. Scoring
+     5.1 QSO points:
+              5.1.1 Each contact between W/VE stations counts for two (2) QSO points.
+              5.1.2 Each contact with a DX station counts five (5) points.
+     5.2 Multipliers:
+              5.2.1 W/VE stations count ARRL/RAC Sections plus the Northern Territories (see the
+              ARRL Contest Multipliers List) plus DXCC entities.
+              5.2.2 DX stations count ARRL/RAC Sections.
+     5.3 Final score equals the total QSO points times the total multipliers contacted.
+  6. Operating Restrictions
+     There are no special operating restrictions – the 1830-1835 kHz window is no longer reserved for
+     W/VE-to-DX QSOs in this contest.
+  7. Awards
+     7.1 Online certificates will be available to all eligible participants. This includes:
+     7.1.1 The top QRP, LP, and HP Single Operator stations in each ARRL/RAC Section and DXCC
+     Entity.
+     7.1.2 The top Multioperator, HP and Multioperator, LP stations in each ARRL Division and
+     continent.
+  8. Log Submission
+     8.1 Logs are due SEVEN (7) days after the event is over at 1559 UTC. If an extension of the log
+     deadline is needed, contact the ARRL Contest Program Manager. All entries received are
+     displayed on the Logs Received page.
+     8.2 Send paper logs to the ARRL, addressed to 160-Meter Contest.
+
+
+      ARRL 160-Meter Contest Rules               Version 1.2b                             Page 3 of 9
+
+Entry Categories for ARRL 160-Meter Contest
+Version 1.5 – 25 Aug 2022
+
+
+            Categories                  QRP1       Low Power       High Power             Spotting
+                                                    (LP)2             (HP)3              Assistance
+
+       Single Operator (SO)              Yes           Yes              Yes                  No
+
+
+
+          Single Operator                Yes           Yes              Yes                  Yes
+          Unlimited (SOU)
+
+
+        Multioperator, Single             No           Yes              Yes                  Yes
+         Transmitter (MS)
+
+
+             Checklog                    n/a           n/a              n/a                  n/a
+
+1 — 5 watts PEP output or less
+2 — 100 watts PEP output or less
+3 — 1500 watts PEP output or the maximum allowable power level established by the national licensing
+authority issuing the operator and/or station license, whichever is less.
+
+HCAT.1. Single Operator (SO)
+          HCAT.1.1. Use of spotting assistance is not permitted.
+          HCAT.1.2. Only one transmitted signal is permitted at any time.
+          HCAT.1.3. Power sub-categories include QRP (SOQRP), Low Power (SOLP), and High Power
+(SOHP).
+          HCAT.1.4. Any Single Operator entrant who meets the requirements may enter the following
+Category Overlay:
+Limited Antennas Overlay – Operation is limited to the use of single-element antennas such as a single
+vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its highest point.
+The antenna(s) may cover multiple bands, as in the case of multiband verticals and dipoles with fan or
+trap constructions.
+
+HCAT.2. Single Operator Unlimited (SOU)
+       HCAT.2.1. Use of spotting assistance is permitted. Spotting information must be derived from
+sources within the station’s circle or sources open to the general public.
+       HCAT.2.2. Entrants are permitted to use social media, video live streaming, and internet chat
+rooms.
+       HCAT.2.3. Only one transmitted signal is permitted at any time.
+       HCAT.2.4. Power sub-categories include QRP (SOUQRP), Low Power (SOULP), and High
+Power (SOUHP).
+HCAT.2.5. Any Single Operator Unlimited entrant who meets the requirements may enter the following
+Category Overlay:
+
+ARRL 160-Meter Contest Rules                   Version 1.2b                                    Page 4 of 9
+
+Limited Antennas Overlay – Operation is limited to the use of single-element antennas such as a single
+vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its highest point.
+The antenna(s) may cover multiple bands, as in the case of multiband verticals and dipoles with fan or
+trap constructions.
+
+HCAT.3. Multioperator, Single Transmitter (MS)
+       HCAT.3.1. Use of spotting assistance is permitted. Spotting information must be derived from
+sources within the station’s circle or sources open to the general public.
+       HCAT.3.2. Entrants are permitted to use social media, video live streaming, and internet chat
+rooms.
+       HCAT.3.3. Only one transmitted signal is allowed at any time.
+       HCAT.3.4. Power sub-categories include Low Power (MSLP) and High Power (MSHP).
+
+
+Rules for Entry
+Version 1.2 – 15 Jul 2022
+
+Conditions of Entry
+COND.1. By submitting a log, entrants agree to be bound by the contest rules. Violation of the contest
+rules or engaging in prohibited conduct may result in disciplinary action at the discretion of the ARRL
+Awards Committee up to and including disqualification.
+COND.2 Multiple entries
+         COND.2.1 Individuals and stations may submit multiple entries per contest under different call
+signs from different locations, see OPRG.2 and STTN.1. Using a call sign modifier does NOT make the
+call sign unique. (Example- W1AW and W1AW/7 are treated as the same call sign.)
+COND.3. Log contents used to determine final score and awards will be available to the public.
+COND.4. Entrants agree to follow the regulations of their operating licenses and station licenses at all
+times.
+COND.5. Entrants agree to be bound by the decisions of the ARRL Awards Committee. COND.6. All
+entries become the property of the ARRL and are not returnable.
+
+Operating and Entry Restrictions
+OPRG.1. Call signs and exchange information must be sent, received, acknowledged, and logged
+correctly for a complete contact.
+OPRG.2. An operator may not use more than one call sign from any given location during the contest
+period.
+OPRG.3. Alternating CQs on two or more frequencies using the same band and mode is prohibited.
+OPRG.4. Each contact must include contemporaneous direct initiation by both operators making a
+contact. Initiation of a contact may be by either local or remote control.
+OPRG.5. Aeronautical and Maritime/Marine Mobile stations
+         OPRG.5.1. In contests in which DX stations may be worked by W/VE stations, contacts with
+aeronautical mobile and maritime mobile stations outside the US and Canada count for contact credit
+only.
+OPRG.6. Only one transmitted signal per band is permitted at any time.
+
+ARRL 160-Meter Contest Rules                     Version 1.2b                                     Page 5 of 9
+
+Station and Equipment Restrictions
+STTN.1. A transmitter used to contact one or more stations may not be subsequently used under any
+other call sign during the contest period, except
+ a) for family stations where more than one call sign has been issued, and then only if the second call
+sign is used by a different operator.
+b) for remote stations used by individual amateurs that have limited or no access to their own stations.
+This rule does not permit any operator to use multiple call signs at the same station to manufacture
+contacts to another station in the contest.
+STTN.2. All transmitters and receivers must be located within a 500-meter diameter circle, excluding
+antennas.
+STTN.3. Remote receiving installations outside the 500-meter circle are prohibited. Stations remotely
+controlled by radio link may use necessary equipment at the control point. This does not allow using the
+control point as another receiving location.
+
+
+Prohibited Conduct
+Examples of prohibited conduct include, but are not limited to:
+PROH.1. Claiming cross-band contacts.
+PROH.2. Use of systems such as repeaters, gateways, or digipeaters to relay on-the-air signals.
+Satellites may be used only if permitted by the contest rules. This does not apply to the remote control of
+a station.
+PROH.3. Arranging and confirmation of any contacts during or after the contest by use of any non-
+amateur radio means. All required elements of a contact must be exchanged via amateur radio.
+PROH.4. Misrepresenting contact times (“rubber clocking”) to meet band change or off time rules.
+PROH.5. Claiming excessive unverifiable contacts or multipliers (“log padding”).
+PROH.6. Transmitting signals with excessive bandwidth (e.g., spurious emissions) or harmonics.
+PROH.7. Failure to identify transmissions in a timely manner (i.e., for longer periods than 1 minute).
+PROH.8. Repeater input or output frequencies may not be used without the permission of the repeater
+owner.
+
+Log Checking Penalties
+Logs are cross-checked using custom software and human judgment.
+LGCK.1. Duplicate contacts are removed with no additional scoring penalty.
+LGCK.2. Contacts with call sign errors ("Busted") or that are not found in the corresponding log ("NIL")
+are removed from the log and an additional scoring penalty of the QSO point value of that contact is
+assessed.
+LGCK.3. Contacts with an incorrectly received exchange are removed with no additional scoring penalty.
+
+Disciplinary Actions
+DSCP.1. Disqualified entries will be listed in the published results, are not eligible for an award, and are
+not eligible to submit an entry in the next running of that contest.
+DSCP.2. Notification of Award Committee actions will be sent by email to the address provided with the
+log submission. The entrant has five days to appeal the decision to the Contest Program Manager. If
+there is no response, after that time the decision is final.
+
+DSCP.3. The Awards Committee reserves the right to change the category of any entry based on its
+examination of the log or other information.
+
+ARRL 160-Meter Contest Rules                   Version 1.2b                                    Page 6 of 9
+Log Submission Rules
+Version 1.01 – 30 April 2020
+
+Electronic Log Submission
+ELOG.1. The official ARRL format for electronic logs is the Cabrillo format (wwrof.org/cabrillo).
+        ELOG 1.1. A paper printout of an electronic log file is not an acceptable substitute. A utility for
+converting log files in non-Cabrillo format to Cabrillo is available at www.b4h.net/cabforms.
+ELOG.2. Electronic logs must be submitted via contest-log-submission.arrl.org with the exception of
+Field Day, Straight Key Night, 10 GHz and Up, ARRL EME, Rookie Roundup, and School Club Roundup.
+ELOG.3. Electronic logs are assumed to be signed as complying with all contest rules and conditions
+when they are submitted.
+ELOG.4. Multioperator logs must include the complete list of operators in the Cabrillo OPERATORS: field.
+
+
+
+Paper Log Submission
+PLOG.1. Entrants must use the most current official contest forms or an acceptable facsimile, as scoring
+rules, ARRL sections, etc., do change periodically. See the ARRL website for downloadable forms.
+PLOG.2 Paper logs may be mailed to ARRL, 225 Main St, Newington CT 06111, USA. Each paper log
+entry must be accompanied by a Summary Sheet listing all scoring information, the category of
+competition, and the entrant’s name.
+PLOG.3. Paper entries with 500 or more contacts must include an official dupe sheet for the contest.
+
+Log Submission Deadline
+LGDL.1. Entries must be sent to the ARRL by the log deadline published in the rules for each contest. For
+electronic submissions, the submission date and time is determined by the app confirmation. For paper
+entries submitted by mail, submission date and time is determined from the postmark.
+LGDL.2. Submitted entries will be listed on the Logs Received page until final results are published.
+LGDL.3. Logs not submitted or postmarked by the contest deadline are not eligible for awards.
+LGDL.4. Entries received at the ARRL after the contest submission deadline may not be included in the
+contest results.
+
+ARRL 160-Meter Contest Rules                   Version 1.2b                                    Page 7 of 9
+
+
+Definitions and Glossary
+Version 1.06 – 15 Jul 2022
+
+Automated Multi-Channel Decoder: Device such as CW Skimmer software that provides information
+about the identity and frequency of contest station transmissions while functioning independently of the
+operator’s direct control and participation. Software that displays multiple decoded signals at the same
+time is considered to be a multi-channel decoder.
+
+Band Changes: A band change consists of two consecutive contacts on different bands. For example,
+making a contact on 20 meters then on 40 meters and then on 20 meters counts as two band changes.
+
+Clock Hour: A clock hour is from zero to 59 minutes on the clock, not any 60 consecutive minutes.
+
+Digital (mode): Any mode defined as “data” in the FCC Part 97 rules (§97.3(c)(2)).
+
+Dupe Sheet: An alphanumerically sorted list of all contacts made during the contest, sorted by band and
+mode as appropriate. A list of duplicate contacts does not meet this requirement.
+
+DX Stations: Any non-W/VE station. This includes US possessions and territories in the Caribbean and
+Pacific and St. Paul Island (CY9) and Sable Island (CYØ). Exceptions such as the status of Hawaii (KH6)
+and Alaska (KL7) are stated in the Special Rules for each contest.
+
+DXCC Entities: defined by ARRL DXCC List
+
+Electronic Log or Entry: consists of any log submitted by electronic means.
+
+High Power (HP): 1500 watts PEP output or the maximum allowable power level established by the
+national licensing authority issuing the operator and/or station license, whichever is less.
+
+Low Power (LP):
+Below 30 MHz- 100 watts PEP output or less
+
+Maritime Mobile: For the purposes of ARRL contests, maritime mobile is defined as shipboard operation,
+outside of the territorial waters of the country (defined for these purposes as 12 miles offshore).
+
+Maximum Number of Signals: This Maximum Number does not include a signal necessary to provide
+spotting assistance, i.e. 2m packet connection. Other than that exception, it is the maximum number of
+signals that a station may emit at any time.
+
+Multioperator: More than one person performs all transmitting, receiving, and logging functions as well
+as equipment and antenna adjustments.
+
+Off Time: A period during which no contacts are logged. Unless otherwise specified, to count as off time,
+there must be at least 30 consecutive minutes in the log without a contact. During off time, operators may
+not listen to contest activity.
+
+ARRL 160-Meter Contest Rules                   Version 1.2b                                    Page 8 of 9
+QRP: 5 watts PEP output or less
+
+RTTY (mode): Any mode defined as “RTTY” in the FCC Part 97 rules (§97.3(c)(7)).
+
+Single Operator: One person performs all transmitting, receiving, and logging functions as well as
+equipment and antenna adjustments.
+
+Spotting/QSO Finding Assistance: Use of any technology that provides call sign or multiplier
+identification of a signal to the operator. This includes PSKReporter, Telnet, DX spotting websites or
+bulletin board systems, automated multi-channel decoders, etc. This also includes operating
+arrangements with other individuals, DX alerting nets, chat rooms, social media, live video streaming, etc.
+Such assistance may NOT be used to convey receipt or non-receipt of any required element of a contact
+or to request a repeat of any required element of a contact. Generating spotting information for use by
+other stations is not considered to be spotting assistance.
+
+W/VE stations: stations operating in the United States and District of Columbia with the exception of
+Alaska and Hawaii, and stations operating within the Canadian provinces and territories with the
+exception of the DXCC entities St Paul Island and Sable Island. (Exception – See the Special Rules for
+Sweepstakes and the 160 Meter Contest regarding US possessions and territories.)
+
+ARRL 160-Meter Contest Rules   Version 1.2b   Page 9 of 9
+
+==================================================================================================
+[2] https://www.arrl.org/160-meter   (fetched 2026-12-07; content section, tags stripped)
+==================================================================================================
+ About
+ Contest Objective: For Amateurs worldwide to exchange information with W/VE amateurs on 160-meter CW.
+DX-to-DX QSOs do not count for contest credit. Stations located in overseas and non-contiguous U.S. Territories may be worked by DX stations. This includes Alaska KL7, the Caribbean US possessions KP1-KP5, and all of the Pacific Ocean territories KH0-KH9, including Hawaii KH6. These stations can work BOTH domestic stations (US and VE) as well as DX stations around the world.
+Make sure your logging software is up to date before the contest to be sure it will accept these QSOs.
+Dates: First full weekend in December (GO HERE for date{s})
+Contest Period: Begins 2200 UTC Friday, ends 1559 UTC Sunday. This is a forty-two hour period with no time limitation.
+Multipliers: There are no changes to the list of 85 multipliers (as used in Sweepstakes and Field Day).  Canadian stations located in Yukon, Northwest Territories and Nunavut should continue to send TER (Territories) as their section.
+Click Here for the Complete ARRL 160-Meter Contest Rules (PDF)
+For contest information contact contests@arrl.org or (860) 594-0232
+Log Submission Deadline:
+Logs are due within SEVEN (7) days after the event is over. Logs may only be submitted electronically, online, via our web app at contest-log-submission.arrl.org/
+Logs that have been submitted electronically are listed on the Logs Received page. Click the contest name to see a list of submitted logs sorted by call sign or club name.
+Online Log Submission is required - Cabrillo formatted logs must be uploaded via our web app at contest-log-submission.arrl.org.  See note that follows:
+For all ARRL/IARU HF Contests, beginning September 30, 2026, Only Online Log Submission Will Be Accepted. For Cabrillo file assistance see https://www.b4h.net/cabforms/
+If you intend to transcribe then upload paper logs in to an electronic cabrillo file, possibly using Cabforms assistance described above, here are the historical forms used in the past:
+160M Summary Sheet
+160M Log Sheet
+Awards:
+Certificates will be awarded to the top-scoring QRP, low-power and high-power single-operator stations and low-power and high-power single-operator unlimited stations in each ARRL/RAC Section and DXCC country and to the top-scoring Multioperator High Power and Multioperator Low Power stations in each ARRL Division and continent. Printable certificates will be downloadable from contests.arrl.org/certificates.php.
+ Additional Information
+ Results and Feedback
+ Results from previous 160M Contests
+Tell us how you did! Send us feedback and photos!  Tell us what fun you had, and how you did, what challenges you faced, via our contest Soapbox page.  
+Send us your photos!   Please, send us your high-resolution photos – especially youth!  Kids (and us adults wanting to regain our youth!)  We love to see activity photos – Kids and adults having fun, operating, setting up antennas!  For higher resolution, please send your photos as 500kb to 3mb in size. ARRL is always looking for youth activity photos for Write-Ups, Strays and Upfront in QST!
+Please be sure to send a Photo Release for each person shown when submitting youth photos - found at www.arrl.org/photo-video-release-form. 
+ Full Contest Rules
+ Click Here for the Complete ARRL 160-Meter Contest Rules (PDF)
+
+==================================================================================================
+[3] https://contests.arrl.org/160m/   (fetched 2026-12-07; tags stripped)
+==================================================================================================
+
+ window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-XZ43WJ70E6'); 
+ARRL 160-Meter Contest
+ARRL Home
+Contests Home
+Calendar
+Log Submission
+Logs Received
+Scores
+Certificates
+Clubs
+Non-Contest Events
+Contests - 160-Meter Contest
+Rules
+Club Competition
+Calendar
+Logs Received
+Raw Scores
+Soapbox
+Articles/Line Scores
+Scores
+Club Scores
+Records
+LCRs
+Public Logs
+Other Contests
+2026: 2200Z, Dec 4 - 1559Z, Dec 6
+Logs due: 1559Z Dec 13
+For Amateurs worldwide to exchange information with W/VE amateurs on 160-meter CW.
+Send comments or questions about this page to 
+ARRL Contest Manager
+.
+Version: 1.5.1, Revised: August 16, 2023
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+
+==================================================================================================
+[4] https://contests.arrl.org/calendar.php   (fetched 2026-12-07; tags stripped, which runs the later years' cells together and splits the one cell that spans two months: read the 160M row as 2026 'Dec 4-6', 2027 'Dec 3-5', 2028 'Dec 1-3', 2029 'Nov 30-Dec 2', 2030 'Dec 6-8', 2031 'Dec 5-7')
+==================================================================================================
+The calendar below shows the dates of ARRL contests for the current and next five years.
+Contest | 2026 | 2027 | 2028 | 2029 | 2030 | 2031 | 
+160M   | Dec 4-6  | Dec 3-5 Dec 1-3 -Dec 2 Nov 30Dec 6-8 Dec 5-7 
+Version: 1.5.2, Revised: July 9, 2025
+
+==================================================================================================
+[5] https://contests.arrl.org/contestmultipliers.php?a=wve   (fetched 2026-12-07; tags stripped, cells on their own lines)
+==================================================================================================
+These are the names of the 85 W/VE sections used in ARRL contests, along with their standard abbreviations.
+  | 
+U.S. Call Area 0 | 
+ Colorado  | 
+ CO | 
+ Iowa  | 
+ IA | 
+ Kansas  | 
+ KS | 
+ Minnesota  | 
+ MN | 
+ Missouri  | 
+ MO | 
+ North Dakota  | 
+ ND | 
+ Nebraska  | 
+ NE | 
+ South Dakota  | 
+ SD | 
+  | 
+U.S. Call Area 1 | 
+ Connecticut  | 
+ CT | 
+ Eastern Massachusetts  | 
+ EMA | 
+ Maine  | 
+ ME | 
+ New Hampshire  | 
+ NH | 
+ Rhode Island  | 
+ RI | 
+ Vermont  | 
+ VT | 
+ Western Massachusetts  | 
+ WMA | 
+  | 
+U.S. Call Area 2 | 
+ Eastern New York  | 
+ ENY | 
+ New York City-Long Island  | 
+ NLI | 
+ Northern New Jersey  | 
+ NNJ | 
+ Northern New York  | 
+ NNY | 
+ Southern New Jersey  | 
+ SNJ | 
+ Western New York  | 
+ WNY | 
+  | 
+U.S. Call Area 3 | 
+ Delaware  | 
+ DE | 
+ Eastern Pennsylvania  | 
+ EPA | 
+ Maryland-DC  | 
+ MDC | 
+ Western Pennsylvania  | 
+ WPA | 
+  | 
+U.S. Call Area 4 | 
+ Alabama  | 
+ AL | 
+ Georgia  | 
+ GA | 
+ Kentucky  | 
+ KY | 
+ North Carolina  | 
+ NC | 
+ Northern Florida  | 
+ NFL | 
+ Puerto Rico  | 
+ PR | 
+ South Carolina  | 
+ SC | 
+ Southern Florida  | 
+ SFL | 
+ Tennessee  | 
+ TN | 
+ Virginia  | 
+ VA | 
+ US Virgin Islands  | 
+ VI | 
+ West Central Florida  | 
+ WCF | 
+  | 
+U.S. Call Area 5 | 
+ Arkansas  | 
+ AR | 
+ Louisiana  | 
+ LA | 
+ Mississippi  | 
+ MS | 
+ New Mexico  | 
+ NM | 
+ North Texas  | 
+ NTX | 
+ Oklahoma  | 
+ OK | 
+ South Texas  | 
+ STX | 
+ West Texas  | 
+ WTX | 
+  | 
+U.S. Call Area 6 | 
+ East Bay  | 
+ EB | 
+ Los Angeles  | 
+ LAX | 
+ Orange  | 
+ ORG | 
+ Pacific  | 
+ PAC | 
+ Santa Barbara  | 
+ SB | 
+ Santa Clara Valley  | 
+ SCV | 
+ San Diego  | 
+ SDG | 
+ San Francisco  | 
+ SF | 
+ San Joaquin Valley  | 
+ SJV | 
+ Sacramento Valley  | 
+ SV | 
+  | 
+U.S. Call Area 7 | 
+ Alaska  | 
+ AK | 
+ Arizona  | 
+ AZ | 
+ Eastern Washington  | 
+ EWA | 
+ Idaho  | 
+ ID | 
+ Montana  | 
+ MT | 
+ Nevada  | 
+ NV | 
+ Oregon  | 
+ OR | 
+ Utah  | 
+ UT | 
+ Western Washington  | 
+ WWA | 
+ Wyoming  | 
+ WY | 
+  | 
+U.S. Call Area 8 | 
+ Michigan  | 
+ MI | 
+ Ohio  | 
+ OH | 
+ West Virginia  | 
+ WV | 
+  | 
+U.S. Call Area 9 | 
+ Illinois  | 
+ IL | 
+ Indiana  | 
+ IN | 
+ Wisconsin  | 
+ WI | 
+  | 
+Canada | 
+ Alberta  | 
+ AB | 
+ British Columbia  | 
+ BC | 
+ Ontario Golden Horseshoe  | 
+ GH | 
+ Manitoba  | 
+ MB | 
+ New Brunswick  | 
+ NB | 
+ Newfoundland and Labrador  | 
+ NL | 
+ Nova Scotia  | 
+ NS | 
+ Ontario East  | 
+ ONE | 
+ Ontario North  | 
+ ONN | 
+ Ontario South  | 
+ ONS | 
+ Prince Edward Island  | 
+ PE | 
+ Quebec  | 
+ QC | 
+ Saskatchewan  | 
+ SK | 
+ Territories  | 
+ TER |
+
+==================================================================================================
+[6] https://www.arrl.org/files/file/Contest%20Forms/160%20Meter%20Summary%2012-2020.pdf   (fetched 2026-12-07; pdftotext -layout; 'Rev 12-2020')
+==================================================================================================
+160 METER CONTEST
+Call Used _____________________________         ARRL/RAC Section. - DXCC Entity__________________________
+
+Call of operator if different from call used ____________________________________________________
+
+Entry Category: Select ONLY one.
+_____ Single Operator QRP (5 W or less)                                 _____ Multioperator High Power
+_____ Single Operator Low Power (less than 150 W)                       _____ Multioperator Low Power
+_____ Single Operator High Power (more than 150 W)
+_____ Single Operator QRP Unlimited (5 W or less)
+_____ Single Operator Low Power Unlimited (less than 150 W)
+_____ Single Operator High Power Unlimited (more than 150 W)
+
+If multioperator, calls of all operators must be listed: _______________________________________________________
+ Did you use spotting assistance (DX Summit, DX Watch, CW Skimmer, internet chat rooms, etc)? _____ Yes _____ No
+
+                _____________________ X ____________________ = __________________
+                      QSO Points*            Multipliers            Claimed Score
+
+* Count 2 points for W/VE QSO, 5 points for DX
+
+
+             Claimed Score                           QSOs                               Multipliers                    Hours of Operation
+
+
+ Club participation? _____ Yes _____No
+ If yes, print the name of your ARRL Affiliated Club _____________________________________________________________
+ Note: Club secretary must submit list of eligible stations in order for club aggregate to be listed. Three or more entries must be
+ submitted.
+Rigs __________________________________________________________________________________________
+Antennas ______________________________________________________________________________________
+
+“I have observed all competition rules as well as all regulations for Amateur Radio in my country. My report is correct and true to
+the best of my knowledge. I agree to be bound by the decisions of the ARRL Awards Committee.”
+
+Date __________________        Signature ______________________________________________                  Call _________________
+
+Please enclose log, photos, comments, ideas, etc. with your entry and mail within 7 days after the contest to: 160 Meter Contest, ARRL
+Contests, 225 Main St, Newington, CT 06111.              Cabrillo logs must be uploaded to http://contest-log-submission.arrl.org
+
+ Multiplier Check-Off List
+ (Cross off each new section as worked)
+     1             2            3            4          5           6          7           8          9           Ø          VE
+     CT            ENY          DE           AL         AR          EB         AZ          MI         IL          CO         AB
+     EMA           NLI          EPA          GA         LA          LAX        EWA         OH         IN          IA         BC
+     ME            NNJ          MDC          KY         MS          ORG        ID          WV         WI          KS         GTA
+     NH            NNY          WPA          NC         NM          SB         MT                                 MN         MAR
+     RI            SNJ                       NFL        NTX         SCV        NV                                 MO         MB
+     VT            WNY                       SC         OK          SDG        OR                                 NE         NL
+     WMA                                     SFL        STX         SF         UT                                 ND         NT
+                                             TN         WTX         SJV        WWA                                SD         ONE
+                                             VA                     SV         WY                                            ONN
+                                             PR                     PAC        AK                                            ONS
+                                             VI                                                                              PE
+                                             WCF                                                                             QC
+                                                                                                                             SK
+
+Name ____________________________________________ Call _______________                      1. Remove duplicate QSOs from log.
+                                                                                            2. Copy ALL QSO info carefully. A
+Address _______________________________________________________________                        penalty is assessed for incorrectly copied
+                                                                                               QSO info.
+______________________________________________________________________                      3. Observe mailing deadline.
+Email Address __________________________________________________________                    4. Dupe/check sheets must accompany all
+                                                                                               paper entries of 500 or more QSOs.
+                                                                                                                                            Rev 12-2020
+
+==================================================================================================
+[7] https://contest-log-submission.arrl.org/index.php?eid=20   (fetched 2026-12-07; tags stripped; form controls shown as {kind name} and [option value]; club list dropped)
+==================================================================================================
+Attention! Click on the appropriate link in the left-navigation column if you wish to submit a log for a different ARRL contest.
+Use this form to submit your Cabrillo-formatted log to the ARRL for log checking. It will briefly check your log for proper formatting and completeness before uploading to the log-checking database. All fields are required. Click on the Submit Log button after completing the form.
+ {input action} 
+ {input eid} 
+Submitter's E-mail Address: {input emailadr}   Call Sign Used During Contest: {input callused} 
+Location During Contest: {select location} 
+ [option Select] Select ARRL/RAC sections or DX
+ [option DX] Outside US/Canada
+ [option CT] Connecticut
+ [option EMA] Eastern Massachusetts
+ [option ME] Maine
+ [option NH] New Hampshire
+ [option RI] Rhode Island
+ [option VT] Vermont
+ [option WMA] Western Massachusetts
+ [option ENY] Eastern New York
+ [option NLI] New York City-Long Island
+ [option NNJ] Northern New Jersey
+ [option NNY] Northern New York
+ [option SNJ] Southern New Jersey
+ [option WNY] Western New York
+ [option DE] Delaware
+ [option EPA] Eastern Pennsylvania
+ [option MDC] Maryland-DC
+ [option WPA] Western Pennsylvania
+ [option AL] Alabama
+ [option GA] Georgia
+ [option KY] Kentucky
+ [option NC] North Carolina
+ [option NFL] Northern Florida
+ [option SC] South Carolina
+ [option SFL] Southern Florida
+ [option WCF] West Central Florida
+ [option TN] Tennessee
+ [option VA] Virginia
+ [option PR] Puerto Rico
+ [option VI] Virgin Islands
+ [option AR] Arkansas
+ [option LA] Louisiana
+ [option MS] Mississippi
+ [option NM] New Mexico
+ [option NTX] North Texas
+ [option OK] Oklahoma
+ [option STX] South Texas
+ [option WTX] West Texas
+ [option EB] East Bay
+ [option LAX] Los Angeles
+ [option ORG] Orange
+ [option SB] Santa Barbara
+ [option SCV] Santa Clara Valley
+ [option SDG] San Diego
+ [option SF] San Francisco
+ [option SJV] San Joaquin Valley
+ [option SV] Sacramento Valley
+ [option PAC] Pacific
+ [option AZ] Arizona
+ [option EWA] Eastern Washington
+ [option ID] Idaho
+ [option MT] Montana
+ [option NV] Nevada
+ [option OR] Oregon
+ [option UT] Utah
+ [option WWA] Western Washington
+ [option WY] Wyoming
+ [option AK] Alaska
+ [option MI] Michigan
+ [option OH] Ohio
+ [option WV] West Virginia
+ [option IL] Illinois
+ [option IN] Indiana
+ [option WI] Wisconsin
+ [option CO] Colorado
+ [option IA] Iowa
+ [option KS] Kansas
+ [option MN] Minnesota
+ [option MO] Missouri
+ [option NE] Nebraska
+ [option ND] North Dakota
+ [option SD] South Dakota
+ [option NS] Nova Scotia
+ [option NB] New Brunswick
+ [option PE] Prince Edward Island
+ [option NL] Newfoundland/Labrador
+ [option QC] Quebec
+ [option GH] Ontario Golden Horseshoe
+ [option ONE] Ontario East
+ [option ONN] Ontario North
+ [option ONS] Ontario South
+ [option MB] Manitoba
+ [option SK] Saskatchewan
+ [option AB] Alberta
+ [option BC] British Columbia
+ [option TER] Territories (YT,NT,NU)
+   Station 6-Character Grid: {input hfgrid} (Find Grid)
+ARRL-Affiliated Contest Club: {select conclubabbrev} [club list dropped] 
+Attention: Maximum power for LP entries is now 100W
+What's the highest output power you used during the contest? 
+ {input reqpower} 5W or less   {input reqpower} 100W or less   {input reqpower} More than 100W   
+How many people operated under the call used during the contest? 
+ {input reqops} Only one   {input reqops} More than one   
+At any time during the contest, did you use spotting assistance of any kind,
+or software capable of simultaneously decoding multiple call signs? 
+ {input reqassist} Yes   {input reqassist} No   
+If you are 25 years old or younger, please enter your age: {input youthage} 
+Click on any overlay categories that describe your operation:
+ {input LIMITED} Limited Antennas (see rules) 
+Select Log File on Your Computer: {input logfile}   OR Paste your ADIF or Cabrillo-formatted log into the text area below:
+ {textarea logdata} 
+By submitting a log, I certify that I have observed all competition rules, as well as all regulations for Amateur Radio in my country. My report is correct and true to the best of my knowledge. I agree to be bound by the decisions of the ARRL Awards Committee. All contest rules are available at www.arrl.org/contest-rules/
+Send comments or questions about this page to ARRL Contest Manager.
+Version: 3.13.2, Revised: December 1, 2026
+Copyright © 2026 American Radio Relay League, Inc., All Rights Reserved
+
+==================================================================================================
+[8] https://contests.arrl.org/dbdownloads.php?eid=20&iid=1121&tsv   (fetched 2026-12-07; 'arrl-160-2025.tsv')
+==================================================================================================
+Header row and nine of the 1085 rows, verbatim (tab-separated):
+cabrillo_id	year	call	host	cat	section	dxcc	score	qso	mult	late_log_flag	club	minutes_on	ops
+ARRL-160	2025	4U1UN	4U1UN	SOLP		4U1U	2964	57	26	0		47	KO8SCA
+ARRL-160	2025	9A3JH	9A3JH	SOUHP		9A	2352	42	28	0		278	9A3JH
+ARRL-160	2025	9M6NA	9M6NA	SOHP		9M6	70	7	5	0		42	JE1JKL
+ARRL-160	2025	AL7JX	AL7JX	SOLP	AK		2	1	1	0		2	AL7JX
+ARRL-160	2025	JA3YBK	JA3YBK	MSHP		JA	2756	53	26	0		288	JF4FUF JG3MRT JG3WDN
+ARRL-160	2025	K1EO	K1EO	SOUHP	EMA		954	25	18	0	Yankee Clipper Contest Club	28	K1EO
+ARRL-160	2025	KH6AQ	KH6AQ	MSHP	PAC		76156	422	79	0		1229	AH7RF KH6AQ NH6V
+ARRL-160	2025	KP2M	KP2M	SOHP	VI		90480	453	87	0		462	KT3Y
+ARRL-160	2025	KP4AA	KP4AA	SOHP	PR		183435	821	105	0		1114	KP4AA
+
+Computed from the whole file on 2026-12-07, by the script that assembled this text (the whole file is not banked;
+re-download it to re-check). gen_arrl160.py asserts these lines and replays the nine rows above:
+  entries: 1085; with an empty 'section' and a 'dxcc' value (DX entrants): 97; with a 'section' (W/VE entrants): 988
+  every row's 'cabrillo_id' is ARRL-160
+  DX entrants whose score is exactly 2 x qso x mult: 58
+  DX entrants whose score is below 2 x qso x mult: 39 (the 'qso' column counts contacts that earned nothing)
+  DX entrants whose score is above 2 x qso x mult: 0
+  DX entrants whose score is a whole multiple of 2 x mult: all 97
+  'section' values among W/VE entrants: 83 distinct, PAC, PR, VI and AK among them
+  'cat' values: MSHP, MSLP, SOHP, SOLP, SOQRP, SOUHP, SOULP, SOUQRP
+
+==================================================================================================
+[9] https://contests.arrl.org/showpubliclog.php?cn=160m&yr=2025&call=K1EO  and  &call=4U1UN   (fetched 2026-12-07; served as plain text; excerpted)
+==================================================================================================
+K1EO (W/VE entrant, EMA) — header lines, the first two QSO lines and the one line for a DX station:
+START-OF-LOG: 3.0
+CONTEST: ARRL-160
+CALLSIGN: K1EO
+LOCATION: EMA
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: ASSISTED
+CATEGORY-POWER: HIGH
+CATEGORY-BAND: ALL
+CATEGORY-MODE: CW
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+CREATED-BY: N1MM LOGGER+ 1.0.11031.0
+HQ-CATEGORY: Single Operator Unlimited, High Power
+QSO: 1847 CW 2025-12-06 1953 K1EO 599 EMA W2GD 599 SNJ
+QSO: 1847 CW 2025-12-06 1953 K1EO 599 EMA K1LZ 599 ME
+QSO: 1831 CW 2025-12-07 0755 K1EO 599 EMA PJ2T 599
+
+Computed from the whole K1EO log: 25 QSO lines; 24 carry a received section (11 fields) and 1 — PJ2T — carries none
+(10 fields); 17 distinct sections. 24 x 2 + 1 x 5 = 53 points; 17 sections + 1 DXCC entity = 18. [8] lists K1EO at
+score 954, qso 25, mult 18, and 53 x 18 = 954. The 17 sections include Canadian ones (ONE, QC): neither the United
+States nor Canada was counted as a DXCC entity, or the multiplier would have been 20.
+
+4U1UN (DX entrant) — header lines and the first QSO line:
+START-OF-LOG: 3.0
+CONTEST: ARRL-160
+CALLSIGN: 4U1UN
+LOCATION: DX
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: NON-ASSISTED
+CATEGORY-POWER: LOW
+CATEGORY-BAND: ALL
+CATEGORY-MODE: CW
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+CREATED-BY: N1MM LOGGER+ 1.0.11031.0
+HQ-CATEGORY: Single Operator, Low Power
+QSO: 1839 CW 2025-12-06 2022 4U1UN 599 5NN K1LZ 599 ME
+
+Computed from the whole 4U1UN log: 60 QSO lines, every one with 11 fields — the logging program filled the sent
+exchange column, which a DX station does not have, with a second report.

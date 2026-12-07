@@ -305,6 +305,22 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   once, with the sent call standing as the exchange's callsign — is the
   sponsor's template. Research write-up:
   [`arrlss_rules.md`](research/arrlss_rules.md).
+- arrl160 (ARRL 160-Meter Contest): rules from ARRL's own document, "ARRL
+  160-Meter Contest Rules", Version 1.2b
+  (contests.arrl.org/ContestRules/160M-Rules.pdf, HTTP Last-Modified
+  2024-08-22) — the edition current on 2026-12-07; ARRL had published
+  nothing dated for 2027. Fetched 2026-12-07 with the contest page, the
+  portal, the calendar, the Contest Multipliers List, the 2020 summary
+  sheet, the upload form, the 2025 results database and two logs the
+  sponsor publishes, all banked in
+  [`arrl160_rules_2027.txt`](research/arrl160_rules_2027.txt);
+  [`gen_arrl160.py`](research/gen_arrl160.py) asserts every quoted sentence
+  against it. The December 2027 window is the rules' formula and the
+  calendar's printed dates. That a DX entrant's contacts score 2 points and
+  that the US and Canada are never DXCC multipliers are read from the
+  summary sheet, the results and a published log — recorded as a rule
+  inference. Research write-up:
+  [`arrl160_rules.md`](research/arrl160_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification
