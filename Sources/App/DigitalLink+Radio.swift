@@ -44,6 +44,7 @@ extension DigitalLink {
     func openRadioLink(_ port: Int, session: UUID) {
         guard let tcpPort = Self.port(port) else {
             radioNote = "\(port) is not a port number. Change the radio-link port in Setup."
+            Self.digitalLog.notice("radio-link port \(port, privacy: .public) is not a port number; radio link not opened")
             return
         }
         let server: any TCPServing
@@ -51,6 +52,7 @@ extension DigitalLink {
             server = try makeTCP(tcpPort)
         } catch {
             radioNote = Self.portFailure(error, port: tcpPort, setting: "radio-link port")
+            Self.digitalLog.notice("radio-link port \(tcpPort, privacy: .public) could not be opened: \(error.localizedDescription, privacy: .public)")
             return
         }
         tcp = server
@@ -77,7 +79,7 @@ extension DigitalLink {
     /// Closes the server. `TCPServer.close()` reports no disconnect, so the
     /// key is let go here rather than in the drop handler.
     func closeRadioLink() {
-        releaseKey()
+        releaseKey(cause: "link closed")
         tcp?.onClientConnected = nil
         tcp?.onReceive = nil
         tcp?.onClientDisconnected = nil
@@ -98,9 +100,10 @@ extension DigitalLink {
             // The real server closes a second connection unreported, so this
             // is the two views disagreeing: let go, and key nothing until a
             // clean reconnect.
-            releaseKey()
+            releaseKey(cause: "second connection")
             clientIsAmbiguous = true
             commander = CommanderParser()
+            Self.digitalLog.notice("radio-link: a second connection was reported while one is held; the key is let go and nothing is keyed until a clean reconnect")
             return
         }
         hasClient = true
@@ -108,14 +111,16 @@ extension DigitalLink {
         commander = CommanderParser()
         radioNote = nil
         radioPath = .throughApp
+        Self.digitalLog.notice("radio-link: client connected")
     }
 
     /// Tolerates a repeated or spurious drop: unkeying with nothing held
     /// sends nothing.
     private func clientDidDisconnect() {
-        releaseKey()
+        releaseKey(cause: "client dropped")
         guard hasClient else { return }
         forgetClient()
+        Self.digitalLog.notice("radio-link: client dropped")
     }
 
     private func clientDidSend(_ data: Data) {
@@ -124,7 +129,7 @@ extension DigitalLink {
         // Bytes WSJT-X never writes — a web page's HTTP request aimed at this
         // port, say — end the connection, and nothing in that read is acted
         // on (ruling R13).
-        if commander.violated { return dropStrayClient() }
+        if commander.violated { return dropStrayClient(offending: data) }
         for request in requests {
             // A request may end the session (nothing does today), so re-check.
             guard hasClient else { return }
@@ -134,11 +139,14 @@ extension DigitalLink {
 
     /// As any client drop: the key let go, the client forgotten. Then the
     /// server closes the connection; its report of the drop finds no client.
-    private func dropStrayClient() {
-        releaseKey()
+    /// `offending` is for the log only: its first bytes are shown as hex.
+    private func dropStrayClient(offending: Data = Data()) {
+        releaseKey(cause: "protocol violation")
         forgetClient()
         radioNote = Self.strayClientNote
         tcp?.dropClient()
+        let hex = offending.prefix(16).map { String(format: "%02X", $0) }.joined(separator: " ")
+        Self.digitalLog.notice("radio-link: protocol violation, client dropped; first bytes \(hex, privacy: .public)")
     }
 
     // MARK: Requests
@@ -146,31 +154,48 @@ extension DigitalLink {
     private func handle(_ request: CommanderRequest) {
         switch request {
         case .getFrequency:
+            Self.digitalLog.debug("radio-link: CmdGetFreq")
             if let hz = answerableFrequency() { tcp?.send(CommanderReply.frequency(hz: hz)) }
         case .getTXFrequency:
+            Self.digitalLog.debug("radio-link: CmdGetTXFreq")
             if let hz = answerableFrequency() { tcp?.send(CommanderReply.txFrequency(hz: hz)) }
         case .getSplit:
+            Self.digitalLog.debug("radio-link: CmdSendSplit")
             tcp?.send(CommanderReply.split(false))
         case .getMode:
+            Self.digitalLog.debug("radio-link: CmdSendMode")
             guard radio.isConnected else { return noteNoRadio() }
             tcp?.send(CommanderReply.mode(CommanderMode.commanderMode(forRadio: radio.radioState?.rawMode)))
         case .getTX:
+            Self.digitalLog.debug("radio-link: CmdSendTx")
             tcp?.send(CommanderReply.tx(radio.relayedTransmitLabel != nil))
         case .setFrequency(let hz):
+            Self.digitalLog.notice("radio-link: CmdSetFreq \(hz, privacy: .public) Hz")
             setRadioFrequency(hz)
         case .setFrequencyAndMode(let hz, let mode):
+            Self.digitalLog.notice("radio-link: CmdSetFreqMode \(hz, privacy: .public) Hz, mode \(mode, privacy: .public)")
             setRadioFrequency(hz)
             setRadioMode(mode)
         case .setMode(let mode):
+            Self.digitalLog.notice("radio-link: CmdSetMode \(mode, privacy: .public)")
             setRadioMode(mode)
         case .transmit(true):
+            Self.digitalLog.notice("radio-link: CmdTX")
             keyIfAllowed()
         case .transmit(false):
-            releaseKey()
+            Self.digitalLog.notice("radio-link: CmdRX")
+            releaseKey(cause: "CmdRX")
         case .split:
+            Self.digitalLog.notice("radio-link: split requested; the app does not do split")
             radioNote = Self.splitNote
-        case .unknown:
-            break
+        case .unknown(let name):
+            // CmdSetTXFreq and any other setter WSJT-X sends that the app does
+            // not act on; the polling ones stay at debug.
+            if name.hasPrefix("CmdSet") {
+                Self.digitalLog.notice("radio-link: \(name, privacy: .public) not acted on")
+            } else {
+                Self.digitalLog.debug("radio-link: \(name, privacy: .public) not acted on")
+            }
         }
     }
 
@@ -190,15 +215,29 @@ extension DigitalLink {
     }
 
     private func setRadioFrequency(_ hz: Int) {
-        guard radio.isConnected else { return noteNoRadio() }
-        guard Self.commandableHz.contains(hz) else { return }
+        guard radio.isConnected else {
+            Self.digitalLog.notice("radio-link: frequency \(hz, privacy: .public) Hz not set: \(Self.noRadioNote, privacy: .public)")
+            return noteNoRadio()
+        }
+        guard Self.commandableHz.contains(hz) else {
+            Self.digitalLog.notice("radio-link: frequency \(hz, privacy: .public) Hz not set: out of range")
+            return
+        }
         radio.setFrequency(kHz: Double(hz) / 1000)
+        Self.digitalLog.notice("radio-link: radio frequency set to \(hz, privacy: .public) Hz")
     }
 
     private func setRadioMode(_ commanderMode: String) {
-        guard radio.isConnected else { return noteNoRadio() }
-        guard Self.commanderModesIn.contains(commanderMode) else { return }
+        guard radio.isConnected else {
+            Self.digitalLog.notice("radio-link: mode \(commanderMode, privacy: .public) not set: \(Self.noRadioNote, privacy: .public)")
+            return noteNoRadio()
+        }
+        guard Self.commanderModesIn.contains(commanderMode) else {
+            Self.digitalLog.notice("radio-link: mode \(commanderMode, privacy: .public) not set: not a mode the link hands the radio")
+            return
+        }
         radio.setMode(rawMode: CommanderMode.radioMode(for: commanderMode))
+        Self.digitalLog.notice("radio-link: radio mode set to \(commanderMode, privacy: .public)")
     }
 
     // MARK: The key
@@ -208,20 +247,30 @@ extension DigitalLink {
     private func keyIfAllowed() {
         guard hasClient, !clientIsAmbiguous else {
             radioNote = Self.secondClientNote
+            Self.digitalLog.notice("radio-link: key refused: \(Self.secondClientNote, privacy: .public)")
             return
         }
         // Heartbeats are the dead man's handle: with none arriving, nothing
         // would notice the program dying with the key down.
         guard phase == .linked else {
             radioNote = Self.noHeartbeatNote
+            Self.digitalLog.notice("radio-link: key refused: \(Self.noHeartbeatNote, privacy: .public)")
             return
         }
-        guard radio.isConnected else { return noteNoRadio() }
+        guard radio.isConnected else {
+            Self.digitalLog.notice("radio-link: key refused: \(Self.noRadioNote, privacy: .public)")
+            return noteNoRadio()
+        }
         guard radio.canRelayTransmit else {
             radioNote = Self.cannotKeyNote
+            Self.digitalLog.notice("radio-link: key refused: \(Self.cannotKeyNote, privacy: .public)")
             return
         }
-        guard radio.setRelayedTransmit(true, label: Self.programName) else { return }
+        guard radio.setRelayedTransmit(true, label: Self.programName) else {
+            Self.digitalLog.notice("radio-link: key refused: the radio would not key")
+            return
+        }
+        Self.digitalLog.notice("radio-link: keyed for \(Self.programName, privacy: .public)")
         // Keyed: a note that said the last request was not keyed is stale.
         // Notes about something else — the split, a dropped stray — stay.
         if let note = radioNote, Self.notKeyedNotes.contains(note) { radioNote = nil }
@@ -229,8 +278,10 @@ extension DigitalLink {
 
     /// Unkey if the relay holds the key for this link. Sends nothing when it
     /// does not — so every trigger can call it freely.
-    func releaseKey() {
+    /// `cause` is for the log only: why the key is being let go.
+    func releaseKey(cause: String = "not given") {
         guard radio.relayedTransmitLabel == Self.programName else { return }
         radio.setRelayedTransmit(false, label: Self.programName)
+        Self.digitalLog.notice("radio-link: unkeyed: \(cause, privacy: .public)")
     }
 }

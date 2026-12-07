@@ -494,6 +494,19 @@ UDP server), or this app's feed (**Send QSOs as they are logged** in the
 **RUMlog** toolbar pane). Keeping this app's feed is the better choice,
 because its copy carries the contest in its Note.
 
+If RUMlogNG is itself listening for WSJT-X on the same UDP port (2237 by
+default), this app cannot open that port and says so beside the UDP port
+setting. Either stop RUMlogNG listening for WSJT-X, or give WSJT-X and this app
+a different port; RUMlogNG then gets each contact once, from this app's own
+broadcast.
+
+Everything the link does is traced to the unified log, category `digital` —
+`/usr/bin/log show --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "digital"' --last 10m`
+shows it starting, WSJT-X's heartbeat arriving or going silent, each reply and
+halt sent, each contact appended or refused with its reason, and the radio
+link's commands and every unkey with its cause. (zsh shadows `log`, so give the
+full path.)
+
 ## Scoring
 
 The score sidebar shows a running total, a QSOs-by-band/mode matrix, the full

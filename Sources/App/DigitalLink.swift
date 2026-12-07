@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 
 /// The link to WSJT-X for FT8 and FT4 (design 2026-12-06): decodes in, replies
 /// out, contacts logged, and — when WSJT-X uses this app as its radio — the
@@ -68,6 +69,9 @@ final class DigitalLink {
 
     /// The program's name: the TX badge's label while the relay holds the key.
     nonisolated static let programName = "WSJT-X"
+    /// Diagnostics for the bench: `/usr/bin/log show --predicate 'category == "digital"'`.
+    /// Notice level, so the lines outlast the quick purge of info lines.
+    nonisolated static let digitalLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "digital")
     nonisolated static let bundleIdentifier = "org.k1jt.wsjtx"
     /// Three missed 15 s heartbeats.
     nonisolated static let silenceLimit: TimeInterval = 45
@@ -169,6 +173,8 @@ final class DigitalLink {
     @ObservationIgnored private var decodeSequence: UInt64 = 0
     /// Set by any highlight sent; `CLEARALL!` goes out on letting go only then.
     @ObservationIgnored private var highlightsSent = false
+    /// Whether the limit being hit has been logged since the list last fell under it.
+    @ObservationIgnored private var highlightLimitLogged = false
 
     // MARK: The radio side's state (DigitalLink+Radio.swift)
 
@@ -194,6 +200,7 @@ final class DigitalLink {
     func start(_ newConfig: Config) {
         if session != nil {
             guard newConfig != config else { return }
+            Self.digitalLog.notice("link restarting: settings changed")
             tearDown()
             open(newConfig)
             return
@@ -203,6 +210,9 @@ final class DigitalLink {
         if !isProgramRunning() {
             launchedProgram = true
             launchProgram()
+            Self.digitalLog.notice("launch of WSJT-X asked")
+        } else {
+            Self.digitalLog.notice("WSJT-X is already running; not launched")
         }
     }
 
@@ -210,21 +220,33 @@ final class DigitalLink {
     /// Activity pane, switch WSJT-X back to the configuration it was found in,
     /// send `Close` only if this app launched it, and close both listeners.
     /// Harmless before `start` and when repeated.
-    func stop() {
-        releaseKey()
+    /// `reason` is for the log only: disconnect, window closed, quit.
+    func stop(because reason: String = "not given") {
+        let wasListening = session != nil
+        releaseKey(cause: "stop")
         if session != nil {
             clearHighlights()
-            if let original = switchedFrom { send(.switchConfiguration(id: instanceID ?? "", name: original)) }
-            if launchedProgram { send(.close(id: instanceID ?? "")) }
+            if let original = switchedFrom {
+                if send(.switchConfiguration(id: instanceID ?? "", name: original)) {
+                    Self.digitalLog.notice("WSJT-X switched back to configuration \(original, privacy: .public)")
+                }
+            }
+            if launchedProgram {
+                if send(.close(id: instanceID ?? "")) {
+                    Self.digitalLog.notice("Close sent to WSJT-X (this app launched it)")
+                }
+            }
         }
         tearDown()
         launchedProgram = false
         switchedFrom = nil
+        if wasListening { Self.digitalLog.notice("link stopped: \(reason, privacy: .public)") }
     }
 
     private func open(_ newConfig: Config) {
         guard let port = Self.port(newConfig.udpPort) else {
             phase = .failed("\(newConfig.udpPort) is not a port number. Change the UDP port in Setup.")
+            Self.digitalLog.notice("UDP port \(newConfig.udpPort, privacy: .public) is not a port number; link not started")
             return
         }
         let listener: any UDPListening
@@ -232,6 +254,7 @@ final class DigitalLink {
             listener = try makeUDP(port)
         } catch {
             phase = .failed(Self.portFailure(error, port: port, setting: "UDP port"))
+            Self.digitalLog.notice("UDP port \(port, privacy: .public) could not be opened: \(error.localizedDescription, privacy: .public)")
             return
         }
         let session = UUID()
@@ -247,13 +270,14 @@ final class DigitalLink {
         phase = .listening
         openRadioLink(newConfig.radioPort, session: session)
         cancelTimer = startTimer(Self.watchdogInterval) { [weak self] in self?.tick() }
+        Self.digitalLog.notice("link started: UDP port \(port, privacy: .public), radio-link port \(newConfig.radioPort, privacy: .public), configuration \"\(newConfig.configuration, privacy: .public)\"")
     }
 
     /// Everything a session holds, let go. Unkeys first; then, while the
     /// listener can still send, clears any highlights (a restart's case —
     /// `stop` has already cleared them).
     private func tearDown() {
-        releaseKey()
+        releaseKey(cause: "link closed")
         clearHighlights()
         cancelTimer?()
         cancelTimer = nil
@@ -311,6 +335,7 @@ final class DigitalLink {
     func programLaunchFailed(_ reason: String) {
         phase = .failed(reason)
         launchedProgram = false
+        Self.digitalLog.notice("launch of WSJT-X failed: \(reason, privacy: .public)")
     }
 
     // MARK: The window
@@ -346,7 +371,8 @@ final class DigitalLink {
         guard session != nil, phase == .linked, let lastHeard,
               now().timeIntervalSince(lastHeard) >= Self.silenceLimit else { return }
         phase = .lost
-        releaseKey()
+        Self.digitalLog.notice("heartbeat lost: nothing heard from WSJT-X for \(Int(Self.silenceLimit), privacy: .public) s")
+        releaseKey(cause: "heartbeat lost")
     }
 
     // MARK: Datagrams in
@@ -360,15 +386,32 @@ final class DigitalLink {
         if instanceID == nil { instanceID = id }
         guard id == instanceID else {
             if ignoredInstances.count < Self.ignoredInstanceLimit {
-                ignoredInstances.insert(String(id.prefix(64)))
+                let ignoredID = String(id.prefix(64))
+                if !ignoredInstances.contains(ignoredID) {
+                    Self.digitalLog.notice("second WSJT-X instance ignored: \(ignoredID, privacy: .public) (linked to \(self.instanceID ?? "", privacy: .public))")
+                }
+                ignoredInstances.insert(ignoredID)
             }
             return
         }
         self.peer = peer
         lastHeard = now()
+        let phaseBefore = phase
         switch phase {
         case .listening, .lost, .failed: phase = .linked
         case .off, .linked: break
+        }
+        switch phaseBefore {
+        case .lost:
+            Self.digitalLog.notice("heartbeat back: WSJT-X \(id, privacy: .public) is being heard again")
+        case .listening, .failed:
+            if case .heartbeat(_, let maxSchema, let version, let revision) = message {
+                Self.digitalLog.notice("linked to WSJT-X \(id, privacy: .public), version \(version, privacy: .public) \(revision, privacy: .public), schema \(min(WSJTXMessage.highestSchema, max(2, maxSchema)), privacy: .public)")
+            } else {
+                Self.digitalLog.notice("linked to WSJT-X \(id, privacy: .public) (first heard from a message other than a heartbeat), schema \(self.schema, privacy: .public)")
+            }
+        case .off, .linked:
+            break
         }
         switch message {
         case .heartbeat(_, let maxSchema, _, _):
@@ -401,7 +444,8 @@ final class DigitalLink {
 
     /// WSJT-X quit. Nothing of it is left to talk to, and it is not ours to close.
     private func programClosed() {
-        releaseKey()
+        Self.digitalLog.notice("WSJT-X sent Close: it is quitting")
+        releaseKey(cause: "WSJT-X closed")
         instanceID = nil
         peer = nil
         lastHeard = nil
@@ -421,14 +465,19 @@ final class DigitalLink {
         guard !wanted.isEmpty, s.configurationName != wanted else { return }
         switchSentThisSession = true
         if switchedFrom == nil, !s.configurationName.isEmpty { switchedFrom = s.configurationName }
-        send(.switchConfiguration(id: s.id, name: wanted))
+        if send(.switchConfiguration(id: s.id, name: wanted)) {
+            Self.digitalLog.notice("WSJT-X asked to switch configuration \(s.configurationName, privacy: .public) -> \(wanted, privacy: .public)")
+        }
     }
 
     // MARK: Commands out
 
-    private func send(_ command: WSJTXCommand) {
-        guard let udp, let peer, instanceID != nil else { return }
+    /// Whether the datagram went out: false when there is no peer to send to.
+    @discardableResult
+    private func send(_ command: WSJTXCommand) -> Bool {
+        guard let udp, let peer, instanceID != nil else { return false }
         udp.send(command.encoded(schema: schema), to: peer)
+        return true
     }
 
     func moveSelection(by delta: Int) {
@@ -443,13 +492,19 @@ final class DigitalLink {
     /// WSJT-X `Reply`, echoing the decode's own fields exactly.
     func answer(_ id: UUID) {
         guard let entry = list.entries.first(where: { $0.id == id }) else { return }
-        send(.reply(to: entry.decode, modifiers: 0))
+        if send(.reply(to: entry.decode, modifiers: 0)) {
+            Self.digitalLog.notice("Reply sent to \(entry.call, privacy: .public) (decode time \(entry.decode.timeMs, privacy: .public) ms, SNR \(entry.decode.snr, privacy: .public))")
+        }
     }
 
     /// `HaltTx`, and unkey if the app holds the key for WSJT-X.
     func haltTransmit() {
-        if let instanceID { send(.haltTx(id: instanceID, autoTxOnly: false)) }
-        releaseKey()
+        if let instanceID {
+            if send(.haltTx(id: instanceID, autoTxOnly: false)) {
+                Self.digitalLog.notice("HaltTx sent")
+            }
+        }
+        releaseKey(cause: "halt")
     }
 
     /// "FT8" / "FT4" → `Configure`, every other field "no change"; any other
@@ -457,7 +512,9 @@ final class DigitalLink {
     func setMode(_ rawMode: String) {
         let mode = rawMode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard mode == "FT8" || mode == "FT4", let status, let instanceID else { return }
-        send(.configureMode(id: instanceID, mode: mode, keeping: status))
+        if send(.configureMode(id: instanceID, mode: mode, keeping: status)) {
+            Self.digitalLog.notice("Configure sent: mode \(mode, privacy: .public)")
+        }
     }
 
     /// Bring the WSJT-X window forward.
@@ -531,6 +588,14 @@ final class DigitalLink {
                 wanted[entry.call] = entry.status
             }
         }
+        if judged, list.entries.count > highlightLimit {
+            if !highlightLimitLogged {
+                highlightLimitLogged = true
+                Self.digitalLog.notice("highlight limit of \(self.highlightLimit, privacy: .public) reached: \(self.list.entries.count, privacy: .public) callers listed, the oldest are not coloured in WSJT-X")
+            }
+        } else {
+            highlightLimitLogged = false
+        }
         let id = instanceID ?? ""
         for call in highlighted.keys.sorted(by: { isNewer($1, than: $0) }) where wanted[call] == nil {
             highlighted[call] = nil
@@ -592,7 +657,11 @@ final class DigitalLink {
     /// its reason, never dropped silently.
     private func log(_ qso: WSJTXLoggedQSO) {
         let key = LoggedKey(qso)
-        guard !loggedKeys.contains(key) else { return }
+        Self.digitalLog.notice("QSOLogged received: \(key.call, privacy: .public) \(key.mode, privacy: .public) \(qso.txFrequencyHz, privacy: .public) Hz, off \(qso.timeOff.formatted(.iso8601), privacy: .public)")
+        guard !loggedKeys.contains(key) else {
+            Self.digitalLog.notice("QSOLogged for \(key.call, privacy: .public) is a duplicate datagram; ignored")
+            return
+        }
         loggedKeys.append(key)
         if loggedKeys.count > Self.loggedMemory { loggedKeys.removeFirst(loggedKeys.count - Self.loggedMemory) }
         let call = String(key.call.prefix(20))
@@ -601,13 +670,18 @@ final class DigitalLink {
         switch DigitalContact.rows(for: qso, log: document.log, contest: contest) {
         case .success(let rows):
             document.append(qsos: rows, undoManager: sink.undoManager())
+            let band = DigitalContact.band(forHz: qso.txFrequencyHz)?.rawValue ?? "unknown band"
+            let logName = sink.contestName()
+            Self.digitalLog.notice("\(call, privacy: .public) appended: \(rows.count, privacy: .public) row(s) to \(logName, privacy: .public), \(band, privacy: .public)")
             sink.keep()
+            Self.digitalLog.notice("\(call, privacy: .public) kept: the window was asked to save the log")
         case .failure(let refusal):
             keepUnlogged(call, refusal.reason)
         }
     }
 
     private func keepUnlogged(_ call: String, _ reason: String) {
+        Self.digitalLog.notice("\(call, privacy: .public) not logged: \(reason, privacy: .public)")
         unlogged.append(Unlogged(id: UUID(), call: call, reason: reason))
         if unlogged.count > Self.unloggedLimit { unlogged.removeFirst(unlogged.count - Self.unloggedLimit) }
     }

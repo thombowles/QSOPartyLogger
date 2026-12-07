@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 
 /// Which log window the one WSJT-X link logs into, whether that window's
 /// decode list is on screen, and when the link is let go (design 2026-12-06,
@@ -90,19 +91,29 @@ final class DecodeListOwnership {
     func windowVisibilityChanged(_ id: UUID, showing isShowing: Bool) {
         guard windows[id] != nil else { return }
         showing[id] = isShowing
-        if owner == id { applyPanel() }
+        if owner == id {
+            Self.log("owner window \(Self.short(id)) is \(isShowing ? "showing" : "not showing"); the list follows")
+            applyPanel()
+        }
     }
 
     func windowClosed(_ id: UUID) {
         if owner == id {
-            stopLink()
+            Self.log("owner window \(Self.short(id)) closed")
+            stopLink(because: "owner window closed")
             owner = nil
             contestName = nil
         }
         windows[id] = nil
         showing[id] = nil
         order.removeAll { $0 == id }
-        if windows.isEmpty { stopLink() }
+        if windows.isEmpty { stopLink(because: "last log window closed") }
+    }
+
+    private nonisolated static func short(_ id: UUID) -> String { String(id.uuidString.prefix(8)) }
+
+    private nonisolated static func log(_ message: String) {
+        DigitalLink.digitalLog.notice("\(message, privacy: .public)")
     }
 
     // MARK: The list
@@ -111,6 +122,9 @@ final class DecodeListOwnership {
     func take(_ id: UUID, config: DigitalLink.Config, sink: DigitalLink.Sink?) {
         if let previous = owner, previous != id {
             windows[previous]?.panelOnScreen(false)
+            Self.log("list moved from window \(Self.short(previous)) to window \(Self.short(id))")
+        } else if owner == nil {
+            Self.log("list taken by window \(Self.short(id))")
         }
         owner = id
         contestName = sink?.contestName
@@ -122,6 +136,7 @@ final class DecodeListOwnership {
         link.attach(sink)
         applyPanel()
         observeTermination()
+        Self.log("list shown in window \(Self.short(id)); contacts log there")
     }
 
     /// ⇧⌘F in a window: in the window whose list is on screen it hides the
@@ -142,6 +157,7 @@ final class DecodeListOwnership {
         guard owner == id else { return }
         listWanted = false
         applyPanel()
+        Self.log("list hidden in window \(Self.short(id)); logging continues")
     }
 
     /// Whether the owner's panel should be on screen right now.
@@ -160,11 +176,12 @@ final class DecodeListOwnership {
     /// Let go of WSJT-X: no log attached, listeners closed, the key released,
     /// its configuration put back (`DigitalLink.stop`). The panel is left as
     /// it is; the operator's Disconnect (`disconnect`) also hides it.
-    func stopLink() {
+    /// `reason` is for the log only.
+    func stopLink(because reason: String = "not given") {
         guard linkInUse else { return }
         let link = link()
         link.attach(nil)
-        link.stop()
+        link.stop(because: reason)
         linkInUse = false
     }
 
@@ -173,7 +190,8 @@ final class DecodeListOwnership {
     /// shows the list and connects again. The window keeps the list, so Setup
     /// and Connect still open on it. Harmless with nothing linked.
     func disconnect() {
-        stopLink()
+        Self.log("disconnect asked")
+        stopLink(because: "disconnect")
         listWanted = false
         applyPanel()
     }
@@ -203,6 +221,7 @@ final class DecodeListOwnership {
     func configChanged(_ config: DigitalLink.Config) {
         guard linkInUse else { return }
         link().start(config)
+        Self.log("settings changed while linked; link told the new settings")
     }
 
     // MARK: Setup
@@ -310,7 +329,8 @@ final class DecodeListOwnership {
     /// no setting is read.
     func applicationWillTerminate() {
         let wasInUse = linkInUse
-        stopLink()
+        Self.log("applicationWillTerminate: link \(wasInUse ? "in use; letting go and disconnecting the radio" : "not in use")")
+        stopLink(because: "app quit")
         guard wasInUse else { return }
         link().radio.disconnect()
     }
