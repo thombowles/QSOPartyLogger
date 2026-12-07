@@ -121,7 +121,8 @@ struct LogFolder: Sendable {
             updatedAt: modified,
             sourceFileName: fileURL.lastPathComponent,
             program: contest?.family == .program,
-            event: contest?.family == .specialEvent
+            event: contest?.family == .specialEvent,
+            sessions: (contest?.schedule ?? []).isEmpty ? contest?.weeklySessions ?? [] : []
         )
     }
 

@@ -66,7 +66,7 @@ final class HubSpotClient {
                 guard let self else { return }
                 let delay: TimeInterval
 
-                if HubPollPolicy.shouldPoll(now: Date(), schedule: party.schedule) {
+                if HubPollPolicy.shouldPoll(now: Date(), schedule: party.scheduleWindows(around: Date())) {
                     if self.status != .polling {
                         self.status = .polling
                         self.log("*** \(party.name) window is open — polling resumed")

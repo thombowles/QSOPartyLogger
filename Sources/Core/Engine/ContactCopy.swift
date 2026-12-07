@@ -126,7 +126,9 @@ enum ContactCopy {
               })
         else { return .skip(.modeNotRun(first.rawMode)) }
 
-        if inOffPeriod(first.timestampUTC, schedule: targetParty.schedule) { return .skip(.notRunning) }
+        if inOffPeriod(first.timestampUTC, schedule: targetParty.scheduleWindows(around: first.timestampUTC)) {
+            return .skip(.notRunning)
+        }
 
         // A log whose own contacts are days from this one is another
         // weekend's, left open as a tab — finished, perhaps not yet sent in.

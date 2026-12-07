@@ -107,7 +107,7 @@ enum PartyCatalog {
     ) -> PartyDefinition? {
         let state = operatorState.uppercased()
         let running = allParties(bundle: bundle).filter { party in
-            party.schedule?.contains { $0.start <= date && date < $0.end } == true
+            party.scheduleWindows(around: date)?.contains { $0.start <= date && date < $0.end } == true
         }
         guard !running.isEmpty else { return nil }
 

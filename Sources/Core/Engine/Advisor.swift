@@ -258,7 +258,7 @@ enum Advisor {
         // After the last operating window there is nothing left to advise
         // about, so the section as a whole goes quiet rather than counting
         // down to a contest that is over.
-        if let schedule = party.schedule, !schedule.isEmpty,
+        if let schedule = party.scheduleWindows(around: now), !schedule.isEmpty,
            let last = schedule.map(\.end).max(), now > last {
             return ([], State(dismissed: state.dismissed))
         }
@@ -817,7 +817,7 @@ enum Advisor {
     // MARK: 5 — the party's own clock
 
     private static func scheduleEdge(party: PartyDefinition, now: Date) -> [Advisory] {
-        guard let schedule = party.schedule?.sorted(by: { $0.start < $1.start }),
+        guard let schedule = party.scheduleWindows(around: now)?.sorted(by: { $0.start < $1.start }),
               !schedule.isEmpty else { return [] }
 
         if let open = schedule.first(where: { $0.start <= now && now <= $0.end }) {

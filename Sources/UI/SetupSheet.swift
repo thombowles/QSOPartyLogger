@@ -125,6 +125,10 @@ struct SetupSheet: View {
                         Text(scheduleText(windows))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if let sessions = party?.weeklySessions, !sessions.isEmpty {
+                        Text(weeklyText(sessions))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                     if let party {
                         verificationNotice(party)
@@ -784,6 +788,22 @@ struct SetupSheet: View {
         return windows
             .map { "\(formatter.string(from: $0.start)) – \(formatter.string(from: $0.end))" }
             .joined(separator: "  ·  ")
+    }
+
+    /// The sponsor's weekly formula, then the next session as a date — the
+    /// one thing the formula leaves the operator to work out.
+    private func weeklyText(_ sessions: [WeeklySession]) -> String {
+        let now = Date()
+        let summary = WeeklySession.summary(sessions)
+        guard let next = WeeklySession.windows(sessions, around: now).first(where: { $0.end > now }) else {
+            return summary
+        }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d HHmm'Z'"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        let lead = next.start <= now ? "on now until" : "next"
+        return "\(summary)  ·  \(lead) \(formatter.string(from: next.start <= now ? next.end : next.start))"
     }
 
     private func filteredCounties(_ party: PartyDefinition) -> [County] {

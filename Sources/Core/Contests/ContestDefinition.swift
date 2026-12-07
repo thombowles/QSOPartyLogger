@@ -13,6 +13,9 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     let notes: String?
     let caveats: [PartyDefinition.Caveat]
     let schedule: [PartyDefinition.ScheduleWindow]?
+    /// Standing weekly sessions, for a contest whose sponsor prints a
+    /// formula and no dates (`WeeklySession`). Empty everywhere else.
+    let weeklySessions: [WeeklySession]
     let bands: [Band]
     let modeClasses: [ModeClass]
     /// Concrete modes that count when a class is too coarse (a RTTY-only
@@ -74,6 +77,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
 
     init(schemaVersion: Int = 2, id: String, name: String, family: ContestFamily, sponsor: String? = nil,
          notes: String? = nil, caveats: [PartyDefinition.Caveat] = [], schedule: [PartyDefinition.ScheduleWindow]? = nil,
+         weeklySessions: [WeeklySession] = [],
          bands: [Band], modeClasses: [ModeClass], allowedRawModes: [String]? = nil, excludedRawModes: [String] = [], tokenSets: [TokenSet] = [],
          sides: [Side], exchange: [ExchangeElement], multipliers: [MultiplierClass], points: [PointRule],
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
@@ -89,6 +93,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.notes = notes
         self.caveats = caveats
         self.schedule = schedule
+        self.weeklySessions = weeklySessions
         self.bands = bands
         self.modeClasses = modeClasses
         self.allowedRawModes = allowedRawModes
@@ -115,7 +120,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, bands, modeClasses, allowedRawModes, excludedRawModes
+        case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, weeklySessions, bands, modeClasses, allowedRawModes, excludedRawModes
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
         case operatingTime, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
@@ -133,6 +138,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             notes: try c.decodeIfPresent(String.self, forKey: .notes),
             caveats: try c.decodeIfPresent([PartyDefinition.Caveat].self, forKey: .caveats) ?? [],
             schedule: try c.decodeIfPresent([PartyDefinition.ScheduleWindow].self, forKey: .schedule),
+            weeklySessions: try c.decodeIfPresent([WeeklySession].self, forKey: .weeklySessions) ?? [],
             bands: try c.decode([Band].self, forKey: .bands),
             modeClasses: try c.decodeIfPresent([ModeClass].self, forKey: .modeClasses) ?? ModeClass.allCases,
             allowedRawModes: try c.decodeIfPresent([String].self, forKey: .allowedRawModes),
@@ -259,6 +265,10 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         guard let last = points.last, last.when.isEmpty else { throw ContestValidationError.pointsWithoutDefault }
         guard !cabrillo.contest.isEmpty else { throw ContestValidationError.noCabrilloContest }
         guard schemaVersion == 2 else { throw ContestValidationError.unsupportedSchemaVersion(schemaVersion) }
+
+        for session in weeklySessions where !session.isValid {
+            throw ContestValidationError.badWeeklySession("\(session.weekday.rawValue) \(session.startUTC)")
+        }
 
         var seenSides = Set<String>()
         for s in sides {
@@ -441,6 +451,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
     case badPointRule(Int, String), unknownMultiplierClass(String), emptyPairing(String)
     case badRoster(String), badOperatingTimeAxis(String), badOperatingTime
     case bonusNeedsCountyClass, unknownBonusToken(String), activatedNeedsRoster(String)
+    case badWeeklySession(String)
 
     var errorDescription: String? {
         switch self {
@@ -468,6 +479,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
         case .bonusNeedsCountyClass: "A county-keyed bonus needs a 'county' multiplier class with a roster."
         case .unknownBonusToken(let t): "Bonus names '\(t)', which is not in the county roster."
         case .activatedNeedsRoster(let id): "Activated multiplier class '\(id)' lists no roster."
+        case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
         }
     }
 }

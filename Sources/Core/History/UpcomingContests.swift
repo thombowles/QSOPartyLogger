@@ -39,7 +39,11 @@ enum UpcomingContests {
         let enteredKeys = Set(records.map { "\($0.partyID)|\($0.year)" })
 
         for party in parties {
-            guard let schedule = party.schedule, !schedule.isEmpty else { continue }
+            // A weekly contest has no year of dates to list: its row carries
+            // the sessions still to come this week, the next one first.
+            let weekly = !party.weeklySessions.isEmpty && (party.schedule ?? []).isEmpty
+            guard let schedule = party.scheduleWindows(around: now)?.filter({ !weekly || $0.end > now }),
+                  !schedule.isEmpty else { continue }
             // A party with a definition owns its row outright: even when its
             // windows have all passed, the calendar must not resurrect it.
             // Claim by id as well as name — the challenge spells two approved

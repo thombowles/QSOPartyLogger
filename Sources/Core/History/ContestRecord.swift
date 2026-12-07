@@ -71,7 +71,8 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
     /// `event` marks a special event log (`ContestFamily.specialEvent`): its
     /// outing is the event's own name, so two events under one callsign in
     /// one year are two records and the same event twice is one entry's
-    /// duplicates.
+    /// duplicates. `sessions` are a weekly contest's standing sessions: its
+    /// outing is the session the log's first contact belongs to.
     static func make(
         from log: ContestLog,
         snapshot: ScoreSnapshot,
@@ -79,7 +80,8 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
         updatedAt: Date,
         sourceFileName: String?,
         program: Bool = false,
-        event: Bool = false
+        event: Bool = false,
+        sessions: [WeeklySession] = []
     ) -> ContestRecord? {
         let callsign = log.station.callsign
             .trimmingCharacters(in: .whitespaces)
@@ -95,10 +97,21 @@ struct ContestRecord: Equatable, Sendable, Identifiable {
             qsos: qsos,
             snapshot: snapshot,
             scoreOrigin: scoreOrigin,
-            outing: event ? eventOuting(of: log) : program ? outing(of: qsos) : nil,
+            outing: event ? eventOuting(of: log) : program ? outing(of: qsos)
+                : sessionOuting(of: qsos, sessions: sessions),
             updatedAt: updatedAt,
             sourceFileName: sourceFileName
         )
+    }
+
+    /// The outing a weekly contest's log records: the start of the session
+    /// its first contact belongs to. Each session is its own entry — the
+    /// sponsors take a score per session — so a year of Wednesdays is a
+    /// year of records, while two files for one session still fold. Nil for
+    /// every contest with no weekly sessions, whose identity is unchanged.
+    static func sessionOuting(of qsos: [QSO], sessions: [WeeklySession]) -> String? {
+        guard !sessions.isEmpty, let first = qsos.map(\.timestampUTC).min() else { return nil }
+        return WeeklySession.outing(sessions, firstContact: first)
     }
 
     /// The outing a special event log records: its event name, read

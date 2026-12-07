@@ -22,6 +22,26 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     let oneByOne: OneByOneConfig?
     /// Operating windows for the current year (UTC), from the official calendar.
     let schedule: [ScheduleWindow]?
+
+    /// Standing weekly sessions, for a contest whose sponsor prints a formula
+    /// and no dates — "Every Monday from 0000 UTC to 0100 UTC and every
+    /// Friday from 2000 to 2100 UTC" (K1USN SST). Empty for every party with
+    /// a dated `schedule`, which is every party written before this field
+    /// existed (constitution Article 4). See `WeeklySession`.
+    var weeklySessions: [WeeklySession] { weeklySessionsRaw ?? [] }
+    private let weeklySessionsRaw: [WeeklySession]?
+
+    /// The operating windows that matter at `date`: the dated `schedule`
+    /// where the party has one — returned untouched, so every dated party
+    /// reads exactly as it did — else the weekly sessions' occurrences from
+    /// a week before `date` to a week after. Nil or empty only for a party
+    /// with neither.
+    func scheduleWindows(around date: Date) -> [ScheduleWindow]? {
+        if let schedule, !schedule.isEmpty { return schedule }
+        guard !weeklySessions.isEmpty else { return schedule }
+        return WeeklySession.windows(weeklySessions, around: date)
+    }
+
     let counties: [County]
     let notes: String?
     /// Where this party's spots live on qsopartyhub.com, when the hub serves
@@ -954,6 +974,9 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         guard !counties.isEmpty || !hasHomeRegion else {
             throw PartyValidationError.noCounties
         }
+        for session in weeklySessions where !session.isValid {
+            throw PartyValidationError.badWeeklySession("\(session.weekday.rawValue) \(session.startUTC)")
+        }
         guard homeState.count == 2 else { throw PartyValidationError.badHomeState(homeState) }
         for s in homeStates where s.count != 2 {
             throw PartyValidationError.badHomeState(s)
@@ -976,6 +999,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case schedule, counties, notes, scoreMultipliers, homeStationPoints
         case countyPointFactor, memberExchange
         case hubSpots, callHistory
+        case weeklySessionsRaw = "weeklySessions"
         case entryClassesRaw = "entryClasses"
         case caveatsRaw = "caveats"
         case combinesRaw = "combines"
@@ -1008,9 +1032,11 @@ enum PartyValidationError: Error, Equatable, LocalizedError {
     case duplicateAbbreviation(String)
     case noCounties
     case badHomeState(String)
+    case badWeeklySession(String)
 
     var errorDescription: String? {
         switch self {
+        case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
         case .badAbbreviation(let a): "County abbreviation '\(a)' must be non-empty uppercase."
         case .duplicateAbbreviation(let a): "County abbreviation '\(a)' appears more than once."
         case .noCounties: "Party has no counties."
