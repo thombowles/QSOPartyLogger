@@ -18,6 +18,12 @@ struct LogTable: View {
     /// 2026-08-25) — shown for the POTA contest, where the entry row has
     /// the fields; every party's table keeps its exact columns.
     var showsPotaColumns: Bool = false
+    /// The Sent and Rcvd columns of a contest that is its own exchange spec
+    /// (ARRL DX, Sweepstakes, Field Day) — the row's exchange per the
+    /// contest's elements, and the row's points from the engine. `nil` for a
+    /// party, POTA and a special event, whose columns are exactly as they
+    /// were.
+    var contestExchange: ExchangeSummary.Columns? = nil
     /// Two or more rows selected → the bulk editor, with the selection in
     /// chronological order so its seed value is the earliest contact's.
     let onBulkEdit: ([QSO]) -> Void
@@ -70,14 +76,14 @@ struct LogTable: View {
             // Whatever this party's exchange actually carries — a name, a QSO
             // number, a report, or the location alone. See `ExchangeSummary`.
             TableColumn("Sent") { q in
-                Text(ExchangeSummary.sent(q, party: party)).monospaced()
+                Text(contestExchange?.sent(q) ?? ExchangeSummary.sent(q, party: party)).monospaced()
             }
-            .width(min: 76, ideal: 100)
+            .width(min: 76, ideal: Self.exchangeWidth(elements: contestExchange?.sent.count))
 
             TableColumn("Rcvd") { q in
-                Text(ExchangeSummary.received(q, party: party)).monospaced()
+                Text(contestExchange?.received(q) ?? ExchangeSummary.received(q, party: party)).monospaced()
             }
-            .width(min: 76, ideal: 100)
+            .width(min: 76, ideal: Self.exchangeWidth(elements: contestExchange?.received.count))
 
             if showsPotaColumns {
                 TableColumn("St") { q in
@@ -180,7 +186,15 @@ struct LogTable: View {
     }
 
     private func pointsText(_ q: QSO) -> String {
-        Self.pointsText(for: q, score: score, party: party)
+        Self.pointsText(for: q, score: score, party: party, contestScores: contestExchange != nil)
+    }
+
+    /// The ideal width of an exchange column: every party's 100, and room
+    /// for a longer exchange where a contest sends one (Sweepstakes' four
+    /// elements — `12 A 38 NTX`).
+    nonisolated static func exchangeWidth(elements: Int?) -> CGFloat {
+        guard let elements, elements > 3 else { return 100 }
+        return 100 + CGFloat(elements - 3) * 28
     }
 
     /// What the `Pts` column prints for a row: what the engine paid it, and
@@ -189,10 +203,16 @@ struct LogTable: View {
     /// score card said 70 (2026-08-16) — that table cannot see the received
     /// Skeeter number or power. A row the engine paid nothing for (a dupe, an
     /// invalid mode, out of scope) is absent from the breakdown and reads 0.
+    ///
+    /// A log with no party reads `-` — POTA and a special event have no
+    /// points to show — unless `contestScores`: a contest that is its own
+    /// exchange spec is scored by the same engine, and its rows read what it
+    /// paid them.
     nonisolated static func pointsText(
-        for q: QSO, score: ScoreEngine.ScoreBreakdown, party: PartyDefinition?
+        for q: QSO, score: ScoreEngine.ScoreBreakdown, party: PartyDefinition?,
+        contestScores: Bool = false
     ) -> String {
-        guard party != nil else { return "-" }
+        guard party != nil || contestScores else { return "-" }
         return String(score.pointsByRowID[q.id] ?? 0)
     }
 }

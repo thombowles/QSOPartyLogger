@@ -63,3 +63,54 @@ enum ExchangeSummary {
         return out
     }
 }
+
+// MARK: A contest that is its own exchange spec
+
+extension ExchangeSummary {
+
+    /// The Sent and Rcvd columns of a contest no party lowers into (ARRL DX,
+    /// Sweepstakes, Field Day): the elements the entrant's side sends, and
+    /// the elements the sides it may work send, each in the order the
+    /// exchange goes out on the air. The echoed call is the Call column and
+    /// is left out of both.
+    ///
+    /// Resolved once per table, not per cell — a row then costs two short
+    /// dictionary walks. A party never comes here: its columns stay
+    /// flag-driven, above.
+    struct Columns: Equatable, Sendable {
+        /// Element ids, in send order.
+        let sent: [String]
+        let received: [String]
+
+        init(contest: ContestDefinition, sideID: String) {
+            let side = contest.resolvedSideID(sideID)
+            sent = contest.sentElements(for: side).filter { $0.kind != .callEcho }.map(\.id)
+            received = contest.receivedElements(for: side).map(\.id)
+        }
+
+        /// What went out on this row, space-joined. An element the row does
+        /// not hold drops out rather than leaving a hole.
+        func sent(_ q: QSO) -> String { Self.text(sent, in: q.sent) }
+
+        /// What was copied on this row. A station on a side that sends less
+        /// (a DX station in the 10-Meter Contest sends no state) simply shows
+        /// less.
+        func received(_ q: QSO) -> String { Self.text(received, in: q.rcvd) }
+
+        private static func text(_ ids: [String], in map: [String: String]) -> String {
+            ids.compactMap { map[$0]?.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+        }
+    }
+
+    /// What went out, per the contest's own spec for the log's side.
+    static func sent(_ q: QSO, contest: ContestDefinition, sideID: String) -> String {
+        Columns(contest: contest, sideID: sideID).sent(q)
+    }
+
+    /// What was copied, per the contest's own spec for the log's side.
+    static func received(_ q: QSO, contest: ContestDefinition, sideID: String) -> String {
+        Columns(contest: contest, sideID: sideID).received(q)
+    }
+}
