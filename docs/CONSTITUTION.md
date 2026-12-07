@@ -600,6 +600,7 @@ question under Article 3, not an invitation to infer.
 | A short province list (OhQP counts 11) | `provinces` |
 | Exchange carries no RST | `exchangeIncludesRST: false` |
 | Exchange carries an operator name | `exchangeIncludesName: true` |
+| The sponsor names the CQ — "Call CQ SST" | `cqLabel: "SST"` — the default F1 only; nil keys `CQ TEST` |
 | "Multiply by the number of unique callsigns worked" (MST, CWT) | `classes: ["callsign"]` with the sponsor's `countScope` — the call alone is the multiplier, whatever it sent |
 | No host region — every entrant sends the same shape (NAQP) | `hasHomeRegion: false` |
 | An in-state entrant's Cabrillo `LOCATION:` is their county (NYQP) | `cabrilloInStateLocation: "county"` — Cabrillo only; ADIF's `MY_STATE` stays the state |

@@ -36,7 +36,8 @@ enum PartyLowering {
                                    reportColumn: !p.exchangeIncludesRST && !p.exchangeIncludesSerial && !p.exchangeIncludesName,
                                    homeSideWritesSentToken: p.hasHomeRegion && p.cabrilloInStateLocation == .county,
                                    omitsExcludedRawModes: p.cabrilloOmitsExcludedModes),
-            sources: ContestSources(hubSpots: p.hubSpots, callHistory: p.callHistory, oneByOne: p.oneByOne, combines: p.combines)
+            sources: ContestSources(hubSpots: p.hubSpots, callHistory: p.callHistory, oneByOne: p.oneByOne, combines: p.combines),
+            cqLabel: p.cqLabel
         )
         try contest.validate()
         return contest

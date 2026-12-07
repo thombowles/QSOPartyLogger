@@ -113,7 +113,7 @@ struct MessageSets: Codable, Equatable, Sendable {
 
         return MessageSets(
             run: [
-                "CQ TEST \(MacroToken.myCall)",
+                "CQ \(party?.cqLabel ?? "TEST") \(MacroToken.myCall)",
                 "\(MacroToken.call) \(sent)",
                 "TU \(MacroToken.myCall)",
                 "\(MacroToken.myCall)",

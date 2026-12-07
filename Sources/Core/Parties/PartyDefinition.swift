@@ -31,6 +31,17 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var weeklySessions: [WeeklySession] { weeklySessionsRaw ?? [] }
     private let weeklySessionsRaw: [WeeklySession]?
 
+    /// The word after "CQ" in the default messages, where the sponsor names
+    /// one — "Call CQ SST" (K1USN), "CQ CWT" (CWops). Nil, or blank, is the
+    /// contest default, `TEST`, which is every party written before this
+    /// field existed (constitution Article 4). A default only: the operator's
+    /// own saved messages are never rewritten.
+    var cqLabel: String? {
+        guard let word = cqLabelRaw?.trimmingCharacters(in: .whitespaces).uppercased(), !word.isEmpty else { return nil }
+        return word
+    }
+    private let cqLabelRaw: String?
+
     /// The operating windows that matter at `date`: the dated `schedule`
     /// where the party has one — returned untouched, so every dated party
     /// reads exactly as it did — else the weekly sessions' occurrences from
@@ -1000,6 +1011,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case countyPointFactor, memberExchange
         case hubSpots, callHistory
         case weeklySessionsRaw = "weeklySessions"
+        case cqLabelRaw = "cqLabel"
         case entryClassesRaw = "entryClasses"
         case caveatsRaw = "caveats"
         case combinesRaw = "combines"
