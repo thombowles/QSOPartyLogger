@@ -771,9 +771,103 @@ final class DigitalLinkTests: XCTestCase {
         XCTAssertTrue(udp.inner.isClosed)
     }
 
+    /// One ordered record of what reached the radio and what went to WSJT-X.
+    private final class Sequence: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [String] = []
+        var all: [String] { lock.withLock { entries } }
+        func note(_ s: String) { lock.withLock { entries.append(s) } }
+    }
+
+    /// Keyable over CAT; notes each key change in the shared sequence.
+    private final class SequenceDriver: TransmitControlCapable, @unchecked Sendable {
+        let sequence: Sequence
+        init(_ sequence: Sequence) { self.sequence = sequence }
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func setTransmit(_ on: Bool) { sequence.note(on ? "key" : "unkey") }
+    }
+
+    /// A UDP listener that notes each datagram sent, by type (and call, for a
+    /// highlight), in the shared sequence.
+    private final class SequenceUDP: UDPListening, @unchecked Sendable {
+        let inner = FakeUDPListener()
+        let sequence: Sequence
+        init(_ sequence: Sequence) { self.sequence = sequence }
+        var onDatagram: (@Sendable (Data, UDPPeer) -> Void)? {
+            get { inner.onDatagram }
+            set { inner.onDatagram = newValue }
+        }
+        func send(_ data: Data, to peer: UDPPeer) {
+            var r = QtDataStreamReader(data)
+            _ = try? r.uint32()
+            _ = try? r.uint32()
+            let type = (try? r.uint32()) ?? 0
+            _ = try? r.utf8()
+            let label: String
+            switch type {
+            case 13: label = "highlight \((try? r.utf8()) ?? "?")"
+            case 14: label = "switch \((try? r.utf8()) ?? "?")"
+            case 6: label = "close"
+            default: label = "type \(type)"
+            }
+            sequence.note(inner.isClosed ? "\(label) AFTER CLOSE" : label)
+            inner.send(data, to: peer)
+        }
+        func close() {
+            sequence.note("udp closed")
+            inner.close()
+        }
+    }
+
+    func testStopUnkeysThenClearsHighlightsThenSwitchesBackThenCloses() async throws {
+        let sequence = Sequence()
+        let radio = DigitalLinkRadioTests.connectedRadio(SequenceDriver(sequence))
+        defer { radio.disconnect() }
+        radio.driverDidReportState(RadioState(frequencyHz: 14_074_000, rawMode: "RTTY", isTransmitting: false))
+        let h = DigitalLinkHarness(radio: radio)
+        let udp = SequenceUDP(sequence)
+        h.link.makeUDP = { _ in udp }
+        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.start(.init(configuration: "QSOPartyLogger"))   // not running: launched, so Close at the end
+        for data in [WSJTXWire.heartbeat(), WSJTXWire.status(configuration: "Default"),
+                     WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42"))] {
+            udp.inner.receive(data, from: WSJTXWire.peer)
+            await h.settle()
+        }
+        // WSJT-X, through this app, keys the radio.
+        h.tcp.connect()
+        await h.settle()
+        h.tcp.receive(Data("<command:5>CmdTX<parameters:0>".utf8))
+        await h.settle()
+        XCTAssertEqual(sequence.all, ["switch QSOPartyLogger", "highlight K1ABC", "key"])
+
+        h.link.stop()
+        XCTAssertEqual(Array(sequence.all.dropFirst(3)), [
+            "unkey",
+            "highlight K1ABC",
+            "highlight \(WSJTXCommand.clearAllCallsign)",
+            "switch Default",
+            "close",
+            "udp closed",
+        ])
+    }
+
+    /// What this proves is the bound as WSJT-X sees it: replaying every
+    /// datagram sent, no more than 100 are ever active. The list holds at most
+    /// 60 callers, so the cap itself is never reached here and this cannot fail
+    /// on it; `testAtTheLimitTheOldestHighlightIsClearedFirst` is the test that
+    /// exercises eviction at the limit. The assertions below pin the limit the
+    /// link really uses to the header's 100.
     func testNoMoreThanAHundredActiveHighlights() async throws {
         XCTAssertEqual(DigitalLink.highlightLimit, 100, "NetworkMessage.hpp: \"no more than 100\"")
         let h = DigitalLinkHarness()
+        XCTAssertEqual(h.link.highlightLimit, 100, "a link starts with the header's limit")
         h.link.attach(sink(potaDocument(), contest: try pota))
         await h.linked()
         for i in 0..<150 {
