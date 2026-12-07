@@ -380,3 +380,20 @@ Numbered as in `wfd.json`'s notes.
 4. **LIMITATION — objectives are claimed, never checked; #2 does not bring #1.**
 5. **OPEN — `YT`.** See §13.
 6. **LIMITATION — no bands below 160 m or above 23 cm.**
+
+## 17. Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1): what the app
+may *offer* for a station, grey, into the class and section fields.
+
+- **The N1MM community's file.** `WFD_2026-005.txt` (listed 2026-01-19, 2474
+  stations) declares `# WFD`; `!!Order!!,Call,Sect,Exch1,UserText,`. Sect
+  holds 87 distinct values — ARRL/RAC sections, `DX` and `MX` — and is mapped
+  to `section`. Exch1, the class column, is empty in every row and is not
+  mapped. Read 2026-12-07 in a browser; banked in
+  `n1mm_contest_callhistory_verify.json`, mechanics in `n1mm_callhistory.md`.
+- **Your own logs first.** A station worked on another band or mode is
+  offered the class and section it gave then; last year's log of this contest
+  offers both too — a class can change from year to year, which is why an
+  offer is grey and yours to type over. A state copied in another contest is
+  offered only where it is also a section (`CT`, never `TX`).

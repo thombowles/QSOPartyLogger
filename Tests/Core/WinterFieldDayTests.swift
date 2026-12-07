@@ -446,4 +446,59 @@ final class WinterFieldDayTests: XCTestCase {
             XCTAssertTrue(notes.contains(detail), "a caveat's detail is copied from the notes: \(caveat.summary)")
         }
     }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysWFDFile() throws {
+        let source = try XCTUnwrap(try wfd.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "WFD")
+        XCTAssertEqual(source.token, "WFD")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["section": ["Sect"]], "the file's class column is empty, so it is not read")
+        XCTAssertTrue(source.claims(fileNamed: "WFD_2026-005.txt"))
+    }
+
+    /// Rows in the shape of `WFD_2026-005.txt` (listed 2026-01-19;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`): a section, and
+    /// a class column nobody fills.
+    func testTheSectionIsOfferedFromTheFileAndTheClassFromOurOwnLogs() throws {
+        let contest = try wfd
+        let form = ContestEntryForm(contest: contest, sideID: "all")
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,Exch1,UserText,
+        # WFD
+        W1AW,CT,,
+        XE2X,MX,,
+        DL1AA,DX,,
+        K0BAD,ZZ,,
+        """)
+        XCTAssertTrue(try XCTUnwrap(contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, log: [QSO] = [], index: StationMemory.Index = .empty,
+                    file: CallHistoryFile.Parsed? = nil) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: form, log: log, index: index, callHistory: file)
+        }
+
+        XCTAssertEqual(offers("W1AW", file: file), ["section": .init(value: "CT", source: .callHistory)])
+        XCTAssertEqual(offers("XE2X", file: file), ["section": .init(value: "MX", source: .callHistory)])
+        XCTAssertEqual(offers("DL1AA", file: file), ["section": .init(value: "DX", source: .callHistory)])
+        XCTAssertEqual(offers("K0BAD", file: file), [:], "ZZ is no section")
+
+        // Worked on 20 m phone, then called on 40 m: what he sent then.
+        let worked = [QSO(call: "W1AW", band: .m20, modeClass: .phone, rawMode: "SSB",
+                          sent: ["class": "1H", "section": "NTX"], rcvd: ["class": "2H", "section": "CT"])]
+        XCTAssertEqual(offers("W1AW", log: worked, file: file), [
+            "class": .init(value: "2H", source: .thisLog),
+            "section": .init(value: "CT", source: .thisLog),
+        ])
+
+        // A state copied in a QSO party carries over only where it is a section.
+        func party(_ call: String, _ state: String) -> StationMemory.Index {
+            StationMemory.Index(byCall: [call: [StationMemory.ArchiveEntry(
+                call: call, theirLoc: state, partyID: "ksqp", year: 2026,
+                timestampUTC: Date(timeIntervalSince1970: 1_780_000_000), isCountyOfItsParty: false)]])
+        }
+        XCTAssertEqual(offers("K1ABC", index: party("K1ABC", "CT")),
+                       ["section": .init(value: "CT", source: .archive(partyID: "ksqp", year: 2026))])
+        XCTAssertEqual(offers("K5NA", index: party("K5NA", "TX")), [:], "Texas is three sections, not one")
+    }
 }

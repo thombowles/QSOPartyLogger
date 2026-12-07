@@ -60,6 +60,9 @@ import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contest_callhistory  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from extract_caveats import items  # noqa: E402  (Article 2: caveat detail is copied, never retyped)
@@ -461,6 +464,14 @@ assert sum(points.values()) == 5, "K4FUN on 20 m in all three groups is five poi
 assert (1 + sum(OM_BY_ID.values())) == 35
 assert (1 + OM_BY_ID["altPowerEquipment"] + OM_BY_ID["altPower100"]) == 4
 
+# The N1MM community's call history file (hint data, never a rule - banked in
+# n1mm_contest_callhistory_verify.json): its Sect column is the section. Its
+# class column (Exch1) is empty in every row, so the class is offered from
+# this log and earlier logs only.
+CONTEST["sources"] = {
+    "callHistory": contest_callhistory.source("wfd", {"section": ["Sect"]}, CONTEST["exchange"]),
+}
+
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(CONTEST, f, indent=2, ensure_ascii=False)
     f.write("\n")
@@ -475,3 +486,4 @@ for o in OBJECTIVES:
     print(f"    x{o['om']}  {o['id']:<18} {o['label']}")
 print(f"  2026 -> 2027: gone {GONE[:2]}; new {NEW[:3]}; 100% alt power x1 -> x2; bulletin renamed; +FT2")
 print(f"  caveats  {[c['kind'] for c in CAVEATS]}")
+print(f"  {contest_callhistory.describe('wfd')}")

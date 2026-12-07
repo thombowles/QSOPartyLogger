@@ -1421,6 +1421,8 @@ name parties.
   - **ARRL 10-Meter** — `ARRL10M`: the state, province or Mexican state.
     (A DX station's serial number is never offered, from the file or from
     your own log.)
+  - **Winter Field Day** — `WFD`: the section. (The file's class column is
+    empty; a class is offered from your own logs.)
 - **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
   listing during 2026, so the MST reads the CWOPS file for names — many of
   the same operators — and ignores that file's number-or-place column. The
@@ -1999,7 +2001,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4680 unit tests**, none of which need hardware, a network or a microphone —
+**4682 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

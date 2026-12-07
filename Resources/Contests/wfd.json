@@ -251,5 +251,16 @@
       "summary": "Contacts on 2200 m, 630 m or above 23 cm cannot be logged - the app has no such bands.",
       "detail": "BANDS THIS APP DOES NOT KNOW CANNOT BE LOGGED. The sponsor allows every amateur band but four; this app knows sixteen bands from 160 m to 23 cm, twelve of them allowed here. A contact on 2200 m, 630 m or anything above 23 cm has no band to be logged on, so 'Make three contacts on at least twelve (12) different bands' takes every one of the twelve."
     }
-  ]
+  ],
+  "sources": {
+    "callHistory": {
+      "filePrefix": "WFD",
+      "token": "WFD",
+      "fields": {
+        "section": [
+          "Sect"
+        ]
+      }
+    }
+  }
 }

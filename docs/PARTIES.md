@@ -780,6 +780,12 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   and MCW under CW; sections are ARRL's 85, where the sponsor's resources
   page mentions a new RAC section `YT`; bands below 160 m and above 23 cm
   cannot be logged. `verified: partial`.
+  **What a station sends is offered**: the class and section it gave
+  earlier in this log or in an earlier log, and the section the N1MM
+  community's `WFD` call history file lists (`WFD_2026-005.txt`, 2474
+  stations, as listed 2026-01-19; its class column is empty and is not
+  read) — grey until you type, and only where the field's own check takes
+  it.
 - **ARRL International DX Contest, CW** (Feb 20–21, 2027; 0000Z Saturday –
   2359Z Sunday) — 160–10 m, built from ARRL's rules Version 2.0. **W/VE
   work DX and DX works W/VE; nothing else counts.** W/VE (the 48 contiguous
