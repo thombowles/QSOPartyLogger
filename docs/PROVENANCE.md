@@ -290,6 +290,21 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   [`gen_arrlfd.py`](research/gen_arrlfd.py) asserts every quoted sentence
   and the bonus table. Research write-up:
   [`arrlfd_rules.md`](research/arrlfd_rules.md).
+- arrlsscw and arrlssssb (ARRL November Sweepstakes, CW and Phone): one
+  rules text governs both — "ARRL November Sweepstakes Rules", Version 2.2
+  (contests.arrl.org/ContestRules/SS-Rules.pdf, HTTP Last-Modified
+  2026-11-05), read with ARRL's contest calendar (Version 1.5.2), the W/VE
+  section list (Version 1.2.0, May 12, 2023), the 2026 Sweepstakes package
+  and the Sweepstakes templates on ARRL's Cabrillo tutorial page; all
+  fetched 2026-12-07 and banked in
+  [`arrlss_rules_2027.txt`](research/arrlss_rules_2027.txt). Version 2.2
+  changed no scoring, exchange, dupe or operating-time rule from Version
+  2.1 (the earlier banked text,
+  [`arrlss_rules_2026.txt`](research/arrlss_rules_2026.txt)): paper logs
+  ended and the category list was reworded. The Cabrillo line — each call
+  once, with the sent call standing as the exchange's callsign — is the
+  sponsor's template. Research write-up:
+  [`arrlss_rules.md`](research/arrlss_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

@@ -817,6 +817,26 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   those bands; DMR and C4FM are filed under Digital; the 24-hour limit for
   stations that set up early applies only when the log's time category is
   `24-HOURS`; there is no satellite band. `verified: partial`.
+- **ARRL November Sweepstakes, CW** (Nov 6–8, 2027; 2100Z Saturday – 0259Z
+  Monday) — 160–10 m, W/VE only, built from ARRL's rules Version 2.2. The
+  exchange has **five pieces and no report**: a serial number, a precedence
+  letter, the sender's own callsign, a check (the last two digits of the
+  year first licensed) and a section. The row has a field for each of the
+  four you copy — Nr, Prec, Check, Section — and the callsign piece is the
+  call field itself. Every contact is 2 points and **a station counts once
+  in the whole contest, whatever the band**. **The multiplier is each of
+  the 85 ARRL/RAC sections, once.** Operating time is 24 of the 30 hours,
+  off times of 30 minutes or more. Contest Setup asks for your check and
+  section; your precedence follows your category (`Q` QRP, `A` low power,
+  `B` high power, `U` unlimited, `M` multi-operator) and typing one over it
+  wins, which is how a school club sends `S`. `{EXCH}` keys the whole of it
+  after the number — the default exchange message is `{SERIAL} {EXCH}`
+  (`123 A KE5CW 71 NTX`) — and the Cabrillo line carries each call once, as
+  the sponsor's template does. **Known limitations, each a caveat in the
+  app:** the 2027 dates are from ARRL's calendar alone; which callsigns are
+  W/VE is inferred (US, Canada, Alaska, Hawaii and the KP/KH possessions);
+  a contact that earns nothing does not interrupt an off time; the Limited
+  Antennas overlay has no Cabrillo word. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

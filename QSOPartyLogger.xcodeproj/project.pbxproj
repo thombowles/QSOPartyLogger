@@ -347,6 +347,7 @@
 		7C432C2A33658F48ADF44099 /* IowaQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273A1C77EBE557460270764F /* IowaQSOPartyTests.swift */; };
 		7D3248C77339AC6A6805DDC1 /* SpaceWeatherClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4965CF427FF28FE0F8D27B4E /* SpaceWeatherClientTests.swift */; };
 		7E095A753F6C058F8D0F402E /* BritishColumbiaQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42368D9706B3F36B3537C216 /* BritishColumbiaQSOPartyTests.swift */; };
+		7F50FAD45D0F03656982E5DA /* ARRLSweepstakesCWTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BB493198B4871B354C899C /* ARRLSweepstakesCWTests.swift */; };
 		7F6D90D2AE65DAF80D5355F0 /* ModeCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB00DB11A26EDAE3E91EF23 /* ModeCatalog.swift */; };
 		80C805A3AF86B0C24D558416 /* PotaSeason.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43F9C84C3006C94798493481 /* PotaSeason.swift */; };
 		81075A47AC529A02B8195191 /* DigitalLink+Radio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A927E019D829C3551B08ADA8 /* DigitalLink+Radio.swift */; };
@@ -895,6 +896,7 @@
 		4E346D3641AA9C7153747275 /* NewJerseyQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewJerseyQSOPartyTests.swift; sourceTree = "<group>"; };
 		4F6C7056708ECE6573BF5FF3 /* GridLocateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridLocateTests.swift; sourceTree = "<group>"; };
 		4FFB1E6038FE703DDB36B5F0 /* WorkedBeforeTableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkedBeforeTableTests.swift; sourceTree = "<group>"; };
+		50BB493198B4871B354C899C /* ARRLSweepstakesCWTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARRLSweepstakesCWTests.swift; sourceTree = "<group>"; };
 		5193334E7C1EFCC4A10170AB /* WPXPrefix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WPXPrefix.swift; sourceTree = "<group>"; };
 		51C881733E52B4CD62D43604 /* SpottingPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpottingPolicyTests.swift; sourceTree = "<group>"; };
 		51CE38D4FB00F99FA2C6D973 /* QMXProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QMXProtocolTests.swift; sourceTree = "<group>"; };
@@ -1564,6 +1566,7 @@
 				1449E406A546C4A21F1FE08D /* ARRLDXSSBTests.swift */,
 				77ACC157850BF990B2486CDA /* ARRLFieldDayTests.swift */,
 				4E0FC2D8F759F9E6278D2504 /* ArrlSectionsTests.swift */,
+				50BB493198B4871B354C899C /* ARRLSweepstakesCWTests.swift */,
 				DB374D27C23DB9AA6B34190D /* BandMapBoltTests.swift */,
 				256735340D033423D4396DBA /* BandMapLayoutTests.swift */,
 				311E0EE90DBA33F96AC71E69 /* BandMapTests.swift */,
@@ -2498,6 +2501,7 @@
 				C5EA214113E24F49D764B771 /* ARRLDXCWTests.swift in Sources */,
 				5D6E4003CED98C63EE383F7B /* ARRLDXSSBTests.swift in Sources */,
 				385BC91C889ECEC3A723280D /* ARRLFieldDayTests.swift in Sources */,
+				7F50FAD45D0F03656982E5DA /* ARRLSweepstakesCWTests.swift in Sources */,
 				E64FE26D4B39A995603DC746 /* ActivatedCountyMultiplierTests.swift in Sources */,
 				27B19A152DE00AAC7DE72A7E /* AdifExportTypeTests.swift in Sources */,
 				45800F9A79A1866E099BDAB9 /* AdifExporterTests.swift in Sources */,
