@@ -123,6 +123,55 @@ Per-party detail — what's unusual about each, and every known limitation — i
 [docs/PARTIES.md](docs/PARTIES.md). Sources and fetch dates are in
 [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
+## ARRL contests and Winter Field Day
+
+Beside the parties, the app carries contests whose exchange is not "a report
+and a place" — each built from its sponsor's own rules, like a party, and
+each chosen in Contest Setup from the same list. Their dates are the next
+running the sponsor has announced.
+
+| Contest | Next running (UTC) | Window | You copy | Multipliers |
+| --- | --- | --- | --- | --- |
+
+**The entry row has one field per piece of the exchange**, in the order it
+is sent on the air, so each piece is checked as what it is — a Sweepstakes
+check is two digits, a Field Day class is a number and a letter — and an
+unreadable one is ringed in red where you typed it, with the reason in its
+tooltip. The row asks only for what the station in the call field sends:
+in the 160-Meter Contest a W/VE call sends a section and a DX call only a
+report, so with a DX call in the row the Section field is dimmed (Tab still
+reaches it) and nothing waits on it. `Space` walks the required fields in air
+order and returns to the call; `Tab` walks every field; `Return` logs, under
+the same Enter-sends-message rules as a party. A station you can log but earn
+nothing from — W/VE working W/VE in the ARRL DX Contest — says so beside
+the row, in the contest's own words, and still logs.
+
+**Contest Setup asks for what you send.** Which side you are on (W/VE or DX)
+follows your callsign until you choose otherwise; then one field per piece
+of your own exchange — section, check, class, power — checked the same way.
+Sweepstakes' precedence is worked out from your category (Q, A, B, U, M),
+and typing one over it wins, which is how a school club sends S. Field Day's
+power multiplier and bonus claims, and Winter Field Day's objectives, are
+set there too and reach the score. Until Setup has everything you send, the
+row says what is missing and nothing logs.
+
+**Messages.** `{EXCH}` keys everything you set once in Setup, in send order,
+with your own call where the exchange carries it — `A KE5CW 71 NTX` in
+Sweepstakes, `3A NTX` on Field Day — and the default F-key messages are
+built from what your side sends: `{RST} {EXCH}` in the DX, 10-Meter and
+160-Meter contests, `{SERIAL} {EXCH}` in Sweepstakes, `{EXCH}` alone on
+Field Day.
+
+**The log, the score and the files.** The log table's exchange columns show
+what was sent and received, piece by piece; Edit Contact (`⌘E`) has the same
+fields as the row; the sidebar counts each kind of multiplier the way the
+contest counts it — per band, per mode, or once; the band and mode pickers
+offer only what the contest allows; and Cabrillo and ADIF are written from
+the contest's own exchange. What each contest cannot yet express is listed,
+contest by contest, in [docs/PARTIES.md](docs/PARTIES.md) and shown in
+orange in Contest Setup before you start. Not yet for these contests: call
+history and station-memory prefill, and logging them from WSJT-X.
+
 ## Keyboard reference
 
 Press **⌘/** (or Help › Keyboard Shortcut Hints) and every button wears its key
@@ -135,6 +184,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `Enter` | Log the QSO (or send the next ESM message, or run a typed QSY command). In the empty call field under ESM with a ghost call showing, take it — call and county — and call him |
 | `Space` | In an empty call field showing a ghost call: take it (call and county) and stay put. Otherwise cycle Call → Exchange → Call — via QSO number and Name ahead of the exchange, and the member number/power (Skeeter #, BB #) after it, where the party uses them. Signal reports are stepped over |
 | `Tab` | Walk every field, reports included — landing in one selects the S digit, so 599 → 579 is one keystroke |
+| `Space` in an ARRL contest or Winter Field Day | Walk the required fields the station in the call field sends, in air order — Sweepstakes: Nr → Prec → Check → Section — then back to the call. Reports are stepped over; a field that station does not send is skipped (`Tab` still reaches it) |
 | `Tab` to **P2P park(s)** | During a POTA activation, the other station's park reference(s). Deliberately outside the `Space` cycle — most contacts aren't park-to-park — so `Space` from it returns to the call |
 | `F12` | Wipe the entry fields and start over |
 | `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it |
@@ -1917,7 +1967,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4269 unit tests**, none of which need hardware, a network or a microphone —
+**4437 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
