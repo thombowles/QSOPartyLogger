@@ -393,6 +393,21 @@ to come.
   county the app remembers for a call never turns it red. The header shows
   WSJT-X's mode, dial frequency, Tx state and DX call. A line under it says
   what the open log will do with an FT8 contact before you make one.
+- **The list stays in front.** It floats over ordinary windows — the log
+  window it sits beside, and WSJT-X's — and stays up while another program is
+  in front, so it is never lost behind the waterfall. ⇧⌘F puts it away.
+- **The contact line**, under the header, says where the contact in progress
+  stands, from what WSJT-X itself reports: red **TRANSMITTING** with what is
+  going out and to whom (*sending K1ABC a report · K1ABC KE5CW -12*); between
+  transmissions, what was last sent and the newest thing that station sent
+  back (*Receiving · sent K1ABC a report · heard 1852:15: KE5CW K1ABC R-09*,
+  or *no reply from K1ABC yet*); after a CQ, *listening for a caller*; with Tx
+  off, the DX call; and, in green, **K1ABC logged** once WSJT-X logs the
+  contact — orange if it could not go into a log here — until WSJT-X starts on
+  something else. The standard messages are named (calling, report, R +
+  report, RR73/RRR, 73); a contest exchange or free text is shown as sent,
+  unnamed. WSJT-X's Tx watchdog stopping the transmitter is said there too.
+  The words carry it; the colour only repeats them.
 - **The same colours appear in WSJT-X's own Band Activity pane,** so you see
   them next to the waterfall: each listed caller's lines get a grey, red or
   blue background with black text, which reads the same in a light or dark
@@ -499,8 +514,15 @@ force.
 **One-time WSJT-X settings, for either way:** Settings › Reporting › **UDP
 Server 127.0.0.1**, port **2237**, **Accept UDP requests** on. UDP reporting
 has to be on for WSJT-X to transmit through the app at all: the app keys the
-radio only while WSJT-X's UDP reports are arriving. Turn on **Log
-automatically** (or *Prompt me to log QSO*). If you want a single click there
+radio only while WSJT-X's UDP reports are arriving. **To have every contact
+logged without WSJT-X asking:** on the same Reporting page turn **Log
+automatically** on and **Contesting only** — the box beside it — **off**.
+*Contesting only* is on by default, and with it on WSJT-X logs by itself only
+in its special operating activities; for an ordinary FT8 contact it puts up
+its Log QSO window and waits for OK, as it does with *Prompt me to log QSO*.
+(Read from WSJT-X 3.0.2's source; nothing in its UDP protocol lets another
+program press that OK.) Either way, a contact reaches this app's log the
+moment WSJT-X logs it. If you want a single click there
 to start calling, also turn on General › **Double-click on call sets Tx
 enable**. Without it, ⇧⌘Return selects the station and you enable Tx in
 WSJT-X.
@@ -1870,7 +1892,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4115 unit tests**, none of which need hardware, a network or a microphone —
+**4138 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

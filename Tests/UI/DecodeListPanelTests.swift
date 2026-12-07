@@ -112,9 +112,21 @@ final class DecodeListPanelTests: XCTestCase {
         addTeardownBlock { @MainActor in panel.close() }
         XCTAssertTrue(panel.becomesKeyOnlyIfNeeded)
         XCTAssertFalse(panel.canBecomeMain)
-        XCTAssertEqual(panel.level, .normal)
-        XCTAssertFalse(panel.hidesOnDeactivate)
         XCTAssertFalse(panel.isReleasedWhenClosed)
+    }
+
+    /// The operator, 2026-12-07: "make the wsjtx window in qsoparty logger
+    /// show in the front. currently it hides behind other windows". It floats
+    /// over ordinary windows — the log window it sits beside and WSJT-X's —
+    /// and stays up while another program is in front.
+    func testThePanelStaysInFrontOfOrdinaryWindows() {
+        let h = DigitalLinkHarness()
+        let host = hostWindow()
+        let panel = DecodeListPanel.make(link: h.link, near: host, frame: nil)
+        addTeardownBlock { @MainActor in panel.close() }
+        XCTAssertEqual(panel.level, .floating)
+        XCTAssertGreaterThan(panel.level.rawValue, host.level.rawValue)
+        XCTAssertFalse(panel.hidesOnDeactivate)
     }
 
     func testThePanelOpensWhereItWasLast() {

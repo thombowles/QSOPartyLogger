@@ -25,15 +25,17 @@ enum WSJTXWire {
     }
 
     static func status(id: String = "WSJT-X", dialHz: UInt64 = 14_074_000, mode: String = "FT8",
-                       configuration: String = "Default", fastMode: Bool = false, trPeriod: UInt32 = 15) -> Data {
+                       configuration: String = "Default", fastMode: Bool = false, trPeriod: UInt32 = 15,
+                       dxCall: String = "", txEnabled: Bool = false, transmitting: Bool = false,
+                       txMessage: String = "") -> Data {
         var w = header(1, id: id)
         w.uint64(dialHz)
         w.utf8(mode)
-        w.utf8("")          // DX call
+        w.utf8(dxCall)
         w.utf8("")          // report
         w.utf8(mode)        // Tx mode
-        w.bool(false)       // Tx enabled
-        w.bool(false)       // transmitting
+        w.bool(txEnabled)
+        w.bool(transmitting)
         w.bool(true)        // decoding
         w.uint32(1500)      // Rx DF
         w.uint32(1500)      // Tx DF
@@ -47,7 +49,7 @@ enum WSJTXWire {
         w.uint32(.max)      // frequency tolerance
         w.uint32(trPeriod)
         w.utf8(configuration)
-        w.utf8("")          // Tx message
+        w.utf8(txMessage)
         return w.data
     }
 
@@ -664,6 +666,76 @@ final class DigitalLinkTests: XCTestCase {
         h.link.attach(nil)
         XCTAssertNil(h.link.notice)
         h.link.stop()
+    }
+
+    // MARK: The contact line's state
+
+    /// What a station sends to this station's call is kept, one message per
+    /// sender, for the contact line; other stations' traffic is not, and
+    /// WSJT-X's Clear empties it with the list.
+    func testMessagesAddressedToThisStationAreKeptOnePerSender() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("W1AW K1ABC -05")))
+        XCTAssertTrue(h.link.addressedToMe.isEmpty, "a CQ and someone else's contact are not to this station")
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("KE5CW K1ABC -09", timeMs: 66_135_000)))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("KE5CW W1AW FN31", timeMs: 66_135_000)))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("KE5CW K1ABC RR73", timeMs: 66_165_000)))
+        XCTAssertEqual(h.link.addressedToMe, [
+            DigitalProgress.Heard(from: "W1AW", timeMs: 66_135_000, message: "KE5CW W1AW FN31"),
+            DigitalProgress.Heard(from: "K1ABC", timeMs: 66_165_000, message: "KE5CW K1ABC RR73"),
+        ])
+        await h.datagram(WSJTXWire.clear())
+        XCTAssertTrue(h.link.addressedToMe.isEmpty)
+        h.link.stop()
+    }
+
+    func testNoMoreSendersAreKeptThanTheLimit() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        for n in 0..<(DigitalProgress.heardLimit + 4) {
+            await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("KE5CW K\(n % 10)AB\(n / 10) -09")))
+        }
+        XCTAssertEqual(h.link.addressedToMe.count, DigitalProgress.heardLimit)
+        XCTAssertEqual(h.link.addressedToMe.last?.from, "K9AB1")
+        h.link.stop()
+    }
+
+    /// A logged contact is noted for the contact line — in the log or not —
+    /// and what that station sent during it is put behind it. The note lasts
+    /// through the 73 that logged it and goes when WSJT-X starts on something
+    /// else.
+    func testALoggedContactIsNotedUntilWSJTXMovesOn() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota))
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("KE5CW K1ABC R-09")))
+        await h.datagram(WSJTXWire.status(dxCall: "K1ABC", txEnabled: true, transmitting: true,
+                                          txMessage: "K1ABC KE5CW 73"))
+        XCTAssertNil(h.link.loggedNote)
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(h.link.loggedNote, DigitalProgress.Logged(call: "K1ABC", inLog: true))
+        XCTAssertTrue(h.link.addressedToMe.isEmpty)
+        await h.datagram(WSJTXWire.status(dxCall: "K1ABC", txEnabled: true, transmitting: true,
+                                          txMessage: "K1ABC KE5CW 73"))
+        await h.datagram(WSJTXWire.status(dxCall: "K1ABC", txEnabled: true, transmitting: false,
+                                          txMessage: "K1ABC KE5CW 73"))
+        XCTAssertNotNil(h.link.loggedNote, "still the same contact's 73")
+        await h.datagram(WSJTXWire.status(dxCall: "K1ABC", txEnabled: true, transmitting: true,
+                                          txMessage: "CQ KE5CW EM10"))
+        XCTAssertNil(h.link.loggedNote, "the next CQ puts the logged contact behind it")
+        h.link.stop()
+    }
+
+    func testAContactKeptUnloggedIsNotedAsNotInALogHere() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(h.link.loggedNote, DigitalProgress.Logged(call: "K1ABC", inLog: false))
+        h.link.stop()
+        XCTAssertNil(h.link.loggedNote, "a stopped link says nothing")
     }
 
     // MARK: Untrusted input and late arrivals

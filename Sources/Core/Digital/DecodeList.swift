@@ -42,7 +42,7 @@ struct DecodeList: Equatable, Sendable {
         return (rest[callIndex], grid)
     }
 
-    private static func isCall(_ token: String) -> Bool {
+    static func isCall(_ token: String) -> Bool {
         guard token.count <= 13 else { return false }
         var letter = false, digit = false
         for scalar in token.unicodeScalars {
@@ -56,7 +56,7 @@ struct DecodeList: Equatable, Sendable {
         return letter && digit
     }
 
-    private static func isGrid(_ token: String) -> Bool {
+    static func isGrid(_ token: String) -> Bool {
         let u = Array(token.unicodeScalars.map(\.value))
         guard u.count == 4, token != "RR73" else { return false }
         return (0x41...0x52).contains(u[0]) && (0x41...0x52).contains(u[1])

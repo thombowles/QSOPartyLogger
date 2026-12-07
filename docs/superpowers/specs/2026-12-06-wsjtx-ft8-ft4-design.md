@@ -181,8 +181,9 @@ can actually observe:
   Network Server `127.0.0.1:52002`, PTT CAT, Split "Fake It" or "None" —
   ticked when WSJT-X connects and polls. *On its own connection:* nothing to
   set; the panel reads "WSJT-X is using its own radio connection".
-- Reporting › "Log automatically" or "Prompt me to log QSO" — cannot be
-  observed; stated, never ticked (Article 3).
+- Reporting › "Log automatically" on and "Contesting only" off (as built,
+  R25; the design said "Log automatically" or "Prompt me to log QSO") —
+  cannot be observed; stated, never ticked (Article 3).
 - General › "Double-click on call sets Tx enable" — cannot be observed;
   stated. Without it, Return selects the station and Tx is enabled in WSJT-X.
 
@@ -653,6 +654,43 @@ during the build; their full text is in the build's progress log.
   for a radio that cannot be keyed no longer sends WSJT-X to its own radio
   connection. **Unproven on the air**, including that DAX audio from
   another client is what goes out under this client's `xmit 1`.
+- **R23 — The decode list floats.** The operator, 2026-12-07, after the
+  first contact made through the list: "make the wsjtx window in qsoparty
+  logger show in the front. currently it hides behind other windows". The
+  panel's level is `.floating` (it was the log window's, like the band map),
+  still with `hidesOnDeactivate` off: above ordinary windows of this app and
+  of others — WSJT-X's included — whichever program is in front. It still
+  never takes the keyboard, still goes with its log window (a deselected
+  tab, a minimised window) and ⇧⌘F still puts it away. Not built: a choice
+  between floating and not; the band map is unchanged.
+- **R24 — A contact line under the header.** Same message: "show some
+  indication of mid-qso status in the wsjtx window". `DigitalProgress`
+  (Core, pure) words it from three things WSJT-X itself reports, and nothing
+  else: its Status (DX call, Tx enabled, transmitting, Tx watchdog, and the
+  Tx Message — the message being or last transmitted, `TUNE` while tuning);
+  the decodes whose first word is this station's call, kept one per sender
+  (16 senders); and QSO Logged. Transmitting: what is going out and to whom.
+  Between transmissions: what was last sent and the newest message that
+  station sent back, with its time, or "no reply yet". A DX call whose
+  message has not gone out yet is "next", never "called". Logged: said in
+  green — orange when it is in no log here — until the DX call moves to
+  another station or a transmission begins that is not to the logged one.
+  Only the standard messages' shapes are named (WSJT-X's `genStdMsgs`); a
+  contest exchange or free text is shown as sent, unnamed. N1MM's decode
+  list has no such line; this one is the operator's ask, built from
+  WSJT-X's own reports. The header is unchanged.
+- **R25 — "Log automatically" needs "Contesting only" off.** Same message:
+  "remind me the setting to make the qso get automatically logged …
+  currently it's set to pop up a window, which I don't prefer." The README
+  and the Setup pane said *Log automatically (or Prompt me to log QSO)*,
+  which is what his WSJT-X was set to and is exactly the pop-up. WSJT-X
+  3.0.2's source (`logqso.cpp` 352–362, banked as line-numbered facts in
+  `docs/research/wsjtx/wsjtx_3_0_2_logging_and_status_excerpts.txt`): with
+  no special operating activity the Log QSO window accepts itself only when
+  *Log automatically* is on **and** *Contesting only* — on by default — is
+  off. Both texts now say so. The UDP protocol has no inbound message that
+  logs a contact, so the app cannot press OK for him. The checklist item
+  stays unticked: the app cannot see either box.
 
 **First bench session, 2026-12-06 (a radio reached through an SDR program,
 over TCI).** Seen in the two programs' logs: the port-in-use message, the
@@ -675,6 +713,19 @@ not settle: after WSJT-X's start-up test set the radio 55 Hz up and back,
 later connections skipped that test, which they do only when the frequency
 answered does not end in a zero; the answers were not logged then and are
 now. AetherSDR's rigctl port, refused the night before, was listening again.
+
+**Third bench session, 2026-12-07 (same radio, the app on its TCI server,
+WSJT-X through the app).** With WSJT-X's PTT method on CAT, Test PTT keyed
+the radio through the app (`CmdTX` → keyed → `CmdRX` → unkeyed in the log, no
+refusal), and the operator then made a contact from the decode list: "it
+works. I made a qso from the wsjtx indow in qsoparty logger." That is R20
+proven on the air on this radio, audio included. Two things WSJT-X does on
+its own account looked like faults and are not: Test PTT is greyed unless
+the PTT method is CAT, and Test CAT takes about five seconds a press with
+this rig type and queues presses. His three asks from that session are
+R23–R25. Still for the bench: quit while keyed, a contact logged into a
+background tab, RUMlogNG single or double logging, FT8↔FT4, and the QMX and
+direct-Flex keys.
 
 **What the radio link is for — the operator, 2026-12-07:** "the whole idea is
 that wsjtx doesn't take up another connection to the radio by connecting to

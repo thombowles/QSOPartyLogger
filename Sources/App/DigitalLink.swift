@@ -124,6 +124,11 @@ final class DigitalLink {
     var radioNote: String?
     private(set) var unlogged: [Unlogged] = []
     private(set) var ignoredInstances: Set<String> = []
+    /// What stations last sent to this station's call, one per sender, newest
+    /// last — the contact line's "heard" (`DigitalProgress`).
+    private(set) var addressedToMe: [DigitalProgress.Heard] = []
+    /// The last contact WSJT-X reported logging, until WSJT-X moves on from it.
+    private(set) var loggedNote: DigitalProgress.Logged?
 
     // MARK: The session
 
@@ -299,6 +304,8 @@ final class DigitalLink {
         switchSentThisSession = false
         status = nil
         list.clear()
+        addressedToMe = []
+        loggedNote = nil
         ignoredInstances = []
         phase = .off
         refreshVerdicts()
@@ -422,6 +429,9 @@ final class DigitalLink {
             schema = min(WSJTXMessage.highestSchema, max(2, maxSchema))
         case .status(let s):
             let bandOrModeChanged = s.dialFrequencyHz != status?.dialFrequencyHz || s.mode != status?.mode
+            if let note = loggedNote, DigitalProgress.endsLoggedNote(note, from: status, to: s) {
+                loggedNote = nil
+            }
             status = s
             adoptConfiguration(of: s)
             if bandOrModeChanged { refreshVerdicts() }
@@ -434,8 +444,16 @@ final class DigitalLink {
                 lastDecoded[caller.call] = decodeSequence
             }
             syncHighlights(judged: verdicts.canJudge)
+            if let me = status?.deCall, let heard = DigitalProgress.heard(d, myCall: me) {
+                addressedToMe.removeAll { $0.from == heard.from }
+                addressedToMe.append(heard)
+                if addressedToMe.count > DigitalProgress.heardLimit {
+                    addressedToMe.removeFirst(addressedToMe.count - DigitalProgress.heardLimit)
+                }
+            }
         case .clear:
             list.clear()
+            addressedToMe = []
             syncHighlights(judged: false)
         case .qsoLogged(let qso):
             log(qso)
@@ -455,6 +473,8 @@ final class DigitalLink {
         lastHeard = nil
         status = nil
         list.clear()
+        addressedToMe = []
+        loggedNote = nil
         launchedProgram = false
         phase = .listening
         refreshVerdicts()   // forgets the highlights: the program showing them is gone
@@ -679,12 +699,21 @@ final class DigitalLink {
             Self.digitalLog.notice("\(call, privacy: .public) appended: \(rows.count, privacy: .public) row(s) to \(logName, privacy: .public), \(band, privacy: .public)")
             sink.keep()
             Self.digitalLog.notice("\(call, privacy: .public) kept: the window was asked to save the log")
+            noteLogged(call, inLog: true)
         case .failure(let refusal):
             keepUnlogged(call, refusal.reason)
         }
     }
 
+    /// The contact line says so until WSJT-X moves on; what that station sent
+    /// during the contact is behind it.
+    private func noteLogged(_ call: String, inLog: Bool) {
+        loggedNote = DigitalProgress.Logged(call: call, inLog: inLog)
+        addressedToMe.removeAll { $0.from == call }
+    }
+
     private func keepUnlogged(_ call: String, _ reason: String) {
+        noteLogged(call, inLog: false)
         Self.digitalLog.notice("\(call, privacy: .public) not logged: \(reason, privacy: .public)")
         unlogged.append(Unlogged(id: UUID(), call: call, reason: reason))
         if unlogged.count > Self.unloggedLimit { unlogged.removeFirst(unlogged.count - Self.unloggedLimit) }

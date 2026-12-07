@@ -7,9 +7,11 @@ import SwiftUI
 /// with ⇧⌘Return from the log window, which keeps the keyboard throughout.
 ///
 /// A panel beside the log window, built like the band map's: an `NSPanel`
-/// that becomes key only if it must, at the log window's level, its frame and
-/// shown-state remembered. Everything it shows is `DigitalLink`'s state, read
-/// as given — the panel never words a note of its own over the link's.
+/// that becomes key only if it must, its frame remembered — but floating, so
+/// it stays in front of the log window and of WSJT-X's own (the operator,
+/// 2026-12-07: "currently it hides behind other windows"). Everything it
+/// shows is `DigitalLink`'s state, read as given — the panel never words a
+/// note of its own over the link's.
 enum DecodeListPanel {
 
     static let title = "Decode List — WSJT-X"
@@ -52,15 +54,26 @@ enum DecodeListPanel {
         String(format: "%.3f", Double(hz) / 1_000_000)
     }
 
+    // MARK: The contact line
+
+    /// The contact line's colour — a repeat of what its words already say.
+    static func color(_ tone: DigitalProgress.Tone) -> Color {
+        switch tone {
+        case .idle: .secondary
+        case .receiving: .primary
+        case .transmitting: .red
+        case .logged: .green
+        case .warning: .orange
+        }
+    }
+
     // MARK: A row
 
     /// One decode as the list prints it: `1852` on the minute, `1852:15` off
     /// it; the report signed and two digits wide.
     nonisolated static func row(_ entry: DecodeEntry)
         -> (utc: String, db: String, df: String, call: String, grid: String, message: String) {
-        let seconds = Int(entry.decode.timeMs / 1000) % 86_400
-        var utc = String(format: "%02d%02d", seconds / 3600, (seconds / 60) % 60)
-        if seconds % 60 != 0 { utc += String(format: ":%02d", seconds % 60) }
+        let utc = DigitalProgress.utc(entry.decode.timeMs)
         return (utc, String(format: "%+03d", Int(entry.decode.snr)), "\(entry.decode.deltaFrequency)",
                 entry.call, entry.grid ?? "", entry.decode.message)
     }
@@ -129,10 +142,13 @@ enum DecodeListPanel {
         // from the log window, and a double-click answers without taking
         // the keyboard (design: "The panel never takes the keyboard").
         panel.becomesKeyOnlyIfNeeded = true
-        // Read while WSJT-X's window is in front — so it outlives the app's
-        // own deactivation, at the log window's level, like the band map.
+        // Read while WSJT-X's window is in front, and while typing in the log
+        // window it sits over: it outlives the app's own deactivation and
+        // floats above ordinary windows, this app's and other programs'.
+        // It still goes with its log window (a deselected tab, a minimised
+        // window: `DecodeListOwnership`), and ⇧⌘F puts it away.
         panel.hidesOnDeactivate = false
-        panel.level = .normal
+        panel.level = .floating
         panel.contentMinSize = NSSize(width: 420, height: 200)
         panel.contentView = NSHostingView(rootView: DecodeListView(link: link))
         let screen = (host.screen ?? NSScreen.main)?.visibleFrame
@@ -210,6 +226,7 @@ struct DecodeListView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
+            contactLine
             // Which log WSJT-X's contacts go to — a line of its own, under the
             // header, so the destination is never a guess.
             Text(ownership.loggingLine)
@@ -255,6 +272,24 @@ struct DecodeListView: View {
             .popover(isPresented: $showSetup, arrowEdge: .bottom) {
                 DigitalLinkPane(link: link, ownership: ownership)
             }
+        }
+    }
+
+    /// Where the contact WSJT-X is making stands (`DigitalProgress`): who is
+    /// being worked, what is being or was last sent, what they last sent
+    /// back, and that it was logged. Said in words; the colour only repeats
+    /// it.
+    @ViewBuilder private var contactLine: some View {
+        if link.phase == .linked,
+           let line = DigitalProgress.line(status: link.status, heard: link.addressedToMe,
+                                           logged: link.loggedNote) {
+            Text(line.text)
+                .font(.callout.monospaced().weight(.semibold))
+                .foregroundStyle(DecodeListPanel.color(line.tone))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(line.text)
+                .accessibilityLabel("Contact: \(line.text)")
         }
     }
 

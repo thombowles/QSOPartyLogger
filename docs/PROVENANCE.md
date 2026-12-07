@@ -1254,3 +1254,14 @@ and `voice_transports.md` says where they were consulted.
   (`map_mode`, `get_mode`) and its frequency form (kHz, three decimals, read
   back with the C locale) are from that file. `CommanderProtocol` follows it.
   Nothing was captured from a running WSJT-X or Commander.
+- **WSJT-X's logging settings and the decode list's contact line**: WSJT-X
+  3.0.2's own source (github.com/WSJTX/wsjtx, tag v3.0.2 — `widgets/logqso.cpp`,
+  `widgets/mainwindow.cpp`, `Configuration.ui`, `Configuration.cpp`, read
+  2026-12-07), recorded as facts with line numbers in
+  [`wsjtx_3_0_2_logging_and_status_excerpts.txt`](research/wsjtx/wsjtx_3_0_2_logging_and_status_excerpts.txt).
+  From it: that a plain FT8 contact is logged without WSJT-X's Log QSO window
+  only with **Log automatically** on and **Contesting only** off (the README's
+  and the Setup pane's instruction); that Status's Tx Message is the message
+  being or last transmitted, `TUNE` while tuning; and the shapes of the
+  standard messages `DigitalProgress` names (grid, report, `R` + report,
+  `RR73`/`RRR`, `73`). A message of any other shape is shown unnamed.

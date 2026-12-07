@@ -159,8 +159,11 @@ struct DigitalLinkPane: View {
                  + "127.0.0.1:\(settings.digitalLinkRadioPort), PTT CAT, Split “Fake It” or “None”",
                  "Ticked when WSJT-X connects. Or leave WSJT-X on its own radio connection — "
                  + "nothing to set; the list then reads “WSJT-X is using its own radio connection”.")
-            statement("Reporting › “Log automatically” or “Prompt me to log QSO”",
-                      "This app cannot see it. Every contact WSJT-X logs is logged here as received.")
+            statement("Reporting › “Log automatically” on and “Contesting only” off",
+                      "This app cannot see it. Set like that, WSJT-X logs each contact without "
+                      + "asking. With “Contesting only” on (WSJT-X's own default), or with “Prompt "
+                      + "me to log QSO”, it puts up its Log QSO window and waits for OK. Either way, "
+                      + "every contact WSJT-X logs is logged here as received.")
             statement("General › “Double-click on call sets Tx enable”",
                       "This app cannot see it. Without it, ⇧⌘Return selects the station and "
                       + "Tx is enabled in WSJT-X.")
