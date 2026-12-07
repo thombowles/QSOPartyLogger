@@ -26,10 +26,16 @@ location in its exchange at all**, and no dated schedule (Article 19 as amended
 - Behaviour reference only, never rule authority: N1MM Logger+'s note on the
   ICWC's User Defined Contest file ("Exchange: Serial Nr+Name"), banked in
   [`n1mm_weekly_tests_2026.txt`](n1mm_weekly_tests_2026.txt).
-- **Call history file: none upstream today.** The N1MM listing carried
-  `ICWC-MST-055.txt` on 2026-07-27 (banked inventory); on 2026-12-07 the
-  listing holds no ICWC or MST file under any name, and the old page answers
-  404. The file was never downloaded, so its comment token is unknown.
+- **Call history file: none of its own upstream today; the CWT's is
+  borrowed.** The N1MM listing carried `ICWC-MST-055.txt` on 2026-07-27
+  (banked inventory); on 2026-12-07 — re-checked live the same day by
+  searching the listing for ICWC, MST and Medium — it holds no ICWC or MST
+  file under any name, and the three old pages answer 404. The file was
+  never downloaded, so its comment token is unknown. Neither the sponsor's
+  MST page nor N1MM's `ICWC-MST.udc` page links one. At KE5CW's request
+  (2026-12-07) the contest reads the CWT's `CWOPS_*.txt` file instead, for
+  its Name column only — the MST exchanges no location, so the file's
+  number-or-place column is ignored.
 
 ## 2. Dates and times, in UTC
 
@@ -131,6 +137,9 @@ None. `counties: []`.
    `countScope: "once"`, both sides.
 5. **`CQ MST`** — `cqLabel: "MST"`. The sponsor prints no CQ wording; the
    contest's own name is what is sent on the air.
-6. **Not modelled, deliberately:** the 20–25 WPM band (the keyer speed is the
+6. **Borrowed call history** — `callHistory` names the CWT's `CWOPS` file;
+   `CallHistoryFile.candidate` offers a location-less party the name and
+   never a location, so a state in that file cannot reach a row.
+7. **Not modelled, deliberately:** the 20–25 WPM band (the keyer speed is the
    operator's), the 7030 kHz QRP request, the SO2R/remote check-boxes, and the
    year-end participation count.

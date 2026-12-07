@@ -89,7 +89,7 @@ final class MediumSpeedTestTests: XCTestCase {
         XCTAssertNil(mst.scoreMultipliers, "QRP/LP/HP are classes, not factors")
         XCTAssertNil(mst.hubSpots)
         XCTAssertNil(mst.memberExchange)
-        XCTAssertNil(mst.callHistory, "no N1MM file upstream on 2026-12-07")
+        XCTAssertNotNil(mst.callHistory, "borrowed — see the call history tests below")
         XCTAssertEqual(mst.cqLabel, "MST")
         XCTAssertFalse(mst.isPartiallyVerified)
 
@@ -295,6 +295,99 @@ final class MediumSpeedTestTests: XCTestCase {
         XCTAssertEqual(flow.entry.dupeWarning, "DUPE: K1RV already worked on 20m CW")
     }
 
+    // MARK: Call history — borrowed for its names
+
+    /// The MST has no file of its own upstream (the N1MM listing carried
+    /// `ICWC-MST-055.txt` in July 2026 and none on 2026-12-07), so at
+    /// KE5CW's request it reads the CWT's — the very same source block.
+    func testCallHistoryIsTheCWTsFile() throws {
+        XCTAssertEqual(mst.callHistory?.kind, .n1mm)
+        XCTAssertEqual(mst.callHistory?.filePrefix, "CWOPS")
+        XCTAssertEqual(mst.callHistory?.token, "CWOPS")
+        XCTAssertEqual(mst.callHistory, try XCTUnwrap(PartyCatalog.party(id: "cwt")).callHistory)
+    }
+
+    /// The CWOPS file's shape: a name, then a member number or a place.
+    private func cwopsIndex() -> (partyID: String, parsed: CallHistoryFile.Parsed) {
+        ("mst", CallHistoryFile.parse("""
+        # CWOPS
+        !!Order!!,Call,Name,Exch1,UserText
+        2E0OBO,BOB,2381,
+        N1DC,RICK,MA,
+        K9ZZZ,,TX,
+        """))
+    }
+
+    /// Only the name is read. The file's second column is the CWT's
+    /// exchange, not this contest's — and `MA` would parse as a state, so
+    /// it has to be refused outright, not left to the parser.
+    func testTheFileOffersTheNameAndNeverALocation() throws {
+        let parsed = cwopsIndex().parsed
+        let member = try XCTUnwrap(CallHistoryFile.candidate(for: "2E0OBO", in: parsed, party: mst, role: .outOfState))
+        XCTAssertEqual(member.name, "BOB")
+        XCTAssertNil(member.exchange)
+        let nonMember = try XCTUnwrap(CallHistoryFile.candidate(for: "N1DC", in: parsed, party: mst, role: .outOfState))
+        XCTAssertEqual(nonMember.name, "RICK")
+        XCTAssertNil(nonMember.exchange, "a state is not part of this exchange")
+        XCTAssertNil(CallHistoryFile.candidate(for: "K9ZZZ", in: parsed, party: mst, role: .outOfState),
+                     "no name on file, nothing to offer")
+        XCTAssertNil(StationMemory.knownLocation(call: "N1DC", log: [], index: StationMemory.Index(),
+                                                 callHistory: parsed, party: mst, role: .outOfState))
+    }
+
+    /// Typing a call offers the name from the file; the number is still
+    /// the operator's to copy, and the row logs with no location.
+    func testTypingACallPrefillsTheNameAlone() {
+        let doc = document()
+        let flow = EntryFlow(document: doc)
+        let plain = context(esm: false, connected: false)
+        flow.callHistoryIndex = cwopsIndex()
+
+        flow.entry.call = "N1DC"
+        flow.callChanged(plain)
+        XCTAssertEqual(flow.entry.nameRcvd, "RICK")
+        XCTAssertTrue(flow.entry.nameIsAutoFilled)
+        XCTAssertEqual(flow.entry.exchange, "", "no location is offered")
+        XCTAssertEqual(flow.entry.serialRcvd, "", "the number is copied, never offered")
+        XCTAssertEqual(flow.logContact(plain, undoManager: nil), .nothing, "no number, no contact")
+
+        flow.entry.serialRcvd = "5"
+        guard case .logged(let rows, _) = flow.logContact(plain, undoManager: nil) else {
+            return XCTFail("a copied number and the offered name are a complete exchange")
+        }
+        XCTAssertEqual(rows[0].nameRcvd, "RICK")
+        XCTAssertEqual(rows[0].serialRcvd, 5)
+        XCTAssertEqual(rows[0].theirLoc, "")
+    }
+
+    /// What was copied on the air outranks the roster: a name logged
+    /// earlier in this log comes back, not the file's.
+    func testANameCopiedInThisLogOutranksTheFile() {
+        let doc = document()
+        let flow = EntryFlow(document: doc)
+        let plain = context(esm: false, connected: false)
+        flow.callHistoryIndex = cwopsIndex()
+
+        flow.entry.call = "N1DC"
+        flow.entry.serialRcvd = "5"
+        flow.entry.nameRcvd = "RICHARD"
+        _ = flow.logContact(plain, undoManager: nil)
+        XCTAssertEqual(doc.log.qsos.count, 1)
+
+        flow.entry.call = "N1DC"
+        flow.callChanged(plain)
+        XCTAssertEqual(flow.entry.nameRcvd, "RICHARD")
+    }
+
+    /// A station in neither the log nor the file gets nothing offered.
+    func testAnUnknownStationGetsNoName() {
+        let flow = EntryFlow(document: document())
+        flow.callHistoryIndex = cwopsIndex()
+        flow.entry.call = "W1AW"
+        flow.callChanged(context(esm: false, connected: false))
+        XCTAssertEqual(flow.entry.nameRcvd, "")
+    }
+
     // MARK: Export
 
     /// The export is for the operator's own records — scores go to 3830
@@ -313,8 +406,8 @@ final class MediumSpeedTestTests: XCTestCase {
 
     // MARK: Caveats
 
-    func testTheOneCaveatIsAdvisory() {
-        XCTAssertEqual(mst.caveats.map(\.kind), [.cosmetic])
+    func testBothCaveatsAreAdvisory() {
+        XCTAssertEqual(mst.caveats.map(\.kind), [.cosmetic, .cosmetic])
         for caveat in mst.caveats {
             let detail = caveat.detail ?? ""
             XCTAssertFalse(detail.isEmpty)

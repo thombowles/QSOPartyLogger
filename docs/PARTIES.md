@@ -675,9 +675,12 @@ in the history**, because the sponsors take a score per session.
   3830scores.com "without logs"; the Cabrillo header `ICWC-MST` is the
   WA7BNM registry's, the export is for your own records, and its
   `LOCATION:` is your station profile's state, since the contest exchanges
-  none. **No call history file**: N1MM's listing carried one in July 2026
-  and no longer does, so names are not prefilled from a roster — a name
-  you copied earlier in the same log still comes back. **Not modelled,
+  none. **Call history is borrowed**: N1MM's listing carried an MST file
+  in July 2026 and no longer does, so names are prefilled from the CWT's
+  `CWOPS` file instead — many of the same operators — read for the name
+  alone; that file's member number or place is ignored, and the contest's
+  notice says whose roster it is. A name you copied earlier in the same
+  log outranks it. **Not modelled,
   deliberately:** the speed band (the keyer speed is yours), the request
   that a station calling CQ near 7030 kHz run 5 W, and the SO2R and remote
   check-boxes on the 3830 form. Fully verified.

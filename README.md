@@ -1119,7 +1119,7 @@ name parties.
   exchange parser for your operating role first. Offers rank below your own log
   and above a spot's claim, grey out until you accept them, and the row says
   **log what you copy**. Nothing from these files ever reaches the score.
-- 49 of the 53 bundled parties have a source upstream — 47 on the N1MM
+- 50 of the 53 bundled parties have a source upstream — 48 on the N1MM
   listing (the K1USN SST's file and the CWT's among them — the CWT's
   prefills the member number, or the place, with the name), and two from
   their sponsors'
@@ -1128,8 +1128,11 @@ name parties.
   and the Flight of the Bumblebees, whose self-serve Bumblebee numbers come
   straight from the ARS report page (each bee offered under both its bare
   call and its `/BB` form). Both are converted to the same shape. Arizona,
-  Maryland-DC and Vermont have none, and neither does the ICWC MST (its N1MM
-  file left the listing during 2026); they simply show no row in Contest Setup.
+  Maryland-DC and Vermont have none, and simply show no row in Contest Setup.
+- **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
+  listing during 2026, so the MST reads the CWOPS file for names — many of
+  the same operators — and ignores that file's number-or-place column. The
+  contest's notice says so.
 
 Cached files live in `~/Library/Application Support/QSOPartyLogger/CallHistory/`.
 
@@ -1704,7 +1707,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3921 unit tests**, none of which need hardware, a network or a microphone —
+**3926 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -125,7 +125,9 @@ final class CaveatRosterTests: XCTestCase {
     /// a rule left unconfirmed.
     ///
     /// **`mst` joined 2026-12-07** with one `cosmetic` caveat — the speed
-    /// band and the 7030 kHz request are the operator's to keep.
+    /// band and the 7030 kHz request are the operator's to keep — and
+    /// gained a second the same day: its names are prefilled from the
+    /// CWT's call history file, the MST having none of its own.
     ///
     /// **`cwt` joined 2026-12-07**, read whole from the sponsor's page: its
     /// three caveats are a narrow double count (one station logged twice on

@@ -71,20 +71,24 @@ NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB")}
 # -CCC interim copies share the prefix and lose to the newest by date). Its
 # Exch1 column is what the station sends: a member number, or a state,
 # province or prefix - the location slot takes either.
+#
+# mst: BORROWS THE CWT'S FILE, FOR ITS NAMES (KE5CW, 2026-12-07). The MST's
+# own file - ICWC-MST-055.txt, listed 2026-07-27 (banked inventory) - is
+# gone: on 2026-12-07 the listing holds no ICWC or MST file under any name
+# and the old pages answer 404. It was never downloaded, so its comment
+# token is unknown. The MST exchanges a name and a number and no location,
+# so only the Name column is read; the CWOPS file's number-or-place column
+# is ignored. If an ICWC-MST file returns, map `mst` to it here and verify
+# it with --fetch-party.
 WEEKLY = {
     "cwt": ("CWOPS", "CWOPS"),
+    "mst": ("CWOPS", "CWOPS"),
     "sst": ("K1USNSST", "K1USNSST"),
 }
 
 # Verified against the full inventory 2026-07-28: no call history file exists
 # for these parties under any name (no QSOP_AZ, QSOP_MD/MDC, QSOP_VT).
-#
-# mst: the listing carried ICWC-MST-055.txt on 2026-07-27 (banked inventory)
-# and carries no ICWC or MST file under any name on 2026-12-07 - the live
-# listing was scraped whole that day and the old page answers 404. The file
-# was never downloaded, so its comment token is unknown; if one returns,
-# add `mst` to WEEKLY and verify it with --fetch-party.
-EXPECTED_UNMAPPED = {"azqp", "mdc", "mst", "vtqp"}
+EXPECTED_UNMAPPED = {"azqp", "mdc", "vtqp"}
 
 # Parties whose prefill comes from a sponsor page, not the N1MM listing
 # (CallHistorySource.kind other than n1mm). The Skeeter Hunt has no N1MM

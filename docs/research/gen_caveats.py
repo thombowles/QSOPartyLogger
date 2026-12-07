@@ -253,6 +253,7 @@ KINDS = {
     # Written by gen_mst.py too, from the same constant.
     "mst": [
         (0, "cosmetic", "Only the standing Monday and Tuesday sessions are known. The 20-25 WPM band and the 5 W request on 7030 kHz are yours to keep."),
+        (1, "cosmetic", "Names are prefilled from the CWT's call history file - the MST has none of its own upstream. A hint only: log the name you copy."),
     ],
     # Written by gen_sst.py too, from the same constants - these entries
     # must match it exactly, so running either leaves the file identical.

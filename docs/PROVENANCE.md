@@ -195,8 +195,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   ("Name + QSO No.") and the multiplier ("Each call once"). N1MM Logger+'s
   note on the sponsor's contest file is behaviour reference only
   ([`n1mm_weekly_tests_2026.txt`](research/n1mm_weekly_tests_2026.txt)).
-  No call history file: the N1MM listing carried `ICWC-MST-055.txt` on
-  2026-07-27 and none on 2026-12-07. Research write-up:
+  No call history file of its own: the N1MM listing carried
+  `ICWC-MST-055.txt` on 2026-07-27 and none on 2026-12-07 (searched live
+  for ICWC, MST and Medium; the old pages answer 404). At KE5CW's request
+  the contest borrows the CWT's `CWOPS` file for its Name column only —
+  hint data, never rule authority. Research write-up:
   [`mst_rules.md`](research/mst_rules.md).
 - cwt (CWops Test): rules from The CW Operators Club's own page,
   cwops.org/cwops-tests/ (no revision marker; it carries the "2026 CWops

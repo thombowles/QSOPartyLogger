@@ -25,9 +25,12 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
    number of unique callsigns worked" — and the sponsor's own example, 75
    QSOs "on all bands" with 40 unique calls = 3000, is replayed below.
 
-5. NO CALL HISTORY FILE. The N1MM listing carried ICWC-MST-055.txt on
-   2026-07-27 and carries no ICWC or MST file on 2026-12-07; gen_callhistory.py
-   lists `mst` as expected-unmapped.
+5. THE CALL HISTORY FILE IS BORROWED. The N1MM listing carried
+   ICWC-MST-055.txt on 2026-07-27 and carries no ICWC or MST file on
+   2026-12-07, so - at KE5CW's request, 2026-12-07 - the party reads the
+   CWT's CWOPS file for its Name column and nothing else (gen_callhistory.py
+   maps `mst` to it). Said in the notes and in a caveat: it is another
+   contest's roster.
 
 Sources (all banked, all fetched 2026-12-07):
 
@@ -129,6 +132,16 @@ CAVEAT_SESSIONS = (
     "on the 3830 form with no Cabrillo field."
 )
 
+CAVEAT_NAMES = (
+    "NAMES ARE PREFILLED FROM THE CWT'S CALL HISTORY FILE, BECAUSE THE MST HAS NONE OF ITS "
+    "OWN. The N1MM listing carried ICWC-MST-055.txt on 2026-07-27 and carries no ICWC or "
+    "MST file on 2026-12-07, so this contest reads the CWOPS file - the CWops Test's roster, "
+    "many of the same operators - for the name alone; that file's member number or place "
+    "is ignored. A station that is in neither your log nor that file gets no name offered, "
+    "and an offered name is a hint: log the name you copy. If an ICWC-MST file returns, the "
+    "mapping in gen_callhistory.py is the one line to change."
+)
+
 NOTES = (
     "Rules from the sponsor's own page: 'MST Contest', International CW Council, "
     "internationalcwcouncil.org/mst-contest/ (page timestamp 2024-01-10); fetched "
@@ -153,13 +166,14 @@ NOTES = (
     "what is sent on the air. NO LOG IS SUBMITTED: scores go to 3830scores.com 'without "
     "logs'; the Cabrillo CONTEST header ICWC-MST is the WA7BNM registry's (Article 1 "
     "exception - the sponsor prints no token), the export is for your own records, and its "
-    "LOCATION line is your station profile's state because the contest exchanges none. NO "
-    "CALL HISTORY FILE: the N1MM listing carried ICWC-MST-055.txt on 2026-07-27 and carries "
-    "no ICWC or MST file on 2026-12-07, so names are not prefilled from a roster - a name "
-    "copied earlier in the same log still comes back. Nothing may follow the last marked "
+    "LOCATION line is your station profile's state because the contest exchanges none. "
+    "CALL HISTORY IS BORROWED: names are prefilled from the N1MM listing's CWOPS file (the "
+    "CWT's), read for the name alone; a name copied earlier in the same log outranks it. "
+    "Nothing may follow the last marked "
     "item below: the caveats pass (gen_caveats.py) copies each item's body from the notes, "
     "and a trailing paragraph would ride along into the last caveat's detail. "
-    f"KNOWN LIMITATION 1: {CAVEAT_SESSIONS}"
+    f"KNOWN LIMITATION 1: {CAVEAT_SESSIONS} "
+    f"KNOWN LIMITATION 2: {CAVEAT_NAMES}"
 )
 
 # One rule for every entrant - the sponsor's sentence names no side - so the
@@ -205,17 +219,31 @@ party = {
                        "20-25 WPM band and the 5 W request on 7030 kHz are yours to keep.",
             "detail": CAVEAT_SESSIONS,
         },
+        {
+            "kind": "cosmetic",
+            "summary": "Names are prefilled from the CWT's call history file - the MST has "
+                       "none of its own upstream. A hint only: log the name you copy.",
+            "detail": CAVEAT_NAMES,
+        },
     ],
 }
 
 for caveat in party["caveats"]:
     assert caveat["detail"] in party["notes"], "caveat detail not in notes"
-assert party["notes"].count("KNOWN LIMITATION") == 1
+assert party["notes"].count("KNOWN LIMITATION") == 2
 assert "OPEN QUESTION" not in party["notes"]
 assert "verified: partial" not in party["notes"].lower(), \
     "MST is fully verified - the marker must not appear"
 
+# gen_callhistory.py owns the callHistory block; keep the one already there
+# so running this script alone does not drop it.
 path = os.path.join(PARTIES, "mst.json")
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as f:
+        previous = json.load(f)
+    if "callHistory" in previous:
+        party["callHistory"] = previous["callHistory"]
+
 with open(path, "w", encoding="utf-8") as f:
     json.dump(party, f, indent=2, ensure_ascii=False)
     f.write("\n")

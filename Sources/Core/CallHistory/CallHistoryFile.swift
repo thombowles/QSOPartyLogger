@@ -84,7 +84,10 @@ enum CallHistoryFile {
         role: ExchangeParser.Role
     ) -> Candidate? {
         guard let entry = parsed.entry(for: call) else { return nil }
-        let exchange = entry.locations.first {
+        // A party with no location in its exchange (MST) is never offered
+        // one: its file is read for the name alone, and a state that
+        // happens to parse would be a value with no field to show it in.
+        let exchange = !party.exchangeIncludesLocation ? nil : entry.locations.first {
             if case .success = ExchangeParser.parse($0, party: party, role: role) {
                 return true
             }
