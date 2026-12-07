@@ -49,6 +49,7 @@ final class EntryState {
         if !theirParkTyped.trimmingCharacters(in: .whitespaces).isEmpty { return true }
         if !stateRcvd.trimmingCharacters(in: .whitespaces).isEmpty, !stateIsAutoFilled { return true }
         if !notesTyped.trimmingCharacters(in: .whitespaces).isEmpty { return true }
+        if hasElementText { return true }
         if hasSerialOverride { return true }
         let defaults = Set(ModeClass.allCases.map(\.defaultRST))
         if !rstSent.isEmpty, !defaults.contains(rstSent) { return true }
@@ -63,6 +64,44 @@ final class EntryState {
     /// carries one (NAQP, MNQP). The *sent* name is not entry state at all:
     /// it is the log's contest-long setting, typed once in Contest Setup.
     var nameRcvd = ""
+
+    /// What was typed into each field of a contest that is its own exchange
+    /// spec (`ContestEntryForm.fields`), keyed by element id — Sweepstakes'
+    /// precedence, check and section, Field Day's class and section. The
+    /// received report and number keep their own slots (`rstRcvd`,
+    /// `serialRcvd`). Always the operator's own text: nothing is offered into
+    /// these fields, so there is no ownership flag to carry. A key is never
+    /// held for empty text, so two empty rows compare equal. Empty for every
+    /// party, and for POTA.
+    private(set) var elementValues: [String: String] = [:]
+
+    func elementValue(_ id: String) -> String { elementValues[id] ?? "" }
+
+    func setElementValue(_ text: String, for id: String) {
+        if text.isEmpty {
+            elementValues.removeValue(forKey: id)
+        } else {
+            elementValues[id] = text
+        }
+    }
+
+    func clearElementValues() {
+        if !elementValues.isEmpty { elementValues = [:] }
+    }
+
+    private var hasElementText: Bool {
+        elementValues.values.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    /// The typed row as `ContestEntryForm.read` takes it: every element
+    /// field's text, with the received report and number under the ids the
+    /// form gives them.
+    func values(for form: ContestEntryForm) -> [String: String] {
+        var values = elementValues
+        if let rst = form.rst { values[rst.id] = rstRcvd }
+        if let serial = form.serial { values[serial.id] = serialRcvd }
+        return values
+    }
 
     var exchange = ""
 
@@ -220,12 +259,15 @@ final class EntryState {
         var serialRcvd: String
         var nameRcvd: String = ""
         var memberRcvd: String = ""
+        /// The element fields of a contest that is its own exchange spec.
+        var elements: [String: String] = [:]
 
         var isEmpty: Bool {
             exchange.trimmingCharacters(in: .whitespaces).isEmpty
                 && serialRcvd.trimmingCharacters(in: .whitespaces).isEmpty
                 && nameRcvd.trimmingCharacters(in: .whitespaces).isEmpty
                 && memberRcvd.trimmingCharacters(in: .whitespaces).isEmpty
+                && elements.values.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
         }
     }
 
@@ -237,6 +279,7 @@ final class EntryState {
         serialRcvd = pending.serialRcvd
         nameRcvd = pending.nameRcvd
         memberRcvd = pending.memberRcvd
+        elementValues = pending.elements.filter { !$0.value.isEmpty }
         exchangeIsAutoFilled = false
         nameIsAutoFilled = false
         memberIsAutoFilled = false
@@ -489,6 +532,51 @@ final class EntryState {
         }
     }
 
+    /// Revalidation for a contest that is its own exchange spec (ARRL DX,
+    /// Sweepstakes, Field Day): the form reads the row, and its verdict is
+    /// the status — `.idle` while something the worked station sends is
+    /// still to be copied, `.invalid` in the validator's words for the first
+    /// field that cannot be read, `.valid` otherwise. The dupe warning is the
+    /// contest's own rule, exactly as for POTA.
+    ///
+    /// `currentMultKeys` is the log's own multiplier keys when the caller
+    /// holds them (`LiveScore`), so the badge costs no fold per keystroke;
+    /// nil scores the log, as the party path does.
+    @discardableResult
+    func revalidate(
+        form: ContestEntryForm,
+        log: ContestLog,
+        band: Band,
+        modeClass: ModeClass,
+        now: Date = Date(),
+        currentMultKeys: Set<ScoreEngine.MultKey>? = nil,
+        loggedRuleKeys: Set<DupeChecker.RuleKey>? = nil
+    ) -> ContestEntryForm.Reading {
+        revalidate(contest: form.contest, log: log, band: band, modeClass: modeClass,
+                   now: now, loggedRuleKeys: loggedRuleKeys)
+        let callSign = callNormalized
+        let reading = form.read(call: callSign, values: values(for: form))
+        exchangeStatus = switch reading.status {
+        case .idle: .idle
+        case .valid: .valid([])
+        case .invalid(let message): .invalid(message)
+        }
+        // A field that cannot be read promises nothing, and neither does a
+        // row with nobody in it.
+        guard !callSign.isEmpty, reading.failures.isEmpty else { return reading }
+        let received = [form.received(reading, defaultRST: modeClass.defaultRST)]
+        isNewMult = if let currentMultKeys {
+            ScoreEngine.wouldAddMultiplier(
+                received: received, call: callSign, band: band, modeClass: modeClass,
+                log: log, contest: form.contest, current: currentMultKeys)
+        } else {
+            ScoreEngine.wouldAddMultiplier(
+                received: received, call: callSign, band: band, modeClass: modeClass,
+                log: log, contest: form.contest)
+        }
+        return reading
+    }
+
     /// The dupe test `revalidate(contest:)` applies, shared so the decode
     /// list's grey (`DecodeListPanel.dupeTest`) is the entry row's DUPE: the
     /// probe's key under the contest's own dupe rule, against the log's keys
@@ -564,6 +652,7 @@ final class EntryState {
         stateRcvd = ""
         stateIsAutoFilled = false
         notesTyped = ""
+        elementValues = [:]
         exchange = ""
         exchangeIsAutoFilled = false
         exchangeStatus = .idle

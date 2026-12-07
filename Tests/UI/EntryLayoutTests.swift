@@ -83,10 +83,10 @@ final class EntryLayoutTests: XCTestCase {
             case .exchange: member ? .memberRcvd : .call
             case .memberRcvd: .call
             case .theirPark: .call
-            // Fields the old router never had (2026-08-25); outside the
-            // equivalence loop's field list, mapped trivially to satisfy
-            // the exhaustive switch.
-            case .theirState, .notes: .call
+            // Fields the old router never had (2026-08-25; a contest's own
+            // element fields, 2026-12-07); outside the equivalence loop's
+            // field list, mapped trivially to satisfy the exhaustive switch.
+            case .theirState, .notes, .element: .call
             }
         }
         let fields: [EntryBar.Field] = [.call, .rstSent, .rstRcvd, .serialSent,

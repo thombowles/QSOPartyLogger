@@ -309,6 +309,7 @@
 		74B3B2C1C034061411EA9B2B /* RadioControllerNudgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F83A531E3F0B565E7C2710D /* RadioControllerNudgeTests.swift */; };
 		74CCA94F0D70F81BA33A9FC0 /* moqp-outside-barred-modes.log in Resources */ = {isa = PBXBuildFile; fileRef = 6DD958E58697708EA3988AC2 /* moqp-outside-barred-modes.log */; };
 		74E99956E00F3D1E74816983 /* CabrilloExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE5F6712BC73D5A2329376A0 /* CabrilloExporterTests.swift */; };
+		7542752062AE7DAA793FD77B /* ContestEntryRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFAE7F4B04ED92FF9FCA6D9 /* ContestEntryRowTests.swift */; };
 		7579D11BB9AEC018E3543AD0 /* ContactCopyPreferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */; };
 		75835577A060303BE0873F18 /* CallHistorySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6FF1E17FC5AFF4DE752476 /* CallHistorySource.swift */; };
 		75B4B677B2E8E0D1B4F0795D /* AdifExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A779F556F857265114F40CB4 /* AdifExporter.swift */; };
@@ -1308,6 +1309,7 @@
 		FFC7EEC941E41165B0FE43C9 /* SkeeterRosterParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeeterRosterParser.swift; sourceTree = "<group>"; };
 		FFEC9FB88DA24155AF297AC2 /* TennesseeQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennesseeQSOPartyTests.swift; sourceTree = "<group>"; };
 		FFF706F28E25C2D9ED40B6E0 /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		FFFAE7F4B04ED92FF9FCA6D9 /* ContestEntryRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContestEntryRowTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -2054,6 +2056,7 @@
 				359DF0F30A9EF39FE37A2287 /* CallHistoryPrefillTests.swift */,
 				57263564A0C38ADE1B3E1897 /* CloudMirrorTests.swift */,
 				B7496AABA7BCAA3056155D59 /* ContactCopyPreferenceTests.swift */,
+				FFFAE7F4B04ED92FF9FCA6D9 /* ContestEntryRowTests.swift */,
 				5C072FD90C8F3366B386F66D /* ContestShortLabelTests.swift */,
 				5F27BD78F3C7802DAFEB05AE /* DashboardModelExportTests.swift */,
 				F53EE348D4F155F8D1FCC2EF /* DashboardModelTests.swift */,
@@ -2498,6 +2501,7 @@
 				0999DCB8DCD5A2716C70933E /* ContestCatalogTests.swift in Sources */,
 				FB9AFC94FEC15A253C4436E6 /* ContestDefinitionTests.swift in Sources */,
 				2385D2B86BC22C3641F9D7A0 /* ContestEntryFormTests.swift in Sources */,
+				7542752062AE7DAA793FD77B /* ContestEntryRowTests.swift in Sources */,
 				9CFE34F32850BACA2BE5E5A1 /* ContestExportTests.swift in Sources */,
 				0FD96A76FF5F57A951D3B1BE /* ContestLogScoreSnapshotTests.swift in Sources */,
 				943FE69A83BEC05A8731A5E9 /* ContestLogShapeTests.swift in Sources */,

@@ -30,7 +30,37 @@ struct EntryLayout: Equatable {
     /// contact, so the cycle stops there.
     var rstInSpaceCycle: Bool
 
-    init(party: PartyDefinition?, contest: ContestDefinition?, isActivation: Bool) {
+    /// The fields of a contest that is its own exchange spec (ARRL DX,
+    /// Sweepstakes, Field Day): one per received element, in the order the
+    /// exchange is sent, read off `ContestEntryForm`. Nil for every party
+    /// and for POTA — and where it is set, the party's own number, name,
+    /// location and member fields are all off, so no element is drawn twice.
+    var contestRow: ContestRow?
+
+    struct ContestRow: Equatable {
+        /// The sent-number field's label; nil where this side sends none.
+        var serialSentLabel: String?
+        /// The received number, where a side this entrant works sends one.
+        var serial: ContestEntryForm.Field?
+        var serialRcvdLabel: String
+        /// Every other received element, in send order.
+        var fields: [ContestEntryForm.Field]
+    }
+
+    /// How wide a field holding `columns` characters is drawn: the row's
+    /// monospaced body face at about nine points a character, plus the
+    /// rounded border's insets. Four characters comes to the 58 points a
+    /// report has always had, near enough.
+    static func fieldWidth(columns: Int) -> CGFloat {
+        max(44, CGFloat(columns) * 9 + 22)
+    }
+
+    /// `form` is the entry form of a contest that is its own exchange spec
+    /// (`EntryFlow.contestForm`); nil — the default — is every party, POTA
+    /// and a special event, whose rows are built exactly as they were.
+    init(party: PartyDefinition?, contest: ContestDefinition?,
+         form: ContestEntryForm? = nil, isActivation: Bool) {
+        contestRow = nil
         if let party {
             showsRST = party.exchangeIncludesRST
             showsSerial = party.exchangeIncludesSerial
@@ -44,6 +74,33 @@ struct EntryLayout: Equatable {
             showsTheirState = false
             showsNotes = false
             rstInSpaceCycle = false
+        } else if let form, form.hasExchange {
+            let contest = form.contest
+            let sent = contest.sentElements(for: form.side)
+            // Both reports wherever either way exchanges one.
+            showsRST = form.rst != nil || sent.contains { $0.kind == .rst }
+            // The party's own fields are all off: the number, a name and a
+            // location are elements like any other here.
+            showsSerial = false
+            showsName = false
+            member = nil
+            showsLocation = false
+            locationLabel = "Exchange"
+            showsTheirPark = contest.potaProgram || isActivation
+            theirParkInSpaceCycle = contest.potaProgram
+            showsTheirState = contest.rowShowsState
+            showsNotes = contest.rowShowsNotes
+            rstInSpaceCycle = contest.rowReportsInSpaceCycle
+            // The number each way wears the element's own label — "Nr S" and
+            // "Nr R" side by side, a bare "Nr" where only the other side
+            // sends one (a W/VE entrant in the 10-Meter Contest).
+            let sentNumber = sent.first { $0.kind == .serial }
+            let sentLabel = sentNumber.map { "\($0.shortLabel ?? $0.label) S" }
+            contestRow = ContestRow(
+                serialSentLabel: sentLabel,
+                serial: form.serial,
+                serialRcvdLabel: form.serial.map { sentLabel == nil ? $0.label : "\($0.shortLabel) R" } ?? "",
+                fields: form.fields)
         } else if let contest {
             showsRST = contest.exchange.contains { $0.kind == .rst }
             showsSerial = contest.exchange.contains { $0.kind == .serial }
@@ -96,10 +153,14 @@ extension EntryBar.Field {
     /// field at all (MST), and the received number and name *are* the
     /// exchange: sitting in one with something unreadable asks him to
     /// repeat, the way an unmatched county does.
+    ///
+    /// A field of a contest that is its own exchange spec — its received
+    /// number among them, which is why that field is tagged `.element` and
+    /// not `.serialRcvd` — is always the exchange: there is no other.
     func esmCursor(hasExchangeField: Bool) -> ESM.Cursor {
         switch self {
         case .call: .call
-        case .exchange: .exchange
+        case .exchange, .element: .exchange
         case .serialRcvd, .nameRcvd: hasExchangeField ? .other : .exchange
         default: .other
         }
@@ -147,6 +208,41 @@ extension EntryBar.Field {
         case .theirPark: return .call
         case .theirState: return l.theirParkInSpaceCycle ? .theirPark : .call
         case .notes: return .call
+        // No party's row has one; a contest's routes through `next(form:)`.
+        case .element: return .call
+        }
+    }
+
+    /// Where Space moves next in the row of a contest that is its own
+    /// exchange spec (design 2026-08-17, decision 6): from the call to the
+    /// first field the station being worked sends, on through the rest, and
+    /// home after the last. Which fields those are is the form's answer
+    /// (`ContestEntryForm.nextSpaceStop`), for the side `workedSide` names —
+    /// so in the 10-Meter Contest Space goes to the number for a DX call and
+    /// to the state for a W/VE one. Tab walks every field regardless.
+    ///
+    /// The reports are walked only where the contest says so, sent first —
+    /// the POTA row's order — and the advisory tail (state, park) follows
+    /// the last stop where the contest's row has one.
+    func next(form: ContestEntryForm, workedSide: String?, layout l: EntryLayout) -> EntryBar.Field {
+        let tail: EntryBar.Field = l.showsTheirState ? .theirState
+            : l.theirParkInSpaceCycle ? .theirPark
+            : .call
+        func field(_ stop: String?) -> EntryBar.Field {
+            guard let stop else { return tail }
+            return stop == form.rst?.id ? .rstRcvd : .element(stop)
+        }
+        // The first stop past the reports.
+        let afterReports = field(form.nextSpaceStop(after: form.rst?.id, workedSide: workedSide))
+        switch self {
+        case .call:
+            let first = form.nextSpaceStop(after: nil, workedSide: workedSide)
+            if let first, first == form.rst?.id, l.showsRST { return .rstSent }
+            return field(first)
+        case .rstSent: return l.showsRST ? .rstRcvd : afterReports
+        case .rstRcvd, .serialSent: return afterReports
+        case .element(let id): return field(form.nextSpaceStop(after: id, workedSide: workedSide))
+        default: return next(layout: l)
         }
     }
 }

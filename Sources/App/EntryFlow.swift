@@ -407,7 +407,8 @@ final class EntryFlow {
     /// The QSO number the next contact will send, or nil for the parties that
     /// exchange none.
     var nextSerialIfUsed: Int? {
-        (party?.exchangeIncludesSerial ?? false) ? document.log.nextSerial : nil
+        if let form = contestForm { return form.sendsSerial ? document.log.nextSerial : nil }
+        return (party?.exchangeIncludesSerial ?? false) ? document.log.nextSerial : nil
     }
 
     /// Resolves a v2-only contest for tests without touching the bundle.
@@ -427,6 +428,67 @@ final class EntryFlow {
         return looked
     }
 
+    // MARK: A contest that is its own exchange spec
+
+    @ObservationIgnored private var formCache: (id: String, side: String, form: ContestEntryForm?)?
+
+    /// The entry form of a contest no party lowers into and whose exchange
+    /// is more than a signal report (ARRL DX, Sweepstakes, Field Day), for
+    /// the side this log is entered on. Nil for every party, and for POTA
+    /// and a special event — whose rows stay exactly as they were. Cached
+    /// like the contest itself: the row, the macros and revalidation all ask
+    /// on every keystroke.
+    var contestForm: ContestEntryForm? {
+        guard let contest = standaloneContest else { return nil }
+        let side = document.log.sideID
+        if let cached = formCache, cached.id == contest.id, cached.side == side { return cached.form }
+        let form = ContestEntryForm(contest: contest, sideID: side)
+        let looked = form.hasExchange ? form : nil
+        formCache = (contest.id, side, looked)
+        return looked
+    }
+
+    /// What the row reads as, as of the last `revalidate` — which fields
+    /// cannot be read, which side the station is on, whether the contact
+    /// earns anything. The row draws from this rather than reading the form
+    /// again per render. Nil off the contest path.
+    private(set) var contestReading: ContestEntryForm.Reading?
+
+    /// Why the station in the row earns this entrant nothing — he is on a
+    /// side the contest does not pair with this one (W/VE working W/VE in a
+    /// DX contest). In the contest's own side labels; nil when the contact
+    /// counts, and off the contest path. The contact still logs: it happened.
+    var creditNotice: String? {
+        guard let form = contestForm, let reading = contestReading,
+              !reading.creditable, let worked = reading.workedSide else { return nil }
+        let contest = form.contest
+        func label(_ id: String) -> String { contest.sides.first { $0.id == id }?.label ?? id }
+        let workable = contest.workableSides(for: form.side).map(label)
+        let who = entry.callNormalized.isEmpty ? "This station" : entry.callNormalized
+        guard !workable.isEmpty else { return "No credit: \(who) is \(label(worked))" }
+        return "No credit: \(who) is \(label(worked)) — \(label(form.side)) works "
+            + "\(Self.listed(workable)) only"
+    }
+
+    /// "A", "A and B", "A, B and C" — in English, like the notices around
+    /// it, whatever the Mac's locale.
+    private static func listed(_ items: [String]) -> String {
+        guard items.count > 1, let last = items.last else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " and " + last
+    }
+
+    /// What Contest Setup has not been told yet, of the exchange this side
+    /// sends — nil once it is complete, and off the contest path. While it
+    /// stands nothing logs, and Return on a complete contact opens Setup:
+    /// the party path's rule for a missing location.
+    var setupNotice: String? {
+        guard let form = contestForm else { return nil }
+        let missing = form.missingSent(log: document.log)
+        guard !missing.isEmpty else { return nil }
+        return "Contest Setup still needs your \(Self.listed(missing)) — "
+            + "nothing logs until it is set. Return on a complete contact opens Setup."
+    }
+
     // MARK: Messages
 
     var activeMessages: [String] {
@@ -439,7 +501,10 @@ final class EntryFlow {
             myCall: document.log.station.callsign.uppercased(),
             call: entry.callNormalized,
             rst: entry.rstSent.isEmpty ? context.modeClass.defaultRST : entry.rstSent,
-            exchange: document.log.myLocation.displayText,
+            // A contest that is its own exchange spec sends what Contest
+            // Setup holds for its side, in send order; a party, its location.
+            exchange: contestForm?.exchangeMacro(log: document.log) ?? document.log.myLocation.displayText,
+            // The number being sent — the log's next, or the operator's own.
             serial: entry.serialSent,
             name: document.log.exchangeName.uppercased(),
             member: sentMemberMacroText,
@@ -742,6 +807,14 @@ final class EntryFlow {
         entry.applyDefaults(modeClass: context.modeClass)
         revalidate(context)
         guard !entry.callNormalized.isEmpty else { return .nothing }
+        // A contest that is its own exchange spec logs only a row the form
+        // can read — an unreadable field would go into the log as nothing at
+        // all — and only once Contest Setup holds everything this side sends.
+        let form = contestForm
+        if let form {
+            guard let reading = contestReading, reading.status == .valid else { return .nothing }
+            guard form.missingSent(log: document.log).isEmpty else { return .needsSetup }
+        }
         // An unparseable park refuses to log, exactly as in a party — the
         // reference is what earns the P2P credit at POTA.
         guard case .success(let theirParks) = PotaRef.parseList(PotaRef.expandShorthand(entry.theirParkTyped)) else {
@@ -766,17 +839,32 @@ final class EntryFlow {
         // keeps its case, and empty stores nothing.
         let state = entry.stateTyped.trimmingCharacters(in: .whitespaces).uppercased()
         let note = entry.notesTyped.trimmingCharacters(in: .whitespaces)
+        let rstSent = entry.rstSent.isEmpty ? context.modeClass.defaultRST : entry.rstSent
+        var sent = [ExchangeElementID.rst: rstSent]
+        var rcvd = [ExchangeElementID.rst: entry.rstRcvd.isEmpty
+                        ? context.modeClass.defaultRST : entry.rstRcvd,
+                    ExchangeElementID.state: state]
+        if let form, let reading = contestReading {
+            // One contact, one number: the one in the sent-number field —
+            // the log's next, or what the operator typed over it — and never
+            // a hole where a typed number does not parse.
+            let number = form.sendsSerial
+                ? (Int(entry.serialSent.trimmingCharacters(in: .whitespaces)) ?? document.log.nextSerial)
+                : nil
+            sent = form.sent(log: document.log, rst: rstSent, serial: number)
+            rcvd = form.received(reading, defaultRST: context.modeClass.defaultRST)
+            // The advisory State field, where the contest's row has one and
+            // its exchange has no element of that name.
+            if rcvd[ExchangeElementID.state] == nil { rcvd[ExchangeElementID.state] = state }
+        }
         let row = QSO(
             call: entry.callNormalized,
             band: context.band,
             modeClass: context.modeClass,
             rawMode: context.rawMode,
             freqKHz: context.freqKHz,
-            sent: [ExchangeElementID.rst: entry.rstSent.isEmpty
-                       ? context.modeClass.defaultRST : entry.rstSent],
-            rcvd: [ExchangeElementID.rst: entry.rstRcvd.isEmpty
-                       ? context.modeClass.defaultRST : entry.rstRcvd,
-                   ExchangeElementID.state: state],
+            sent: sent,
+            rcvd: rcvd,
             myPotaRefs: myParks.isEmpty ? nil : myParks,
             theirPotaRefs: theirParks.isEmpty ? nil : theirParks,
             posture: document.log.operatingMode,
@@ -793,7 +881,17 @@ final class EntryFlow {
     // MARK: Entry housekeeping
 
     func revalidate(_ context: Context) {
-        if let contest = standaloneContest {
+        var reading: ContestEntryForm.Reading?
+        if let form = contestForm {
+            reading = entry.revalidate(
+                form: form,
+                log: document.log,
+                band: context.band,
+                modeClass: context.modeClass,
+                currentMultKeys: currentMultKeys(),
+                loggedRuleKeys: loggedRuleKeys()
+            )
+        } else if let contest = standaloneContest {
             entry.revalidate(
                 contest: contest,
                 log: document.log,
@@ -811,6 +909,8 @@ final class EntryFlow {
                 loggedDupeKeys: loggedDupeKeys()
             )
         }
+        // Written only when it moved: the row observes it.
+        if contestReading != reading { contestReading = reading }
         refreshSCPMatches()
     }
 
@@ -836,6 +936,7 @@ final class EntryFlow {
         entry.serialRcvd = ""
         entry.nameTyped = ""
         entry.memberTyped = ""
+        entry.clearElementValues()
         entry.autoFillCall(call)
         // Where the app filled it, for the erase rule; nil when nobody arrived.
         autoFilledCallKHz = entry.callIsAutoFilled ? atKHz : nil
@@ -909,7 +1010,8 @@ final class EntryFlow {
             exchange: entry.exchangeIsAutoFilled ? "" : entry.exchange,
             serialRcvd: entry.serialRcvd,
             nameRcvd: entry.nameIsAutoFilled ? "" : entry.nameRcvd,
-            memberRcvd: entry.memberIsAutoFilled ? "" : entry.memberRcvd
+            memberRcvd: entry.memberIsAutoFilled ? "" : entry.memberRcvd,
+            elements: entry.elementValues
         )
         guard !pending.isEmpty else { return }
         entry.pendingExchanges[outgoing] = pending
@@ -957,6 +1059,16 @@ final class EntryFlow {
         // field existing: a party log must not squirrel invisible text into
         // the state and trip the erase rule.
         offerState()
+
+        // A contest that is its own exchange spec has nothing to offer yet —
+        // no call history, no station memory — but what the operator copied
+        // for this station and never logged is his, and comes back with the
+        // call. Only into a row with nothing copied in it.
+        if contestForm != nil, !call.isEmpty,
+           entry.elementValues.isEmpty, entry.serialRcvd.isEmpty,
+           let pending = entry.pendingExchanges[call] {
+            entry.restorePending(pending)
+        }
 
         guard let party else { return }
 

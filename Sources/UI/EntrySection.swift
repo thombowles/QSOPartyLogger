@@ -64,6 +64,8 @@ struct EntrySection: View {
                      parkCaption: parkCaption,
                      callbookCaption: callbookCaption,
                      callFrameColor: callFrameColor, onTakeCallFrame: onTakeCallFrame,
+                     form: flow.contestForm, reading: flow.contestReading,
+                     creditNotice: flow.creditNotice, setupNotice: flow.setupNotice,
                      onLog: onLog, focus: $focus)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -84,12 +86,17 @@ struct EntrySection: View {
                 .onChange(of: entry.memberRcvd) { flow.revalidate(self.context()) }
                 // Where the exchange has no location (MST) the number and
                 // the name are the whole of it, so they decide the status.
+                // And in a contest that is its own exchange spec the number,
+                // the report and every element field are — `contestEdits`.
                 .onChange(of: entry.serialRcvd) {
-                    if party?.exchangeIncludesLocation == false { flow.revalidate(self.context()) }
+                    if party?.exchangeIncludesLocation == false || flow.contestForm != nil {
+                        flow.revalidate(self.context())
+                    }
                 }
                 .onChange(of: entry.nameRcvd) {
                     if party?.exchangeIncludesLocation == false { flow.revalidate(self.context()) }
                 }
+                .onChange(of: contestEdits) { flow.revalidate(self.context()) }
 
             superCheckStrip
 
@@ -130,8 +137,25 @@ struct EntrySection: View {
     /// The entry row's shape for this log — party flags, or the contest's
     /// exchange spec for a v2-only contest (POTA).
     private var entryLayout: EntryLayout {
-        EntryLayout(party: party, contest: flow.standaloneContest,
+        EntryLayout(party: party, contest: flow.standaloneContest, form: flow.contestForm,
                     isActivation: !document.log.myPotaRefs.isEmpty)
+    }
+
+    /// Everything, beyond the call and the received number, that changes
+    /// what a contest's form reads the row as: the element fields, the
+    /// received report, and the side this log is entered on (Contest Setup
+    /// may change it under a half-typed row). Nil — and so never changing —
+    /// for every party and for POTA, whose rows revalidate as they always did.
+    private var contestEdits: ContestEdits? {
+        guard flow.contestForm != nil else { return nil }
+        return ContestEdits(elements: entry.elementValues, rstRcvd: entry.rstRcvd,
+                            side: document.log.sideID)
+    }
+
+    private struct ContestEdits: Equatable {
+        var elements: [String: String]
+        var rstRcvd: String
+        var side: String
     }
 
     /// The quiet line under the park field: the refs as parsed, each with its

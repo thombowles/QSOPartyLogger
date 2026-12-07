@@ -26,11 +26,25 @@ struct EntryBar: View {
     /// bar it always was.
     var callFrameColor: Color = .secondary
     var onTakeCallFrame: () -> Void = {}
+    /// The entry form of a contest that is its own exchange spec, and what
+    /// the flow last read the row as — which fields cannot be read, which
+    /// the station in the call field does not send. Both nil for every
+    /// party and for POTA; the bar asks them and decides nothing itself.
+    var form: ContestEntryForm? = nil
+    var reading: ContestEntryForm.Reading? = nil
+    /// Why this contact earns nothing, in the contest's own side labels.
+    var creditNotice: String? = nil
+    /// What Contest Setup still needs before this row can log.
+    var setupNotice: String? = nil
     let onLog: () -> Void
 
     enum Field: Hashable {
         case call, rstSent, rstRcvd, serialSent, serialRcvd, nameRcvd, exchange, memberRcvd
         case theirPark, theirState, notes
+        /// One received element of a contest that is its own exchange spec,
+        /// by element id (`ContestEntryForm.Field.id`) — the received number
+        /// included.
+        case element(String)
         // Space routing lives in `EntryLayout.swift` (`next(layout:)`): the
         // same rules this enum carried, driven by the row's layout — which
         // is how a POTA row's park joins the cycle while every party's
@@ -62,6 +76,21 @@ struct EntryBar: View {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.orange)
+            }
+            // What Contest Setup still owes this row — standing, not
+            // dismissable: it clears itself the moment Setup is complete.
+            if let setupNotice {
+                Label(setupNotice, systemImage: "gearshape.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // A contact that will score nothing says so before it is logged.
+            if let creditNotice {
+                Label(creditNotice, systemImage: "nosign")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if case .invalid(let message) = entry.exchangeStatus {
                 Label(message, systemImage: "xmark.circle.fill")
@@ -137,7 +166,9 @@ struct EntryBar: View {
         // without one (POTA) has nothing to parse — call and parks decide.
         // A party with no location (MST) is still a party: its row is valid
         // once its number and name are copied (`revalidateWithoutLocation`).
-        if layout.showsLocation || party != nil {
+        // A contest that is its own exchange spec is valid once everything
+        // the worked station sends is copied and readable.
+        if layout.showsLocation || party != nil || layout.contestRow != nil {
             guard case .valid = entry.exchangeStatus else { return false }
         }
         return !entry.missingName(party: party)
@@ -159,6 +190,9 @@ struct EntryBar: View {
         if layout.showsSerial {
             field("Ser S", text: $entry.serialSent, width: 60, focusTag: .serialSent)
             field("Ser R", text: $entry.serialRcvd, width: 60, focusTag: .serialRcvd)
+        }
+        if let row = layout.contestRow {
+            contestFields(row)
         }
         if layout.showsName {
             field("Name", text: $entry.nameTyped, width: 100,
@@ -227,6 +261,58 @@ struct EntryBar: View {
                 .help("Your note on this contact — ADIF COMMENT. "
                       + "Tab reaches it; Space stays out of prose.")
         }
+    }
+
+    /// The fields of a contest that is its own exchange spec: the number
+    /// each way, then every other received element in send order.
+    @ViewBuilder
+    private func contestFields(_ row: EntryLayout.ContestRow) -> some View {
+        if let label = row.serialSentLabel {
+            field(label, text: $entry.serialSent, width: 60, focusTag: .serialSent)
+        }
+        if let serial = row.serial {
+            contestField(serial, label: row.serialRcvdLabel, text: $entry.serialRcvd)
+        }
+        ForEach(row.fields) { element in
+            contestField(element, label: element.label, text: Binding(
+                get: { entry.elementValue(element.id) },
+                set: { entry.setElementValue($0, for: element.id) }
+            ))
+        }
+    }
+
+    /// One element field. Text the form cannot read is ringed in red at the
+    /// field itself, with the validator's words as its tooltip; a field the
+    /// station in the call field does not send is dimmed — still there, and
+    /// still reached by Tab, because the side is a guess from a callsign.
+    private func contestField(
+        _ element: ContestEntryForm.Field, label: String, text: Binding<String>
+    ) -> some View {
+        let failure = reading?.failure(for: element.id)
+        let asked = form?.applies(element, workedSide: reading?.workedSide) ?? true
+        return field(label, text: text, width: EntryLayout.fieldWidth(columns: element.columns),
+                     focusTag: .element(element.id))
+            .overlay {
+                if failure != nil {
+                    RoundedRectangle(cornerRadius: 5)
+                        .strokeBorder(.red, lineWidth: 1.5)
+                        .padding(.top, 16)
+                        .allowsHitTesting(false)
+                }
+            }
+            .opacity(asked ? 1 : 0.45)
+            .help(failure ?? (asked ? "" : "The station in the call field does not send this — Tab still reaches it"))
+            .accessibilityHint(failure ?? "")
+    }
+
+    /// Where Space goes from `tag`. A party's row routes by its layout; a
+    /// contest's by its form, for the side the call in the field is on —
+    /// read now rather than from the last revalidation, so the route can
+    /// never trail the call by a keystroke.
+    private func spaceTarget(from tag: Field) -> Field {
+        guard let form else { return tag.next(layout: layout) }
+        let worked = form.read(call: entry.callNormalized, values: entry.values(for: form)).workedSide
+        return tag.next(form: form, workedSide: worked, layout: layout)
     }
 
     private var logButton: some View {
@@ -323,7 +409,7 @@ struct EntryBar: View {
                         onTakeCallFrame()
                         return .handled
                     }
-                    focus = focusTag.next(layout: layout)
+                    focus = spaceTarget(from: focusTag)
                     return .handled
                 }
         }
