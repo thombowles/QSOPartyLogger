@@ -64,6 +64,29 @@ enum BulkEdit {
         return fields
     }
 
+    /// The same, for a log that may be a contest that is its own exchange
+    /// spec (`ContestEntryForm.ownExchange`). Such a contest has no
+    /// `location` element — what it sends is its own elements, set in Contest
+    /// Setup — so "My exchange" is not offered: it would stamp a `location`
+    /// key the contest does not declare into every selected row. Band, mode
+    /// and my parks are station-side facts in any log. Every other log —
+    /// a party, POTA, a special event — gets exactly `fields(for:)`.
+    static func fields(for party: PartyDefinition?, contestForm: ContestEntryForm?) -> [Field] {
+        guard party == nil, contestForm != nil else { return fields(for: party) }
+        return [.band, .mode, .myPotaRefs]
+    }
+
+    /// The bands and modes the sheet's pickers offer (`ContestOffer`): the
+    /// contest's own where the log is one that is its own exchange spec, else
+    /// the party's.
+    static func bandOptions(party: PartyDefinition?, contestForm: ContestEntryForm?) -> [Band] {
+        ContestOffer.bands(party: party, standalone: contestForm?.contest)
+    }
+
+    static func modeOptions(party: PartyDefinition?, contestForm: ContestEntryForm?) -> [String] {
+        ContestOffer.modes(party: party, standalone: contestForm?.contest)
+    }
+
     /// The party names its own member element ("Skeeter # sent"), so the picker
     /// never says "member" to an operator whose sponsor calls it something else.
     static func label(_ field: Field, party: PartyDefinition?) -> String {

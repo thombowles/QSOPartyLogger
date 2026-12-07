@@ -24,6 +24,11 @@ struct BulkEditSheet: View {
     /// Where Contest Setup says this log is operating from, which decides what
     /// "My exchange" will accept.
     let isInState: Bool
+    /// The log's contest where it is its own exchange spec (ARRL DX,
+    /// Sweepstakes, Field Day) — its bands and modes fill the pickers, and
+    /// the fields on offer are the ones such a log has. `nil` for a party,
+    /// POTA and a special event.
+    var contestForm: ContestEntryForm? = nil
     let onApply: ([QSO]) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -35,7 +40,11 @@ struct BulkEditSheet: View {
     @State private var validationMessage: String?
 
     private var fields: [BulkEdit.Field] {
-        BulkEdit.fields(for: party)
+        BulkEdit.fields(for: party, contestForm: contestForm)
+    }
+
+    private var modeOptions: [String] {
+        BulkEdit.modeOptions(party: party, contestForm: contestForm)
     }
 
     private var partition: BulkEdit.Partition {
@@ -118,14 +127,14 @@ struct BulkEditSheet: View {
         switch field {
         case .band:
             Picker("", selection: $band) {
-                ForEach(party?.validBands ?? Band.allCases) { band in
+                ForEach(BulkEdit.bandOptions(party: party, contestForm: contestForm)) { band in
                     Text(band.rawValue).tag(band)
                 }
             }
             .frame(width: 100)
         case .mode:
             Picker("", selection: $rawMode) {
-                ForEach(ModeCatalog.offered(for: party), id: \.self) { Text($0).tag($0) }
+                ForEach(modeOptions, id: \.self) { Text($0).tag($0) }
             }
             .frame(width: 100)
         case .myLoc, .nameSent, .memberSent, .myPotaRefs:
@@ -160,7 +169,7 @@ struct BulkEditSheet: View {
         // the list's first entry — so what the sheet shows is always what Apply
         // writes. (It used to seed the row's raw mode, which the picker often
         // had no tag for: a blank control that applied an invisible mode.)
-        rawMode = ModeCatalog.pickerToken(for: rows.first?.rawMode ?? rawMode, in: ModeCatalog.offered(for: party))
+        rawMode = ModeCatalog.pickerToken(for: rows.first?.rawMode ?? rawMode, in: modeOptions)
         text = seedText(for: first)
     }
 

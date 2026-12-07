@@ -7,6 +7,12 @@ struct EditQSOSheet: View {
     /// Where the log says this station is operating from — the edit sheet
     /// validates against exactly what the entry bar accepts.
     let role: ExchangeParser.Role
+    /// The log's contest where it is its own exchange spec (ARRL DX,
+    /// Sweepstakes, Field Day): the sheet then offers one field per received
+    /// element, checked as the entry row checks it, in place of the party's
+    /// flag-driven rows. `nil` for a party, POTA and a special event, whose
+    /// sheet is exactly as it was.
+    var contestEdit: ContestRowEdit? = nil
     let onSave: (QSO) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -28,6 +34,26 @@ struct EditQSOSheet: View {
     @State private var theirState = ""
     @State private var notesText = ""
     @State private var validationMessage: String?
+    /// The contest path's fields, as typed, keyed by element id.
+    @State private var rcvdValues: [String: String] = [:]
+    @State private var sentValues: [String: String] = [:]
+
+    /// What the contest's own rules say about the fields as they stand —
+    /// drawn at each field, never in an alert.
+    private var contestCheck: ContestRowEdit.Check? {
+        contestEdit?.check(call: call, received: rcvdValues, sent: sentValues)
+    }
+
+    /// The POTA row's advisory fields: every log with no party but a contest
+    /// that is its own exchange spec, which shows each only where its entry
+    /// row has it.
+    private var showsStateField: Bool {
+        party == nil && (contestEdit?.form.contest.rowShowsState ?? true)
+    }
+
+    private var showsNotesField: Bool {
+        party == nil && (contestEdit?.form.contest.rowShowsNotes ?? true)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -41,6 +67,7 @@ struct EditQSOSheet: View {
                         .font(.body.monospaced())
                         .frame(width: 140)
                 }
+                fieldMessage(contestCheck?.message(for: ContestRowEdit.callFieldID))
                 GridRow {
                     Text("Band / Mode")
                     HStack {
@@ -56,7 +83,10 @@ struct EditQSOSheet: View {
                         .frame(width: 90)
                     }
                 }
-                if party?.exchangeIncludesRST ?? true {
+                if let contestEdit {
+                    contestRows(contestEdit)
+                }
+                if contestEdit == nil, party?.exchangeIncludesRST ?? true {
                     GridRow {
                         Text("RST sent / rcvd")
                         HStack {
@@ -102,7 +132,7 @@ struct EditQSOSheet: View {
                 }
                 // Not where the exchange has no location (MST): there is
                 // nothing to correct, and nothing for the parser to accept.
-                if party?.exchangeIncludesLocation ?? true {
+                if contestEdit == nil, party?.exchangeIncludesLocation ?? true {
                     GridRow {
                         Text("My exchange")
                         uppercasingTextField("", text: $myLoc)
@@ -135,13 +165,15 @@ struct EditQSOSheet: View {
                 // The POTA row's advisory fields (operator report 1,
                 // 2026-08-25). A party row's state comes from its exchange
                 // location, so these show only where the entry bar has them.
-                if party == nil {
+                if showsStateField {
                     GridRow {
                         Text("State")
                         uppercasingTextField("", text: $theirState)
                             .font(.body.monospaced())
                             .frame(width: 60)
                     }
+                }
+                if showsNotesField {
                     GridRow {
                         Text("Notes")
                         TextField("", text: $notesText)
@@ -184,6 +216,60 @@ struct EditQSOSheet: View {
             theirParks = (original.theirPotaRefs ?? []).joined(separator: ",")
             theirState = original.theirState ?? ""
             notesText = original.notes ?? ""
+            if let contestEdit {
+                rcvdValues = contestEdit.receivedValues(of: original)
+                sentValues = contestEdit.sentValues(of: original)
+            }
+        }
+    }
+
+    // MARK: A contest that is its own exchange spec
+
+    /// The report and the number this side sends, then one row per received
+    /// element in the order the exchange goes out — each with what the
+    /// contest's rules say about it directly beneath.
+    @ViewBuilder
+    private func contestRows(_ edit: ContestRowEdit) -> some View {
+        let check = contestCheck
+        ForEach(edit.sentFields) { field in
+            GridRow {
+                Text("\(field.label) sent")
+                uppercasingTextField("", text: value(in: $sentValues, field.id))
+                    .font(.body.monospaced())
+                    .frame(width: 70)
+            }
+            fieldMessage(check?.message(for: field.id))
+        }
+        ForEach(edit.form.all) { field in
+            GridRow {
+                Text("\(field.label) rcvd")
+                uppercasingTextField("", text: value(in: $rcvdValues, field.id))
+                    .font(.body.monospaced())
+                    .frame(width: CGFloat(max(field.columns, 4)) * 11 + 26)
+            }
+            fieldMessage(check?.message(for: field.id))
+        }
+    }
+
+    private func value(in values: Binding<[String: String]>, _ id: String) -> Binding<String> {
+        Binding(
+            get: { values.wrappedValue[id] ?? "" },
+            set: { values.wrappedValue[id] = $0 }
+        )
+    }
+
+    /// A field's message on the row under it: red where it blocks Save, quiet
+    /// where it is only a caution.
+    @ViewBuilder
+    private func fieldMessage(_ message: (text: String, blocks: Bool)?) -> some View {
+        if let message {
+            GridRow {
+                Text("")
+                Label(message.text, systemImage: message.blocks ? "xmark.circle.fill" : "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(message.blocks ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -191,14 +277,16 @@ struct EditQSOSheet: View {
     /// not among them — keyed on `original`, so the row's real mode stays in
     /// the list whatever the operator picks.
     private var modeOptions: [String] {
-        ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode)
+        if let contestEdit { return contestEdit.modeOptions(current: original.rawMode) }
+        return ModeCatalog.editList(offered: ModeCatalog.offered(for: party), current: original.rawMode)
     }
 
     /// The same for the band: a row logged on a band the party's file does not
     /// list — 70 cm typed with no radio in a party whose file stops at 2 m —
     /// still shows its band, and an untouched save keeps it.
     private var bandOptions: [Band] {
-        Band.pickerList(offered: party?.validBands ?? Band.allCases, current: original.band)
+        if let contestEdit { return contestEdit.bandOptions(current: original.band) }
+        return Band.pickerList(offered: party?.validBands ?? Band.allCases, current: original.band)
     }
 
     private func save() {
@@ -234,6 +322,28 @@ struct EditQSOSheet: View {
             return
         case .success(let refs):
             parsedTheirs = refs
+        }
+        if let contestEdit {
+            // The contest's own fields: refused values are already named at
+            // their fields, so a refusal here writes nothing and says nothing
+            // more.
+            guard case .success(var updated) = contestEdit.apply(
+                to: original, call: call, band: band, rawMode: rawMode,
+                received: rcvdValues, sent: sentValues
+            ) else { return }
+            updated.myPotaRefs = parsedMine.isEmpty ? nil : parsedMine
+            updated.theirPotaRefs = parsedTheirs.isEmpty ? nil : parsedTheirs
+            if showsStateField {
+                let state = theirState.trimmingCharacters(in: .whitespaces).uppercased()
+                updated.theirState = state.isEmpty ? nil : state
+            }
+            if showsNotesField {
+                let note = notesText.trimmingCharacters(in: .whitespaces)
+                updated.notes = note.isEmpty ? nil : note
+            }
+            onSave(updated)
+            dismiss()
+            return
         }
         var updated = original
         updated.call = call.trimmingCharacters(in: .whitespaces).uppercased()
