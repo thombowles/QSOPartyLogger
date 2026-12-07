@@ -93,6 +93,25 @@ enum CabrilloExporter {
         export(log: log, contest: PartyLowering.lowered(party), score: score)
     }
 
+    /// The contest a log's Cabrillo file is written for, or nil where there
+    /// is none to write: the party, lowered — every party has a Cabrillo
+    /// submission — else the standalone contest where its spec says the
+    /// sponsor takes one (`CabrilloSpec.submittable`; POTA's and a special
+    /// event's say not). The window asks this once for the menu item and
+    /// once for the export, so the two cannot disagree.
+    static func submittedContest(party: PartyDefinition?, standalone: ContestDefinition?) -> ContestDefinition? {
+        if let party { return PartyLowering.lowered(party) }
+        guard let standalone, standalone.cabrillo.submittable else { return nil }
+        return standalone
+    }
+
+    /// The window's export: the log's Cabrillo file, or nil where its
+    /// contest has none (`submittedContest`).
+    static func export(log: ContestLog, party: PartyDefinition?, standalone: ContestDefinition?,
+                       score: ScoreEngine.ScoreBreakdown) -> String? {
+        submittedContest(party: party, standalone: standalone).map { export(log: log, contest: $0, score: score) }
+    }
+
     /// `LOCATION:` per `CabrilloSpec.location`. `.state`: `homeLocation` for
     /// an entrant on the first-listed side (a party's primary state, however
     /// many counties they sit on) — or, where `homeSideWritesSentToken` is
@@ -106,6 +125,13 @@ enum CabrilloExporter {
     /// `.section`: the
     /// sent section, else `exchangeDefaults["section"]`, else `DX`.
     /// Byte-identical to `MyLocation.entrantToken` for every party but NYQP.
+    ///
+    /// The element ids `location` and `section` are the parties' and the
+    /// spec's own. A contest that names its element something else is read
+    /// by what the element is — the token this side sends from the
+    /// `sections` set for `.section`; from `usStates` or `provinces` for
+    /// `.state`, and only where the contest has no `location` element at all
+    /// (`setupToken(ownedBy:)`) — before the station profile's defaults.
     static func location(log: ContestLog, contest: ContestDefinition) -> String {
         let side = contest.resolvedSideID(log.sideID)
         // A member number in the location slot (CWT) is what the entrant
@@ -132,13 +158,35 @@ enum CabrilloExporter {
             }
             if onHomeSide, let home = contest.cabrillo.homeLocation { return home }
             if let token = sentLocation { return group(of: token, contest: contest, side: side) ?? token }
+            if !contest.exchange.contains(where: { $0.id == ExchangeElementID.location }),
+               let token = setupToken(ownedBy: ["usStates", "provinces"], log: log, contest: contest, side: side) {
+                return token
+            }
             if let state = log.station.exchangeDefaults["state"], !state.isEmpty { return state.uppercased() }
             return "DX"
         case .section:
             if let section = log.sentExchange["section"]?.first, !section.isEmpty { return section.uppercased() }
+            if let section = setupToken(ownedBy: ["sections"], log: log, contest: contest, side: side) { return section }
             if let section = log.station.exchangeDefaults["section"], !section.isEmpty { return section.uppercased() }
             return "DX"
         }
+    }
+
+    /// The value Contest Setup holds for the first token element this side
+    /// sends from one of `sets`, when that value really is a token of one of
+    /// them — a W/VE entrant's state in a contest whose element is `qth`, an
+    /// entrant's section in one whose element is `sect`. Nil when the side
+    /// sends no such element, or Setup holds nothing for it.
+    private static func setupToken(ownedBy sets: Set<String>, log: ContestLog, contest: ContestDefinition,
+                                  side: String) -> String? {
+        for element in contest.sentElements(for: side) where element.kind == .token {
+            let sending = (element.sentBy[side]?.sets ?? []).filter(sets.contains)
+            guard !sending.isEmpty else { continue }
+            let value = ContestEntryForm.sentValue(of: element, log: log)
+            guard !value.isEmpty else { continue }
+            if sending.contains(where: { contest.tokenSet(id: $0)?.accepts(value) ?? false }) { return value }
+        }
+        return nil
     }
 
     /// Whether the contest's location slot may carry a member number.

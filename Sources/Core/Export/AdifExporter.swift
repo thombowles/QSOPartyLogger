@@ -6,11 +6,17 @@ import Foundation
 /// follow the exchange elements by kind: `rst` → `rst_sent`/`rst_rcvd`,
 /// `serial` → `stx`/`srx`, `name` → `my_name`/`name`, `memberOrPower` → the
 /// APP_ member fields, the `location` token → `stx_string`/`srx_string` (and
-/// `cnty`/`state` where it names a county or state), `section` → `arrl_sect`,
-/// `cqZone` → `cqz`, `ituZone` → `ituz`, `precedence`/`check`/`classToken`
-/// → their ADIF names, `grid` → `gridsquare`, a numeric `power` → `tx_pwr` /
-/// `rx_pwr`; `dxcc`/`cont` from cty where the contest resolves the worked
-/// call's entity or zone. Every party's ADIF is byte-identical to before.
+/// `cnty`/`state` where it names a county or state), `cqZone` → `cqz`,
+/// `ituZone` → `ituz`, `precedence`/`check`/`classToken` → their ADIF names,
+/// `grid` → `gridsquare`, a numeric `power` → `tx_pwr` / `rx_pwr`;
+/// `dxcc`/`cont` from cty where the contest resolves the worked call's
+/// entity or zone. Every party's ADIF is byte-identical to before.
+///
+/// A token element that is not a party's `location` — a general contest's
+/// state-or-province, its section — is written by the set that owns the
+/// row's token (`ExchangeValidator.owningSet`), whatever the contest calls
+/// the element: `usStates` and `provinces` → `state` / `my_state`,
+/// `sections` → `arrl_sect` / `my_arrl_sect` (`tokenFields(ownedBy:)`).
 enum AdifExporter {
 
     static func export(log: ContestLog, contest: ContestDefinition) -> String {
@@ -35,11 +41,60 @@ enum AdifExporter {
         // reads them — a country class from the callsign, or a zone element.
         let writesEntity = contest.multipliers.contains { $0.resolvers.contains { $0.kind == .dxccEntity && $0.from == .callsign } }
             || contest.exchange.contains { $0.kind == .cqZone || $0.kind == .ituZone }
+        // Resolved once for the file, never per record.
+        let tokens = tokenElements(contest: contest, side: side)
 
         for q in rows {
-            out += record(q, myCall: myCall, contest: contest, side: side, counties: counties, myState: myState, writesEntity: writesEntity, event: event)
+            out += record(q, myCall: myCall, contest: contest, side: side, counties: counties, myState: myState,
+                          writesEntity: writesEntity, event: event, tokens: tokens)
         }
         return out
+    }
+
+    // MARK: Token elements by what they are
+
+    /// A token element other than a party's `location`, with the sets it
+    /// carries each way resolved: what the sides this entrant may work send
+    /// (`received`), and what the entrant's own side sends (`sent`).
+    struct TokenElement {
+        let id: String
+        let received: ExchangeValidator.ResolvedSets
+        let sent: ExchangeValidator.ResolvedSets
+    }
+
+    /// The contest's token elements for an entrant on `side`. A party's
+    /// `location` is not among them: its fields (`stx_string`, `cnty`,
+    /// `state`) are written as they always were.
+    static func tokenElements(contest: ContestDefinition, side: String) -> [TokenElement] {
+        contest.exchange.filter { $0.kind == .token && $0.id != ExchangeElementID.location }.map { element in
+            let entries: [(id: String, set: TokenSet?)] = (element.sentBy[side]?.sets ?? []).map {
+                ($0, contest.tokenSet(id: $0))
+            }
+            return TokenElement(
+                id: element.id,
+                received: ExchangeValidator.resolvedSets(for: element, contest: contest, side: side),
+                sent: ExchangeValidator.ResolvedSets(
+                    entries: entries,
+                    accepted: entries.reduce(into: Set<String>()) { $0.formUnion($1.set?.acceptedTokens ?? []) }))
+        }
+    }
+
+    /// The ADIF 3.1.4 fields a token is written to, by the built-in set that
+    /// owns it; nil for a set ADIF has no field for (a contest's own list, a
+    /// DXCC prefix, the literal `DX`).
+    ///
+    /// `STATE` is "the code for the contacted station's Primary
+    /// Administrative Subdivision (e.g. US State, JA Island, VE Province)"
+    /// and `MY_STATE` the logging station's (ADIF 3.1.4, banked in
+    /// docs/research/specialevent/SOURCES.md), so a province is a `state`
+    /// like a US state — which is where an event station's own province and
+    /// a Canadian party's home province already go.
+    static func tokenFields(ownedBy setID: String) -> (received: String, sent: String)? {
+        switch setID {
+        case "usStates", "provinces": ("state", "my_state")
+        case "sections": ("arrl_sect", "my_arrl_sect")
+        default: nil
+        }
     }
 
     // MARK: Export for POTA (spec 2026-08-25 decision 11)
@@ -212,8 +267,11 @@ enum AdifExporter {
 
     static func record(_ q: QSO, myCall: String, contest: ContestDefinition, side: String,
                        counties: TokenSet?, myState: String, writesEntity: Bool,
-                       event: EventFields? = nil) -> String {
+                       event: EventFields? = nil, tokens: [TokenElement]? = nil) -> String {
         var r = ""
+        // `state` and `my_state` have several possible sources; each is
+        // written once, by the first that has one.
+        var wroteState = false, wroteMyState = false
         r += field("qso_date", dateF.string(from: q.timestampUTC))
         r += field("time_on", timeF.string(from: q.timestampUTC))
         r += field("call", q.call.uppercased())
@@ -237,6 +295,25 @@ enum AdifExporter {
         // the locations, so it rides APP_ fields.
         r += field("app_qsopartylogger_member_sent", (q.memberSent ?? "").uppercased())
         r += field("app_qsopartylogger_member_rcvd", (q.memberRcvd ?? "").uppercased())
+        // A contest that names its report, number or name element something
+        // other than the well-known ids above: the same fields, by kind,
+        // where the well-known id wrote nothing.
+        for element in contest.exchange where element.id != ExchangeElementID.rst
+            && element.id != ExchangeElementID.serial && element.id != ExchangeElementID.name {
+            let sent = q.sent[element.id] ?? "", rcvd = q.rcvd[element.id] ?? ""
+            switch element.kind {
+            case .rst:
+                if q.rstSent.isEmpty { r += field("rst_sent", sent) }
+                if q.rstRcvd.isEmpty { r += field("rst_rcvd", rcvd) }
+            case .serial:
+                if q.serialSent == nil, let stx = Int(sent) { r += field("stx", String(stx)) }
+                if q.serialRcvd == nil, let srx = Int(rcvd) { r += field("srx", String(srx)) }
+            case .name:
+                if (q.nameSent ?? "").isEmpty { r += field("my_name", sent.uppercased()) }
+                if (q.nameRcvd ?? "").isEmpty { r += field("name", rcvd.uppercased()) }
+            default: break
+            }
+        }
         r += field("stx_string", q.myLoc.uppercased())
         r += field("srx_string", q.theirLoc.uppercased())
         // ADIF: CONTEST_ID is a "QSO Contest Identifier". A special event is
@@ -249,13 +326,16 @@ enum AdifExporter {
         if let county = counties?.token(for: theirLoc), let state = county.group, let name = county.name {
             r += field("cnty", "\(state),\(name)")
             r += field("state", state)
+            wroteState = true
         } else if TokenSet.usStates.abbrs.contains(theirLoc) {
             r += field("state", theirLoc)
+            wroteState = true
         } else if let typed = q.theirState, !typed.isEmpty {
             // The POTA row's own state field — what he copied on the air,
             // where no exchange location supplies one (operator report 1,
             // 2026-08-25).
             r += field("state", typed.uppercased())
+            wroteState = true
         }
         // The operator's note on this contact — plain ADIF COMMENT.
         r += field("comment", q.notes ?? "")
@@ -263,8 +343,10 @@ enum AdifExporter {
         if let county = counties?.token(for: myLoc), let state = county.group, let name = county.name {
             r += field("my_cnty", "\(state),\(name)")
             r += field("my_state", state)
+            wroteMyState = true
         } else if !myState.isEmpty {
             r += field("my_state", myState)
+            wroteMyState = true
         }
         // The event station's own facts, on every record. MY_CNTY is
         // `ST,County`, so a county is written only with its state.
@@ -297,12 +379,29 @@ enum AdifExporter {
             default: break
             }
         }
-        // A section token element (Sweepstakes, Field Day): the ARRL section
-        // fields — a party's `location` never comes here (its kind is token
-        // and its id is `location`).
-        for element in contest.exchange where element.kind == .token && element.id == "section" {
-            r += field("my_arrl_sect", (q.sent[element.id] ?? "").uppercased())
-            r += field("arrl_sect", (q.rcvd[element.id] ?? "").uppercased())
+        // The token elements by what they are (Sweepstakes' and Field Day's
+        // section, ARRL DX's state or province): the fields of the set that
+        // owns the row's token. A party's `location` never comes here.
+        for token in tokens ?? tokenElements(contest: contest, side: side) {
+            let sent = (q.sent[token.id] ?? "").uppercased(), rcvd = (q.rcvd[token.id] ?? "").uppercased()
+            if !sent.isEmpty, let owner = ExchangeValidator.owningSet(of: sent, in: token.sent),
+               let fields = tokenFields(ownedBy: owner) {
+                if fields.sent != "my_state" {
+                    r += field(fields.sent, sent)
+                } else if !wroteMyState {
+                    r += field(fields.sent, sent)
+                    wroteMyState = true
+                }
+            }
+            if !rcvd.isEmpty, let owner = ExchangeValidator.owningSet(of: rcvd, in: token.received),
+               let fields = tokenFields(ownedBy: owner) {
+                if fields.received != "state" {
+                    r += field(fields.received, rcvd)
+                } else if !wroteState {
+                    r += field(fields.received, rcvd)
+                    wroteState = true
+                }
+            }
         }
         if writesEntity, let m = CTYTable.shared?.match(callsign: q.call), let code = m.entity.entityCode {
             r += field("dxcc", String(code))
@@ -327,7 +426,7 @@ enum AdifExporter {
             // The typed state outranks the database's — the stamp fills
             // only where neither an exchange location nor the operator
             // wrote one.
-            if q.theirLoc.isEmpty, (q.theirState ?? "").isEmpty, let state = cb.state {
+            if q.theirLoc.isEmpty, (q.theirState ?? "").isEmpty, !wroteState, let state = cb.state {
                 r += field("state", state.uppercased())
             }
             if !hasGridElement, receivedGrid.isEmpty, let grid = cb.grid {
