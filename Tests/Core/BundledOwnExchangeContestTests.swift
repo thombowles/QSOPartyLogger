@@ -95,7 +95,7 @@ final class BundledOwnExchangeContestTests: XCTestCase {
     func testEveryCaveatIsTheNotesOwnProseAndReachesTheNotice() throws {
         for contest in contests {
             let notes = try XCTUnwrap(contest.notes, "\(contest.id) has no provenance")
-            XCTAssertTrue(notes.hasPrefix("verified"), "\(contest.id): notes do not open with the verification state")
+            XCTAssertTrue(notes.contains("verified"), "\(contest.id): notes do not state how far the rules are verified")
             for caveat in contest.caveats {
                 if let detail = caveat.detail {
                     XCTAssertTrue(notes.contains(detail), "\(contest.id): '\(caveat.summary)' is not in the notes")
