@@ -65,6 +65,18 @@ final class ContestPrefillTests: XCTestCase {
         ], source: source), sideID: "na")
     }
 
+    /// The 10-Meter shape: one field after the report — a state or province
+    /// from North America, a QSO number from everyone else.
+    func oneField(source: CallHistorySource? = nil) throws -> ContestEntryForm {
+        ContestEntryForm(contest: try contest(id: "ten", sides: twoSides, exchange: [
+            ExchangeElement(id: "rst", kind: .rst, sentBy: ["na": .init(), "dx": .init()]),
+            ExchangeElement(id: "location", kind: .token, label: "State, province or serial",
+                            sentBy: ["na": .init(sets: ["usStates", "provinces"]),
+                                     "dx": .init(sets: [ExchangeValidator.memberNumberSet])],
+                            fixed: true, prefill: both),
+        ], source: source), sideID: "na")
+    }
+
     func qso(_ call: String, rcvd: [String: String], band: Band = .m20, t: TimeInterval = 0) -> QSO {
         QSO(timestampUTC: Date(timeIntervalSince1970: 1_800_000_000 + t), call: call, band: band,
             modeClass: .cw, rawMode: "CW", sent: [:], rcvd: rcvd)
@@ -257,5 +269,37 @@ final class ContestPrefillTests: XCTestCase {
         let form = try mixed(source: source)
         XCTAssertEqual(offers("K1ABC", form, file: file), ["qth": .init(value: "MA", source: .callHistory)])
         XCTAssertEqual(offers("DL1AA", form, file: file), [:], "a DX station sends a number, not a state")
+    }
+
+    // MARK: One field, a place or a number
+
+    func testAQSONumberInAPlaceFieldIsNeverOffered() throws {
+        let form = try oneField()
+        let log = [
+            qso("K1ABC", rcvd: ["rst": "59", "location": "MA"]),
+            qso("DL1AA", rcvd: ["rst": "59", "location": "123"]),
+        ]
+        XCTAssertEqual(form.read(call: "DL1AA", values: ["location": "123"]).rcvd["location"], "123",
+                       "the row itself takes the number")
+        XCTAssertEqual(offers("K1ABC", form, log: log), ["location": .init(value: "MA", source: .thisLog)])
+        XCTAssertEqual(offers("DL1AA", form, log: log), [:], "his next number is not his last one")
+    }
+
+    func testATokenIsOfferedOnlyWhereTheWorkedSideSendsIt() throws {
+        let source = CallHistorySource(filePrefix: "ARRL10M", token: "ARRL10M", fields: ["location": ["State"]])
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,State,
+        # ARRL10M
+        K1ABC,MA
+        VE3EJ,ON
+        DL1AA,NY
+        W9XX,44
+        """)
+        let form = try oneField(source: source)
+        XCTAssertEqual(offers("K1ABC", form, file: file), ["location": .init(value: "MA", source: .callHistory)])
+        XCTAssertEqual(offers("VE3EJ", form, file: file), ["location": .init(value: "ON", source: .callHistory)])
+        XCTAssertEqual(offers("DL1AA", form, file: file), [:], "a DX call sends a number, whatever the file says")
+        XCTAssertEqual(offers("W9XX", form, file: file), [:], "and a W/VE call does not send one")
+        XCTAssertEqual(offers("DL1AA", form, index: index(archived("DL1AA", contest: "ksqp", loc: "NY"))), [:])
     }
 }

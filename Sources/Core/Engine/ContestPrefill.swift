@@ -34,6 +34,10 @@ enum ContestPrefill {
     ///   Kansas.
     /// - `callHistory`: the contest's own file, read through the column map
     ///   its source declares (`CallHistorySource.fields`).
+    ///
+    /// A token is offered only where the worked station's own side sends it
+    /// — a state for a W/VE call, never for a DX one — and a bare number
+    /// never is.
     static func offers(
         call: String,
         form: ContestEntryForm,
@@ -59,10 +63,31 @@ enum ContestPrefill {
                   let element = contest.exchange.first(where: { $0.id == field.id })
             else { continue }
 
-            // The value as this entrant's row would read it, or nil.
+            // What the worked station's own side sends in a token field —
+            // every workable side's sets while the side is unknown. The row
+            // reads a token against all of them, because the side is a guess
+            // from a callsign; an offer is held to the guess.
+            let sideSets: ExchangeValidator.ResolvedSets? = element.kind != .token ? nil : {
+                let ids = element.setsSent(by: worked.map { [$0] } ?? contest.workableSides(for: form.side))
+                let entries = ids.map { (id: $0, set: contest.tokenSet(id: $0, bundle: bundle)) }
+                return ExchangeValidator.ResolvedSets(
+                    entries: entries,
+                    accepted: entries.reduce(into: Set<String>()) { $0.formUnion($1.set?.acceptedTokens ?? []) })
+            }()
+
+            // The value as this entrant's row would read it, or nil. A token
+            // must also be one the worked side sends, and never a bare
+            // number: in a place field that is a QSO number (the 10-Meter
+            // Contest's DX side), which no station sends twice.
             func accepted(_ raw: String?) -> String? {
-                guard let raw, !raw.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-                return form.read(call: wanted, values: [field.id: raw], bundle: bundle).rcvd[field.id]
+                guard let raw, !raw.trimmingCharacters(in: .whitespaces).isEmpty,
+                      let value = form.read(call: wanted, values: [field.id: raw], bundle: bundle).rcvd[field.id]
+                else { return nil }
+                if let sideSets {
+                    guard let owner = ExchangeValidator.owningSet(of: value, in: sideSets),
+                          owner != ExchangeValidator.memberNumberSet else { return nil }
+                }
+                return value
             }
 
             if element.prefill.contains(.stationMemory) {
