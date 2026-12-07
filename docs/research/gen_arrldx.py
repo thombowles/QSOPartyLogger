@@ -68,9 +68,13 @@ import hashlib
 import json
 import os
 import re
+import sys
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import contest_callhistory  # noqa: E402
+
 CONTESTS = os.path.normpath(os.path.join(HERE, "..", "..", "Resources", "Contests"))
 
 BANKED = "2026-08-17"
@@ -397,6 +401,15 @@ MODES = [
 ]
 quote("One contest period is CW-only and one is Phone-only.")
 
+# The N1MM community's call history file for each weekend, by the columns
+# that carry each piece of the exchange (hint data, never a rule - banked in
+# n1mm_contest_callhistory_verify.json, read through contest_callhistory.py).
+# A W/VE row of the file has a State, a DX row a Power; the file's second
+# !!Order!! line drops the Power column for the W/VE rows under it.
+CALL_HISTORY = {
+    "arrldxcw": {"location": ["State"], "power": ["Power"]},
+}
+
 WVE_CODES = [291, 1]  # ADIF/DXCC entity codes: United States of America, Canada
 
 
@@ -511,6 +524,10 @@ def build(mode):
         "notes": notes(mode, w),
         "caveats": CAVEATS,
     }
+    if mode["id"] in CALL_HISTORY:
+        contest["sources"] = {
+            "callHistory": contest_callhistory.source(mode["id"], CALL_HISTORY[mode["id"]], contest["exchange"]),
+        }
     check(contest, mode, w)
     return contest, w
 
@@ -552,7 +569,9 @@ def differing_paths(a, b, prefix=""):
 
 built = [build(mode) for mode in MODES]
 (cw, cw_window), (ssb, ssb_window) = built
-TWIN_DIFFERENCES = ["cabrillo.categoryMode", "cabrillo.contest", "id", "modeClasses", "name", "notes", "schedule"]
+# `sources`: the CW weekend names its call history file; the Phone weekend's is its own commit.
+TWIN_DIFFERENCES = ["cabrillo.categoryMode", "cabrillo.contest", "id", "modeClasses", "name", "notes", "schedule",
+                    "sources"]
 assert differing_paths(cw, ssb) == TWIN_DIFFERENCES, differing_paths(cw, ssb)
 assert cw["notes"][cw["notes"].index(" KNOWN LIMITATION 1:"):] == ssb["notes"][ssb["notes"].index(" KNOWN LIMITATION 1:"):]
 # The formula's own answers for the target year, said once more in plain numbers.

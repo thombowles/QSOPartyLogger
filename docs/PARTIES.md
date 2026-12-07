@@ -806,6 +806,12 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   /AM station with a W/VE call is treated as W/VE; the multi-operator
   transmitter column is always 0; a W/VE log whose Setup was never given a
   section says `LOCATION: DX`. `verified: partial`.
+  **What a station sends is offered**: a DX station's power (to a W/VE
+  entrant) or a W/VE station's state or province (to a DX entrant), from
+  an earlier band in this log, an earlier log, or the N1MM community's
+  `ARRLDXCW_USDX` call history file (`ARRLDXCW_USDX-2026-001.txt`, 8350
+  stations, as listed 2025-03-14) — grey until you type, and only where
+  the field's own check takes it.
 - **ARRL International DX Contest, Phone** (Mar 6–7, 2027; 0000Z Saturday –
   2359Z Sunday) — the same rules document on its phone weekend: the CW
   entry above, with phone contacts, `59` reports and the Cabrillo name

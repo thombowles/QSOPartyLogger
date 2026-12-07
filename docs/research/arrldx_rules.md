@@ -399,3 +399,28 @@ whatever the worked callsign resolves to (§14.2).
     it. The generator stops on any rule sentence, date or list row that has
     moved. When the DX upload form is being served again, bank it and settle
     OPEN QUESTION 2.
+
+## 15. Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1): what the app
+may *offer* for a station, grey — a DX station's power to a W/VE entrant, a
+W/VE station's state or province to a DX entrant.
+
+- **The N1MM community's files**, one per weekend, both read 2026-12-07 in a
+  browser and banked in `n1mm_contest_callhistory_verify.json` (mechanics in
+  `n1mm_callhistory.md`):
+  - CW: `ARRLDXCW_USDX-2026-001.txt` (listed 2025-03-14, 8350 stations),
+    prefix `ARRLDXCW_USDX`, token `ARRLDXCW`.
+  - Phone: `ARRLDXSSB_USDX-2026-009.txt` (listed 2026-03-07, 8358 stations),
+    prefix `ARRLDXSSB_USDX`, token `ARRLDXSSB`.
+  Both open `!!Order!!,Call,Name,State,Power,UserText,` and re-declare
+  `!!Order!!,Call,Name,State,` part-way down; both declare `# ARRLDXCW` and
+  `# ARRLDXSSB`. `location` ← State, `power` ← Power. The Power column has 37
+  distinct values in the CW file — `100`, `5W`, `1KW`, `K`, `KW`, and a few
+  that are no power (`C`), which the power's own validator refuses.
+- **Your own logs first.** A DX station worked on 20 m is offered the power
+  it sent when you call it on 15 m; an earlier running's log offers the same.
+  The file ranks last.
+- **Only what the worked side sends.** A W/VE entrant's row has no state
+  field and a DX entrant's no power field; within a row, a field is offered
+  only for a call on a side that sends it.

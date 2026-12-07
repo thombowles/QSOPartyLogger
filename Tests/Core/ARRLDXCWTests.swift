@@ -874,4 +874,55 @@ final class ARRLDXCWTests: XCTestCase {
         XCTAssertTrue(notes.contains("'2027: 0000Z, Feb 20 - 2359Z, Feb 21'"))
         XCTAssertTrue(notes.contains("'Logs due: 2359Z Feb 28'"))
     }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysCWFile() throws {
+        let source = try XCTUnwrap(h.contest.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "ARRLDXCW_USDX")
+        XCTAssertEqual(source.token, "ARRLDXCW")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["location": ["State"], "power": ["Power"]])
+        XCTAssertTrue(source.claims(fileNamed: "ARRLDXCW_USDX-2026-001.txt"))
+        XCTAssertFalse(source.claims(fileNamed: "ARRLDXSSB_USDX-2026-009.txt"), "the Phone weekend has its own file")
+    }
+
+    /// Rows in the shape of `ARRLDXCW_USDX-2026-001.txt` (listed 2025-03-14;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`): DX rows carry a
+    /// power, and a second `!!Order!!` line drops that column for the W/VE
+    /// rows under it.
+    func testAPowerIsOfferedToAWVEEntrantAndAStateToADXEntrant() throws {
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Name,State,Power,UserText,
+        # ARRLDXCW
+        # ARRLDXSSB
+        DL1AA,HANS,,KW,
+        JA1ABC,,,100,
+        G3XYZ,,,C,
+        !!Order!!,Call,Name,State,
+        K1ABC,AL,MA
+        VE3EJ,,ON
+        """)
+        XCTAssertTrue(try XCTUnwrap(h.contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, as side: String, log: [QSO] = []) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: ContestEntryForm(contest: h.contest, sideID: side),
+                                  log: log, index: .empty, callHistory: file)
+        }
+
+        // "DX stations send a signal report and power as a number or abbreviation."
+        XCTAssertEqual(offers("DL1AA", as: "wve"), ["power": .init(value: "KW", source: .callHistory)])
+        XCTAssertEqual(offers("JA1ABC", as: "wve"), ["power": .init(value: "100", source: .callHistory)])
+        XCTAssertEqual(offers("G3XYZ", as: "wve"), [:], "C is no power")
+        XCTAssertEqual(offers("K1ABC", as: "wve"), [:], "a W/VE entrant's row has no state field")
+
+        // "W/VE stations send a signal report and their state or province."
+        XCTAssertEqual(offers("K1ABC", as: "dx"), ["location": .init(value: "MA", source: .callHistory)])
+        XCTAssertEqual(offers("VE3EJ", as: "dx"), ["location": .init(value: "ON", source: .callHistory)])
+        XCTAssertEqual(offers("DL1AA", as: "dx"), [:], "a DX entrant's row has no power field")
+
+        // Worked on 20 m, called on 15 m: what he sent outranks the file.
+        let worked = [QSO(call: "DL1AA", band: .m20, modeClass: h.mode, rawMode: "CW",
+                          sent: ["rst": "599", "location": "TX"], rcvd: ["rst": "599", "power": "500"])]
+        XCTAssertEqual(offers("DL1AA", as: "wve", log: worked), ["power": .init(value: "500", source: .thisLog)])
+    }
 }

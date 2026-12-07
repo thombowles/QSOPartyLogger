@@ -507,5 +507,19 @@
       "summary": "W/VE entrants: the Cabrillo LOCATION line is the ARRL/RAC section you give Contest Setup; with none given it says DX.",
       "detail": "A W/VE ENTRANT'S CABRILLO LOCATION LINE IS THE SECTION CONTEST SETUP IS GIVEN. The Cabrillo specification the rules designate says 'For USA and Canada stations LOCATION must be the ARRL section abbreviation. For foreign stations LOCATION must be ‘DX’.' The exchange carries a state or province, not a section - Texas alone is three sections - so Contest Setup asks a W/VE entrant for the ARRL/RAC section beside the state or province sent, and the exporter writes it. A log whose Setup was never given one says DX; the sponsor's upload form also asks for 'Location During Contest'. DX entrants are unaffected: DX is their value."
     }
-  ]
+  ],
+  "sources": {
+    "callHistory": {
+      "filePrefix": "ARRLDXCW_USDX",
+      "token": "ARRLDXCW",
+      "fields": {
+        "location": [
+          "State"
+        ],
+        "power": [
+          "Power"
+        ]
+      }
+    }
+  }
 }
