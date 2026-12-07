@@ -601,6 +601,7 @@ question under Article 3, not an invitation to infer.
 | Exchange carries no RST | `exchangeIncludesRST: false` |
 | Exchange carries an operator name | `exchangeIncludesName: true` |
 | Exchange carries no location at all — "Exchange: Name and QSO serial number" (MST) | `exchangeIncludesLocation: false` — no exchange field, no location in Setup, rows carry none; only `callsign` / `member` classes, and no home region (validated) |
+| A member sends a number where a non-member sends a place — "First Name and CWops member number. Non-members will send First Name, and State, Province, or DX Country prefix" (CWT) | `locationAcceptsMemberNumber: true` — the location field takes one to five digits as well, in the entry row and in Setup; nothing counts the number, and Cabrillo's `LOCATION:` is never one. Not with `memberExchange` (validated) |
 | The name is sent ahead of the QSO number (MST) | `nameBeforeSerial: true` — the default messages and the Cabrillo line; the entry row's own order is unchanged |
 | The sponsor names the CQ — "Call CQ SST" | `cqLabel: "SST"` — the default F1 only; nil keys `CQ TEST` |
 | "Multiply by the number of unique callsigns worked" (MST, CWT) | `classes: ["callsign"]` with the sponsor's `countScope` — the call alone is the multiplier, whatever it sent |

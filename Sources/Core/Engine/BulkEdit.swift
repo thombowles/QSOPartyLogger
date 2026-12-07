@@ -234,7 +234,7 @@ enum BulkEdit {
             }
             return nil
         }
-        guard party.validEntrantTokens.contains(token) else {
+        guard party.acceptsEntrantToken(token) else {
             return Failure(message: "'\(token)' is not a location this party's "
                            + "entrants can send.")
         }

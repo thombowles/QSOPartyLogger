@@ -124,6 +124,9 @@ enum PartyLowering {
         if p.acceptsDXToken { sets.append("dxToken") }
         if p.dxStyle == .prefix { sets.append("dxccPrefix") }
         if !p.dxTokenAliases.isEmpty { sets.append("dxAliases") }
+        // Last, so a token an enumerated set owns is never read as a number
+        // (none can be: the sets hold no all-digit token).
+        if p.locationAcceptsMemberNumber { sets.append(ExchangeValidator.memberNumberSet) }
         return sets
     }
 
@@ -162,7 +165,8 @@ enum PartyLowering {
             : [allID: .init(sets: single, multi: singleMulti)]
         out.append(ExchangeElement(
             id: "location", kind: .token,
-            label: p.hasHomeRegion ? "\(p.countyTerm.sentenceCased)/State" : "Location",
+            label: p.hasHomeRegion ? "\(p.countyTerm.sentenceCased)/State"
+                : p.locationAcceptsMemberNumber ? "Nr or S/P/C" : "Location",
             sentBy: sentBy, fixed: true, cabrilloWidth: 6, prefill: [.spot, .callHistory, .stationMemory]))
         return out + memberElements(for: p, all: all)
     }

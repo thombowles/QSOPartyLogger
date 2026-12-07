@@ -123,6 +123,15 @@ enum ExchangeParser {
             return .success(ParsedExchange(locations: [tokens[0]], isInStateCounties: false))
         }
 
+        // A member number in the location slot (CWT: "First Name and CWops
+        // member number") — one token, all digits, where the party says so.
+        if tokens.count == 1,
+           party.locationAcceptsMemberNumber,
+           acceptsOutStateTokens(party: party, role: role),
+           PartyDefinition.isMemberNumber(tokens[0]) {
+            return .success(ParsedExchange(locations: [tokens[0]], isInStateCounties: false))
+        }
+
         if !counties.isEmpty && !outs.isEmpty {
             return .failure(.mixedTypes)
         }

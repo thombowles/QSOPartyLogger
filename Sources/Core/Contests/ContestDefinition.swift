@@ -436,7 +436,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// The dynamic sets the validator resolves without a `TokenSet` value.
-    static let dynamicSetIDs: Set<String> = ["dxccPrefix"]
+    static let dynamicSetIDs: Set<String> = ["dxccPrefix", ExchangeValidator.memberNumberSet]
 
     /// Consults `bundle` so a contest referencing `sections` fails validation
     /// under a bundle whose `arrl_sections.json` is missing or corrupt,

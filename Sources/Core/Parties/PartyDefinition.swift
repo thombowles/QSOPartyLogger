@@ -258,6 +258,25 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var exchangeIncludesLocation: Bool { exchangeIncludesLocationRaw ?? true }
     private let exchangeIncludesLocationRaw: Bool?
 
+    /// Whether the location slot may hold a member number instead of a
+    /// place. CWops' CWT: "First Name and CWops member number. Non-members
+    /// will send First Name, and State, Province, or DX Country prefix." One
+    /// element, two readings — a member's number is what they send where a
+    /// non-member sends where they are — so it is the location field that
+    /// accepts it, in the entry row and in Contest Setup alike.
+    ///
+    /// Distinct from `memberExchange`, which is a second element sent
+    /// *beside* the location (the Skeeter Hunt's "NJ NR 13"); a party cannot
+    /// have both (`validate()`). Nothing counts the number: it is accepted,
+    /// logged and exported as sent, and no multiplier class reads it.
+    var locationAcceptsMemberNumber: Bool { locationAcceptsMemberNumberRaw ?? false }
+    private let locationAcceptsMemberNumberRaw: Bool?
+
+    /// A member number as it is sent: one to five digits, not zero.
+    static func isMemberNumber(_ token: String) -> Bool {
+        (1...5).contains(token.count) && token.allSatisfy { $0.isASCII && $0.isNumber } && (Int(token) ?? 0) > 0
+    }
+
     /// Whether the name is sent ahead of the QSO number, where a party
     /// exchanges both. The default order is number, then name; ICWC's MST
     /// prints it the other way — "Exchange: Name and QSO serial number" —
@@ -956,6 +975,17 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
             : validOutStateTokens.union(counties.map(\.abbr))
     }
 
+    /// Whether `token` is something an entrant may claim as their own
+    /// location in Contest Setup: one of `validEntrantTokens` — or, where the
+    /// location slot takes a member number (CWT), a number, or the DX
+    /// country prefix a non-member outside the US and Canada sends.
+    func acceptsEntrantToken(_ token: String) -> Bool {
+        let token = token.uppercased()
+        if validEntrantTokens.contains(token) { return true }
+        guard locationAcceptsMemberNumber else { return false }
+        return Self.isMemberNumber(token) || isDXPrefix(token)
+    }
+
     /// Is this token a DXCC prefix the ARRL list actually carries, in a party
     /// whose DX stations send one?
     ///
@@ -1014,6 +1044,14 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
                 throw PartyValidationError.locationRequired
             }
         }
+        // A member number rides the location slot, so there must be one —
+        // and a party with a member element of its own already has a place
+        // for the number.
+        if locationAcceptsMemberNumber {
+            guard exchangeIncludesLocation, memberExchange == nil else {
+                throw PartyValidationError.memberNumberNeedsLocation
+            }
+        }
         for session in weeklySessions where !session.isValid {
             throw PartyValidationError.badWeeklySession("\(session.weekday.rawValue) \(session.startUTC)")
         }
@@ -1066,6 +1104,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case exchangeIncludesNameRaw = "exchangeIncludesName"
         case exchangeIncludesLocationRaw = "exchangeIncludesLocation"
         case nameBeforeSerialRaw = "nameBeforeSerial"
+        case locationAcceptsMemberNumberRaw = "locationAcceptsMemberNumber"
         case outStateWorksHomeStationsOnlyRaw = "outStateWorksHomeStationsOnly"
     }
 }
@@ -1077,10 +1116,13 @@ enum PartyValidationError: Error, Equatable, LocalizedError {
     case badHomeState(String)
     case badWeeklySession(String)
     case locationRequired
+    case memberNumberNeedsLocation
 
     var errorDescription: String? {
         switch self {
         case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
+        case .memberNumberNeedsLocation: "locationAcceptsMemberNumber needs a location in the exchange "
+            + "and no memberExchange of its own."
         case .locationRequired: "A party whose exchange has no location (exchangeIncludesLocation: false) "
             + "can have no home region, no counties, and only callsign or member multipliers."
         case .badAbbreviation(let a): "County abbreviation '\(a)' must be non-empty uppercase."

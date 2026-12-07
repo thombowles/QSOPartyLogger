@@ -377,7 +377,8 @@ struct SetupSheet: View {
                             // The field folds through the binding, so the token
                             // this log *stores* is upper case and not merely
                             // drawn that way.
-                            LabeledContent(party.hasHomeRegion ? "State / DX" : "My location") {
+                            LabeledContent(party.hasHomeRegion ? "State / DX"
+                                           : party.locationAcceptsMemberNumber ? "Number or S/P/C" : "My location") {
                                 uppercasingTextField("", text: $stateToken)
                                     .textFieldStyle(.roundedBorder)
                                     .focused($focused, equals: .stateToken)
@@ -770,6 +771,12 @@ struct SetupSheet: View {
     /// an entrant in Bermuda should not have to guess between VP9 and BDA.
     private func locationHint(_ party: PartyDefinition) -> String {
         guard !party.hasHomeRegion else { return "Two-letter state or province, or DX." }
+        // CWT: "First Name and CWops member number. Non-members will send
+        // First Name, and State, Province, or DX Country prefix."
+        if party.locationAcceptsMemberNumber {
+            return "Your member number — or, if you are not a member, your state, "
+                + "province or DX country prefix."
+        }
         // A no-home-region party may enumerate nothing at all (Skeeter Hunt:
         // its multipliers are the standard tables) — no code list to hint at.
         guard !party.counties.isEmpty else { return "Your state or province, or DX." }
@@ -856,8 +863,7 @@ struct SetupSheet: View {
         if isInState && party.hasHomeRegion {
             return !selectedCounties.isEmpty
         }
-        return party.validEntrantTokens
-            .contains(stateToken.trimmingCharacters(in: .whitespaces).uppercased())
+        return party.acceptsEntrantToken(stateToken.trimmingCharacters(in: .whitespaces))
     }
 
     private func load() {

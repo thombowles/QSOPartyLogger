@@ -81,7 +81,9 @@ struct EntryLayout: Equatable {
     /// has no host-state codes to hint at — every token is a peer location —
     /// and one whose multipliers are not counties must not be told they are.
     private static func locationLabel(for party: PartyDefinition) -> String {
-        guard party.hasHomeRegion else { return "Location" }
+        guard party.hasHomeRegion else {
+            return party.locationAcceptsMemberNumber ? "Nr or S/P/C" : "Location"
+        }
         return "\(party.countyTerm.sentenceCased)/State "
             + "(\(party.homeState) ×\(party.countyAbbrLengthHint))"
     }

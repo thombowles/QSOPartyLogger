@@ -148,6 +148,9 @@ final class ExchangeValidatorTests: XCTestCase {
             let loc = try element(c, "location")
             var corpus = p.counties.map(\.abbr) + p.validOutStateTokens.sorted()
             corpus += ["ZZZ", "EM32", "SAF", "DL", "JA", "PA", "ON", "OK", "SD", "TN", "R1", "DX", "TX/OK", "TX/TX", ""]
+            // A member number, which only a party that takes one in its
+            // location slot accepts (CWT) — and a zero, which nobody does.
+            corpus += ["2381", "7", "0", "123456", "2381/TX"]
             // A token typed twice, which the parser counts before it dedupes:
             // one county twice is that county, one state twice is a mix.
             if let dup = p.counties.first.map({ "\($0.abbr)/\($0.abbr)" }) { corpus.append(dup) }

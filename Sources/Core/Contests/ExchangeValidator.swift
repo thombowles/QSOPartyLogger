@@ -150,6 +150,8 @@ enum ExchangeValidator {
         for entry in sets.entries {
             if entry.id == "dxccPrefix" {
                 if isDXPrefix(t, excluding: sets.accepted) { return entry.id }
+            } else if entry.id == memberNumberSet {
+                if PartyDefinition.isMemberNumber(t) { return entry.id }
             } else if let set = entry.set, set.accepts(t) {
                 return entry.id
             }
@@ -225,7 +227,8 @@ enum ExchangeValidator {
     private static func acceptedHint(for sets: [(id: String, set: TokenSet?)]) -> String {
         var seen = Set<String>(), terms: [String] = []
         for entry in sets {
-            let term = entry.set?.term ?? (entry.id == "dxccPrefix" ? "DXCC prefix" : entry.id)
+            let term = entry.set?.term
+                ?? (entry.id == "dxccPrefix" ? "DXCC prefix" : entry.id == memberNumberSet ? "member number" : entry.id)
             if seen.insert(term).inserted { terms.append(term) }
         }
         switch terms.count {
@@ -235,6 +238,11 @@ enum ExchangeValidator {
         default: return terms.dropLast().joined(separator: ", ") + ", or " + terms[terms.count - 1]
         }
     }
+
+    /// The dynamic set a member number belongs to (CWT: "First Name and
+    /// CWops member number") — like `dxccPrefix`, it has no `TokenSet`: any
+    /// `PartyDefinition.isMemberNumber` token is in it.
+    static let memberNumberSet = "memberNumber"
 
     /// The party rule: a DXCC prefix the ARRL list carries that is not also
     /// one of this element's own tokens, a state, a province or `DX`.

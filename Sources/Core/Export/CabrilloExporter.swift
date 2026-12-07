@@ -86,20 +86,26 @@ enum CabrilloExporter {
     /// location token, resolved to its group where the token has one (a
     /// county to its state), else `exchangeDefaults["state"]`, else `DX`.
     /// `.entrantToken`: the sent token verbatim — else, for a contest whose
-    /// exchange has no location element, the station profile's state or
-    /// province — else `DX`. `.section`: the
+    /// exchange has no location element or whose entrant sends a member
+    /// number in it, the station profile's state or province — else `DX`.
+    /// `.section`: the
     /// sent section, else `exchangeDefaults["section"]`, else `DX`.
     /// Byte-identical to `MyLocation.entrantToken` for every party but NYQP.
     static func location(log: ContestLog, contest: ContestDefinition) -> String {
         let side = contest.resolvedSideID(log.sideID)
-        let sentLocation = log.sentExchange[ExchangeElementID.location]?.first?.uppercased()
+        // A member number in the location slot (CWT) is what the entrant
+        // sends, not where they are — it never names a `LOCATION:`.
+        let sentToken = log.sentExchange[ExchangeElementID.location]?.first?.uppercased()
+        let sentLocation = sentToken.flatMap { token -> String? in
+            sendsMemberNumber(contest) && PartyDefinition.isMemberNumber(token) ? nil : token
+        }
         switch contest.cabrillo.location {
         case .entrantToken:
             if let sentLocation { return sentLocation }
             // A contest that exchanges no location at all (MST) has no sent
             // token to write — the station profile's own state or province
             // is the only thing the entrant has said about where they are.
-            if !contest.exchange.contains(where: { $0.id == ExchangeElementID.location }),
+            if !contest.exchange.contains(where: { $0.id == ExchangeElementID.location }) || sendsMemberNumber(contest),
                !log.station.stateProvince.isEmpty {
                 return log.station.stateProvince.uppercased()
             }
@@ -118,6 +124,12 @@ enum CabrilloExporter {
             if let section = log.station.exchangeDefaults["section"], !section.isEmpty { return section.uppercased() }
             return "DX"
         }
+    }
+
+    /// Whether the contest's location slot may carry a member number.
+    private static func sendsMemberNumber(_ contest: ContestDefinition) -> Bool {
+        contest.exchange.first { $0.id == ExchangeElementID.location }?
+            .sentBy.values.contains { ($0.sets ?? []).contains(ExchangeValidator.memberNumberSet) } ?? false
     }
 
     /// The location token the log's first contact sent, in time order — the
