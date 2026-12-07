@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 2,
+  "id": "arrldxssb",
+  "name": "ARRL International DX Contest, Phone",
+  "family": "dx",
+  "sponsor": "American Radio Relay League (ARRL), contests.arrl.org",
+  "schedule": [
+    {
+      "start": "2027-03-06T00:00:00Z",
+      "end": "2027-03-08T00:00:00Z"
+    }
+  ],
+  "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+  ],
+  "modeClasses": [
+    "phone"
+  ],
+  "tokenSets": [
+    {
+      "id": "states",
+      "term": "state",
+      "termPlural": "states",
+      "tokens": [
+        {
+          "abbr": "AL",
+          "name": "Alabama"
+        },
+        {
+          "abbr": "AR",
+          "name": "Arkansas"
+        },
+        {
+          "abbr": "AZ",
+          "name": "Arizona"
+        },
+        {
+          "abbr": "CA",
+          "name": "California"
+        },
+        {
+          "abbr": "CO",
+          "name": "Colorado"
+        },
+        {
+          "abbr": "CT",
+          "name": "Connecticut"
+        },
+        {
+          "abbr": "DC",
+          "name": "District of Columbia"
+        },
+        {
+          "abbr": "DE",
+          "name": "Delaware"
+        },
+        {
+          "abbr": "FL",
+          "name": "Florida"
+        },
+        {
+          "abbr": "GA",
+          "name": "Georgia"
+        },
+        {
+          "abbr": "IA",
+          "name": "Iowa"
+        },
+        {
+          "abbr": "ID",
+          "name": "Idaho"
+        },
+        {
+          "abbr": "IL",
+          "name": "Illinois"
+        },
+        {
+          "abbr": "IN",
+          "name": "Indiana"
+        },
+        {
+          "abbr": "KS",
+          "name": "Kansas"
+        },
+        {
+          "abbr": "KY",
+          "name": "Kentucky"
+        },
+        {
+          "abbr": "LA",
+          "name": "Louisiana"
+        },
+        {
+          "abbr": "MA",
+          "name": "Massachusetts"
+        },
+        {
+          "abbr": "MD",
+          "name": "Maryland"
+        },
+        {
+          "abbr": "ME",
+          "name": "Maine"
+        },
+        {
+          "abbr": "MI",
+          "name": "Michigan"
+        },
+        {
+          "abbr": "MN",
+          "name": "Minnesota"
+        },
+        {
+          "abbr": "MO",
+          "name": "Missouri"
+        },
+        {
+          "abbr": "MS",
+          "name": "Mississippi"
+        },
+        {
+          "abbr": "MT",
+          "name": "Montana"
+        },
+        {
+          "abbr": "NC",
+          "name": "North Carolina"
+        },
+        {
+          "abbr": "ND",
+          "name": "North Dakota"
+        },
+        {
+          "abbr": "NE",
+          "name": "Nebraska"
+        },
+        {
+          "abbr": "NH",
+          "name": "New Hampshire"
+        },
+        {
+          "abbr": "NJ",
+          "name": "New Jersey"
+        },
+        {
+          "abbr": "NM",
+          "name": "New Mexico"
+        },
+        {
+          "abbr": "NV",
+          "name": "Nevada"
+        },
+        {
+          "abbr": "NY",
+          "name": "New York"
+        },
+        {
+          "abbr": "OH",
+          "name": "Ohio"
+        },
+        {
+          "abbr": "OK",
+          "name": "Oklahoma"
+        },
+        {
+          "abbr": "OR",
+          "name": "Oregon"
+        },
+        {
+          "abbr": "PA",
+          "name": "Pennsylvania"
+        },
+        {
+          "abbr": "RI",
+          "name": "Rhode Island"
+        },
+        {
+          "abbr": "SC",
+          "name": "South Carolina"
+        },
+        {
+          "abbr": "SD",
+          "name": "South Dakota"
+        },
+        {
+          "abbr": "TN",
+          "name": "Tennessee"
+        },
+        {
+          "abbr": "TX",
+          "name": "Texas"
+        },
+        {
+          "abbr": "UT",
+          "name": "Utah"
+        },
+        {
+          "abbr": "VA",
+          "name": "Virginia"
+        },
+        {
+          "abbr": "VT",
+          "name": "Vermont"
+        },
+        {
+          "abbr": "WA",
+          "name": "Washington"
+        },
+        {
+          "abbr": "WI",
+          "name": "Wisconsin"
+        },
+        {
+          "abbr": "WV",
+          "name": "West Virginia"
+        },
+        {
+          "abbr": "WY",
+          "name": "Wyoming"
+        }
+      ]
+    },
+    {
+      "id": "provinces",
+      "term": "province",
+      "termPlural": "provinces",
+      "tokens": [
+        {
+          "abbr": "AB",
+          "name": "Alberta (VE6)"
+        },
+        {
+          "abbr": "BC",
+          "name": "British Columbia (VE7)"
+        },
+        {
+          "abbr": "LB",
+          "name": "Labrador (VO2)"
+        },
+        {
+          "abbr": "MB",
+          "name": "Manitoba (VE4)"
+        },
+        {
+          "abbr": "NB",
+          "name": "New Brunswick (VE9)"
+        },
+        {
+          "abbr": "NF",
+          "name": "Newfoundland and Labrador (VO1/VO2)"
+        },
+        {
+          "abbr": "NS",
+          "name": "Nova Scotia (VE1)"
+        },
+        {
+          "abbr": "NT",
+          "name": "Northwest Territories (VE8)"
+        },
+        {
+          "abbr": "NU",
+          "name": "Nunavut (VY0)"
+        },
+        {
+          "abbr": "ON",
+          "name": "Ontario (VE3)"
+        },
+        {
+          "abbr": "PE",
+          "name": "Prince Edward Island (VY2)"
+        },
+        {
+          "abbr": "QC",
+          "name": "Quebec (VE2)"
+        },
+        {
+          "abbr": "SK",
+          "name": "Saskatchewan (VE5)"
+        },
+        {
+          "abbr": "YT",
+          "name": "Yukon Territories (VY1)"
+        }
+      ]
+    }
+  ],
+  "sides": [
+    {
+      "id": "wve",
+      "label": "W/VE",
+      "predicate": {
+        "kind": "dxccIn",
+        "codes": [
+          291,
+          1
+        ]
+      },
+      "workedPredicate": {
+        "kind": "dxccIn",
+        "codes": [
+          291,
+          1
+        ]
+      }
+    },
+    {
+      "id": "dx",
+      "label": "DX (including KH6, KL7, CY9 and CY0)",
+      "predicate": {
+        "kind": "always"
+      },
+      "workedPredicate": {
+        "kind": "always"
+      }
+    }
+  ],
+  "exchange": [
+    {
+      "id": "rst",
+      "kind": "rst",
+      "sentBy": {
+        "wve": {},
+        "dx": {}
+      },
+      "cabrilloWidth": 3
+    },
+    {
+      "id": "location",
+      "kind": "token",
+      "label": "State/Province",
+      "shortLabel": "St/Pr",
+      "sentBy": {
+        "wve": {
+          "sets": [
+            "states",
+            "provinces"
+          ]
+        }
+      },
+      "fixed": true,
+      "cabrilloWidth": 6,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
+    },
+    {
+      "id": "power",
+      "kind": "power",
+      "label": "Power",
+      "shortLabel": "Pwr",
+      "sentBy": {
+        "dx": {}
+      },
+      "fixed": true,
+      "cabrilloWidth": 6,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "country",
+      "term": "DXCC entity",
+      "termPlural": "DXCC entities",
+      "resolvers": [
+        {
+          "kind": "dxccEntity",
+          "from": "callsign",
+          "list": "arrlViaCTY",
+          "exclude": [
+            291,
+            1
+          ],
+          "unlessSuffix": [
+            "MM",
+            "AM"
+          ]
+        }
+      ],
+      "counting": {
+        "wve": "perBand"
+      },
+      "layout": "workedOnly"
+    },
+    {
+      "id": "state",
+      "term": "state",
+      "termPlural": "states",
+      "resolvers": [
+        {
+          "kind": "receivedToken",
+          "element": "location",
+          "set": "states"
+        }
+      ],
+      "counting": {
+        "dx": "perBand"
+      },
+      "roster": "states"
+    },
+    {
+      "id": "province",
+      "term": "province",
+      "termPlural": "provinces",
+      "resolvers": [
+        {
+          "kind": "receivedToken",
+          "element": "location",
+          "set": "provinces"
+        }
+      ],
+      "counting": {
+        "dx": "perBand"
+      },
+      "roster": "provinces"
+    }
+  ],
+  "points": [
+    {
+      "points": 3
+    }
+  ],
+  "dupe": {
+    "scope": "band"
+  },
+  "pairing": {
+    "wve": [
+      "dx"
+    ],
+    "dx": [
+      "wve"
+    ]
+  },
+  "categories": {
+    "operator": [
+      "SINGLE-OP",
+      "MULTI-OP",
+      "CHECKLOG"
+    ],
+    "assisted": [
+      "NON-ASSISTED",
+      "ASSISTED"
+    ],
+    "power": [
+      "HIGH",
+      "LOW",
+      "QRP"
+    ],
+    "band": [
+      "ALL",
+      "160M",
+      "80M",
+      "40M",
+      "20M",
+      "15M",
+      "10M"
+    ],
+    "transmitter": [
+      "ONE",
+      "TWO",
+      "UNLIMITED"
+    ]
+  },
+  "cabrillo": {
+    "contest": "ARRL-DX-SSB",
+    "location": "section",
+    "transmitterColumn": true,
+    "categoryMode": "SSB"
+  },
+  "notes": "ARRL International DX Contest, Phone - the Phone-only weekend of a contest whose one rules document governs both: 'ARRL International DX Contest Rules', 'Version 2.0' ('Categories ... Version 2.0 - 04 Jan 2024'), https://contests.arrl.org/ContestRules/DX-Rules.pdf, HTTP Last-Modified 3 March 2025, fetched 2026-08-17 and re-fetched byte-identical on 2026-12-07. The 2027 dates are the sponsor's own page https://contests.arrl.org/dxph/ and calendar (https://contests.arrl.org/calendar.php), fetched 2026-12-07; the state and province list is the ARRL Contest Multipliers List the rules name (https://contests.arrl.org/contestmultipliers.php, 'Revised: May 12, 2023', fetched 2026-12-07). This file and arrldxcw.json are generated from one template by docs/research/gen_arrldx.py and differ in mode, name, dates and Cabrillo contest name only; research in docs/research/arrldx_rules.md. verified: partial - every rule below is in the sponsor's own words and current; partial for the three things the sponsor's text does not settle and the three this app cannot yet do, each marked at the end. WINDOW: 'Phone: First full weekend in March', 'Contest Period: Begins 0000 UTC Saturday and runs through 2359 UTC Sunday.' The sponsor prints '2027: 0000Z, Mar 6 - 2359Z, Mar 7' and the calendar 'Mar 6-7', which is the weekend the formula gives (Article 19): 0000 UTC 6 March to 2400 UTC 7 March 2027. 'There are no operating time restrictions in any category.' 'Logs due: 2359Z Mar 14' - 'Logs are due SEVEN (7) days after the event is over at 2359 UTC.' - at contest-log-submission.arrl.org. TWO SIDES: 'W/VE stations may only contact DX stations. DX stations may only contact W/VE stations. Hawaii (KH6), Alaska (KL7), St. Paul Is. (CY9), and Sable Is. (CYØ) stations participate as DX stations.' A contact inside one side is out of scope - no points, no multiplier, and not a dupe - never a zero-point row. A worked station's side is its callsign's (cty.csv; the United States and Canada are W/VE, everything else is DX): 'Call signs must indicate the DXCC entity of operation.' EXCHANGE: 'W/VE stations send a signal report and their state or province.' 'DX stations send a signal report and power as a number or abbreviation.' So a W/VE entrant's row holds a report and a power, a DX entrant's a report and a state or province. POINTS: 'QSO points: Each contact counts for three (3) points.' MULTIPLIERS: 'Multipliers count once per band.' 'W/VE stations count DXCC entities (except USA and Canada)'; 'Hawaii (KH6) and Alaska (KL7) count as DXCC entities.' The entity is the worked callsign's, found through cty.csv; that file's six records that are not DXCC entities - Sicily, African Italy, Shetland, Bear Island, European Turkey and the Vienna International Centre - are credited as the DXCC entity they belong to (Italy, Italy, Scotland, Svalbard, Turkey, Austria), never as multipliers of their own. 'DX stations count US states, the District of Columbia (DC), and Canadian Provinces and Territories plus Labrador (LB).' - 63 on each band: the list's 51 United States rows less Alaska and Hawaii, which are DX here, so 48 states and DC, and 14 Canadian rows, 'although VO1 and VO2 are officially a single province, they are counted separately in this contest by reason of tradition.' (NF and LB). DC IS ITS OWN MULTIPLIER. The abbreviations are the Multipliers List's; the sponsor's paper checklist ('Rev 03/2022') prints PEI and NWT where the list prints PE and NT, the rules name the list, and the checklist's two spellings are refused at entry. DUPES: 'Contact each station only once per band.' BANDS: 'Use only the 1.8, 3.5, 7, 14, 21, and 28 MHz bands.' MODE: 'Contacts count for contest credit only on CW during the CW weekend and only on Phone during the Phone weekend.' - a row in any other mode is an invalid-mode row, not a zero-point one. MOBILES: 'In contests in which DX stations may be worked by W/VE stations, contacts with aeronautical mobile and maritime mobile stations outside the US and Canada count for contact credit only.' - a /MM or /AM call pays its three points and no multiplier. NO bonus stations and NO final-score multiplier: 'Final score equals the total QSO points times the total multipliers contacted.' CABRILLO: CONTEST is ARRL-DX-SSB, from the CONTEST list of the specification the rules designate ('The official ARRL format for electronic logs is the Cabrillo format (wwrof.org/cabrillo).'), whose own example line is this contest's: 'QSO: 3799 PH 1999-03-06 0711 HC8N 59 700 W1AW 59 CT 0'. Nothing may follow the last marked item below: each caveat's detail is one item's body, copied. KNOWN LIMITATION 1: A SINGLE-BAND ENTRANT'S SCORE COUNTS EVERY BAND IN THE LOG. 'Only contacts from the band of entry are counted towards the final score. Contacts from other bands will be used for log-checking but will not result in log-checking penalties.' (HCAT.3.5), and 'If contacts are made on other bands, they must be included in the log.' (HCAT.3.1). The app scores every row whatever CATEGORY-BAND says, so a single-band entry that also logged other bands shows, and claims, more than the sponsor will compute. All-band entrants are unaffected. KNOWN LIMITATION 2: A W/VE ENTRANT'S CABRILLO LOCATION LINE IS THE SECTION CONTEST SETUP IS GIVEN. The Cabrillo specification the rules designate says 'For USA and Canada stations LOCATION must be the ARRL section abbreviation. For foreign stations LOCATION must be ‘DX’.' The exchange carries a state or province, not a section - Texas alone is three sections - so Contest Setup asks a W/VE entrant for the ARRL/RAC section beside the state or province sent, and the exporter writes it. A log whose Setup was never given one says DX; the sponsor's upload form also asks for 'Location During Contest'. DX entrants are unaffected: DX is their value. KNOWN LIMITATION 3: THE TRANSMITTER COLUMN IS ALWAYS 0 AND BAND CHANGES ARE NOT COUNTED. 'Multioperator, Two Transmitter (M2) category logs must indicate which transmitter makes each contact in the log.' (ELOG.5); this app runs one radio and writes 0 on every QSO line, the single-transmitter value of the specification's own template. Nor does it count the limits on band changes: 'Multioperator, Single Transmitter stations are limited to ten (10) band changes per clock hour' and 'Multioperator, Two Transmitter stations are limited to six (6) band changes per clock hour per transmitter.' Single-operator entries are unaffected. OPEN QUESTION 1: WHICH POWER WORDS, BESIDES A NUMBER, K AND KW? 'DX stations send a signal report and power as a number or abbreviation.' The rules' two sample contacts send 'KW' and '500' and no other abbreviation is named. The app accepts a whole number, alone or followed by W, K or KW, and a bare K or KW; QRP, a decimal such as 1.5K, a cut number such as 1TT and any other word are refused at entry, and are logged as the number they mean. OPEN QUESTION 2: THE LIMITED ANTENNAS OVERLAY HAS NO PUBLISHED CABRILLO TOKEN. 'Any Single Operator, Single Operator Unlimited, Single Operator Single Band or Single Operator Unlimited Single Band entrant can enter using the Limited Antennas Overlay.' Neither the rules, the sponsor's pages nor the CATEGORY-OVERLAY list of the Cabrillo specification they designate (CLASSIC, ROOKIE, TB-WIRES, YOUTH, NOVICE-TECH, YL) gives a token for it, so the app offers no overlay and writes no CATEGORY-OVERLAY line. The sponsor's upload form asks the question itself - 'Click on any overlay categories that describe your operation: Limited Antennas (see rules)' - as served on 2026-12-07 for the 160 Meter contest; the DX form was not being served and is unconfirmed. Claim the overlay on the upload form. OPEN QUESTION 3: A MARITIME OR AERONAUTICAL MOBILE WITH A US OR CANADIAN CALLSIGN. 'In contests in which DX stations may be worked by W/VE stations, contacts with aeronautical mobile and maritime mobile stations outside the US and Canada count for contact credit only.' (OPRG.5.1). The app reads a station's side from its callsign, the way the sponsor requires a callsign to be read ('Call signs must indicate the DXCC entity of operation.'), and a /MM or /AM suffix says nothing of where the ship is: DL1ABC/MM is a DX station that pays its three points and no multiplier, exactly as the rule says, but W1ABC/MM is read as a W/VE station - out of scope for a W/VE entrant, where the sponsor may credit the contact, and for a DX entrant an ordinary W/VE contact. The rules do not say what such a station sends or how it is credited.",
+  "caveats": [
+    {
+      "kind": "scoreAffecting",
+      "summary": "Single-band entrants: the score counts every band in the log, not only the band of entry.",
+      "detail": "A SINGLE-BAND ENTRANT'S SCORE COUNTS EVERY BAND IN THE LOG. 'Only contacts from the band of entry are counted towards the final score. Contacts from other bands will be used for log-checking but will not result in log-checking penalties.' (HCAT.3.5), and 'If contacts are made on other bands, they must be included in the log.' (HCAT.3.1). The app scores every row whatever CATEGORY-BAND says, so a single-band entry that also logged other bands shows, and claims, more than the sponsor will compute. All-band entrants are unaffected."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "A received power is a whole number (alone or with W, K or KW), K or KW - log QRP, 1TT or 1.5K as the number.",
+      "detail": "WHICH POWER WORDS, BESIDES A NUMBER, K AND KW? 'DX stations send a signal report and power as a number or abbreviation.' The rules' two sample contacts send 'KW' and '500' and no other abbreviation is named. The app accepts a whole number, alone or followed by W, K or KW, and a bare K or KW; QRP, a decimal such as 1.5K, a cut number such as 1TT and any other word are refused at entry, and are logged as the number they mean."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "No Limited Antennas overlay line is written - claim the overlay on ARRL's upload form.",
+      "detail": "THE LIMITED ANTENNAS OVERLAY HAS NO PUBLISHED CABRILLO TOKEN. 'Any Single Operator, Single Operator Unlimited, Single Operator Single Band or Single Operator Unlimited Single Band entrant can enter using the Limited Antennas Overlay.' Neither the rules, the sponsor's pages nor the CATEGORY-OVERLAY list of the Cabrillo specification they designate (CLASSIC, ROOKIE, TB-WIRES, YOUTH, NOVICE-TECH, YL) gives a token for it, so the app offers no overlay and writes no CATEGORY-OVERLAY line. The sponsor's upload form asks the question itself - 'Click on any overlay categories that describe your operation: Limited Antennas (see rules)' - as served on 2026-12-07 for the 160 Meter contest; the DX form was not being served and is unconfirmed. Claim the overlay on the upload form."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "A /MM or /AM station with a US or Canadian callsign is treated as a W/VE station.",
+      "detail": "A MARITIME OR AERONAUTICAL MOBILE WITH A US OR CANADIAN CALLSIGN. 'In contests in which DX stations may be worked by W/VE stations, contacts with aeronautical mobile and maritime mobile stations outside the US and Canada count for contact credit only.' (OPRG.5.1). The app reads a station's side from its callsign, the way the sponsor requires a callsign to be read ('Call signs must indicate the DXCC entity of operation.'), and a /MM or /AM suffix says nothing of where the ship is: DL1ABC/MM is a DX station that pays its three points and no multiplier, exactly as the rule says, but W1ABC/MM is read as a W/VE station - out of scope for a W/VE entrant, where the sponsor may credit the contact, and for a DX entrant an ordinary W/VE contact. The rules do not say what such a station sends or how it is credited."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Multi-operator entries: the transmitter column is always 0 and band changes are not counted.",
+      "detail": "THE TRANSMITTER COLUMN IS ALWAYS 0 AND BAND CHANGES ARE NOT COUNTED. 'Multioperator, Two Transmitter (M2) category logs must indicate which transmitter makes each contact in the log.' (ELOG.5); this app runs one radio and writes 0 on every QSO line, the single-transmitter value of the specification's own template. Nor does it count the limits on band changes: 'Multioperator, Single Transmitter stations are limited to ten (10) band changes per clock hour' and 'Multioperator, Two Transmitter stations are limited to six (6) band changes per clock hour per transmitter.' Single-operator entries are unaffected."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "W/VE entrants: the Cabrillo LOCATION line is the ARRL/RAC section you give Contest Setup; with none given it says DX.",
+      "detail": "A W/VE ENTRANT'S CABRILLO LOCATION LINE IS THE SECTION CONTEST SETUP IS GIVEN. The Cabrillo specification the rules designate says 'For USA and Canada stations LOCATION must be the ARRL section abbreviation. For foreign stations LOCATION must be ‘DX’.' The exchange carries a state or province, not a section - Texas alone is three sections - so Contest Setup asks a W/VE entrant for the ARRL/RAC section beside the state or province sent, and the exporter writes it. A log whose Setup was never given one says DX; the sponsor's upload form also asks for 'Location During Contest'. DX entrants are unaffected: DX is their value."
+    }
+  ]
+}
