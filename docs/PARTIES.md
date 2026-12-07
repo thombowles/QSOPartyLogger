@@ -818,6 +818,9 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   `ARRL-DX-SSB`. One generator writes both files, and they differ in mode,
   name, dates and Cabrillo name only. `verified: partial`, with the same
   caveats.
+  **What a station sends is offered** as on the CW weekend, from the
+  Phone weekend's own file: `ARRLDXSSB_USDX` (`ARRLDXSSB_USDX-2026-009.txt`,
+  8358 stations, as listed 2026-03-07).
 - **ARRL Field Day** (Jun 26–27, 2027; 1800Z Saturday – 2059Z Sunday) —
   built from ARRL's 2026 rules (revised 4/2026) on the date ARRL's calendar
   gives for 2027; **the 2027 rules are not published yet**, which is a

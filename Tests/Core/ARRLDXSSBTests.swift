@@ -177,4 +177,48 @@ final class ARRLDXSSBTests: XCTestCase {
         XCTAssertTrue(notes.contains("'2027: 0000Z, Mar 6 - 2359Z, Mar 7'"))
         XCTAssertTrue(notes.contains("'Logs due: 2359Z Mar 14'"))
     }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysPhoneFile() throws {
+        let source = try XCTUnwrap(h.contest.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "ARRLDXSSB_USDX")
+        XCTAssertEqual(source.token, "ARRLDXSSB")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertTrue(source.claims(fileNamed: "ARRLDXSSB_USDX-2026-009.txt"))
+        XCTAssertFalse(source.claims(fileNamed: "ARRLDXCW_USDX-2026-001.txt"), "the CW weekend has its own file")
+        // The same columns as the CW weekend's file, and nothing else differs.
+        let cw = try XCTUnwrap(try ARRLDXHarness(id: "arrldxcw").contest.sources.callHistory)
+        XCTAssertEqual(source.fields, cw.fields)
+        XCTAssertEqual(source.fields, ["location": ["State"], "power": ["Power"]])
+    }
+
+    /// Rows in the shape of `ARRLDXSSB_USDX-2026-009.txt` (listed 2026-03-07;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`).
+    func testAPowerIsOfferedToAWVEEntrantAndAStateToADXEntrant() throws {
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Name,State,Power,UserText,
+        # ARRLDXCW
+        # ARRLDXSSB
+        EA8RM,,,K,
+        PY2XX,,,5W,
+        !!Order!!,Call,Name,State,
+        W1AW,,CT
+        VE7XX,,BC
+        """)
+        XCTAssertTrue(try XCTUnwrap(h.contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, as side: String, log: [QSO] = []) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: ContestEntryForm(contest: h.contest, sideID: side),
+                                  log: log, index: .empty, callHistory: file)
+        }
+        XCTAssertEqual(offers("EA8RM", as: "wve"), ["power": .init(value: "K", source: .callHistory)])
+        XCTAssertEqual(offers("PY2XX", as: "wve"), ["power": .init(value: "5W", source: .callHistory)])
+        XCTAssertEqual(offers("W1AW", as: "dx"), ["location": .init(value: "CT", source: .callHistory)])
+        XCTAssertEqual(offers("VE7XX", as: "dx"), ["location": .init(value: "BC", source: .callHistory)])
+        XCTAssertEqual(offers("W1AW", as: "wve"), [:])
+
+        let worked = [QSO(call: "EA8RM", band: .m20, modeClass: h.mode, rawMode: "SSB",
+                          sent: ["rst": "59", "location": "TX"], rcvd: ["rst": "59", "power": "100"])]
+        XCTAssertEqual(offers("EA8RM", as: "wve", log: worked), ["power": .init(value: "100", source: .thisLog)])
+    }
 }

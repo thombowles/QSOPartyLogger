@@ -408,6 +408,7 @@ quote("One contest period is CW-only and one is Phone-only.")
 # !!Order!! line drops the Power column for the W/VE rows under it.
 CALL_HISTORY = {
     "arrldxcw": {"location": ["State"], "power": ["Power"]},
+    "arrldxssb": {"location": ["State"], "power": ["Power"]},
 }
 
 WVE_CODES = [291, 1]  # ADIF/DXCC entity codes: United States of America, Canada
@@ -569,9 +570,9 @@ def differing_paths(a, b, prefix=""):
 
 built = [build(mode) for mode in MODES]
 (cw, cw_window), (ssb, ssb_window) = built
-# `sources`: the CW weekend names its call history file; the Phone weekend's is its own commit.
+# Each weekend names its own call history file: same columns, its own prefix and token.
 TWIN_DIFFERENCES = ["cabrillo.categoryMode", "cabrillo.contest", "id", "modeClasses", "name", "notes", "schedule",
-                    "sources"]
+                    "sources.callHistory.filePrefix", "sources.callHistory.token"]
 assert differing_paths(cw, ssb) == TWIN_DIFFERENCES, differing_paths(cw, ssb)
 assert cw["notes"][cw["notes"].index(" KNOWN LIMITATION 1:"):] == ssb["notes"][ssb["notes"].index(" KNOWN LIMITATION 1:"):]
 # The formula's own answers for the target year, said once more in plain numbers.
