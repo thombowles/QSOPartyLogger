@@ -581,6 +581,16 @@ during the build; their full text is in the build's progress log.
   connection, so WSJT-X reports a rig error at once. Nothing is invented.
   Cost if wrong: WSJT-X shows its rig-error box, after its one automatic
   retry, whenever the app's radio is not connected.
+- **R19 — `CmdSplit off` is not a split request.** WSJT-X writes `CmdSplit`
+  with `off` on every mode change when its Split is None or Fake It
+  (`do_tx_frequency (0, …)` in the banked source, lines 239–242). The first
+  build read every `CmdSplit` as a request for split and raised the panel's
+  split warning, which told an operator already on None to change it (bench,
+  2026-12-07). Built: `off` is its own request, raises nothing, and answers a
+  warning a real split request raised. The link also logs, at notice level,
+  the frequency and the mode it answers each time either changes — the polls
+  themselves stay at debug — because that bench's log could not show what
+  WSJT-X had been told.
 
 **First bench session, 2026-12-06 (a radio reached through an SDR program,
 over TCI).** Seen in the two programs' logs: the port-in-use message, the

@@ -93,6 +93,8 @@ extension DigitalLink {
         clientIsAmbiguous = false
         commander = CommanderParser()
         radioPath = .ownConnection
+        lastAnsweredHz = nil
+        lastAnsweredMode = nil
     }
 
     private func clientDidConnect() {
@@ -156,6 +158,12 @@ extension DigitalLink {
         case .getFrequency:
             Self.digitalLog.debug("radio-link: CmdGetFreq")
             guard let hz = answerableFrequency() else { return refuseForNoRadio("CmdGetFreq") }
+            if hz != lastAnsweredHz {
+                // The poll itself stays at debug; what it is told is logged
+                // each time it changes, so a bench log shows what WSJT-X saw.
+                lastAnsweredHz = hz
+                Self.digitalLog.notice("radio-link: frequency now answered as \(hz, privacy: .public) Hz")
+            }
             tcp?.send(CommanderReply.frequency(hz: hz))
         case .getTXFrequency:
             Self.digitalLog.debug("radio-link: CmdGetTXFreq")
@@ -167,7 +175,12 @@ extension DigitalLink {
         case .getMode:
             Self.digitalLog.debug("radio-link: CmdSendMode")
             guard radio.isConnected else { return refuseForNoRadio("CmdSendMode") }
-            tcp?.send(CommanderReply.mode(CommanderMode.commanderMode(forRadio: radio.radioState?.rawMode)))
+            let mode = CommanderMode.commanderMode(forRadio: radio.radioState?.rawMode)
+            if mode != lastAnsweredMode {
+                lastAnsweredMode = mode
+                Self.digitalLog.notice("radio-link: mode now answered as \(mode, privacy: .public)")
+            }
+            tcp?.send(CommanderReply.mode(mode))
         case .getTX:
             Self.digitalLog.debug("radio-link: CmdSendTx")
             tcp?.send(CommanderReply.tx(radio.relayedTransmitLabel != nil))
@@ -190,6 +203,13 @@ extension DigitalLink {
         case .split:
             Self.digitalLog.notice("radio-link: split requested; the app does not do split")
             radioNote = Self.splitNote
+        case .splitOff:
+            // WSJT-X writes this with every mode change when its Split is
+            // None or Fake It. The app never has split on, so there is
+            // nothing to do — and a note that said split was asked for is
+            // answered by it.
+            Self.digitalLog.debug("radio-link: CmdSplit off")
+            if radioNote == Self.splitNote { radioNote = nil }
         case .unknown(let name):
             // CmdSetTXFreq and any other setter WSJT-X sends that the app does
             // not act on; the polling ones stay at debug.

@@ -17,8 +17,13 @@ enum CommanderRequest: Equatable, Sendable {
     case setMode(String)
     /// CmdTX (true) or CmdRX (false).
     case transmit(Bool)
-    /// CmdQSXSplit or CmdSplit: split is not supported.
+    /// CmdQSXSplit, or CmdSplit with anything but `off`: split is asked for,
+    /// and is not supported.
     case split
+    /// `CmdSplit` with `off` — what WSJT-X writes with every mode change when
+    /// its Split is None or Fake It (`do_tx_frequency (0, …)`, .cpp 239–242).
+    /// Nothing to do: the app never has split on.
+    case splitOff
     case unknown(String)
 }
 
@@ -214,7 +219,8 @@ struct CommanderParser: Sendable {
         case "CmdSetMode":
             guard let mode = value("1") else { return .unknown(name) }
             return .setMode(mode)
-        case "CmdQSXSplit", "CmdSplit": return .split
+        case "CmdQSXSplit": return .split
+        case "CmdSplit": return value("1")?.lowercased() == "off" ? .splitOff : .split
         default: return .unknown(name)
         }
     }

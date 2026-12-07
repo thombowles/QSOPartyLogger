@@ -226,6 +226,23 @@ final class DigitalLinkRadioTests: XCTestCase {
         h.link.stop()
     }
 
+    /// `CmdSplit off` arrives with every mode change when WSJT-X's Split is
+    /// None or Fake It. It asks for no split, so it raises no warning (bench,
+    /// 2026-12-07: the note told an operator on Split None to change it) —
+    /// and it answers a warning a real split request raised.
+    func testSplitOffRaisesNoNoteAndAnswersAStaleOne() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await send(h, command("CmdSplit", token("1", "off")))
+        XCTAssertNil(h.link.radioNote)
+        await send(h, command("CmdSplit", token("1", "on")))
+        XCTAssertEqual(h.link.radioNote, DigitalLink.splitNote)
+        await send(h, command("CmdSplit", token("1", "off")))
+        XCTAssertNil(h.link.radioNote)
+        XCTAssertEqual(driver.events, [])
+        h.link.stop()
+    }
+
     // MARK: Keying
 
     func testCmdTXKeysAndCmdSendTxSaysOn() async {

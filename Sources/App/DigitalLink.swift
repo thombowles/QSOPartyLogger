@@ -186,6 +186,10 @@ final class DigitalLink {
     /// which the real server never does. The link cannot then tell whose bytes
     /// are whose, so it keys nothing until a clean reconnect.
     @ObservationIgnored var clientIsAmbiguous = false
+    /// What this connection was last told the radio's frequency and mode are
+    /// — for the log only, which says so each time the answer changes.
+    @ObservationIgnored var lastAnsweredHz: Int?
+    @ObservationIgnored var lastAnsweredMode: String?
 
     init(radio: RadioController) {
         self.radio = radio

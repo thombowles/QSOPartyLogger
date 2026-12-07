@@ -59,7 +59,16 @@ final class CommanderProtocolTests: XCTestCase {
 
     func testSplitCommandsAreSplit() {
         XCTAssertEqual(parse(cmd("CmdQSXSplit", "<xcvrfreq:10>14,075.000<SuppressDual:1>Y")), [.split])
-        XCTAssertEqual(parse(cmd("CmdSplit", "<1:3>off")), [.split])
+        XCTAssertEqual(parse(cmd("CmdSplit", "<1:2>on")), [.split])
+    }
+
+    /// `<command:8>CmdSplit<parameters:8><1:3>off` is what WSJT-X writes with
+    /// every mode change when its Split is None or Fake It
+    /// (`do_tx_frequency (0, …)`, DXLabSuiteCommanderTransceiver.cpp 239–242):
+    /// a request for no split, not for split (bench, 2026-12-07).
+    func testSplitOffIsNotARequestForSplit() {
+        XCTAssertEqual(parse(Data("<command:8>CmdSplit<parameters:8><1:3>off".utf8)), [.splitOff])
+        XCTAssertEqual(parse(cmd("CmdSplit", "<1:3>OFF")), [.splitOff])
     }
 
     func testCommandSplitAcrossTwoReads() {
