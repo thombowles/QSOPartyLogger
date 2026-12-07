@@ -4,6 +4,9 @@ A Mac-native contest logger for state QSO parties. It knows every party's own
 rules — counties, points, multipliers, bonus stations — so the score in the
 sidebar is the score you claim. County lines log the way sponsors ask for them,
 CW keys straight off the serial port, and spots arrive with the county attached.
+It also runs the ARRL 10-Meter, 160-Meter, International DX and November
+Sweepstakes contests, ARRL Field Day and Winter Field Day, each from its
+sponsor's own rules ([below](#arrl-contests-and-winter-field-day)).
 
 Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
