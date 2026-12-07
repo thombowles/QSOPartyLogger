@@ -612,6 +612,7 @@ question under Article 3, not an invitation to infer.
 | Tiered county sweep | `sweepTiers` (ascending; highest reached pays, non-stacking) |
 | Power / station-category score multiplier | `scoreMultipliers` |
 | Operating windows | `schedule` (UTC) |
+| "Every Wednesday at 1300 – 1400z" — a standing weekly session, no dates | `weeklySessions: [{"weekday": "wednesday", "startUTC": "1300", "minutes": 60}]`, and no `schedule` (Article 19) |
 
 A rule with no row here needs a new optional field under Article 4 — and a note
 in `notes` if you ship before the field exists.
@@ -650,6 +651,28 @@ it on Sep 19, WA7BNM put it on Sep 12, and the sponsor's own rules say **Sep 12*
 — so two of three aggregators, including the one designated primary, were wrong.
 Calendars are for deciding *build order*. The date that ships comes from the
 sponsor, every time, even when every aggregator agrees against them.
+
+**A standing weekly contest ships its formula, because the formula is the
+sponsor's rule.** Where a sponsor prints no dates at all — K1USN's SST, "Every
+Monday from 0000 UTC to 0100 UTC and every Friday from 2000 to 2100 UTC" — or
+prints them only as a table of the formula's own Wednesdays (CWops' CWT), the
+party carries `weeklySessions` (weekday, four-digit UTC start, minutes) and no
+`schedule`, and the app works out the dated windows around the moment it is
+asked. Each session is its own entry in the history. This is for a contest
+that runs **every week**; an annual contest stated as a formula ("third
+weekend in September") is still dated, from the sponsor's printed dates, as
+above. Where a weekly sponsor moves or cancels a session — K1USN's FAQ
+reserves the right when Sweepstakes runs into Monday — say so in `notes`; the
+app follows the formula and the operator follows the sponsor's announcement.
+
+> **Amended 2026-12-07.** The article required dated windows for the target
+> year and nothing else. Three weekly CW events forced the exception: SST runs
+> 104 sessions a year, MST 156 and CWT 208, their sponsors publish the weekday
+> and the hour rather than a list, and a year of generated dates would be
+> derived data — hand-rolled from the very formula the article says never to
+> ship as if printed — that goes stale on 1 January and needs a release to
+> refresh. Shipping the sentence the sponsor actually wrote is the more
+> faithful reading of Article 1, and it does not expire.
 
 ### Article 20 — Updating an existing party
 
