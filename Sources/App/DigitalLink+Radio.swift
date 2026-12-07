@@ -155,16 +155,18 @@ extension DigitalLink {
         switch request {
         case .getFrequency:
             Self.digitalLog.debug("radio-link: CmdGetFreq")
-            if let hz = answerableFrequency() { tcp?.send(CommanderReply.frequency(hz: hz)) }
+            guard let hz = answerableFrequency() else { return refuseForNoRadio("CmdGetFreq") }
+            tcp?.send(CommanderReply.frequency(hz: hz))
         case .getTXFrequency:
             Self.digitalLog.debug("radio-link: CmdGetTXFreq")
-            if let hz = answerableFrequency() { tcp?.send(CommanderReply.txFrequency(hz: hz)) }
+            guard let hz = answerableFrequency() else { return refuseForNoRadio("CmdGetTXFreq") }
+            tcp?.send(CommanderReply.txFrequency(hz: hz))
         case .getSplit:
             Self.digitalLog.debug("radio-link: CmdSendSplit")
             tcp?.send(CommanderReply.split(false))
         case .getMode:
             Self.digitalLog.debug("radio-link: CmdSendMode")
-            guard radio.isConnected else { return noteNoRadio() }
+            guard radio.isConnected else { return refuseForNoRadio("CmdSendMode") }
             tcp?.send(CommanderReply.mode(CommanderMode.commanderMode(forRadio: radio.radioState?.rawMode)))
         case .getTX:
             Self.digitalLog.debug("radio-link: CmdSendTx")
@@ -212,6 +214,21 @@ extension DigitalLink {
 
     private func noteNoRadio() {
         radioNote = Self.noRadioNote
+    }
+
+    /// A query that has no answer because the app has no radio. WSJT-X's
+    /// Commander client waits 30 s, four times, for each reply
+    /// (`command_with_reply`, DXLabSuiteCommanderTransceiver.cpp 417–440), so
+    /// saying nothing is a Test CAT that looks dead for two minutes (bench,
+    /// 2026-12-06). Closing the connection makes WSJT-X report at once, and
+    /// still invents nothing (ruling R18). As any client drop: the key let
+    /// go, the client forgotten; WSJT-X's next connection starts clean.
+    private func refuseForNoRadio(_ query: String) {
+        releaseKey(cause: "no radio")
+        forgetClient()
+        radioNote = Self.noRadioNote
+        tcp?.dropClient()
+        Self.digitalLog.notice("radio-link: \(query, privacy: .public) refused: \(Self.noRadioNote, privacy: .public); client dropped so WSJT-X reports it at once")
     }
 
     private func setRadioFrequency(_ hz: Int) {

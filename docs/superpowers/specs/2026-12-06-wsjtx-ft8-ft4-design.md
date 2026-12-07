@@ -573,6 +573,26 @@ during the build; their full text is in the build's progress log.
   becomes shown and connected, shown becomes hidden. **Help › Disconnect
   WSJT-X** gives Disconnect a keyboard path (Article 9).
 - **R15 — Local processes are trusted.** See below.
+- **R18 — No radio: refuse at once.** The first build answered nothing to a
+  frequency or mode query while the app had no radio. On the bench
+  (2026-12-06) WSJT-X's Commander client waited two minutes for that reply —
+  four 30 s reads, `command_with_reply` in the banked source — and Test CAT
+  showed nothing meanwhile. Built: on such a query the link closes the
+  connection, so WSJT-X reports a rig error at once. Nothing is invented.
+  Cost if wrong: WSJT-X shows its rig-error box, after its one automatic
+  retry, whenever the app's radio is not connected.
+
+**First bench session, 2026-12-06 (a radio reached through an SDR program,
+over TCI).** Seen in the two programs' logs: the port-in-use message, the
+launch, the configuration switch, the frequency and mode commands and a Reply
+all worked. Every transmit was refused, as designed for a radio the app
+cannot key over CAT, and nothing went on the air. What the design did not
+foresee is what WSJT-X does next: it reports "Transceiver did not respond to
+PTT On/Off quickly enough", reopens the rig, and under Fake It the radio is
+left where the transmit shift put it, which WSJT-X then reads back as its
+dial frequency (14.074 became 14.0745, then 14.07353). The panel's advice to
+use VOX does not help a radio whose audio arrives over the network. Open:
+whether the app should key such a radio for WSJT-X.
 
 **Both listeners are loopback-only and accept bytes from any local process.**
 The UDP listener and the radio-link TCP server bind 127.0.0.1. Any program

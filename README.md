@@ -450,12 +450,18 @@ not ask which one you use. The header says which one is in force.
   Esc sends WSJT-X its HaltTx.
 - **Through this app.** In WSJT-X: Settings › Radio, Rig **DX Lab Suite
   Commander**, Network Server **127.0.0.1:52002**, PTT method **CAT**, Split
-  **Fake It** or **None**. WSJT-X then tunes and keys the radio the app is
-  connected to, so any radio the app can key works, serial ones included. The
-  app keys only when WSJT-X asks, and unkeys at once on Esc, or if WSJT-X's
-  connection drops, its reports stop, or the link is let go. A radio the app
-  cannot key from CAT stays unkeyed, and the list says to set WSJT-X's PTT to
-  VOX.
+  **Fake It** or **None**. WSJT-X then tunes the radio the app is connected
+  to, and keys it where the app can key that radio over CAT — today the
+  Elecraft K3 family and the KX2/KX3. The app keys only when WSJT-X asks, and
+  unkeys at once on Esc, or if WSJT-X's connection drops, its reports stop, or
+  the link is let go. Any other radio stays unkeyed: the list says so, and
+  WSJT-X reports that the transceiver did not respond to PTT. A radio reached
+  through an SDR program is one of those, so run WSJT-X on its own radio
+  connection there. Connect the radio in the app before WSJT-X: with no radio
+  the app closes WSJT-X's connection at once and WSJT-X reports a rig error.
+  **Test CAT** in WSJT-X takes about five seconds with this rig type and
+  moves the VFO 55 Hz and back while it measures the radio's tuning step;
+  press it once and wait.
 
 **One-time WSJT-X settings, for either way:** Settings › Reporting › **UDP
 Server 127.0.0.1**, port **2237**, **Accept UDP requests** on. UDP reporting
@@ -1831,7 +1837,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4058 unit tests**, none of which need hardware, a network or a microphone —
+**4059 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

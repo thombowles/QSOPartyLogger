@@ -117,13 +117,36 @@ final class DigitalLinkRadioTests: XCTestCase {
         h.link.stop()
     }
 
-    func testGetFreqWithNoRadioAnswersNothingAndSaysSo() async {
+    /// No radio in the app. WSJT-X's Commander client waits 30 s, four times,
+    /// for each reply (`command_with_reply`, DXLabSuiteCommanderTransceiver.cpp
+    /// 417–440), so silence is a Test CAT that looks dead for two minutes
+    /// (bench, 2026-12-06). The link refuses at once by closing the
+    /// connection, and still invents nothing.
+    func testAQueryWithNoRadioDropsTheClientAtOnceAndSaysSo() async {
+        for query in ["CmdGetFreq", "CmdGetTXFreq", "CmdSendMode"] {
+            let h = await linked(RadioController())
+            await send(h, command(query))
+            XCTAssertEqual(h.tcp.sent, [], "\(query): the link does not invent an answer")
+            XCTAssertEqual(h.tcp.drops, 1, "\(query): refused at once, not left waiting")
+            XCTAssertEqual(h.link.radioPath, .ownConnection, query)
+            XCTAssertEqual(h.link.radioNote, "The radio is not connected to the app", query)
+            await send(h, command("CmdSendSplit"))
+            XCTAssertEqual(h.tcp.sent, [], "\(query): bytes after the drop reach nothing")
+            h.link.stop()
+        }
+    }
+
+    /// The refusal is for that connection only: WSJT-X's retry, once the
+    /// radio is connected, is served.
+    func testAfterANoRadioRefusalAReconnectIsServed() async {
         let h = await linked(RadioController())
         await send(h, command("CmdGetFreq"))
-        await send(h, command("CmdGetTXFreq"))
-        await send(h, command("CmdSendMode"))
-        XCTAssertEqual(h.tcp.sent, [], "the link does not invent a frequency")
-        XCTAssertEqual(h.link.radioNote, "The radio is not connected to the app")
+        XCTAssertEqual(h.tcp.drops, 1)
+        h.tcp.connect()
+        await h.settle()
+        XCTAssertEqual(h.link.radioPath, .throughApp)
+        await send(h, command("CmdSendSplit"))
+        XCTAssertEqual(h.tcp.sent, [CommanderReply.split(false)])
         h.link.stop()
     }
 
