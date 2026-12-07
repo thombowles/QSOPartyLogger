@@ -9,7 +9,7 @@ final class PartyLoweringTests: XCTestCase {
 
     func testEveryBundledPartyLowersAndValidates() throws {
         let parties = PartyCatalog.loadBundled()
-        XCTAssertEqual(parties.count, 51)
+        XCTAssertEqual(parties.count, 52)
         for p in parties {
             let c = try PartyLowering.lower(p)
             XCTAssertNoThrow(try c.validate(), p.id)
@@ -26,7 +26,14 @@ final class PartyLoweringTests: XCTestCase {
             XCTAssertEqual(c.sources.hubSpots, p.hubSpots, p.id)
             XCTAssertEqual(c.sources.callHistory, p.callHistory, p.id)
             XCTAssertEqual(c.sources.combines, p.combines, p.id)
-            // The location element is always present and always a token element.
+            // The location element is present and a token element wherever
+            // the exchange has a location — every party but MST, whose
+            // exchange is a name and a number.
+            guard p.exchangeIncludesLocation else {
+                XCTAssertEqual(p.id, "mst")
+                XCTAssertNil(c.exchange.first { $0.id == "location" }, p.id)
+                continue
+            }
             let loc = try XCTUnwrap(c.exchange.first { $0.id == "location" }, p.id)
             XCTAssertEqual(loc.kind, .token, p.id)
             XCTAssertTrue(loc.fixed, p.id)

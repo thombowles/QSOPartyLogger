@@ -94,9 +94,10 @@ final class NameExchangeTests: XCTestCase {
     /// cannot gain one incidentally — each flag flip is its own commit.
     func testWhichPartiesExchangeAName() {
         let withNames = PartyCatalog.loadBundled().filter(\.exchangeIncludesName).map(\.id)
-        XCTAssertEqual(withNames, ["sst", "mnqp", "naqpcw", "naqpssb"],
+        XCTAssertEqual(withNames, ["mst", "sst", "mnqp", "naqpcw", "naqpssb"],
                        "NAQP rule 10, MNQP's 'First name & county' and the K1USN SST's "
-                           + "'your NAME and STATE' — a name, a location, and no report")
+                           + "'your NAME and STATE' — a name, a location, and no report; "
+                           + "ICWC's MST — 'Name and QSO serial number', and no location")
         for party in PartyCatalog.loadBundled() where party.exchangeIncludesName {
             XCTAssertFalse(party.exchangeIncludesRST, "\(party.id) sends a name and no report")
         }

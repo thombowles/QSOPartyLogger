@@ -244,6 +244,10 @@ KINDS = {
         (4, "ruleInference", "A callsign’s blackjack digit is its first digit (0 worth 10); list the qualifying calls in your summary email yourself."),
         (None, "provenance", "Rules read from W2LJ’s blog page (2026-08-04); the qsl.net page still carried 2025. Re-check on the eve — the bonus gimmick can change yearly."),
     ],
+    # Written by gen_mst.py too, from the same constant.
+    "mst": [
+        (0, "cosmetic", "Only the standing Monday and Tuesday sessions are known. The 20-25 WPM band and the 5 W request on 7030 kHz are yours to keep."),
+    ],
     # Written by gen_sst.py too, from the same constants - these entries
     # must match it exactly, so running either leaves the file identical.
     "sst": [
@@ -292,7 +296,7 @@ VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance"
 
 def main():
     files = sorted(f for f in os.listdir(PARTIES) if f.endswith(".json"))
-    assert len(files) == 51, f"expected 51 bundled parties, found {len(files)}"
+    assert len(files) == 52, f"expected 52 bundled parties, found {len(files)}"
 
     unclassified = []
     badge_count = 0

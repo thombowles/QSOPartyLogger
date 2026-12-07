@@ -18,7 +18,9 @@ final class EntryLayoutTests: XCTestCase {
                 XCTAssertEqual(layout.showsSerial, party.exchangeIncludesSerial, party.id)
                 XCTAssertEqual(layout.showsName, party.exchangeIncludesName, party.id)
                 XCTAssertEqual(layout.member != nil, party.memberExchange != nil, party.id)
-                XCTAssertTrue(layout.showsLocation, party.id)
+                XCTAssertEqual(layout.showsLocation, party.exchangeIncludesLocation, party.id)
+                // Every party's exchange has a location but MST's.
+                XCTAssertEqual(layout.showsLocation, party.id != "mst", party.id)
                 XCTAssertEqual(layout.showsTheirPark, activation, party.id)
                 XCTAssertFalse(layout.theirParkInSpaceCycle, party.id)
             }
@@ -90,7 +92,10 @@ final class EntryLayoutTests: XCTestCase {
         let fields: [EntryBar.Field] = [.call, .rstSent, .rstRcvd, .serialSent,
                                         .serialRcvd, .nameRcvd, .exchange,
                                         .memberRcvd, .theirPark]
-        for party in PartyCatalog.loadBundled(bundle: .main) {
+        // The old router always had an exchange field to route into; a party
+        // without one (MST, 2026-12-07) postdates it and is pinned by
+        // `MediumSpeedTestTests.testTheRowHasNoExchangeField` instead.
+        for party in PartyCatalog.loadBundled(bundle: .main) where party.exchangeIncludesLocation {
             let layout = EntryLayout(party: party, contest: nil, isActivation: true)
             for f in fields {
                 XCTAssertEqual(

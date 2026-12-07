@@ -179,6 +179,25 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `# K1USNSST` and was read to see what Alaska, Hawaii and Newfoundland
   stations actually send. Research write-up:
   [`sst_rules.md`](research/sst_rules.md).
+- mst (ICWC Medium Speed Test): rules from the International CW Council's
+  own page, internationalcwcouncil.org/mst-contest/ (page timestamp
+  2024-01-10); fetched 2026-12-07 and banked as
+  [`mst_rules_2026.txt`](research/mst_rules_2026.txt).
+  [`gen_mst.py`](research/gen_mst.py) asserts every rule sentence against
+  it, including that the exchange sentence is followed directly by
+  "Scoring:" — there is no location or report to miss. The schedule is the
+  sponsor's standing formula, not a list of dates. Cabrillo name `ICWC-MST`
+  from the WA7BNM registry
+  ([`weekly_tests_cabnames_2026.txt`](research/weekly_tests_cabnames_2026.txt))
+  — the sponsor takes no logs — and the registry's own page for the contest
+  ([`mst_wa7bnm_2026.txt`](research/mst_wa7bnm_2026.txt), contest 720,
+  fetched 2026-12-07) is banked as a second reading of the exchange order
+  ("Name + QSO No.") and the multiplier ("Each call once"). N1MM Logger+'s
+  note on the sponsor's contest file is behaviour reference only
+  ([`n1mm_weekly_tests_2026.txt`](research/n1mm_weekly_tests_2026.txt)).
+  No call history file: the N1MM listing carried `ICWC-MST-055.txt` on
+  2026-07-27 and none on 2026-12-07. Research write-up:
+  [`mst_rules.md`](research/mst_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

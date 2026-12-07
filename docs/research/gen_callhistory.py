@@ -70,7 +70,13 @@ WEEKLY = {"sst": ("K1USNSST", "K1USNSST")}
 
 # Verified against the full inventory 2026-07-28: no call history file exists
 # for these parties under any name (no QSOP_AZ, QSOP_MD/MDC, QSOP_VT).
-EXPECTED_UNMAPPED = {"azqp", "mdc", "vtqp"}
+#
+# mst: the listing carried ICWC-MST-055.txt on 2026-07-27 (banked inventory)
+# and carries no ICWC or MST file under any name on 2026-12-07 - the live
+# listing was scraped whole that day and the old page answers 404. The file
+# was never downloaded, so its comment token is unknown; if one returns,
+# add `mst` to WEEKLY and verify it with --fetch-party.
+EXPECTED_UNMAPPED = {"azqp", "mdc", "mst", "vtqp"}
 
 # Parties whose prefill comes from a sponsor page, not the N1MM listing
 # (CallHistorySource.kind other than n1mm). The Skeeter Hunt has no N1MM

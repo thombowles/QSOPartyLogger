@@ -35,7 +35,7 @@ enum EquivalenceCorpus {
     /// The off-list pool: the one draw in ten that lands a row on a band the
     /// party may not run. Pinned to the fourteen bands `Band` had when
     /// `engine-golden.json` was recorded. `Band.allCases` here would hand every
-    /// new band a share of every party's corpus and turn all 291 golden
+    /// new band a share of every party's corpus and turn all 294 golden
     /// breakdowns red with no scoring change behind them.
     static let offListBands: [Band] = [
         .m160, .m80, .m60, .m40, .m30, .m20, .m17, .m15, .m12, .m10, .m6, .m2, .cm125, .cm70,
@@ -64,6 +64,8 @@ enum EquivalenceCorpus {
     /// model's narrowing is the correct reading — the field accepts only what
     /// the sponsor's exchange carries.
     static func receivedPool(_ p: PartyDefinition) -> [String] {
+        // No location in the exchange (MST): rows carry none.
+        guard p.exchangeIncludesLocation else { return [""] }
         var pool: [String] = p.counties.map(\.abbr)
         if p.usesSections {
             pool += p.sections.sorted()
@@ -83,6 +85,8 @@ enum EquivalenceCorpus {
     /// line) for `inside`; a state, a province, DX or a prefix for `outside`;
     /// for a party with no home region, whatever the single side may be.
     static func entrantLocations(_ p: PartyDefinition, seed: UInt64) -> [MyLocation] {
+        // No location in the exchange (MST): the entrant has none to send.
+        guard p.exchangeIncludesLocation else { return [.outOfState(location: "")] }
         var rng = SplitMix64(state: seed &* 7919)
         let counties = p.counties.map(\.abbr)
         let states = MultClass.acceptedStateTokens.subtracting(p.excludedStateTokens).sorted()
@@ -225,10 +229,10 @@ struct GoldenCase: Codable, Equatable {
 /// serving another contest's sets) but not an independent oracle.
 ///
 /// The independent oracle is `testEveryPartyMatchesTheGoldenBreakdowns`:
-/// `Tests/Fixtures/Equivalence/engine-golden.json` holds 291 whole
+/// `Tests/Fixtures/Equivalence/engine-golden.json` holds 294 whole
 /// `ScoreBreakdown`s — 288 recorded from the pre-switch engine, before it
-/// was deleted, and three added with the K1USN SST (2026-12-07), which
-/// left the 288 byte-identical. That file is what makes a scoring change show up as a diff, and it
+/// was deleted, and three each added with the K1USN SST and ICWC's MST
+/// (2026-12-07), each of which left every earlier case byte-identical. That file is what makes a scoring change show up as a diff, and it
 /// is re-recorded only for a deliberate, sponsor-backed change to one party —
 /// never to make a red run green.
 final class EngineEquivalenceTests: XCTestCase {

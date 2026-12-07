@@ -100,7 +100,7 @@ final class ContestNoticeTests: XCTestCase {
         }
     }
 
-    /// 18 of 51 bundled parties carry both kinds, so the two-group case is not
+    /// 18 of 52 bundled parties carry both kinds, so the two-group case is not
     /// an edge case — it is what most warned-about parties look like. A change
     /// here means a party's caveats were reclassified (the NAQP pair arrived
     /// carrying both kinds; MNQP left when its export blocker closed; NDQP and

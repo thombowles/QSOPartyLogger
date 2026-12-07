@@ -68,10 +68,11 @@ final class SerialExchangeTests: XCTestCase {
                 withSerials.insert(id)
             }
         }
-        XCTAssertEqual(withSerials, ["cqp", "paqp", "vaqp"],
+        XCTAssertEqual(withSerials, ["cqp", "mst", "paqp", "vaqp"],
                        "CQP sends 'QSO number and 4-letter county'; PAQP a "
                            + "'Sequential serial number plus PA county, ARRL section'; "
-                           + "VAQP 'QSO number and QTH'. All three pair a serial with NO "
+                           + "VAQP 'QSO number and QTH'; ICWC's MST 'Name and QSO serial "
+                           + "number'. All four pair a serial with NO "
                            + "signal report, which is the only combination seen so far.")
         for id in withSerials {
             XCTAssertFalse(try XCTUnwrap(PartyCatalog.party(id: id)).exchangeIncludesRST,

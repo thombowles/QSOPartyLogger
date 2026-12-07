@@ -656,6 +656,31 @@ in the history**, because the sponsors take a score per session.
   counts the place twice. **Not modelled, deliberately:** the speed limit
   (the keyer speed is yours), the Academy class, and sessions the sponsor
   moves or replaces — it announces those on its page only. Fully verified.
+- **ICWC Medium Speed Test (MST)** (every Monday 1300–1400Z and 1900–2000Z,
+  every Tuesday 0300–0400Z) — an hour of CW at **20–25 WPM**, built from the
+  International CW Council's own rules page. The exchange is **a name and a
+  QSO number, and nothing else** ("Exchange: Name and QSO serial number") —
+  no report and **no location of any kind**, the first bundled contest
+  without one. So the entry row is Call, Ser S, Ser R and Name, with no
+  exchange field; Contest Setup asks for your exchange name and no
+  location; and Space walks call → number → name. A contact logs once the
+  number and the name are both copied, and a number that is not a number is
+  refused. The name is **sent first**, the sponsor's order, so the default
+  exchange message is `{NAME} {SERIAL}` and F1 is `CQ MST`. Every contact
+  is one point, a station may be worked once per band, and **the
+  multiplier is every different callsign worked, counted once across all
+  bands** — the sponsor's own example, 75 QSOs with 40 unique calls =
+  3000, is a test. The dupe warning needs only the call, so it shows the
+  moment one is typed. **No log is submitted** — scores go to
+  3830scores.com "without logs"; the Cabrillo header `ICWC-MST` is the
+  WA7BNM registry's, the export is for your own records, and its
+  `LOCATION:` is your station profile's state, since the contest exchanges
+  none. **No call history file**: N1MM's listing carried one in July 2026
+  and no longer does, so names are not prefilled from a roster — a name
+  you copied earlier in the same log still comes back. **Not modelled,
+  deliberately:** the speed band (the keyer speed is yours), the request
+  that a station calling CQ near 7030 kHz run 5 W, and the SO2R and remote
+  check-boxes on the 3830 form. Fully verified.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

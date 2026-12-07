@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "mst",
+  "name": "ICWC Medium Speed Test",
+  "cabrilloContest": "ICWC-MST",
+  "homeState": "NA",
+  "countyAbbrLength": 2,
+  "validBands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+  ],
+  "points": {
+    "phone": 1,
+    "cw": 1,
+    "digital": 1
+  },
+  "dupeScope": "bandMode",
+  "multipliers": {
+    "inState": {
+      "classes": [
+        "callsign"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "once"
+    },
+    "outState": {
+      "classes": [
+        "callsign"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "once"
+    }
+  },
+  "bonuses": [],
+  "allowedModes": [
+    "cw"
+  ],
+  "maxSimultaneousCounties": 1,
+  "hasHomeRegion": false,
+  "exchangeIncludesRST": false,
+  "exchangeIncludesSerial": true,
+  "exchangeIncludesName": true,
+  "exchangeIncludesLocation": false,
+  "nameBeforeSerial": true,
+  "cqLabel": "MST",
+  "weeklySessions": [
+    {
+      "weekday": "monday",
+      "startUTC": "1300",
+      "minutes": 60
+    },
+    {
+      "weekday": "monday",
+      "startUTC": "1900",
+      "minutes": 60
+    },
+    {
+      "weekday": "tuesday",
+      "startUTC": "0300",
+      "minutes": 60
+    }
+  ],
+  "counties": [],
+  "notes": "Rules from the sponsor's own page: 'MST Contest', International CW Council, internationalcwcouncil.org/mst-contest/ (page timestamp 2024-01-10); fetched 2026-12-07 and read verbatim. NOT A STATE QSO PARTY: a one-hour CW contest at 20-25 WPM, absent from the State QSO Party Challenge. A STANDING WEEKLY CONTEST, NO DATES: 'Every Monday: 1300-1400Z and 1900-2000Z / Every Tuesday: 0300-0400Z' - shipped as weekly sessions, and each session is its own entry in the history because a score is posted per session. THE EXCHANGE IS A NAME AND A QSO NUMBER AND NOTHING ELSE - 'Exchange: Name and QSO serial number' - no RST and NO LOCATION OF ANY KIND, so the entry row has no exchange field and Contest Setup asks for no location. The name is sent first (the sponsor's order, and the WA7BNM summary's 'Name + QSO No.'), which the default messages follow; the entry row collects the number first, then the name, as N1MM's contest file does. Every entrant sends the same shape, so there is no home region. CW ONLY, ONE POINT PER CONTACT, stations worked once per band ('counting 1 point per QSO (work a station once per band only)'). THE MULTIPLIER IS EVERY DIFFERENT CALLSIGN WORKED, COUNTED ONCE across all bands: 'multiplying total points by the number of unique callsigns worked. Example: If you had 75 QSOs on all bands with 40 unique call signs, your score is 75 x 40 = 3000.' NO bonus stations, NO final-score multipliers; QRP (5 W or less), LP (6-100 W) and HP are entry classes. Bands 160/80/40/20/15/10 m; the kHz ranges the sponsor prints are band-plan guidance. The default CQ is CQ MST - the sponsor prints no CQ wording, and the contest's own name is what is sent on the air. NO LOG IS SUBMITTED: scores go to 3830scores.com 'without logs'; the Cabrillo CONTEST header ICWC-MST is the WA7BNM registry's (Article 1 exception - the sponsor prints no token), the export is for your own records, and its LOCATION line is your station profile's state because the contest exchanges none. NO CALL HISTORY FILE: the N1MM listing carried ICWC-MST-055.txt on 2026-07-27 and carries no ICWC or MST file on 2026-12-07, so names are not prefilled from a roster - a name copied earlier in the same log still comes back. Nothing may follow the last marked item below: the caveats pass (gen_caveats.py) copies each item's body from the notes, and a trailing paragraph would ride along into the last caveat's detail. KNOWN LIMITATION 1: THE APP KNOWS THE STANDING SESSIONS ONLY - Monday 1300-1400Z and 1900-2000Z, Tuesday 0300-0400Z - and does not police how they are run. Not modelled: the 20-25 WPM band ('Please keep speeds at 20-25wpm and be willing to reduce your speed on request' - the keyer speed is yours to set), the 7030 kHz request ('any running station (calling CQ) should be at 5 watts maximum'), and the SO2R and remote check-boxes, which are choices on the 3830 form with no Cabrillo field.",
+  "caveats": [
+    {
+      "kind": "cosmetic",
+      "summary": "Only the standing Monday and Tuesday sessions are known. The 20-25 WPM band and the 5 W request on 7030 kHz are yours to keep.",
+      "detail": "THE APP KNOWS THE STANDING SESSIONS ONLY - Monday 1300-1400Z and 1900-2000Z, Tuesday 0300-0400Z - and does not police how they are run. Not modelled: the 20-25 WPM band ('Please keep speeds at 20-25wpm and be willing to reduce your speed on request' - the keyer speed is yours to set), the 7030 kHz request ('any running station (calling CQ) should be at 5 watts maximum'), and the SO2R and remote check-boxes, which are choices on the 3830 form with no Cabrillo field."
+    }
+  ]
+}

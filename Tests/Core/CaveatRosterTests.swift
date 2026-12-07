@@ -119,11 +119,14 @@ final class CaveatRosterTests: XCTestCase {
     /// documents: its three caveats are a narrow double count (Alaska or
     /// Hawaii logged two ways on one band) and two advisories, none of them
     /// a rule left unconfirmed.
+    ///
+    /// **`mst` joined 2026-12-07** with one `cosmetic` caveat — the speed
+    /// band and the 7030 kHz request are the operator's to keep.
     func testVerifiedPartiesMayStillCarryCaveats() {
         let verifiedWithCaveats = parties
             .filter { !$0.isPartiallyVerified && !$0.caveats.isEmpty }
             .map(\.id)
-        XCTAssertEqual(verifiedWithCaveats, ["sst", "ksqp", "naqpcw", "naqpssb"])
+        XCTAssertEqual(verifiedWithCaveats, ["mst", "sst", "ksqp", "naqpcw", "naqpssb"])
 
         let warun = parties.first { $0.id == "warun" }
         XCTAssertFalse(warun?.isPartiallyVerified ?? true)

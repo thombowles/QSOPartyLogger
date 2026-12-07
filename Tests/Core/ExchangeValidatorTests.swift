@@ -141,7 +141,9 @@ final class ExchangeValidatorTests: XCTestCase {
     /// accepts exactly what `ExchangeParser` accepts and returns the same
     /// locations. Success/failure only — the two report errors differently.
     func testAgreesWithExchangeParserOnEveryParty() throws {
-        for p in PartyCatalog.loadBundled() {
+        // A party with no location in its exchange (MST) has no location
+        // element for either to validate.
+        for p in PartyCatalog.loadBundled() where p.exchangeIncludesLocation {
             let c = try PartyLowering.lower(p)
             let loc = try element(c, "location")
             var corpus = p.counties.map(\.abbr) + p.validOutStateTokens.sorted()

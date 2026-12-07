@@ -243,7 +243,9 @@ final class MultiplierRosterTests: XCTestCase {
                     log: probeLog(party, inState: inState, theirLocs: probes),
                     party: party
                 )
-                for key in score.multiplierKeys where key.multClass != .dx {
+                // A callsign multiplier has no roster to be drawn in: the
+                // set of callsigns is not a list anyone can enumerate.
+                for key in score.multiplierKeys where key.multClass != .dx && key.multClass != .callsign {
                     let drawn = rosters
                         .first { $0.multClass == key.multClass }?
                         .entries.contains { $0.token == key.value } ?? false

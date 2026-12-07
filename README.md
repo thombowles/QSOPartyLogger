@@ -33,17 +33,20 @@ never costs contacts.
 
 ## Supported parties
 
-All 51 below are bundled, each built from the sponsor's own rules — with the
+All 52 below are bundled, each built from the sponsor's own rules — with the
 official county list wherever the party has one. **Every US state and regional
 QSO party running from 2026-07-24 through 2026-12-31 is included**, and the
 season's earlier parties are in as well; three parties remain to be added, plus
 the Canadian Prairies, which is blocked because its districts are published
 only as images. Two four-hour QRP sprints — the NJQRP Skeeter Hunt and the ARS
 Flight of the Bumblebees — join the two NAQPs as the catalogue's non-state
-contests, and so does a standing weekly one: the K1USN Slow Speed Test, an
-hour of CW at 20 WPM or less, twice a week, every week. A weekly contest has
+contests, and so do two standing weekly ones: the K1USN Slow Speed Test, an
+hour of CW at 20 WPM or less, twice a week, and the ICWC Medium Speed Test,
+an hour at 20–25 WPM, three times a week. A weekly contest has
 no dates to ship — the app carries the sponsor's formula, Contest Setup shows
 the next session, and each session you work is its own entry in the history.
+The MST's exchange is a name and a QSO number with no location at all, so
+its entry row has no exchange field and Contest Setup asks for no location.
 
 Dates are the UTC start of each running; "12 h each" means two separate
 runnings of that length.
@@ -101,6 +104,7 @@ runnings of that length.
 | New York QSO Party | Oct 17 | 12 h | 62 counties |
 | Illinois QSO Party | Oct 18 | 8 h | 102 counties |
 | K1USN Slow Speed Test (SST) | weekly — Mon 0000Z, Fri 2000Z | 1 h each | states, provinces + DXCC countries, per band |
+| ICWC Medium Speed Test (MST) | weekly — Mon 1300Z + 1900Z, Tue 0300Z | 1 h each | every different callsign, once |
 
 **Two things worth knowing before you enter.** Most parties carry at least one
 rule this app cannot express exactly — a ×1.5 power multiplier, a tiered rare-
@@ -914,7 +918,7 @@ width the header folds onto two lines instead of squeezing.
   (toolbar antenna icon), optionally automatically when a contest opens. On top
   of that, the app polls [qsopartyhub.com](http://qsopartyhub.com) for the active
   party — and unlike a cluster spot, a hub spot carries the **county**, which is
-  the multiplier you're actually chasing. 39 of the 51 bundled parties have a hub
+  the multiplier you're actually chasing. 39 of the 52 bundled parties have a hub
   page. A spot seen on both feeds is one entry.
 - **Settings** (funnel button), on three short pages so nothing has to be
   dragged to be read, and it reopens on the page you left. **Spots**: North
@@ -1109,14 +1113,15 @@ name parties.
   exchange parser for your operating role first. Offers rank below your own log
   and above a spot's claim, grey out until you accept them, and the row says
   **log what you copy**. Nothing from these files ever reaches the score.
-- 48 of the 51 bundled parties have a source upstream — 46 on the N1MM
+- 48 of the 52 bundled parties have a source upstream — 46 on the N1MM
   listing (the K1USN SST's file among them), and two from their sponsors'
   own rosters: the NJQRP Skeeter Hunt,
   where each season's Skeeter-number sheet is discovered from the blog page,
   and the Flight of the Bumblebees, whose self-serve Bumblebee numbers come
   straight from the ARS report page (each bee offered under both its bare
   call and its `/BB` form). Both are converted to the same shape. Arizona,
-  Maryland-DC and Vermont have none, and simply show no row in Contest Setup.
+  Maryland-DC and Vermont have none, and neither does the ICWC MST (its N1MM
+  file left the listing during 2026); they simply show no row in Contest Setup.
 
 Cached files live in `~/Library/Application Support/QSOPartyLogger/CallHistory/`.
 
@@ -1691,7 +1696,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**3865 unit tests**, none of which need hardware, a network or a microphone —
+**3882 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -1724,7 +1729,7 @@ The general contest model — token sets, sides, exchange elements, multiplier
 classes, point rules, the lowering of every bundled party into it, the cty.csv
 table, the WPX prefix rule and the exchange validator — is covered by its own
 test files under `Tests/Core/`, including a parity oracle against the party
-parser on all 51 parties. Since the engine switch, the scoring engine, the
+parser on every party whose exchange has a location (51 of the 52). Since the engine switch, the scoring engine, the
 Cabrillo and ADIF exporters and the saved score snapshots all run on that
 model for every log — a party's rules reach them by being lowered into it —
 and two oracles keep them honest: a golden equivalence corpus (every bundled

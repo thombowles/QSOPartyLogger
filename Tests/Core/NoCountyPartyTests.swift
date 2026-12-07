@@ -64,10 +64,11 @@ final class NoCountyPartyTests: XCTestCase {
     /// multipliers are entirely the standard tables, and FOBB, whose S/P/C
     /// is validated against those tables and multiplies nothing at all, and
     /// the K1USN SST, whose multipliers are states, provinces and DXCC
-    /// countries. A party shipping empty joins this roster deliberately.
+    /// countries, and ICWC's MST, whose multiplier is the callsign. A party
+    /// shipping empty joins this roster deliberately.
     func testWhichBundledPartiesHaveNoCounties() {
         let empty = PartyCatalog.loadBundled()
             .filter(\.counties.isEmpty).map(\.id).sorted()
-        XCTAssertEqual(empty, ["fobb", "skeeter", "sst"])
+        XCTAssertEqual(empty, ["fobb", "mst", "skeeter", "sst"])
     }
 }

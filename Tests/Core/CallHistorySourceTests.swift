@@ -18,19 +18,24 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(source.token, "QSOPARTY AL")
     }
 
-    /// 48 of the 51 bundled parties have a source upstream — 46 on the N1MM
+    /// 48 of the 52 bundled parties have a source upstream — 46 on the N1MM
     /// listing (the K1USN SST's `K1USNSST` file joined 2026-12-07) plus two
     /// sponsor rosters (the Skeeter Hunt's sheet and FOBB's report). A party joining or leaving this set changes what the app
     /// downloads, so it must be a deliberate edit backed by a regenerated
     /// mapping — never incidental.
-    func testExactlyThreePartiesHaveNoCallHistoryFile() {
+    ///
+    /// ICWC's MST is the fourth without one: the N1MM listing carried
+    /// `ICWC-MST-055.txt` on 2026-07-27 and carries no ICWC or MST file on
+    /// 2026-12-07 (gen_callhistory.py, EXPECTED_UNMAPPED).
+    func testExactlyFourPartiesHaveNoCallHistoryFile() {
         let without = PartyCatalog.loadBundled()
             .filter { $0.callHistory == nil }
             .map(\.id)
             .sorted()
-        XCTAssertEqual(without, ["azqp", "mdc", "vtqp"],
+        XCTAssertEqual(without, ["azqp", "mdc", "mst", "vtqp"],
                        "no QSOP_AZ, QSOP_MD/MDC or QSOP_VT file exists in the "
-                       + "504-file inventory of 2026-07-28")
+                       + "504-file inventory of 2026-07-28, and no ICWC-MST file in "
+                       + "the listing of 2026-12-07")
         XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 48)
     }
 
