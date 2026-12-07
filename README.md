@@ -378,9 +378,10 @@ The app works alongside WSJT-X, the way N1MM Logger+ does. WSJT-X decodes, runs
 the QSO sequence and makes the transmit audio. The app lists who is calling CQ,
 colours each caller by what the open log would make of the contact, answers a
 CQ from the keyboard, and logs every contact WSJT-X completes. You do not type
-anything. Nothing here has been tried against a running WSJT-X yet. Every part
-is covered by tests that run without it, and the first on-air session is still
-to come.
+anything. First used on the air on 2026-12-07, with WSJT-X 3.0.2 and a
+FlexRadio reached through AetherSDR's TCI server: a contact answered from the
+decode list, keyed through the app and logged. Every part is also covered by
+tests that run without WSJT-X, and each part below says what is still untried.
 
 - **⇧⌘F** shows the **decode list**, a panel beside the log window. The first
   time, it starts the link, and launches WSJT-X in the background if it isn't
@@ -414,8 +415,8 @@ to come.
   pane. A colour is sent to WSJT-X only when it changes, a caller who drops
   off the list is cleared, and no more than 100 are held at once (WSJT-X's
   own guidance). Nothing is coloured until a log is open. Disconnecting
-  clears them. Like the rest of the link, this has not been tried against a
-  running WSJT-X.
+  clears them. The colours have not yet been confirmed by eye in a running
+  WSJT-X.
 - **The list never takes the keyboard.** The cursor stays in the entry row,
   and CW and phone logging carry on with the list open. **⇧⌘↑ / ⇧⌘↓** move the
   selection. **⇧⌘Return** answers the selected CQ, as a double-click in
@@ -483,8 +484,9 @@ force.
   it) and enable the TX stream in AetherSDR's DAX Audio. If the SDR program
   refuses the key, or the radio drops out of transmit, the app closes
   WSJT-X's connection so that WSJT-X stops and says so, and the list gives
-  the reason. *Not yet proven on the air:* which audio the radio transmits
-  when keyed this way — try it into a dummy load first.
+  the reason. *Proven on the air 2026-12-07* on a FlexRadio through AetherSDR,
+  with that audio routing: a contact made and logged. Not yet tried: quitting
+  the app while it holds the key.
   **A QMX:** the key is the radio's own `TX;` and `RX;` (QMX CAT programming
   manual, firmware 1_04_004). WSJT-X's audio goes to the QMX's USB sound
   card, chosen in WSJT-X's Audio settings, and WSJT-X's Mode **Data/Pkt**

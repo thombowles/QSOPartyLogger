@@ -723,7 +723,8 @@ proven on the air on this radio, audio included. Two things WSJT-X does on
 its own account looked like faults and are not: Test PTT is greyed unless
 the PTT method is CAT, and Test CAT takes about five seconds a press with
 this rig type and queues presses. His three asks from that session are
-R23–R25. Still for the bench: quit while keyed, a contact logged into a
+R23–R25; he tried the build with them the same morning — "works great" — and
+asked for the branch to be merged. Still for the bench: quit while keyed, a contact logged into a
 background tab, RUMlogNG single or double logging, FT8↔FT4, and the QMX and
 direct-Flex keys.
 
