@@ -343,11 +343,136 @@ final class KeyMonitorGateTests: XCTestCase {
         XCTAssertNil(KeyMonitorGate.action(keyCode: 14, command: false, shift: true))
     }
 
-    /// ⇧ distinguishes the E chord, the WPM step and the B chord: the rest of
-    /// the command table ignores it.
+    /// ⇧ distinguishes the E chord, the WPM step, the B chord, the L chord
+    /// and — since the decode list (2026-12-06) — the vertical arrows: the
+    /// rest of the command table ignores it.
     func testShiftDoesNotDisturbOtherCommandChords() {
         XCTAssertEqual(KeyMonitorGate.action(keyCode: 38, command: true, shift: true), .jumpToCQFrequency)
-        XCTAssertEqual(KeyMonitorGate.action(keyCode: 126, command: true, shift: true), .nextSpot)
+    }
+
+    // MARK: The decode list — FT8 and FT4 through WSJT-X (2026-12-06)
+
+    private let keyF: UInt16 = 3
+    private let returnKey: UInt16 = 36
+    private let keypadEnter: UInt16 = 76
+
+    /// ⇧⌘F shows and hides the decode list; ⌥⌘F brings the WSJT-X window
+    /// forward. ⇧ wins where both are held, as it does on the L chord.
+    func testShiftCommandFTogglesTheDecodeListAndOptionCommandFShowsTheProgram() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: keyF, command: true, shift: true), .toggleDecodeList)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: keyF, command: true, option: true), .showDigitalProgram)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: keyF, command: true, shift: true, option: true),
+                       .toggleDecodeList)
+    }
+
+    /// ⌘F alone is the system's Find, and a plain or shifted F is a letter.
+    func testPlainCommandFIsLeftToTheSystem() {
+        XCTAssertNil(KeyMonitorGate.action(keyCode: keyF, command: true))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: keyF, command: false))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: keyF, command: false, shift: true))
+    }
+
+    /// ⇧⌘↑ / ⇧⌘↓ walk the decode list, newest at the top: up is -1.
+    func testShiftCommandArrowsMoveTheDecodeSelection() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 126, command: true, shift: true),
+                       .moveDecodeSelection(by: -1))
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 125, command: true, shift: true),
+                       .moveDecodeSelection(by: 1))
+    }
+
+    /// The unshifted pair still walks the band map's spots.
+    func testCommandArrowsStillStepSpotsWithTheDecodeListAround() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 126, command: true), .nextSpot)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 125, command: true), .previousSpot)
+    }
+
+    /// ⇧⌘Return — main or keypad — answers the selected CQ. Return and
+    /// ⌘Return stay with the entry row.
+    func testShiftCommandReturnAnswersTheSelectedDecode() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: returnKey, command: true, shift: true), .answerDecode)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: keypadEnter, command: true, shift: true), .answerDecode)
+        XCTAssertNil(KeyMonitorGate.action(keyCode: returnKey, command: false))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: returnKey, command: true))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: keypadEnter, command: true))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: returnKey, command: false, shift: true))
+    }
+
+    /// Every decode-list chord is a shortcut: a running repeat is left alone.
+    func testTheDecodeListChordsLeaveARepeatingCQAlone() {
+        let chords: [(UInt16, Bool, Bool, KeyMonitorGate.Action)] = [
+            (keyF, true, false, .toggleDecodeList),
+            (keyF, false, true, .showDigitalProgram),
+            (126, true, false, .moveDecodeSelection(by: -1)),
+            (125, true, false, .moveDecodeSelection(by: 1)),
+            (returnKey, true, false, .answerDecode),
+            (keypadEnter, true, false, .answerDecode),
+        ]
+        for (code, shift, option, expected) in chords {
+            XCTAssertTrue(KeyMonitorGate.isShortcut(keyCode: code, command: true, shift: shift, option: option),
+                          "\(expected)")
+            let r = KeyMonitorGate.response(keyCode: code, command: true, shift: shift, option: option,
+                                            focus: .document, repeatRunning: true, decodeListLive: true)
+            XCTAssertEqual(r.action, expected)
+            XCTAssertFalse(r.stopsRepeat, "\(expected) leaves a repeating CQ alone")
+            XCTAssertFalse(r.abortsTransmission, "\(expected) takes nothing off the air")
+            XCTAssertTrue(r.consumesEvent)
+        }
+    }
+
+    /// ⇧⌘↑, ⇧⌘↓ and ⇧⌘Return drive the list only while this window holds it
+    /// and it is on screen. Otherwise nothing is done and the key passes on
+    /// untouched — a selection the operator cannot see is never answered.
+    func testTheListChordsDriveOnlyAListOnScreen() {
+        let drive: [(UInt16, KeyMonitorGate.Action)] = [
+            (126, .moveDecodeSelection(by: -1)),
+            (125, .moveDecodeSelection(by: 1)),
+            (returnKey, .answerDecode),
+            (keypadEnter, .answerDecode),
+        ]
+        for (code, expected) in drive {
+            for repeatRunning in [false, true] {
+                let hidden = KeyMonitorGate.response(keyCode: code, command: true, shift: true, focus: .document,
+                                                     repeatRunning: repeatRunning, decodeListLive: false)
+                XCTAssertNil(hidden.action, "\(expected): no list on screen, nothing driven")
+                XCTAssertFalse(hidden.consumesEvent, "\(expected) passes through")
+                XCTAssertFalse(hidden.abortsTransmission)
+                XCTAssertFalse(hidden.stopsRepeat)
+                let live = KeyMonitorGate.response(keyCode: code, command: true, shift: true, focus: .document,
+                                                   repeatRunning: repeatRunning, decodeListLive: true)
+                XCTAssertEqual(live.action, expected)
+                XCTAssertTrue(live.consumesEvent)
+            }
+        }
+        // ⇧⌘F and ⌥⌘F are not the list's driving keys: they work either way.
+        let toggle = KeyMonitorGate.response(keyCode: keyF, command: true, shift: true, focus: .document,
+                                             repeatRunning: false, decodeListLive: false)
+        XCTAssertEqual(toggle.action, .toggleDecodeList)
+        let program = KeyMonitorGate.response(keyCode: keyF, command: true, option: true, focus: .document,
+                                              repeatRunning: false, decodeListLive: false)
+        XCTAssertEqual(program.action, .showDigitalProgram)
+    }
+
+    /// The decode list is this document's own panel, like the band map.
+    func testOurDecodeListPanelCountsAsOurs() {
+        let ourDecodeList = 104
+        XCTAssertEqual(
+            KeyMonitorGate.focus(.init(host: host, key: ourDecodeList, decodeList: ourDecodeList)),
+            .document
+        )
+        XCTAssertEqual(
+            KeyMonitorGate.focus(.init(host: host, key: ourDecodeList, decodeList: ourDecodeList,
+                                       hostHasAttachedSheet: true)),
+            .sheet
+        )
+        XCTAssertEqual(KeyMonitorGate.focus(.init(host: host, key: ourDecodeList)), .elsewhere)
+    }
+
+    func testTheDecodeListChordsHaveNames() {
+        XCTAssertEqual(KeyDiagnostics.describe(.toggleDecodeList), "decode list")
+        XCTAssertEqual(KeyDiagnostics.describe(.showDigitalProgram), "WSJT-X window")
+        XCTAssertEqual(KeyDiagnostics.describe(.moveDecodeSelection(by: -1)), "decode list up")
+        XCTAssertEqual(KeyDiagnostics.describe(.moveDecodeSelection(by: 1)), "decode list down")
+        XCTAssertEqual(KeyDiagnostics.describe(.answerDecode), "answer the selected decode")
     }
 
     // MARK: ⇧⌘B — the band map bolted to its window (2026-08-22)

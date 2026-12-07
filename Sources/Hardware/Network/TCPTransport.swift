@@ -6,7 +6,7 @@ import Network
 /// rate passed to `open` is ignored. Writes issued before the connection is
 /// ready are queued and flushed on connect, so callers can fire-and-forget
 /// their setup commands exactly like they do on a serial port.
-final class TCPTransport: NetworkTransport, @unchecked Sendable {
+final class TCPTransport: NetworkTransport, DrainableTransport, @unchecked Sendable {
 
     private let host: NWEndpoint.Host
     /// The host as given, so a driver can open a datagram channel to the
@@ -20,6 +20,10 @@ final class TCPTransport: NetworkTransport, @unchecked Sendable {
     private var connection: NWConnection?
     private var ready = false
     private var pending: [Data] = []
+    /// Writes given to the connection that it has not yet reported processed
+    /// — handed to the system, or failed. `drain` waits for this to reach 0.
+    private let flight = NSCondition()
+    private var inFlight = 0
 
     var onReceive: (@Sendable (Data) -> Void)?
     /// Connection failed or was closed by the remote end (TCP-specific — the
@@ -56,7 +60,7 @@ final class TCPTransport: NetworkTransport, @unchecked Sendable {
                     return p
                 }
                 for data in queued {
-                    conn.send(content: data, completion: .contentProcessed { _ in })
+                    self.send(data, on: conn)
                 }
                 self.receiveLoop(conn)
             case .failed(let error):
@@ -97,7 +101,32 @@ final class TCPTransport: NetworkTransport, @unchecked Sendable {
             }
             return connection
         }
-        conn?.send(content: data, completion: .contentProcessed { _ in })
+        if let conn { send(data, on: conn) }
+    }
+
+    /// One write, counted until the connection reports it processed — which
+    /// it does for every send, a cancelled one included.
+    private func send(_ data: Data, on conn: NWConnection) {
+        flight.withLock { inFlight += 1 }
+        conn.send(content: data, completion: .contentProcessed { [flight, weak self] _ in
+            flight.withLock {
+                self?.inFlight -= 1
+                flight.broadcast()
+            }
+        })
+    }
+
+    /// `DrainableTransport`. Writes still queued for a connection that is not
+    /// ready have nowhere to go and are not waited for.
+    @discardableResult
+    func drain(timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        return flight.withLock {
+            while inFlight > 0 {
+                if !flight.wait(until: deadline) { return inFlight == 0 }
+            }
+            return true
+        }
     }
 
     /// No control lines over TCP.

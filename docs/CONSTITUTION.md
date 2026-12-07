@@ -445,7 +445,26 @@ Therefore:
   abandons the play. Wrong audio on the air is worse than silence.
 - **Never transmit on connect**, exactly as for CW. No socket, no stream, no
   `TX;` until an F-key, Return under ESM, repeat CQ, or the editor's
-  play-to-radio asks.
+  play-to-radio asks, or a transmit request from the digital-mode program
+  linked to this app, relayed through the app, which Esc stops and which ends
+  the moment that program's connection does.
+- **A radio keyed for that linked program is keyed by one of two means, in
+  its driver.** `TransmitControlCapable` where the radio has it. Otherwise
+  `ProgramTransmitCapable` (`setProgramTransmit`) — the key alone, for a
+  program whose audio reaches the radio by its own road — on a radio whose
+  own recordings go out as a stream, so that it still has exactly one path
+  for a recording, or on a radio with no path for a recording at all, which
+  this does not give it one. Where the interface reports a key the radio
+  refused or dropped, the driver reports it, and the app tells the linked
+  program at once rather than let it transmit into a radio in receive. A
+  radio with neither stays unkeyed, with the reason.
+- **Every radio can be keyed for the linked program.** The app is the
+  translator between that program and the radio: it holds the radio's
+  connection — for a serial radio, the only one there is — and turns what
+  the program asks into the radio's own commands. A radio the app cannot key
+  is one the linked program cannot transmit on, so a driver without one of
+  the two means above is not finished
+  (`testEveryRadioCanBeKeyedForALinkedProgram`).
 - **The transport is tested without a radio:** the exact CAT bytes and the exact
   packet bytes over mock transports, the keying sequence (lead, play, tail,
   unkey; abort at every point) over a fake player, and the flow's choice of
@@ -479,6 +498,39 @@ Therefore:
 > [`2026-08-15-voice-messages-design.md`](superpowers/specs/2026-08-15-voice-messages-design.md)
 > for the recordings.
 
+> **Amended 2026-12-06.** Linking the app to WSJT-X for FT8 and FT4 lets that
+> program reach the radio through the app, so its key and unkey requests must
+> arrive by a path the article did not list. They are relayed only on the linked
+> program's explicit request, never on connect, and Esc, a disconnect, or the
+> end of that program's connection unkeys at once — the article's real
+> principle, that the app never keys a radio it has not been asked to key and
+> can always stop what it keyed. See
+> [`2026-12-06-wsjtx-ft8-ft4-design.md`](superpowers/specs/2026-12-06-wsjtx-ft8-ft4-design.md)
+> ("Keying").
+
+> **Amended 2026-12-07.** The first bench of that link was on a radio reached
+> through an SDR program's TCI server, which the app could not key for WSJT-X:
+> its driver takes recordings as a stream and has no CAT transmit command, and
+> the 2026-12-06 text keyed only through `TransmitControlCapable`. The
+> operator asked for CAT and PTT through the app on that radio. Giving the
+> driver `TransmitControlCapable` would have given it a second path for a
+> recording, against the rule above, so the key for a linked program became a
+> capability of its own. The principle is unchanged: only on that program's
+> request, never on connect, and Esc, a disconnect or the end of the program's
+> connection unkeys at once. See the same design's "As built", R20.
+>
+> The same day the operator said what the link is for: the linked program
+> reaches the radio through the app so that the radio is never asked for a
+> second connection, which some radios do not have. That made a serial radio
+> the app could not key a defect rather than a limit, and the one such radio
+> — keyed for CW on a control line, with no path for a recording — gained the
+> same capability from its maker's documented transmit and receive commands
+> (R21). Then, asked whether a radio that does take several connections is
+> translated the same way: "I want every supported radio to work this way
+> when wsjtx mode is in use." The last radio without a key for a linked
+> program gained one from its API's documented transmit command (R22). Hence
+> the rule that every radio can be keyed for the linked program.
+
 ### Article 12 — Protocol provenance
 
 The driver's header comment names the document and revision it was written
@@ -502,6 +554,7 @@ A driver implements the whole `RadioDriver` surface, honestly:
 | `VoiceMessageCapable` | Conformed to — with a real memory count and a real fitted/not-fitted answer — wherever the radio has on-board voice memories (Article 11) |
 | `TransmitControlCapable` | Conformed to wherever the app can key the radio over CAT around a sound-card message; the exact bytes for on and off are tested (Article 11) |
 | `AudioStreamTransmitCapable` | Conformed to wherever the radio takes transmit audio over its own link; the setup commands, the packet bytes, the key/unkey order and every failure are tested over mock transports (Article 11) |
+| `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey — and, where the interface reports them, a refused key and a loss of transmit — are tested over a mock transport (Article 11) |
 
 Tests drive a **mock transport**: feed captured radio responses in, assert
 parsed `RadioState` out; assert the exact bytes the driver emits for a QSY, a

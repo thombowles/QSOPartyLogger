@@ -1,0 +1,220 @@
+import Foundation
+
+// What a contact WSJT-X reports as logged becomes in the open log, what a
+// station seen calling CQ is worth to that log, and the one line that says when
+// these contacts earn nothing in it. Pure: no UI, no socket.
+//
+// The rule is the owner's "as received" (design 2026-12-06, "Logging"): a row
+// carries what WSJT-X received — the report, and the grid when there was one —
+// and nothing looked up, remembered or guessed. No county, state, name or
+// serial is written for the other station. This station's own facts (its parks,
+// its sent location, its run/S&P posture) are stamped as for a typed contact.
+//
+// Everything here arrives from another program, so nothing may trap: what
+// cannot be placed in the log is refused with a sentence the operator can act on.
+
+enum DigitalContact {
+
+    /// `Error` because `Result` requires it of its failure type.
+    enum Refusal: Error, Equatable, Sendable {
+        /// "14.999 MHz is outside every band this app logs"
+        case noBand(hz: UInt64)
+        case emptyCall
+        /// A contact with no mode cannot be filed under a mode class, and the
+        /// app will not guess one.
+        case emptyMode
+
+        var reason: String {
+            switch self {
+            case .noBand(let hz):
+                "\(String(format: "%.3f", Double(hz) / 1_000_000)) MHz is outside every band this app logs"
+            case .emptyCall:
+                "A contact came with no callsign, so it was not logged; log it by hand if it was made."
+            case .emptyMode:
+                "A contact came with no mode, so it was not logged; log it by hand if it was made."
+            }
+        }
+    }
+
+    // MARK: Rows
+
+    /// The rows a WSJT-X logged contact becomes in this log. One row, or one per
+    /// county on a county line.
+    static func rows(for qso: WSJTXLoggedQSO, log: ContestLog, contest: ContestDefinition)
+        -> Result<[QSO], Refusal> {
+        let call = normalizedCall(qso.dxCall)
+        guard !call.isEmpty else { return .failure(.emptyCall) }
+        let mode = normalizedMode(qso.mode)
+        guard !mode.isEmpty else { return .failure(.emptyMode) }
+        guard let band = band(forHz: qso.txFrequencyHz) else {
+            return .failure(.noBand(hz: qso.txFrequencyHz))
+        }
+        return .success(build(
+            call: call, grid: normalizedGrid(qso.dxGrid), band: band, rawMode: mode,
+            freqKHz: Band.wholeKHz(Double(qso.txFrequencyHz) / 1000),
+            reportSent: trimmed(qso.reportSent), reportReceived: trimmed(qso.reportReceived),
+            notes: exchangeNote(sent: qso.exchangeSent, received: qso.exchangeReceived),
+            time: qso.timeOff, log: log))
+    }
+
+    /// The one builder for a logged row and for a decode's probe row, so the
+    /// colour can only ever describe the row that would be written.
+    ///
+    /// My side is built as `EntryFlow.logContact` / `logStandaloneContact`
+    /// build it: a log with a sent location goes through `CountyLineExpander`
+    /// (one row per county, one `groupID`), any other log makes one row. No
+    /// serial is assigned — none went out on the air — and neither is the
+    /// log's sent name or member element, for the same reason.
+    private static func build(call: String, grid: String?, band: Band, rawMode: String, freqKHz: Int?,
+                              reportSent: String, reportReceived: String, notes: String?,
+                              time: Date, log: ContestLog) -> [QSO] {
+        let modeClass = ModeClass.classify(rawMode: rawMode)
+        let myParks = log.myPotaRefs.isEmpty ? nil : log.myPotaRefs
+        let myLocs = (log.sentExchange[ExchangeElementID.location] ?? []).filter { !$0.isEmpty }
+        let rows: [QSO]
+        if myLocs.isEmpty {
+            rows = [QSO(timestampUTC: time, call: call, band: band, modeClass: modeClass, rawMode: rawMode,
+                        freqKHz: freqKHz, sent: [ExchangeElementID.rst: reportSent],
+                        rcvd: [ExchangeElementID.rst: reportReceived],
+                        myPotaRefs: myParks, posture: log.operatingMode)]
+        } else {
+            rows = CountyLineExpander.expand(
+                entry: .init(call: call, rstSent: reportSent, rstRcvd: reportReceived,
+                             myPotaRefs: myParks, band: band, modeClass: modeClass, rawMode: rawMode,
+                             freqKHz: freqKHz, timestampUTC: time, posture: log.operatingMode),
+                myLocs: myLocs,
+                // Their location was not received: one empty value, which the
+                // row's maps store as absent.
+                theirLocs: [""])
+        }
+        return rows.map { row in
+            var row = row
+            if let grid { row.rcvd[ExchangeElementID.grid] = grid }
+            row.notes = notes
+            return row
+        }
+    }
+
+    // MARK: The verdict for a caller
+
+    /// What the open log says about answering this caller. `worked` is the
+    /// caller's dupe test.
+    ///
+    /// Asked of the probe row an answered CQ would become (`build`, the same
+    /// builder as `rows(for:)`): this call, this band and mode, the decode's
+    /// grid, and nothing else received. A county the app remembers for the
+    /// call is never consulted, so a decode is red only where the multiplier
+    /// comes from what FT8 carries.
+    static func status(call: String, grid: String?, band: Band, rawMode: String,
+                       log: ContestLog, contest: ContestDefinition,
+                       multiplierKeys: Set<ScoreEngine.MultKey>,
+                       worked: (QSO) -> Bool) -> SpotStatus {
+        let call = normalizedCall(call)
+        let mode = normalizedMode(rawMode)
+        guard !call.isEmpty, !mode.isEmpty else { return .unworked }
+        let rows = build(call: call, grid: grid.flatMap(normalizedGrid), band: band, rawMode: mode,
+                         freqKHz: nil, reportSent: "", reportReceived: "", notes: nil,
+                         time: Date(), log: log)
+        guard let probe = rows.first else { return .unworked }
+        if worked(probe) { return .worked }
+        // A valid row, by the engine's own classification: an allowed mode, a
+        // worked side this entrant may work, nothing required missing.
+        guard counts(probe, log: log, contest: contest) else { return .unworked }
+        return ScoreEngine.wouldAddMultiplier(
+            received: [probe.rcvd], call: probe.call, band: band, modeClass: probe.modeClass,
+            log: log, contest: contest, current: multiplierKeys) ? .neededMultiplier : .unworked
+    }
+
+    // MARK: The notice
+
+    /// nil when an FT8 contact would be credited; else the notice line.
+    ///
+    /// A mode the contest bars or does not run gets the radio bar's own words
+    /// (`ModeCatalog.refusal`). Otherwise the line appears when a row carrying
+    /// only a report would be out of scope against every side this entrant
+    /// may work — the engine's `missingRequiredReceived`, asked per side,
+    /// because no particular caller is in view.
+    static func notice(rawMode: String, log: ContestLog, contest: ContestDefinition,
+                       contestName: String) -> String? {
+        let mode = normalizedMode(rawMode)
+        guard !mode.isEmpty else { return nil }
+        let probe = QSO(call: "", band: contest.bands.first ?? .m20,
+                        modeClass: ModeClass.classify(rawMode: mode), rawMode: mode,
+                        sent: [:], rcvd: [:])
+        guard modeIsCredited(probe, log: log, contest: contest) else {
+            return ModeCatalog.refusal(of: mode, contestName: contestName)
+        }
+        let side = contest.resolvedSideID(log.sideID)
+        let credited = contest.workableSides(for: side).contains {
+            contest.missingRequiredReceived(in: probe.rcvd, workedSide: $0).isEmpty
+        }
+        return credited ? nil : "\(contestName): \(mode) contacts log as received and earn no credit"
+    }
+
+    // MARK: Frequency
+
+    /// The band a frequency belongs to, to the nearest kilohertz — `Band`'s
+    /// own lookup. nil for a frequency no band owns.
+    static func band(forHz hz: UInt64) -> Band? {
+        Band.from(freqKHz: Double(hz) / 1000)
+    }
+
+    // MARK: Helpers
+
+    /// The engine's classification of a one-row log holding the probe — the
+    /// same fold that scores the log, so the verdict cannot drift from it.
+    private static func classified(_ probe: QSO, log: ContestLog, contest: ContestDefinition)
+        -> ScoreEngine.Classified {
+        var single = log
+        single.qsos = [probe]
+        return ScoreEngine.classify(log: single, contest: contest)
+    }
+
+    private static func counts(_ probe: QSO, log: ContestLog, contest: ContestDefinition) -> Bool {
+        classified(probe, log: log, contest: contest).contestRows.contains { $0.id == probe.id }
+    }
+
+    private static func modeIsCredited(_ probe: QSO, log: ContestLog, contest: ContestDefinition) -> Bool {
+        !classified(probe, log: log, contest: contest).invalidRowIDs.contains(probe.id)
+    }
+
+    private static func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func normalizedCall(_ call: String) -> String {
+        trimmed(call).uppercased()
+    }
+
+    private static func normalizedMode(_ mode: String) -> String {
+        trimmed(mode).uppercased()
+    }
+
+    /// A Maidenhead square or subsquare ("FN42", "FN42ab"), field and square
+    /// upper-cased and subsquare lower-cased; nil for anything else. "RR73" is
+    /// a sign-off, never a grid, as WSJT-X's own messages use it.
+    static func normalizedGrid(_ text: String) -> String? {
+        let t = trimmed(text)
+        let u = Array(t.uppercased().unicodeScalars.map(\.value))
+        guard u.count == 4 || u.count == 6, t.uppercased() != "RR73" else { return nil }
+        let field: ClosedRange<UInt32> = 0x41...0x52, digit: ClosedRange<UInt32> = 0x30...0x39
+        let sub: ClosedRange<UInt32> = 0x41...0x58
+        guard field.contains(u[0]), field.contains(u[1]), digit.contains(u[2]), digit.contains(u[3]) else {
+            return nil
+        }
+        if u.count == 4 { return t.uppercased() }
+        guard sub.contains(u[4]), sub.contains(u[5]) else { return nil }
+        let upper = t.uppercased()
+        return String(upper.prefix(4)) + upper.suffix(2).lowercased()
+    }
+
+    /// WSJT-X's Exchange sent / received strings, verbatim, when it supplies
+    /// any (its special operating activities). Never matched against the log's
+    /// exchange: that is per-party modelling this design defers.
+    private static func exchangeNote(sent: String, received: String) -> String? {
+        let parts = [(label: "sent", text: trimmed(sent)), (label: "received", text: trimmed(received))]
+            .filter { !$0.text.isEmpty }
+            .map { "\($0.label) \($0.text)" }
+        return parts.isEmpty ? nil : "WSJT-X exchange — " + parts.joined(separator: ", ")
+    }
+}

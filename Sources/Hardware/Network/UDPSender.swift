@@ -10,6 +10,18 @@ protocol NetworkTransport: SerialTransport {
     var port: UInt16 { get }
 }
 
+/// A transport whose `close` does not wait for what was written before it —
+/// a network connection, whose writes are handed over on another queue. A
+/// last word that must not die with the process (the unkey of a radio keyed
+/// for a linked program, at app quit) is waited for here, briefly, before
+/// the close.
+protocol DrainableTransport: SerialTransport {
+    /// Waits, for at most `timeout`, until every write made so far has been
+    /// handed to the system. True if it has.
+    @discardableResult
+    func drain(timeout: TimeInterval) -> Bool
+}
+
 /// What the Flex driver needs from a UDP socket, behind a protocol so tests
 /// record packets instead of sending them. `Sendable`: the pacing thread
 /// sends and the finish callback reads the failure count.

@@ -27,7 +27,7 @@ What the driver takes from it, by section:
 | `cw_macros`, the `<` `>` `|` meanings, the reserved-character replacements, `cw_terminal`, `cw_macros_stop` | 3.2.1, 3.2.2 |
 | The `Stream` block header, `StreamType`, `SampleType`; `length` counts real samples across channels; `TX_CHRONO` asks, `TX_AUDIO_STREAM` answers | 3.4 |
 | `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
-| `VFO`, `MODULATION`, `TRX` (with the `tci` source), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
+| `VFO`, `MODULATION`, `TRX` (with the `tci` source for a phone message; with no source — the examples `TRX:0,true;` and `TRX:0,false;` — for a linked program that brings its own audio), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
 | `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` | 4.3 |
 | Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
 
@@ -93,7 +93,41 @@ Source, for what the pages do not say:
 | A frequency and a mode each have a read form that is answered (`vfo:<trx>,0;`, `modulation:<trx>;`), and nothing is answered for a receiver that does not exist yet; the initial state names no receiver when AetherSDR has no radio | `TciProtocol.cpp` 638–639, 779–791, 406–495 |
 | The first TCI audio transmission on a Flex can have to create AetherSDR's DAX TX stream first, and "on a slow link, such as SmartLink, that first transmission can time out" in a client that waits one second; the driver waits two | AetherSDR's TCI Server page, *WSJT-X* section |
 
+### Keying for a linked program (read 2026-12-07)
+
+For `ProgramTransmitCapable` — WSJT-X reaching the radio through the app, its
+audio going to AetherSDR's own audio devices. Same commit, `0bd3a8f373`, read
+again on 2026-12-07 through a text fetch that carries no line numbers, so
+these are cited by function name.
+
+| Fact the driver relies on | Where |
+| --- | --- |
+| A third argument is optional and taken as given, lower-cased | `TciProtocol.cpp`, `parseTrxRequest` |
+| A key with no source is an audio key on a digital mode (DIGU, DIGL, RTTY, FreeDV) and a plain PTT on any other; `tci` and `dax` are always audio keys | `TciServer.cpp`, `trxWantsAudio` |
+| An audio key turns on the DAX transmit mode, makes sure of the DAX TX stream, and — once the radio confirms transmit — starts the `TX_CHRONO` requests to the client that keyed. The driver does not answer them for a program's key | `TciServer.cpp`, `prepareTxAudio`, `onRadioTransmittingChanged` |
+| Accepting a key sends nothing; the radio's confirmation is `trx:<n>,true;` to every client, and its return to receive `trx:<n>,false;` to every client | `TciServer.cpp`, `broadcastActualTxState` |
+| A refusal is `trx:<n>,false;` to the requester. Among the reasons: the DAX transmit stream is not permitted, another client holds transmit, transmit is inhibited, the receiver is not this session's, and no confirmation of transmit from the radio within 1250 ms | `TciServer.cpp`, `refuse` and its callers |
+| A client that disconnects while it holds transmit has its transmit aborted | `TciServer.cpp`, `onClientDisconnected` → `abortTciPtt` |
+
+AetherSDR's TCI Server page, *WSJT-X* section, describes a different
+arrangement: WSJT-X's rig `Expert Electronics (TCI)`, network server
+`localhost:50001`, PTT method CAT — WSJT-X "takes CAT, PTT **and audio** over
+TCI". That needs nothing from this driver; the README names it as the
+alternative.
+
 ## Explicitly partial
+
+- **Which audio goes out under a program's key is unproven.** The source read
+  on 2026-12-07 shows TCI audio blocks feeding the DAX TX stream
+  (`TciIoWorker::txPcmReady` → `AudioEngine::feedDaxTxAudio`). Whether audio
+  played into AetherSDR's TX audio device feeds the same stream while a TCI
+  client holds the key — which is what a program's key depends on — is in
+  files that were not read (`RadioModel`, `AudioEngine`). The bench answers
+  it, into a dummy load.
+- **Whether `abortTciPtt` reaches the radio as an unkey was not read** — it
+  calls the model (`abortProducerPtt`), whose source was not fetched. The
+  page's known issue (#5985) is about a client that dies *without* closing
+  its connection.
 
 - **Radio-side speed changes are read, not pushed, on AetherSDR 26.12.1.** The
   spec says of `CW_KEYER_SPEED`: "The server sends the current speed on

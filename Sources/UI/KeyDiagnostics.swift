@@ -210,6 +210,10 @@ enum KeyDiagnostics {
         case .nudgeVFO(let hz): return "VFO \(hz > 0 ? "+" : "")\(hz) Hz"
         case .toggleShortcutHints: return "shortcut hints"
         case .sendLogToRUMlog: return "send the log to RUMlogNG"
+        case .toggleDecodeList: return "decode list"
+        case .showDigitalProgram: return "WSJT-X window"
+        case .moveDecodeSelection(let delta): return delta < 0 ? "decode list up" : "decode list down"
+        case .answerDecode: return "answer the selected decode"
         }
     }
 }

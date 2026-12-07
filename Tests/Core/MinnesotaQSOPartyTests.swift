@@ -20,7 +20,9 @@ final class MinnesotaQSOPartyTests: XCTestCase {
 
     var seq: TimeInterval = 0
     /// MNQP exchanges a name and a location and **no signal report**, so the
-    /// report fields are empty here — which is also what the app records.
+    /// report fields are empty here — which is also what the app records. The
+    /// names are filled, as the entry row requires before a contact logs: a
+    /// row without one earns no credit.
     func qso(
         call: String = "W0ABC",
         band: Band = .m40,
@@ -34,6 +36,7 @@ final class MinnesotaQSOPartyTests: XCTestCase {
             call: call, band: band, modeClass: mode,
             rawMode: mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY",
             rstSent: "", rstRcvd: "",
+            nameSent: "TOM", nameRcvd: "BILL",
             myLoc: my, theirLoc: their
         )
     }

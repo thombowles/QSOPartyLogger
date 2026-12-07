@@ -223,6 +223,26 @@ final class AdifExporterTests: XCTestCase {
         get throws { try XCTUnwrap(ContestCatalog.contest(id: "pota")) }
     }
 
+    /// A grid received over the air (WSJT-X's DX grid) is on-air data: it is
+    /// written as GRIDSQUARE, once, and the callbook stamp's grid gives way.
+    func testReceivedGridIsWrittenAsGridsquareAndOutranksTheCallbook() throws {
+        var log = potaLog()
+        log.qsos = [
+            QSO(timestampUTC: Date(timeIntervalSince1970: 1_787_000_000), call: "K1ABC", band: .m20,
+                modeClass: .digital, rawMode: "FT8",
+                sent: [ExchangeElementID.rst: "-07"],
+                rcvd: [ExchangeElementID.rst: "-12", ExchangeElementID.grid: "FN42"],
+                callbook: QSO.CallbookStamp(grid: "EM10")),
+        ]
+        let text = AdifExporter.export(log: log, contest: try potaContest)
+        XCTAssertTrue(text.contains("<gridsquare:4>FN42"))
+        XCTAssertEqual(text.components(separatedBy: "<gridsquare:").count - 1, 1)
+        XCTAssertFalse(text.contains("EM10"))
+        // With no received grid the callbook's still fills the field, as before.
+        log.qsos[0].rcvd[ExchangeElementID.grid] = nil
+        XCTAssertTrue(AdifExporter.export(log: log, contest: try potaContest).contains("<gridsquare:4>EM10"))
+    }
+
     func testOwnParksInFirstAppearanceOrder() {
         XCTAssertEqual(AdifExporter.ownParks(log: potaLog()), ["US-1111", "US-2222"])
         var hunter = potaLog()

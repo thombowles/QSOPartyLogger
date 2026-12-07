@@ -159,6 +159,14 @@ struct MainView: View {
     /// side (`settings.bandMapBolted`). Made with the panel; closed with it.
     @State private var bandMapBolt: BandMapBolt.Attachment?
 
+    /// The decode list — FT8 and FT4 through WSJT-X (⇧⌘F). One for the app:
+    /// this window's panel exists while this window owns the list
+    /// (`DecodeListOwnership`), which is also what the link logs into.
+    @State private var decodeListPanel: NSPanel?
+    @State private var decodeListTracker: DecodeListPanelTracker?
+    /// This window, to `DecodeListOwnership`.
+    @State private var decodeListWindowID = UUID()
+
     private var party: PartyDefinition? {
         flow.party
     }
@@ -600,6 +608,10 @@ struct MainView: View {
         .onChange(of: settings.bandMapBolted) { applyBandMapBolt() }
         .onChange(of: settings.bandMapBoltSide) { applyBandMapBolt() }
         .onChange(of: settings.bandMapShown) { followBandMapShown() }
+        // The decode list's Setup applied: a running link restarts with it.
+        .onChange(of: settings.digitalLink) {
+            DecodeListOwnership.shared.configChanged(settings.digitalLink)
+        }
     }
 
     /// The mode and tuning wiring — its own seam for the same type-checker
@@ -706,6 +718,20 @@ struct MainView: View {
         bandMapBolt = nil
         bandMapPanel?.close()
         bandMapPanel = nil
+        // The decode list's ownership rule (`DecodeListOwnership`): the link's
+        // sink holds this window's document strongly, so a window going away
+        // — closed, its tab closed, its document closed — must take its log
+        // out of the link here, or WSJT-X's next contact would be appended to
+        // a closed document. `windowClosed` does that: when this window owns
+        // the list it stops the link (unkeyed, detached, WSJT-X put back), so
+        // no link runs unseen with no log behind it; the last window out
+        // stops it too.
+        // The tracker goes first: this close is not the operator's.
+        decodeListTracker?.invalidate()
+        decodeListTracker = nil
+        decodeListPanel?.close()
+        decodeListPanel = nil
+        DecodeListOwnership.shared.windowClosed(decodeListWindowID)
         // Not `disconnect()`: the radio is the app's, and another window may
         // still be logging on it. The last window out releases the port.
         radio.windowDidClose()
@@ -1197,6 +1223,7 @@ struct MainView: View {
         // no-op on a live link.
         radio.windowDidOpen()
         radio.autoConnect(settings: settings)
+        registerWithDecodeList()
 
         // A spot can only get this far under an ASSISTED declaration, so the
         // record is of assistance legitimately taken — and it is what makes a
@@ -1501,6 +1528,8 @@ struct MainView: View {
             "log window placed at \(NSStringFromRect(memory.placedAt), privacy: .public); saved \(settings.logWindowFrame.map(NSStringFromRect) ?? "none", privacy: .public); corrected \(memory.corrected, privacy: .public) to \(NSStringFromRect(window.frame), privacy: .public); tabs \(window.tabbedWindows?.count ?? 1, privacy: .public)"
         )
         restoreBandMapIfWanted()
+        // No decode list here: the link starts, and WSJT-X is launched, only
+        // when the operator asks — ⇧⌘F or Connect (ruling R12).
     }
 
     /// The bolt settings, applied to the open map — on every change of
@@ -1518,6 +1547,88 @@ struct MainView: View {
         if settings.bandMapBolted, !(bandMapPanel?.isVisible ?? false) {
             showBandMap()
         }
+    }
+
+    // MARK: Decode list panel — FT8 and FT4 through WSJT-X
+
+    /// This window, to the one decode list: what it may be asked to do. The
+    /// rules — hiding never stops logging, the panel follows its window, the
+    /// owner going away stops the link — are `DecodeListOwnership`'s.
+    private func registerWithDecodeList() {
+        DecodeListOwnership.shared.windowOpened(decodeListWindowID, hooks: .init(
+            preparePanel: {
+                if decodeListPanel == nil, let host = hostWindow { _ = makeDecodeListPanel(near: host) }
+            },
+            panelOnScreen: { onScreen in
+                guard let panel = decodeListPanel else { return }
+                if onScreen {
+                    if !panel.isVisible { panel.orderFront(nil) }
+                } else if panel.isVisible {
+                    panel.orderOut(nil)
+                }
+            },
+            showList: { showDecodeList() },
+            isFrontmost: { hostWindow?.isKeyWindow == true || hostWindow?.isMainWindow == true },
+            title: { hostWindow?.title ?? "" }
+        ))
+    }
+
+    /// ⇧⌘F: in the window that holds the list, show or hide it — hiding only
+    /// takes the panel away; WSJT-X's contacts keep coming into this log. In
+    /// any other window, take the list here.
+    private func toggleDecodeList() {
+        DecodeListOwnership.shared.toggleList(decodeListWindowID)
+    }
+
+    /// The list on screen beside this window, owning the link's log — taken
+    /// from another window that had it.
+    private func showDecodeList() {
+        guard hostWindow != nil else { return }
+        DecodeListOwnership.shared.take(decodeListWindowID, config: settings.digitalLink,
+                                        sink: decodeListSink())
+    }
+
+    private func makeDecodeListPanel(near host: NSWindow) -> NSPanel {
+        let panel = DecodeListPanel.make(link: DigitalLink.shared, near: host, frame: settings.decodeListFrame)
+        let windowID = decodeListWindowID
+        decodeListTracker = DecodeListPanelTracker(
+            panel: panel,
+            host: host,
+            onFrameChanged: { settings.decodeListFrame = $0 },
+            // The close button: the operator saying "no list" — the panel
+            // goes, the logging stays.
+            onClosedByOperator: {
+                DecodeListOwnership.shared.hideList(windowID)
+            },
+            onHostShowingChanged: { showing in
+                DecodeListOwnership.shared.windowVisibilityChanged(windowID, showing: showing)
+            }
+        )
+        decodeListPanel = panel
+        DecodeListOwnership.shared.windowVisibilityChanged(windowID, showing: DecodeListPanel.isShowing(host))
+        return panel
+    }
+
+    /// Where WSJT-X's contacts go and what colours the list: this window's
+    /// log, its contest's rules — the party lowered once per party, as every
+    /// export and score reads them — its live multipliers, the entry row's
+    /// own dupe test, this window's undo manager, so ⌘Z takes a contact
+    /// back, and the keep that saves a contact the way a linked copy is saved.
+    private func decodeListSink() -> DigitalLink.Sink {
+        let flow = flow
+        let liveScore = liveScore
+        let undo = undoManager
+        let contest = DecodeListOwnership.contestSource(party: { flow.party },
+                                                        standalone: { flow.standaloneContest })
+        return DigitalLink.Sink(
+            document: document,
+            contest: contest,
+            contestName: { flow.party?.name ?? flow.standaloneContest?.name ?? "" },
+            multiplierKeys: { liveScore.multiplierKeys },
+            worked: DecodeListPanel.dupeTest(document: document, contest: contest),
+            undoManager: { [weak undo] in undo },
+            keep: { keepDigitalContact() }
+        )
     }
 
     /// The Mode picker moved. A digital pick is also the station's digital mode
@@ -1672,6 +1783,8 @@ struct MainView: View {
                 } else {
                     manualRawMode = ModeCatalog.pickerToken(for: logged)
                 }
+                // `FT8` / `FT4` switches WSJT-X's mode too, while linked.
+                DecodeListOwnership.shared.setMode(logged)
             }
         }
     }
@@ -2373,13 +2486,25 @@ struct MainView: View {
     /// asks. Each outcome is logged — that line is the evidence a copy made
     /// into a background tab reached the disk.
     private func keepLinkedChange() {
+        keepBackgroundChange(kind: "linked change", contact: "A contact copied into this log")
+    }
+
+    /// Keep a contact the WSJT-X link appended (`DigitalLink.Sink.keep`): the
+    /// same path as a linked copy, for the same reason — the link logs into
+    /// this window while it is a background tab or miniaturised, and its
+    /// undo manager may not be there to mark the document edited.
+    private func keepDigitalContact() {
+        keepBackgroundChange(kind: "WSJT-X contact", contact: "A contact WSJT-X logged into this log")
+    }
+
+    private func keepBackgroundChange(kind: String, contact: String) {
         let label = LogDocument.contestShortLabel(partyID: document.log.partyID)
         guard let window = hostWindow,
               let nsDocument = window.windowController?.document as? NSDocument else {
             // Nothing to mark and nothing to save through: say so here, in
             // this log's own strip, rather than let it look saved.
-            Self.linkerLog.error("kept linked change in \(label, privacy: .public): no document reachable")
-            copyNotice = "A contact copied into this log is not saved yet — save it with ⌘S"
+            Self.linkerLog.error("kept \(kind, privacy: .public) in \(label, privacy: .public): no document reachable")
+            copyNotice = "\(contact) is not saved yet — save it with ⌘S"
             return
         }
         // Edited first, in every case: a save that fails, or never runs,
@@ -2387,17 +2512,17 @@ struct MainView: View {
         // close. A save that succeeds clears it again.
         nsDocument.updateChangeCount(.changeDone)
         guard let url = nsDocument.fileURL else {
-            Self.linkerLog.notice("kept linked change in \(label, privacy: .public): marked edited (no file yet)")
+            Self.linkerLog.notice("kept \(kind, privacy: .public) in \(label, privacy: .public): marked edited (no file yet)")
             return
         }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
             if let error {
-                Self.linkerLog.error("kept linked change in \(label, privacy: .public): save failed — \(error.localizedDescription, privacy: .public)")
+                Self.linkerLog.error("kept \(kind, privacy: .public) in \(label, privacy: .public): save failed — \(error.localizedDescription, privacy: .public)")
                 Task { @MainActor in
-                    copyNotice = "A contact copied into this log could not be saved — \(error.localizedDescription)"
+                    copyNotice = "\(contact) could not be saved — \(error.localizedDescription)"
                 }
             } else {
-                Self.linkerLog.notice("kept linked change in \(label, privacy: .public): saved")
+                Self.linkerLog.notice("kept \(kind, privacy: .public) in \(label, privacy: .public): saved")
             }
         }
     }
@@ -2439,7 +2564,8 @@ struct MainView: View {
                 shift: shift,
                 option: option,
                 focus: focus,
-                repeatRunning: repeatTask != nil
+                repeatRunning: repeatTask != nil,
+                decodeListLive: decodeListLive()
             )
             Self.keyLog.log("\(KeyDiagnostics.traceLine(keyCode: event.keyCode, command: command, shift: shift, option: option, focus: focus, response: response), privacy: .public)")
             if focus == .document {
@@ -2450,7 +2576,12 @@ struct MainView: View {
             // A keystroke pauses the loop and leaves the mode armed — the
             // operator is answering someone; F1 will start it again.
             if response.stopsRepeat { pauseRepeat() }
-            if response.abortsTransmission { radio.abortTransmission(settings: settings) }
+            if response.abortsTransmission {
+                radio.abortTransmission(settings: settings)
+                // WSJT-X's transmission too: HaltTx, and the key if the app
+                // holds it for WSJT-X — only while the link is up.
+                DecodeListOwnership.shared.haltTransmitIfLinked()
+            }
             if let action = response.action { perform(action) }
             return response.consumesEvent ? nil : event
         }
@@ -2497,6 +2628,7 @@ struct MainView: View {
             key: key?.windowNumber,
             keySheetParent: key?.sheetParent?.windowNumber,
             bandMap: bandMapPanel?.windowNumber,
+            decodeList: decodeListPanel?.windowNumber,
             hostHasAttachedSheet: hostWindow?.attachedSheet != nil,
             modal: NSApp.modalWindow?.windowNumber
         )
@@ -2530,7 +2662,22 @@ struct MainView: View {
         case .toggleShortcutHints: settings.showShortcutHints.toggle()
         // ⇧⌘L: the whole log to RUMlogNG again; a second press stops it.
         case .sendLogToRUMlog: sendWholeLogToRUMlog()
+        // ⇧⌘F: the decode list; ⌥⌘F: the WSJT-X window forward.
+        case .toggleDecodeList: toggleDecodeList()
+        case .showDigitalProgram: DigitalLink.shared.showProgram()
+        // ⇧⌘↑ / ⇧⌘↓ and ⇧⌘Return: the list driven from here — it never takes
+        // the keyboard. The gate hands these over only while this window
+        // holds the list and it is on screen (`decodeListLive`).
+        case .moveDecodeSelection(let delta): DigitalLink.shared.moveSelection(by: delta)
+        case .answerDecode: DigitalLink.shared.answerSelected()
         }
+    }
+
+    /// Whether this window holds the decode list and its panel is on screen —
+    /// the only time the list's own chords drive it.
+    private func decodeListLive() -> Bool {
+        let ownership = DecodeListOwnership.shared
+        return ownership.owner == decodeListWindowID && ownership.panelOnScreen
     }
 
     /// The radio when there is one; otherwise the band-map cursor, which is

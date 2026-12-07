@@ -1288,3 +1288,49 @@ fetched 2026-08-15.
 Two working third-party clients (nDAX, FT8CN) were read as **hints only** for
 the order in which the wiki's commands are issued; no byte comes from either,
 and `voice_transports.md` says where they were consulted.
+
+- **WSJT-X UDP message protocol** (FT8/FT4 link): `Network/NetworkMessage.hpp`
+  from the WSJT-X source repository (sourceforge.net/p/wsjt/wsjtx, master,
+  fetched 2026-12-06), banked unchanged as
+  [`NetworkMessage.hpp`](research/wsjtx/NetworkMessage.hpp). Its leading
+  comment is the protocol's own definition: the magic number, schema
+  negotiation, every message's field list and type numbers, and which
+  Configure fields mean "no change". `WSJTXMessage` follows it field for
+  field. The Qt wire forms (`bool`, `QByteArray`, `QTime`, `QDate`,
+  `QDateTime`) are in
+  [`qt-datastream-format.md`](research/wsjtx/qt-datastream-format.md): Qt's
+  documentation page lists the types but prints no layouts, so they come from
+  qtbase 5.15's own `qdatastream.cpp` and `qdatetime.cpp` (fetched
+  2026-12-06). `QColor`, which Highlight Callsign carries, is from qtbase
+  5.15's `qcolor.cpp` (its stream operators, `invalidate()`, `setRgb`) and
+  `qcolor.h` (the `Spec` enum), fetched 2026-12-06, in the same file; which
+  of its two wire forms WSJT-X's stream versions take is read from qtbase
+  5.15's `qdatastream.h` (the `Version` enum's values), banked unchanged as
+  [`qdatastream.h`](research/wsjtx/qdatastream.h), fetched 2026-12-06. The
+  highlight colours themselves are the band map's system grey, red and blue
+  as AppKit reports them in the light appearance (`SpotStatus.highlight`).
+  Nothing was captured from a running WSJT-X.
+- **DX Lab Commander protocol, WSJT-X's side** (FT8/FT4 radio link):
+  `Transceiver/DXLabSuiteCommanderTransceiver.cpp` and `.hpp` from the WSJT-X
+  source repository (sourceforge.net/p/wsjt/wsjtx, master, fetched 2026-12-06),
+  banked unchanged as
+  [`DXLabSuiteCommanderTransceiver.cpp`](research/wsjtx/DXLabSuiteCommanderTransceiver.cpp).
+  Every command literal WSJT-X writes (`CmdGetFreq`, `CmdGetTXFreq`,
+  `CmdSendSplit`, `CmdSendMode`, `CmdSendTx`, `CmdTX`, `CmdRX`, `CmdSetFreq`,
+  `CmdSetFreqMode`, `CmdSetMode`, `CmdQSXSplit`, `CmdSplit`), the
+  `<name:len>value` parameter tokens, the reply tags it accepts (`CmdFreq`,
+  `CmdTXFreq`, `CmdSplit`, `CmdMode`, `CmdTX` with `ON`/`OFF`), its mode names
+  (`map_mode`, `get_mode`) and its frequency form (kHz, three decimals, read
+  back with the C locale) are from that file. `CommanderProtocol` follows it.
+  Nothing was captured from a running WSJT-X or Commander.
+- **WSJT-X's logging settings and the decode list's contact line**: WSJT-X
+  3.0.2's own source (github.com/WSJTX/wsjtx, tag v3.0.2 — `widgets/logqso.cpp`,
+  `widgets/mainwindow.cpp`, `Configuration.ui`, `Configuration.cpp`, read
+  2026-12-07), recorded as facts with line numbers in
+  [`wsjtx_3_0_2_logging_and_status_excerpts.txt`](research/wsjtx/wsjtx_3_0_2_logging_and_status_excerpts.txt).
+  From it: that a plain FT8 contact is logged without WSJT-X's Log QSO window
+  only with **Log automatically** on and **Contesting only** off (the README's
+  and the Setup pane's instruction); that Status's Tx Message is the message
+  being or last transmitted, `TUNE` while tuning; and the shapes of the
+  standard messages `DigitalProgress` names (grid, report, `R` + report,
+  `RR73`/`RRR`, `73`). A message of any other shape is shown unnamed.

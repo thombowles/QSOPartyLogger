@@ -598,6 +598,230 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
+    // MARK: A key for a linked program (ProgramTransmitCapable)
+    //
+    // SmartSDR TCP/IP API wiki, `TCPIP-xmit` (banked whole in
+    // docs/research/flex_smartsdr_tcpip_api_voice.txt, [7]): "Instructs the
+    // radio to start or stop transmitting", example `C19|xmit 1`, and the
+    // interlock states that follow it. The reply codes are that page's and
+    // the Known-API-Responses page's.
+
+    final class Losses: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: [String] = []
+        var all: [String] { lock.withLock { stored } }
+        func append(_ reason: String) { lock.withLock { stored.append(reason) } }
+    }
+
+    /// `connectedDriver()` with the loss reports collected.
+    private func programRig() -> (FlexRadioDriver, MockNetworkTransport, Losses) {
+        let (driver, transport, _) = connectedDriver()
+        let losses = Losses()
+        driver.onProgramTransmitLost = { losses.append($0) }
+        return (driver, transport, losses)
+    }
+
+    /// The key alone: no stream, no socket, no UDP port, and the transmit
+    /// audio source left where the operator put it — the program's audio is
+    /// its own.
+    func testTheProgramKeyIsXmit1AndItsUnkeyIsXmit0AndNothingElse() {
+        let transport = MockNetworkTransport()
+        let driver = FlexRadioDriver()
+        nonisolated(unsafe) var sockets = 0
+        driver.makeUDPSender = { _, _ in sockets += 1; return FakeUDP() }
+        driver.start(transport: transport)
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.074000 mode=DIGU active=1 tx=1 dax=1\n")
+        transport.feed("S0|transmit dax=0 rfpower=50\n")
+        XCTAssertFalse(transport.commands.contains { $0.hasPrefix("xmit") }, "no key on connect (Article 11)")
+        transport.clearWritten()
+
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(transport.commands, ["xmit 1"])
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+        XCTAssertEqual(sockets, 0)
+        driver.stop()
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"], "nothing held, so stopping sends no second unkey")
+    }
+
+    func testKeyingWhileKeyedAndUnkeyingWithNothingHeldSendNothing() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, [])
+        driver.setProgramTransmit(true)
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(transport.commands, ["xmit 1"])
+        driver.setProgramTransmit(false)
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+        XCTAssertEqual(losses.all, [])
+        driver.stop()
+    }
+
+    /// The radio's own walk into transmit and the reply that says OK are not
+    /// a loss.
+    func testAnAcceptedKeyThatReachesTransmitIsNotReported() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        transport.reply(to: "xmit 1", code: "0", message: "")
+        transport.feed("S0|interlock state=PTT_REQUESTED reason= source=SW\n")
+        transport.feed("S0|interlock state=TRANSMITTING source=SW\n")
+        XCTAssertEqual(losses.all, [])
+        XCTAssertEqual(transport.commands, ["xmit 1"])
+        driver.stop()
+    }
+
+    /// "Not ready to transmit" (50000042) is the radio saying no. Nothing was
+    /// keyed, so nothing is withdrawn; the key is not held afterwards.
+    func testARefusedKeyIsReportedWithTheRadiosCodeAndNotHeld() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        transport.reply(to: "xmit 1", code: "50000042", message: "")
+        XCTAssertEqual(losses.all, ["The radio refused to transmit (0x50000042 — not ready to transmit)."])
+        XCTAssertEqual(transport.commands, ["xmit 1"], "a refused key is not withdrawn")
+
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, ["xmit 1"], "nothing held")
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 1"], "and the next key is a new request")
+        driver.stop()
+    }
+
+    /// Something else unkeyed the radio — MOX in SmartSDR, a second client.
+    /// The linked program is still sending audio: say so once, and withdraw
+    /// the request.
+    func testTheRadioLeavingTransmitUnderTheKeyIsReportedOnceAndWithdrawn() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        transport.feed("S0|interlock state=TRANSMITTING source=SW\n")
+        transport.feed("S0|interlock state=UNKEY_REQUESTED reason= source=SW\n")
+        XCTAssertEqual(losses.all, ["The radio is not transmitting (interlock state UNKEY_REQUESTED)."])
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+
+        transport.feed("S0|interlock state=READY reason=\n")
+        XCTAssertEqual(losses.all.count, 1)
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"], "already withdrawn")
+        driver.stop()
+    }
+
+    /// A fault, a timeout, a stuck input or "not ready" ends the key whether
+    /// or not transmit was ever reached, and the radio's reason is passed on.
+    func testAFaultEndsTheKeyEvenBeforeTransmitWasSeen() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        transport.feed("S0|interlock state=PTT_REQUESTED reason= source=SW\n")
+        transport.feed("S0|interlock state=TX_FAULT reason=BAD_MODE\n")
+        XCTAssertEqual(losses.all, ["The radio is not transmitting (interlock state TX_FAULT, reason BAD_MODE)."])
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+        driver.stop()
+    }
+
+    /// A key sent close behind an unkey meets the earlier transmission's own
+    /// walk back to receive. That is not this key's loss; the same states
+    /// after this key has reached transmit are.
+    func testTheTailOfAnEarlierUnkeyIsNotALoss() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        transport.feed("S0|interlock state=TRANSMITTING source=SW\n")
+        driver.setProgramTransmit(false)
+        driver.setProgramTransmit(true)
+        transport.feed("S0|interlock state=UNKEY_REQUESTED reason= source=SW\n")
+        transport.feed("S0|interlock state=READY reason=\n")
+        transport.feed("S0|interlock state=PTT_REQUESTED reason= source=SW\n")
+        transport.feed("S0|interlock state=TRANSMITTING source=SW\n")
+        XCTAssertEqual(losses.all, [])
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0", "xmit 1"])
+
+        transport.feed("S0|interlock state=READY reason=\n")
+        XCTAssertEqual(losses.all, ["The radio is not transmitting (interlock state READY)."])
+        driver.stop()
+    }
+
+    /// With no key of this driver's held, the radio's transmit state is
+    /// somebody else's business: nothing reported, and no `xmit 0` that would
+    /// cut off the operator's own transmission.
+    func testInterlockChangesWithNoKeyHeldSendAndReportNothing() {
+        let (driver, transport, losses) = programRig()
+        transport.feed("S0|interlock state=TRANSMITTING source=MIC\n")
+        transport.feed("S0|interlock state=TIMEOUT reason=\n")
+        transport.feed("S0|interlock state=READY reason=\n")
+        XCTAssertEqual(losses.all, [])
+        XCTAssertEqual(transport.commands, [])
+        driver.stop()
+    }
+
+    func testStoppingWhileKeyedUnkeysWhileTheTransportIsStillThere() {
+        let (driver, transport, losses) = programRig()
+        driver.setProgramTransmit(true)
+        driver.stop()
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+        XCTAssertEqual(losses.all, [], "the app's own unkey is not a loss")
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(transport.commands, ["xmit 1", "xmit 0"])
+    }
+
+    func testAKeyWithNoConnectionIsReportedAndNotHeld() {
+        let driver = FlexRadioDriver()
+        let losses = Losses()
+        driver.onProgramTransmitLost = { losses.append($0) }
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(losses.all, ["Not connected to the radio."])
+    }
+
+    /// The key and what became of it are in the path's own log, so a
+    /// transmission that keyed and made no power can be read afterwards.
+    func testTheTranscriptRecordsTheKeyAndItsLoss() {
+        let (driver, transport, _) = programRig()
+        driver.setProgramTransmit(true)
+        transport.feed("S0|interlock state=TRANSMITTING source=SW\n")
+        transport.feed("S0|interlock state=TIMEOUT reason=\n")
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("xmit 1  (for a linked program)"), transcript)
+        XCTAssertTrue(transcript.contains("← interlock state=TIMEOUT while keyed for a linked program"), transcript)
+        XCTAssertTrue(transcript.contains("|xmit 0"), transcript)
+        driver.stop()
+    }
+
+    func testPureParsersForTheProgramKey() {
+        let fault = FlexRadioDriver.parseInterlock("interlock state=TX_FAULT reason=BAD_MODE")
+        XCTAssertEqual(fault?.state, "TX_FAULT")
+        XCTAssertEqual(fault?.reason, "BAD_MODE")
+        let keyed = FlexRadioDriver.parseInterlock("interlock state=PTT_REQUESTED reason= source=SW")
+        XCTAssertEqual(keyed?.state, "PTT_REQUESTED")
+        XCTAssertNil(keyed?.reason, "an empty reason is no reason")
+        XCTAssertNil(FlexRadioDriver.parseInterlock("interlock timeout=0"))
+        XCTAssertNil(FlexRadioDriver.parseInterlock("slice 0 tx=1"))
+
+        // The xmit page's eight states and the status page's STUCK_INPUT.
+        for state in ["TRANSMITTING", "PTT_REQUESTED"] {
+            XCTAssertFalse(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: true), state)
+            XCTAssertFalse(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: false), state)
+        }
+        for state in ["TX_FAULT", "TIMEOUT", "NOT_READY", "STUCK_INPUT"] {
+            XCTAssertTrue(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: true), state)
+            XCTAssertTrue(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: false), state)
+        }
+        for state in ["READY", "RECEIVE", "UNKEY_REQUESTED"] {
+            XCTAssertTrue(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: true), state)
+            XCTAssertFalse(FlexRadioDriver.interlockEndsProgramKey(state: state, confirmed: false), state)
+        }
+        XCTAssertEqual(FlexRadioDriver.programKeyRefusedText(code: 0x12345678),
+                       "The radio refused to transmit (0x12345678).")
+        XCTAssertEqual(FlexRadioDriver.programKeyRefusedText(code: 0x5000003D),
+                       "The radio refused to transmit (0x5000003D — transmit not supported in this radio).")
+    }
+
+    /// Keyed for a program by its own key, and a recording still has exactly
+    /// one path — the stream (Article 11).
+    func testTheDriverCanBeKeyedForAProgramAndStillHasOnePathForARecording() {
+        let driver: any RadioDriver = FlexRadioDriver()
+        XCTAssertTrue(driver is any ProgramTransmitCapable)
+        XCTAssertTrue(driver is any AudioStreamTransmitCapable)
+        XCTAssertFalse(driver is any TransmitControlCapable)
+    }
+
     func testPureParsersForTheTransmitAudioPath() {
         XCTAssertEqual(FlexRadioDriver.parseHandle("H1A2B3C4"), 0x1A2B3C4)
         XCTAssertNil(FlexRadioDriver.parseHandle("V1.4.0.0"))

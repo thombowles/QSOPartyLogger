@@ -97,6 +97,17 @@ enum TCIProtocol {
         on ? "trx:\(trx),true,tci;" : "trx:\(trx),false;"
     }
 
+    /// `TRX:arg1,arg2;` — the same command with no audio source, the
+    /// document's own first example (`TRX:0,true;`): key for a program whose
+    /// audio reaches the radio by another road. "If an argument is absent,
+    /// the signal is taken from the microphone" is the document's rule;
+    /// AetherSDR's is that a key with no source on a digital mode takes the
+    /// radio's DAX transmit path (`trxWantsAudio`, `TciServer.cpp` at
+    /// 0bd3a8f373 — see `docs/research/tci_sources.md`).
+    static func programKey(trx: Int, on: Bool) -> String {
+        on ? "trx:\(trx),true;" : "trx:\(trx),false;"
+    }
+
     // MARK: CW text (3.2.1)
 
     /// Characters that must not reach the wire inside macro text. `:` `,`

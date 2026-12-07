@@ -189,6 +189,29 @@ final class AppSettings {
     static let defaultQSOBroadcastHost = "127.0.0.1"
     static let defaultQSOBroadcastPort = 12060
 
+    // MARK: The link to WSJT-X (FT8 and FT4)
+
+    /// Where WSJT-X's UDP messages arrive: its Reporting › UDP Server port,
+    /// 2237 by default there and here.
+    var digitalLinkUDPPort: Int {
+        didSet { defaults.set(digitalLinkUDPPort, forKey: "digitalLinkUDPPort") }
+    }
+
+    /// Where WSJT-X reaches the radio through this app, as its "DX Lab Suite
+    /// Commander" rig's Network Server port.
+    var digitalLinkRadioPort: Int {
+        didSet { defaults.set(digitalLinkRadioPort, forKey: "digitalLinkRadioPort") }
+    }
+
+    /// The WSJT-X configuration to switch to while linked; blank leaves
+    /// WSJT-X's configuration alone.
+    var digitalLinkConfiguration: String {
+        didSet { defaults.set(digitalLinkConfiguration, forKey: "digitalLinkConfiguration") }
+    }
+
+    static let defaultDigitalLinkUDPPort = 2237
+    static let defaultDigitalLinkRadioPort = 52002
+
     /// Connect to the cluster automatically when a contest opens.
     var clusterAutoConnect: Bool {
         didSet { defaults.set(clusterAutoConnect, forKey: "clusterAutoConnect") }
@@ -377,6 +400,17 @@ final class AppSettings {
     /// ignored (not restored) when it is off every screen.
     var bandMapFrame: CGRect? {
         didSet { Self.store(frame: bandMapFrame, forKey: "bandMapFrame", in: defaults) }
+    }
+
+    /// Where the decode list (FT8 and FT4 through WSJT-X) was last — saved on
+    /// its every move and resize. Nil until it has been opened once; ignored
+    /// when off every screen. Only where it was: whether it was up is not
+    /// remembered, because showing it starts the link and may launch WSJT-X,
+    /// which happens only when the operator asks (ruling R12). A profile
+    /// saved by an earlier build still carries a `decodeListShown` key; it is
+    /// never read.
+    var decodeListFrame: CGRect? {
+        didSet { Self.store(frame: decodeListFrame, forKey: "decodeListFrame", in: defaults) }
     }
 
     /// Where the log window was last — one frame for every log window, saved
@@ -601,6 +635,13 @@ final class AppSettings {
         // sender with no destination.
         qsoBroadcastPort = (defaults.object(forKey: "qsoBroadcastPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultQSOBroadcastPort
+        // Out-of-range ports fall back the same way: the link must always
+        // have a port it can try to listen on.
+        digitalLinkUDPPort = (defaults.object(forKey: "digitalLinkUDPPort") as? Int)
+            .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkUDPPort
+        digitalLinkRadioPort = (defaults.object(forKey: "digitalLinkRadioPort") as? Int)
+            .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkRadioPort
+        digitalLinkConfiguration = defaults.string(forKey: "digitalLinkConfiguration") ?? ""
         clusterAutoConnect = defaults.object(forKey: "clusterAutoConnect") as? Bool ?? false
         clusterHistory = defaults.stringArray(forKey: "clusterHistory") ?? []
         clusterCommands = defaults.string(forKey: "clusterCommands") ?? "sh/dx 30"
@@ -656,6 +697,7 @@ final class AppSettings {
             ?? .right
         bandMapShown = defaults.object(forKey: "bandMapShown") as? Bool ?? false
         bandMapFrame = Self.storedFrame(forKey: "bandMapFrame", in: defaults)
+        decodeListFrame = Self.storedFrame(forKey: "decodeListFrame", in: defaults)
         logWindowFrame = Self.storedFrame(forKey: "logWindowFrame", in: defaults)
         wpm = defaults.object(forKey: "wpm") as? Int ?? 22
         keyerLineConfig = (defaults.data(forKey: "keyerLineConfig")

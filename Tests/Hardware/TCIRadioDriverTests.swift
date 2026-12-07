@@ -914,6 +914,223 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(rig.reports.states.last?.isTransmitting, false)
     }
 
+    // MARK: A key for a linked program (ProgramTransmitCapable)
+    //
+    // WSJT-X reaching the radio through the app, its audio going to the SDR
+    // program's own audio device. The bytes are TCI 2.1 §4.2's first and
+    // third examples for `TRX` — `TRX:0,true;` and `TRX:0,false;` — with no
+    // audio source. What AetherSDR does with them is from its
+    // `TciServer.cpp` at commit 0bd3a8f373 (`docs/research/tci_sources.md`).
+
+    /// What the driver said about a key it lost, from whatever queue.
+    final class Losses: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _reasons: [String] = []
+        func add(_ reason: String) { lock.withLock { _reasons.append(reason) } }
+        var reasons: [String] { lock.withLock { _reasons } }
+    }
+
+    private func programRig() -> (Rig, Losses) {
+        let rig = readyDriver()
+        let losses = Losses()
+        rig.driver.onProgramTransmitLost = { [losses] in losses.add($0) }
+        return (rig, losses)
+    }
+
+    func testTheDriverCanBeKeyedForAProgramAndStillHasOnePathForARecording() {
+        let driver: any RadioDriver = TCIRadioDriver()
+        XCTAssertNotNil(driver as? any ProgramTransmitCapable)
+        XCTAssertNotNil(driver as? any AudioStreamTransmitCapable)
+        XCTAssertNil(driver as? any TransmitControlCapable, "exactly one path for a recording (Article 11)")
+    }
+
+    func testProgramKeyBytes() {
+        XCTAssertEqual(TCIProtocol.programKey(trx: 0, on: true), "trx:0,true;")
+        XCTAssertEqual(TCIProtocol.programKey(trx: 0, on: false), "trx:0,false;")
+    }
+
+    /// The focused receiver is keyed, with no audio source and no stream.
+    func testAProgramKeyIsTheTrxLineAndNothingElse() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;"])
+        rig.driver.setProgramTransmit(false)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+        XCTAssertEqual(losses.reasons, [])
+        XCTAssertEqual(rig.reports.events, [], "not a play: the recordings path hears nothing")
+    }
+
+    func testASecondProgramKeyWhileHeldSendsNothingMore() {
+        let (rig, _) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(true)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;"])
+    }
+
+    func testAProgramUnkeyWithNothingHeldSendsNothing() {
+        let (rig, _) = programRig()
+        rig.driver.setProgramTransmit(false)
+        XCTAssertEqual(rig.transport.clientFrames, [])
+    }
+
+    /// The server's own report of transmit is the confirmation, not a loss.
+    func testTheServersConfirmationOfTransmitKeepsTheKey() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "trx:1,true;")
+        XCTAssertEqual(rig.reports.states.last?.isTransmitting, true)
+        XCTAssertEqual(losses.reasons, [])
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;"])
+    }
+
+    /// AetherSDR starts its request stream for a key on a digital mode
+    /// (`startTxChrono`). WSJT-X's audio does not come through this
+    /// connection, so the requests are not answered.
+    func testAudioRequestsUnderAProgramKeyAreNotAnswered() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "trx:1,true;")
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.serverSends(raw: chrono())
+        XCTAssertEqual(binaryFrames(rig.transport), [])
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;"])
+        XCTAssertEqual(losses.reasons, [])
+    }
+
+    /// "Every refused PTT is answered with `trx:<n>,false;`" (AetherSDR's
+    /// TCI Server page): the key is withdrawn and the loss reported, once.
+    func testARefusedProgramKeyIsWithdrawnAndReported() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+        XCTAssertEqual(losses.reasons, [TCIRadioDriver.programKeyLostReason])
+        // The server's answer to the withdrawal is not a second loss, and a
+        // later unkey from the app has nothing left to unkey.
+        rig.transport.serverSends(text: "trx:1,false;")
+        rig.driver.setProgramTransmit(false)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+        XCTAssertEqual(losses.reasons.count, 1)
+    }
+
+    /// The radio dropping out of transmit mid-transmission is the same
+    /// report, under whichever receiver's number the server uses: there is
+    /// one transmitter.
+    func testTheRadioLeavingTransmitUnderAProgramKeyIsReported() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "trx:1,true;")
+        rig.transport.serverSends(text: "trx:0,false;")
+        XCTAssertEqual(losses.reasons, [TCIRadioDriver.programKeyLostReason])
+        XCTAssertEqual(rig.transport.clientTexts.last, "trx:1,false;")
+    }
+
+    /// The app's own unkey is confirmed with the same line, which is not a
+    /// loss — and the next key is held until it arrives, because AetherSDR
+    /// answers a key made before then and does not act on it
+    /// (`TciServer.cpp` 3051–3061).
+    func testAProgramKeyRightAfterAnUnkeyWaitsForReceive() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(false)
+        rig.driver.setProgramTransmit(true)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"], "held until receive is confirmed")
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;", "trx:1,true;"])
+        XCTAssertEqual(losses.reasons, [])
+    }
+
+    func testAProgramKeyGoesAnywayIfTheUnkeyIsNeverConfirmed() {
+        let (rig, losses) = programRig()
+        rig.driver.unkeySettleTimeout = 0.05
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(false)
+        rig.driver.setProgramTransmit(true)
+        waitFor("the held key to go out") { rig.transport.clientTexts.count == 3 }
+        XCTAssertEqual(rig.transport.clientTexts.last, "trx:1,true;")
+        XCTAssertEqual(losses.reasons, [])
+    }
+
+    /// An unkey while the key is still waiting to go out: nothing was keyed,
+    /// so nothing is unkeyed, and the late confirmation keys nothing.
+    func testAnUnkeyWhileWaitingToKeySendsNothing() {
+        let (rig, _) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(false)
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(false)
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+    }
+
+    /// The receiver unkeyed is the one keyed, wherever the focus went.
+    func testFocusChangeUnderAProgramKeyKeepsTheKeyedReceiver() {
+        let (rig, _) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        rig.driver.setProgramTransmit(false)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+    }
+
+    func testStopUnderAProgramKeyUnkeysBeforeClosing() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.driver.stop()
+        XCTAssertEqual(rig.transport.clientMessages.suffix(2), [.text("trx:1,false;"), .close])
+        XCTAssertEqual(losses.reasons, [], "the app's own stop is not a loss")
+    }
+
+    func testAProgramKeyWhenNotConnectedSendsNothingAndSaysSo() {
+        let rig = makeRig()
+        let losses = Losses()
+        rig.driver.onProgramTransmitLost = { [losses] in losses.add($0) }
+        rig.driver.start(transport: rig.transport)
+        rig.driver.setProgramTransmit(true)
+        XCTAssertEqual(rig.transport.writes.count, 1, "only the upgrade request")
+        XCTAssertEqual(losses.reasons, ["Not connected to the TCI server."])
+    }
+
+    func testServerCloseUnderAProgramKeyIsReported() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        XCTAssertEqual(losses.reasons, ["The TCI server closed the connection."])
+    }
+
+    /// What the server sends can no longer be read, but what the driver
+    /// sends is still well-formed: the unkey goes out on the way down.
+    func testABrokenStreamUnderAProgramKeyUnkeysAndIsReported() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,true;", "trx:1,false;"])
+        XCTAssertEqual(losses.reasons, ["The connection to the TCI server was lost."])
+    }
+
+    /// A phone message keyed right after a program's key waits for receive
+    /// like any other, and goes out on the stream — the recordings path is
+    /// untouched by this one.
+    func testAPlayAfterAProgramKeyStillGoesOutOnTheStream() {
+        let (rig, losses) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.driver.setProgramTransmit(false)
+        rig.driver.transmitAudio(clip)
+        rig.transport.serverSends(text: "trx:1,false;")
+        XCTAssertEqual(rig.transport.clientTexts.suffix(3),
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;"])
+        XCTAssertEqual(losses.reasons, [])
+    }
+
+    func testTheTranscriptShowsAProgramKey() {
+        let (rig, _) = programRig()
+        rig.driver.setProgramTransmit(true)
+        rig.transport.serverSends(text: "trx:1,false;")
+        let transcript = rig.driver.transmitAudioTranscript
+        for expected in ["→ trx:1,true;", "← trx:1,false; while keyed for a linked program", "→ trx:1,false;"] {
+            XCTAssertTrue(transcript.contains { $0.hasSuffix(expected) }, "no line ending '\(expected)' in \(transcript)")
+        }
+    }
+
     // MARK: A server with no radio yet
 
     /// AetherSDR started before its radio is connected sends a burst with no

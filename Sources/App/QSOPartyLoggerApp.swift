@@ -40,6 +40,20 @@ struct QSOPartyLoggerApp: App {
                     AppSettings.shared.copyContactsToInStateLogs.toggle()
                 }
                 .keyboardShortcut("l", modifiers: [.command, .option])
+                // The decode list's Setup, without the mouse: the list (⇧⌘F)
+                // never takes the keyboard, so its gear cannot be reached by
+                // Tab. Shows the list first if none is up. Nothing here builds
+                // the link or reads a setting until it is chosen.
+                Button("WSJT-X Link Setup…") {
+                    DecodeListOwnership.shared.requestSetup()
+                }
+                // Stopping the link from the keyboard (Article 7), the same
+                // way: nothing is built or read until it is chosen, and with
+                // nothing linked it does nothing. It hides the list too
+                // (ruling R14), so ⇧⌘F afterwards shows it and connects.
+                Button("Disconnect WSJT-X") {
+                    DecodeListOwnership.shared.disconnect()
+                }
             }
         }
 

@@ -481,12 +481,20 @@ final class EntryState {
             myPotaRefs: log.myPotaRefs.isEmpty ? nil : log.myPotaRefs
         )
         let logged = loggedRuleKeys ?? Set(log.qsos.map { DupeChecker.key($0, rule: contest.dupe) })
-        if logged.contains(DupeChecker.key(probe, rule: contest.dupe)) {
+        if Self.isDupe(probe, rule: contest.dupe, logged: logged) {
             let today = contest.dupe.utcDay ? " today" : ""
             dupeWarning = "DUPE: \(callSign) already worked on \(band.rawValue) \(modeClass.displayName)\(today)"
         } else {
             dupeWarning = nil
         }
+    }
+
+    /// The dupe test `revalidate(contest:)` applies, shared so the decode
+    /// list's grey (`DecodeListPanel.dupeTest`) is the entry row's DUPE: the
+    /// probe's key under the contest's own dupe rule, against the log's keys
+    /// under the same rule.
+    static func isDupe(_ probe: QSO, rule: DupeRule, logged: Set<DupeChecker.RuleKey>) -> Bool {
+        logged.contains(DupeChecker.key(probe, rule: rule))
     }
 
     private func updateDupeWarning(

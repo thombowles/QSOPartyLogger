@@ -1,0 +1,105 @@
+WSJT-X 3.0.2 — what decides whether a contact is logged without asking, and
+what its Status report's Tx Message holds
+======================================================================
+
+Source: https://github.com/WSJTX/wsjtx, tag v3.0.2 (the WSJT-X project's own
+repository). Files read whole on 2026-12-07 from
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/widgets/logqso.cpp
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/widgets/mainwindow.cpp
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/Configuration.ui
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/Configuration.cpp
+This file records facts and line numbers in our own words, with single
+expressions quoted where the exact condition is the fact. It is not a copy of
+the source. Nothing here was observed in a running WSJT-X, except where a line
+says so.
+
+Authority for: the README's and the Setup pane's instruction for logging
+without WSJT-X's Log QSO window; `Sources/Core/Digital/DigitalProgress.swift`
+(the decode list's contact line).
+
+
+1. The three logging checkboxes (Settings > Reporting)
+------------------------------------------------------
+
+Configuration.ui
+  2218-2225  checkbox `prompt_to_log_check_box`, text "Promp&t me to log QSO".
+             Tooltip: the program pops up a partially completed Log QSO dialog
+             when you send a 73 or free text message.
+  2270-2277  checkbox `cbAutoLog`, text "Log automatically". Tooltip: check to
+             have QSOs logged automatically, when complete.
+  2280-2287  checkbox `cbContestingOnly`, text "Contesting only", beside it.
+             Tooltip: use 'Log automatically' only for special operating
+             activities.
+
+Configuration.cpp
+  2608-2610  settings keys and defaults: PromptToLog false, AutoLog true,
+             ContestingOnly true.
+  4546-4556  ticking "Prompt me to log QSO" unticks "Log automatically" and
+             disables "Contesting only"; ticking "Log automatically" unticks
+             "Prompt me to log QSO" and enables "Contesting only".
+
+
+2. What decides: shown, or accepted without showing
+---------------------------------------------------
+
+widgets/logqso.cpp, end of LogQSO::initLogQSO, lines 352-362. The Log QSO
+dialog accepts itself (logs with no window) when this holds, and is shown
+otherwise:
+
+    SpOp::FOX == special_op
+    || (m_config->autoLog () && ((SpOp::NONE < special_op && special_op < SpOp::FOX)
+        || SpOp::ARRL_DIGI == special_op || !m_config->contestingOnly ()))
+
+So, with no special operating activity (ordinary FT8 or FT4):
+  - "Log automatically" on, "Contesting only" off  -> logged, no window.
+  - "Log automatically" on, "Contesting only" on (the defaults) -> the Log QSO
+    window is shown and waits for OK.
+  - "Prompt me to log QSO" on -> the window is shown.
+  - neither on -> nothing starts the log step; the operator presses Log QSO.
+
+widgets/mainwindow.cpp
+  1028-1029  `logQSOTimer` fires `on_logQSOButton_clicked`, which (10530,
+             10594) calls `initLogQSO`.
+  8105-8118  the timer is started when the first 73 of a contact is sent and
+             either "Prompt me to log QSO" or "Log automatically" is on. So
+             the contact is logged as this station's 73 (or RR73) goes out.
+
+Seen on the operator's station, 2026-12-07 (WSJT-X 3.0.2, its settings file
+read, not edited): AutoLog=true, ContestingOnly=true, PromptToLog=true,
+SpecialOpActivity=false — and the Log QSO window came up, as the condition
+above says it must.
+
+Network/NetworkMessage.hpp (banked beside this file) has no inbound message
+that logs a contact: QSO Logged (5) and Logged ADIF (12) are outbound only.
+Another program cannot press OK for the operator.
+
+
+3. Status's Tx Message
+----------------------
+
+widgets/mainwindow.cpp
+  13955-13989 `statusUpdate` sends, as the Status message's last field,
+             `m_currentMessage`.
+  8071-8078  `m_currentMessage` is set to the message being transmitted when a
+             transmission starts, and a Status is sent if it changed. Nothing
+             clears it when the transmission ends: between transmissions it is
+             the message last sent.
+  8083-8086  while tuning it is "TUNE".
+
+
+4. The standard messages' shapes
+--------------------------------
+
+widgets/mainwindow.cpp, `genStdMsgs`, 9564-9711. With `t0` = the other
+station's call, a space, this station's call, a space (9591, 9595):
+  Tx1  t0 + this station's 4-character grid (9600-9602); with a non-standard
+       call on this side, the two calls alone, the other in angle brackets
+       (9596, 9601).
+  Tx2  t0 + the report, printed "%+2.2d" (9613, 9655) — in a special operating
+       activity, the contest's exchange instead (9633-9654).
+  Tx3  t0 + "R" + the report (9656) — or "R " + the contest exchange (9657).
+  Tx4  t0 + "RR73" or "RRR" (9699).
+  Tx5  t0 + "73" (9707); with a non-standard call, the other call and "73"
+       alone (9781).
+Either call may be written in angle brackets (9596-9597, 9701-9702,
+9709-9710). A CQ begins "CQ " (8080 tests for "^(CQ|QRZ) ").

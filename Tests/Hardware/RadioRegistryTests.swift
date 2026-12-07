@@ -111,6 +111,23 @@ final class RadioRegistryTests: XCTestCase {
         }
     }
 
+    /// A program linked to the app — WSJT-X — talks to the app, and the app
+    /// turns what it asks into the connected radio's own commands. The app
+    /// holds the radio's connection, which for a serial radio is the only one
+    /// it has, so a radio the app cannot key is one the linked program cannot
+    /// transmit on. Every radio must therefore be keyable for it: over CAT
+    /// (`TransmitControlCapable`) or by its driver's own key for a program
+    /// (`ProgramTransmitCapable`).
+    func testEveryRadioCanBeKeyedForALinkedProgram() {
+        for descriptor in RadioRegistry.all {
+            let driver = descriptor.makeDriver()
+            XCTAssertTrue(
+                driver is any TransmitControlCapable || driver is any ProgramTransmitCapable,
+                "\(descriptor.id) cannot be keyed for a linked program"
+            )
+        }
+    }
+
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make
     /// it silently return whichever was listed first.
     func testRadioIDsAreUnique() {
