@@ -648,4 +648,159 @@ final class DigitalLinkTests: XCTestCase {
         XCTAssertTrue(h.link.list.entries.isEmpty)
         h.link.stop()
     }
+
+    // MARK: Highlights in WSJT-X's Band Activity pane
+
+    /// A Highlight Callsign datagram read back: the call and its background
+    /// (nil = an invalid QColor, a clear). Read field by field in the header's
+    /// order, independent of the encoder.
+    private struct SentHighlight: Equatable {
+        let call: String
+        let background: WSJTXColor?
+    }
+
+    private func highlights(_ sent: [(Data, UDPPeer)]) -> [SentHighlight] {
+        sent.compactMap { data, _ in
+            var r = QtDataStreamReader(data)
+            guard (try? r.uint32()) != nil, (try? r.uint32()) != nil, (try? r.uint32()) == 13,
+                  (try? r.utf8()) != nil, let call = try? r.utf8(), let spec = try? r.uint8() else { return nil }
+            var words: [UInt16] = []
+            for _ in 0..<5 {
+                guard let hi = try? r.uint8(), let lo = try? r.uint8() else { return nil }
+                words.append(UInt16(hi) << 8 | UInt16(lo))
+            }
+            return SentHighlight(call: call, background: spec == 0 ? nil
+                                 : WSJTXColor(red: words[1], green: words[2], blue: words[3]))
+        }
+    }
+
+    /// The calls WSJT-X would hold highlighted after each datagram, replayed.
+    private func activeCounts(_ sent: [SentHighlight]) -> [Int] {
+        var active: Set<String> = []
+        return sent.map { h in
+            if h.call == WSJTXCommand.clearAllCallsign { active = [] }
+            else if h.background == nil { active.remove(h.call) }
+            else { active.insert(h.call) }
+            return active.count
+        }
+    }
+
+    func testEachListedCallerIsHighlightedOncePerStatusChange() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota, worked: { probe in
+            document.log.qsos.contains { $0.call == probe.call && $0.band == probe.band }
+        }))
+        await h.linked()
+        let blue = SpotStatus.unworked.highlight.background
+        let grey = SpotStatus.worked.highlight.background
+
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        XCTAssertEqual(highlights(h.udp.sent), [SentHighlight(call: "K1ABC", background: blue)])
+
+        // Decoded again next period, and a second caller: only the newcomer is sent.
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42", timeMs: 66_150_000)))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W9XYZ EN52", timeMs: 66_150_000)))
+        XCTAssertEqual(highlights(h.udp.sent), [SentHighlight(call: "K1ABC", background: blue),
+                                                SentHighlight(call: "W9XYZ", background: blue)])
+
+        // K1ABC is worked: one datagram for the one call whose colour changed.
+        document.append(qsos: [QSO(call: "K1ABC", band: .m20, modeClass: .digital, rawMode: "FT8",
+                                   sent: [:], rcvd: [:])], undoManager: nil)
+        await h.settle()
+        XCTAssertEqual(highlights(h.udp.sent).dropFirst(2), [SentHighlight(call: "K1ABC", background: grey)])
+
+        // A restatus that changes nothing sends nothing.
+        await h.datagram(WSJTXWire.status())
+        h.link.attach(sink(document, contest: try pota, worked: { probe in
+            document.log.qsos.contains { $0.call == probe.call && $0.band == probe.band }
+        }))
+        XCTAssertEqual(highlights(h.udp.sent).count, 3)
+
+        // The list emptied: both callers' highlights cleared.
+        await h.datagram(WSJTXWire.clear())
+        XCTAssertEqual(highlights(h.udp.sent).dropFirst(3).sorted { $0.call < $1.call },
+                       [SentHighlight(call: "K1ABC", background: nil), SentHighlight(call: "W9XYZ", background: nil)])
+        XCTAssertTrue(h.udp.sent.allSatisfy { $0.1 == WSJTXWire.peer })
+        h.link.stop()
+    }
+
+    func testNoHighlightWithoutALogToJudgeBy() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        XCTAssertEqual(h.link.list.entries.count, 1)
+        XCTAssertEqual(highlights(h.udp.sent), [], "no log: the list's blue is a default, not a verdict")
+        h.link.stop()
+    }
+
+    /// A listener that notes any send made after it was closed.
+    private final class CloseOrderUDP: UDPListening, @unchecked Sendable {
+        let inner = FakeUDPListener()
+        private(set) var sentAfterClose = 0
+        var onDatagram: (@Sendable (Data, UDPPeer) -> Void)? {
+            get { inner.onDatagram }
+            set { inner.onDatagram = newValue }
+        }
+        func send(_ data: Data, to peer: UDPPeer) {
+            if inner.isClosed { sentAfterClose += 1 }
+            inner.send(data, to: peer)
+        }
+        func close() { inner.close() }
+    }
+
+    func testStopClearsHighlights() async throws {
+        let h = DigitalLinkHarness()
+        let udp = CloseOrderUDP()
+        h.link.makeUDP = { _ in udp }
+        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.start(.init())   // not running: launched, so stop also closes it
+        for data in [WSJTXWire.heartbeat(), WSJTXWire.status(),
+                     WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42"))] {
+            udp.inner.receive(data, from: WSJTXWire.peer)
+            await h.settle()
+        }
+        XCTAssertEqual(highlights(udp.inner.sent).count, 1)
+        h.link.stop()
+        let afterDecode = Array(udp.inner.sent.dropFirst())
+        XCTAssertEqual(highlights(afterDecode), [SentHighlight(call: "K1ABC", background: nil),
+                                                 SentHighlight(call: WSJTXCommand.clearAllCallsign, background: nil)])
+        XCTAssertEqual(afterDecode.last?.0, WSJTXCommand.close(id: "WSJT-X").encoded(schema: 3),
+                       "the clears go before Close, which stays last")
+        XCTAssertEqual(udp.sentAfterClose, 0, "everything went out before the listener closed")
+        XCTAssertTrue(udp.inner.isClosed)
+    }
+
+    func testNoMoreThanAHundredActiveHighlights() async throws {
+        XCTAssertEqual(DigitalLink.highlightLimit, 100, "NetworkMessage.hpp: \"no more than 100\"")
+        let h = DigitalLinkHarness()
+        h.link.attach(sink(potaDocument(), contest: try pota))
+        await h.linked()
+        for i in 0..<150 {
+            await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W\(i)XX", timeMs: 66_135_000 + UInt32(i / 10) * 15_000)))
+        }
+        let counts = activeCounts(highlights(h.udp.sent))
+        XCTAssertLessThanOrEqual(counts.max() ?? 0, DigitalLink.highlightLimit)
+        XCTAssertEqual(counts.last, h.link.list.entries.count, "exactly the listed callers stay highlighted")
+        h.link.stop()
+    }
+
+    func testAtTheLimitTheOldestHighlightIsClearedFirst() async throws {
+        let h = DigitalLinkHarness()
+        h.link.highlightLimit = 2
+        h.link.attach(sink(potaDocument(), contest: try pota))
+        await h.linked()
+        for call in ["K1AAA", "K1BBB", "K1CCC"] {
+            await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ \(call)")))
+        }
+        let blue = SpotStatus.unworked.highlight.background
+        XCTAssertEqual(highlights(h.udp.sent), [
+            SentHighlight(call: "K1AAA", background: blue),
+            SentHighlight(call: "K1BBB", background: blue),
+            SentHighlight(call: "K1AAA", background: nil),
+            SentHighlight(call: "K1CCC", background: blue),
+        ])
+        XCTAssertEqual(activeCounts(highlights(h.udp.sent)).max(), 2)
+        h.link.stop()
+    }
 }

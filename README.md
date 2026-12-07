@@ -392,6 +392,14 @@ to come.
   county the app remembers for a call never turns it red. The header shows
   WSJT-X's mode, dial frequency, Tx state and DX call. A line under it says
   what the open log will do with an FT8 contact before you make one.
+- **The same colours appear in WSJT-X's own Band Activity pane,** so you see
+  them next to the waterfall: each listed caller's lines get a grey, red or
+  blue background with black text, which reads the same in a light or dark
+  pane. A colour is sent to WSJT-X only when it changes, a caller who drops
+  off the list is cleared, and no more than 100 are held at once (WSJT-X's
+  own guidance). Nothing is coloured until a log is open. Disconnecting
+  clears them. Like the rest of the link, this has not been tried against a
+  running WSJT-X.
 - **The list never takes the keyboard.** The cursor stays in the entry row,
   and CW and phone logging carry on with the list open. **⇧⌘↑ / ⇧⌘↓** move the
   selection. **⇧⌘Return** answers the selected CQ, as a double-click in
@@ -1801,7 +1809,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4014 unit tests**, none of which need hardware, a network or a microphone —
+**4021 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

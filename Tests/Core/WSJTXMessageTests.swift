@@ -339,6 +339,44 @@ final class WSJTXMessageTests: XCTestCase {
         XCTAssertEqual(sent, expected)
     }
 
+    /// Highlight Callsign (13): id, callsign, background QColor, foreground
+    /// QColor, highlight last. A QColor is qtbase's `operator<<` for stream
+    /// versions 7 and later (`qt-datastream-format.md`): qint8 spec, then
+    /// quint16 alpha, red, green, blue, pad. nil is an invalid QColor: spec 0
+    /// and the fields `QColor::invalidate()` leaves.
+    func testHighlightBytes() {
+        let coloured = hex(magic, schema3,
+                           "00 00 00 0d",                    // type 13: Highlight Callsign
+                           id,
+                           "00 00 00 05  4b 31 41 42 43",    // callsign: "K1ABC"
+                           "01",                             // background spec: 1 = Rgb
+                           "ff ff",                          //   alpha: opaque
+                           "ff ff  38 38  3c 3c",            //   red, green, blue
+                           "00 00",                          //   pad
+                           "01  ff ff  00 00  00 00  00 00  00 00",  // foreground: Rgb, opaque black
+                           "00")                             // highlight last: false
+        let sent = WSJTXCommand.highlight(id: "WSJT-X", call: "K1ABC",
+                                          background: WSJTXColor(red: 0xFFFF, green: 0x3838, blue: 0x3C3C),
+                                          foreground: WSJTXColor(red: 0, green: 0, blue: 0),
+                                          lastOnly: false).encoded(schema: 3)
+        XCTAssertEqual(sent, coloured)
+
+        let cleared = hex(magic, schema3,
+                          "00 00 00 0d", id,
+                          "00 00 00 09  43 4c 45 41 52 41 4c 4c 21",   // callsign: "CLEARALL!"
+                          "00  ff ff  00 00  00 00  00 00  00 00",     // background: spec 0 = Invalid
+                          "00  ff ff  00 00  00 00  00 00  00 00",     // foreground: Invalid
+                          "01")                                        // highlight last: true
+        XCTAssertEqual(WSJTXCommand.highlight(id: "WSJT-X", call: "CLEARALL!", background: nil, foreground: nil,
+                                              lastOnly: true).encoded(schema: 3), cleared)
+    }
+
+    /// Qt's own `setRgb` stores an 8-bit component as `c * 0x101`.
+    func testColourFromEightBitComponents() {
+        XCTAssertEqual(WSJTXColor(red8: 0xFF, green8: 0x38, blue8: 0x00),
+                       WSJTXColor(red: 0xFFFF, green: 0x3838, blue: 0x0000))
+    }
+
     func testEncodedSchemaIsTheOneAsked() {
         let sent = WSJTXCommand.close(id: "WSJT-X").encoded(schema: 2)
         XCTAssertEqual(sent.prefix(8), hex(magic, "00 00 00 02"))

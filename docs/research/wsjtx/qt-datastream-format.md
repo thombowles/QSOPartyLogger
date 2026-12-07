@@ -22,4 +22,41 @@ big-endian throughout, floats written as 64-bit IEEE doubles.
 | `QTime` | `quint32` milliseconds since midnight (Qt 4.0 and later). |
 | `QDate` | `qint64` Julian day number (Qt 5.0 and later; Qt 4 wrote 32 bits). |
 | `QDateTime` (Qt 5.2 and later) | the `QDate` (8 bytes), the `QTime` (4 bytes), then a `quint8` time spec: 0 local, 1 UTC, 2 offset from UTC, 3 time zone. Spec 2 is followed by a `qint32` offset in seconds; spec 3 by a serialized `QTimeZone`. `NetworkMessage.hpp` says WSJT-X avoids spec 3. |
-| `QColor` | **Not decoded by this app.** The codec implements no message that carries one (Highlight Callsign is not sent), so the layout was not banked. |
+| `QColor` | See below. Written (Highlight Callsign), never read. |
+
+## `QColor`
+
+Fetched 2026-12-06 from qtbase branch 5.15:
+
+- `src/gui/painting/qcolor.cpp` (https://raw.githubusercontent.com/qt/qtbase/5.15/src/gui/painting/qcolor.cpp):
+  `operator<<(QDataStream &, const QColor &)`, `operator>>`, `QColor::invalidate()`,
+  `QColor::setRgb(int, int, int, int)`, `QColor::fromRgb`.
+- `src/gui/painting/qcolor.h` (https://raw.githubusercontent.com/qt/qtbase/5.15/src/gui/painting/qcolor.h):
+  `enum Spec { Invalid, Rgb, Hsv, Cmyk, Hsl, ExtendedRgb }`, so `Invalid` is 0
+  and `Rgb` is 1; the private `argb` struct holds `ushort` alpha, red, green,
+  blue, pad, in that order.
+
+The writer branches on the stream version. Below version 7 it writes one
+`quint32` (the colour's 8-bit `QRgb`, or `0x49000000` for an invalid colour).
+From version 7 on it writes 11 bytes:
+
+| Field | Type |
+| --- | --- |
+| spec | `qint8` — the colour's `Spec` |
+| alpha | `quint16` |
+| red | `quint16` |
+| green | `quint16` |
+| blue | `quint16` |
+| pad | `quint16` |
+
+WSJT-X writes with `Qt_5_4` (schema 3) or `Qt_5_2` (schema 2). The numeric
+values of the `QDataStream::Version` enumerators are in `qdatastream.h`, which
+was not fetched; that both Qt 5 versions are 7 or above (so take the 11-byte
+path) is inferred, not read. Nothing was tried against a running WSJT-X.
+
+- **A valid RGB colour:** spec 1, alpha `0xFFFF` for opaque, then each
+  component as 16 bits. `setRgb` and `fromRgb` store an 8-bit component as
+  `c * 0x101` (so `0xFF` is `0xFFFF`), and set pad to 0.
+- **An invalid colour** (`QColor::invalidate()`): spec 0, alpha `0xFFFF`
+  (`USHRT_MAX`), red, green, blue and pad 0. The reader takes spec 0 as invalid
+  whatever follows.

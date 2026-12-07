@@ -47,6 +47,12 @@ import Foundation
 // Whether WSJT-X applies a kept T/R period that no longer suits the new mode is
 // not stated by the header ("Invalid or unrecognized values will be silently
 // ignored"); nothing was tried against a running WSJT-X.
+//
+// HIGHLIGHT CALLSIGN 13: id, callsign, background QColor, foreground QColor,
+// highlight last (bool), in the header's order. An invalid QColor in either
+// field clears that call's highlight; the callsign "CLEARALL!" clears WSJT-X's
+// whole list (but, per the header, not what is already on screen). QColor's
+// wire form is `qt-datastream-format.md`'s, from qtbase's own `operator<<`.
 
 struct WSJTXStatus: Equatable, Sendable {
     var id: String; var dialFrequencyHz: UInt64; var mode: String; var dxCall: String
@@ -157,12 +163,30 @@ enum WSJTXMessage: Equatable, Sendable {
     }
 }
 
+/// An RGB `QColor` as Qt holds it: 16 bits a component. nil where one is
+/// expected means an invalid `QColor` — in Highlight Callsign, "clear".
+struct WSJTXColor: Equatable, Sendable {
+    var red: UInt16; var green: UInt16; var blue: UInt16
+}
+
+extension WSJTXColor {
+    /// 8-bit components stored the way Qt's `QColor::setRgb` stores them
+    /// (`c * 0x101`, so 0xFF becomes 0xFFFF).
+    init(red8: UInt8, green8: UInt8, blue8: UInt8) {
+        self.init(red: UInt16(red8) * 0x101, green: UInt16(green8) * 0x101, blue: UInt16(blue8) * 0x101)
+    }
+}
+
 enum WSJTXCommand: Equatable, Sendable {
     case reply(to: WSJTXDecode, modifiers: UInt8)
     case haltTx(id: String, autoTxOnly: Bool)
     case configureMode(id: String, mode: String, keeping: WSJTXStatus)
     case switchConfiguration(id: String, name: String)
     case close(id: String)
+    case highlight(id: String, call: String, background: WSJTXColor?, foreground: WSJTXColor?, lastOnly: Bool)
+
+    /// The header's callsign for "clear the whole highlight list".
+    static let clearAllCallsign = "CLEARALL!"
 
     func encoded(schema: UInt32) -> Data {
         var w = QtDataStreamWriter()
@@ -203,7 +227,34 @@ enum WSJTXCommand: Equatable, Sendable {
         case .close(let id):
             w.uint32(6)
             w.utf8(id)
+        case .highlight(let id, let call, let background, let foreground, let lastOnly):
+            w.uint32(13)
+            w.utf8(id)
+            w.utf8(call)
+            w.color(background)
+            w.color(foreground)
+            w.bool(lastOnly)
         }
         return w.data
+    }
+}
+
+private extension QtDataStreamWriter {
+    /// `operator<<(QDataStream &, const QColor &)` for stream versions 7 and
+    /// later: qint8 spec, then quint16 alpha, red, green, blue, pad. A valid
+    /// colour is spec 1 (`Rgb`), opaque; an invalid one is spec 0 (`Invalid`)
+    /// with the fields `QColor::invalidate()` leaves: alpha 0xFFFF, the rest 0.
+    mutating func color(_ c: WSJTXColor?) {
+        uint8(c == nil ? 0 : 1)
+        uint16(0xFFFF)
+        uint16(c?.red ?? 0)
+        uint16(c?.green ?? 0)
+        uint16(c?.blue ?? 0)
+        uint16(0)
+    }
+
+    mutating func uint16(_ v: UInt16) {
+        uint8(UInt8(v >> 8))
+        uint8(UInt8(v & 0xFF))
     }
 }

@@ -144,6 +144,23 @@ final class DigitalLink {
     nonisolated static let unloggedLimit = 50
     nonisolated static let ignoredInstanceLimit = 8
 
+    // MARK: Highlights in WSJT-X's Band Activity pane
+
+    /// `NetworkMessage.hpp`: "limit the number of active highlighting requests
+    /// to no more than 100".
+    nonisolated static let highlightLimit = 100
+    /// The header's limit; a test lowers it to watch the oldest go first.
+    @ObservationIgnored var highlightLimit = DigitalLink.highlightLimit
+    /// What WSJT-X has been asked to show for each call, as far as this app
+    /// knows. Only listed callers, so never more than the list holds.
+    @ObservationIgnored private var highlighted: [String: SpotStatus] = [:]
+    /// When each listed caller was last decoded: the newest are the ones
+    /// highlighted when there are more than the limit. Pruned to the list.
+    @ObservationIgnored private var lastDecoded: [String: UInt64] = [:]
+    @ObservationIgnored private var decodeSequence: UInt64 = 0
+    /// Set by any highlight sent; `CLEARALL!` goes out on letting go only then.
+    @ObservationIgnored private var highlightsSent = false
+
     // MARK: The radio side's state (DigitalLink+Radio.swift)
 
     @ObservationIgnored var tcp: (any TCPServing)?
@@ -180,12 +197,14 @@ final class DigitalLink {
         }
     }
 
-    /// Let go: unkey if holding, switch WSJT-X back to the configuration it
-    /// was found in, send `Close` only if this app launched it, and close both
-    /// listeners. Harmless before `start` and when repeated.
+    /// Let go: unkey if holding, clear the highlights put in WSJT-X's Band
+    /// Activity pane, switch WSJT-X back to the configuration it was found in,
+    /// send `Close` only if this app launched it, and close both listeners.
+    /// Harmless before `start` and when repeated.
     func stop() {
         releaseKey()
         if session != nil {
+            clearHighlights()
             if let original = switchedFrom { send(.switchConfiguration(id: instanceID ?? "", name: original)) }
             if launchedProgram { send(.close(id: instanceID ?? "")) }
         }
@@ -221,9 +240,12 @@ final class DigitalLink {
         cancelTimer = startTimer(Self.watchdogInterval) { [weak self] in self?.tick() }
     }
 
-    /// Everything a session holds, let go. Unkeys first.
+    /// Everything a session holds, let go. Unkeys first; then, while the
+    /// listener can still send, clears any highlights (a restart's case —
+    /// `stop` has already cleared them).
     private func tearDown() {
         releaseKey()
+        clearHighlights()
         cancelTimer?()
         cancelTimer = nil
         session = nil
@@ -341,8 +363,14 @@ final class DigitalLink {
             let verdicts = Verdicts(self)
             let caller = DecodeList.caller(in: d.message)
             list.add(d, status: caller.map { verdicts.status(call: $0.call, grid: $0.grid) } ?? .unworked)
+            if let caller, list.entries.contains(where: { $0.call == caller.call && $0.decode == d }) {
+                decodeSequence &+= 1
+                lastDecoded[caller.call] = decodeSequence
+            }
+            syncHighlights(judged: verdicts.canJudge)
         case .clear:
             list.clear()
+            syncHighlights(judged: false)
         case .qsoLogged(let qso):
             log(qso)
         case .close:
@@ -362,7 +390,8 @@ final class DigitalLink {
         list.clear()
         launchedProgram = false
         phase = .listening
-        refreshVerdicts()
+        refreshVerdicts()   // forgets the highlights: the program showing them is gone
+        highlightsSent = false
     }
 
     /// On the first Status of a session: switch to the configured
@@ -437,6 +466,10 @@ final class DigitalLink {
             multiplierKeys = contest == nil ? [] : (link.sink?.multiplierKeys() ?? [])
         }
 
+        /// A log, its rules and WSJT-X's band are all known, so a status is a
+        /// verdict and not the list's default.
+        var canJudge: Bool { sink != nil && contest != nil && band != nil }
+
         @MainActor func status(call: String, grid: String?) -> SpotStatus {
             guard let sink, let contest, let band else { return .unworked }
             return DigitalContact.status(call: call, grid: grid, band: band, rawMode: rawMode,
@@ -450,12 +483,71 @@ final class DigitalLink {
     private func refreshVerdicts() {
         let verdicts = Verdicts(self)
         list.restatus { verdicts.status(call: $0.call, grid: $0.grid) }
+        syncHighlights(judged: verdicts.canJudge)
         if let sink, let contest = verdicts.contest, let status {
             notice = DigitalContact.notice(rawMode: status.mode, log: sink.document.log, contest: contest,
                                            contestName: sink.contestName())
         } else {
             notice = nil
         }
+    }
+
+    // MARK: Highlighting in WSJT-X
+
+    /// Bring WSJT-X's Band Activity colours into line with the list: each
+    /// listed caller in its status's colour (`SpotStatus.highlight`), sent
+    /// only when that colour changes or the caller newly enters the list; a
+    /// caller gone from the list is cleared. At most `highlightLimit` are
+    /// held — the most recently decoded — and room is made, oldest first,
+    /// before a new one is sent. Nothing is coloured while no log can judge
+    /// (`judged` false): the list's blue is then a default, not a verdict.
+    /// "Highlight last" is false: the colour belongs to the call, so every
+    /// line of it in the pane shows it.
+    private func syncHighlights(judged: Bool) {
+        let listed = Set(list.entries.map(\.call))
+        lastDecoded = lastDecoded.filter { listed.contains($0.key) }
+        var wanted: [String: SpotStatus] = [:]
+        if judged {
+            for entry in list.entries.sorted(by: { isNewer($0.call, than: $1.call) }).prefix(max(0, highlightLimit)) {
+                wanted[entry.call] = entry.status
+            }
+        }
+        let id = instanceID ?? ""
+        for call in highlighted.keys.sorted(by: { isNewer($1, than: $0) }) where wanted[call] == nil {
+            highlighted[call] = nil
+            send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false))
+        }
+        for (call, status) in wanted.sorted(by: { isNewer($1.key, than: $0.key) }) where highlighted[call] != status {
+            highlighted[call] = status
+            let colours = status.highlight
+            send(.highlight(id: id, call: call, background: colours.background, foreground: colours.foreground,
+                            lastOnly: false))
+            highlightsSent = true
+        }
+    }
+
+    /// Decoded more recently; ties (never decoded) by call, so the order is fixed.
+    private func isNewer(_ a: String, than b: String) -> Bool {
+        let (x, y) = (lastDecoded[a] ?? 0, lastDecoded[b] ?? 0)
+        return x != y ? x > y : a > b
+    }
+
+    /// Every held highlight cleared, then `CLEARALL!` for anything this app
+    /// lost track of — the header says it empties WSJT-X's list but leaves
+    /// the screen, which is why each call is cleared first. Bounded by the
+    /// limit. Sent only while the session can still reach WSJT-X.
+    private func clearHighlights() {
+        let id = instanceID ?? ""
+        for call in highlighted.keys.sorted(by: { isNewer($1, than: $0) }) {
+            send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false))
+        }
+        if highlightsSent {
+            send(.highlight(id: id, call: WSJTXCommand.clearAllCallsign, background: nil, foreground: nil,
+                            lastOnly: false))
+        }
+        highlighted = [:]
+        lastDecoded = [:]
+        highlightsSent = false
     }
 
     // MARK: Logging

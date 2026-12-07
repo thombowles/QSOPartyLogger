@@ -1232,7 +1232,12 @@ and `voice_transports.md` says where they were consulted.
   [`qt-datastream-format.md`](research/wsjtx/qt-datastream-format.md): Qt's
   documentation page lists the types but prints no layouts, so they come from
   qtbase 5.15's own `qdatastream.cpp` and `qdatetime.cpp` (fetched
-  2026-12-06). Nothing was captured from a running WSJT-X.
+  2026-12-06). `QColor`, which Highlight Callsign carries, is from qtbase
+  5.15's `qcolor.cpp` (its stream operators, `invalidate()`, `setRgb`) and
+  `qcolor.h` (the `Spec` enum), fetched 2026-12-06, in the same file. The
+  highlight colours themselves are the band map's system grey, red and blue
+  as AppKit reports them in the light appearance (`SpotStatus.highlight`).
+  Nothing was captured from a running WSJT-X.
 - **DX Lab Commander protocol, WSJT-X's side** (FT8/FT4 radio link):
   `Transceiver/DXLabSuiteCommanderTransceiver.cpp` and `.hpp` from the WSJT-X
   source repository (sourceforge.net/p/wsjt/wsjtx, master, fetched 2026-12-06),

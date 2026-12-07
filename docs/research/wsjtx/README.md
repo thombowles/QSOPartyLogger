@@ -9,4 +9,4 @@ Constitution Article 1: the codecs' field lists and literals trace to these file
 | `NetworkMessage.hpp` | https://sourceforge.net/p/wsjt/wsjtx/ci/master/tree/Network/NetworkMessage.hpp?format=raw (WSJT-X's own header; its comment is the protocol's definition) | 2026-12-06 |
 | `DXLabSuiteCommanderTransceiver.cpp` | https://sourceforge.net/p/wsjt/wsjtx/ci/master/tree/Transceiver/DXLabSuiteCommanderTransceiver.cpp?format=raw (WSJT-X's own client for the DX Lab Commander protocol: every command it writes, every reply it parses, its mode names) | 2026-12-06 |
 | `DXLabSuiteCommanderTransceiver.hpp` | https://sourceforge.net/p/wsjt/wsjtx/ci/master/tree/Transceiver/DXLabSuiteCommanderTransceiver.hpp?format=raw (its header) | 2026-12-06 |
-| `qt-datastream-format.md` | https://doc.qt.io/qt-5/datastreamformat.html, "Serializing Qt Data Types", summarised in our own words | 2026-12-06 |
+| `qt-datastream-format.md` | https://doc.qt.io/qt-5/datastreamformat.html, "Serializing Qt Data Types", summarised in our own words; the layouts from qtbase 5.15's own source (`qdatastream.cpp`, `qdatetime.cpp`, and for `QColor` `qcolor.cpp` and `qcolor.h`) | 2026-12-06 |
