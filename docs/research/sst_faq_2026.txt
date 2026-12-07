@@ -1,0 +1,69 @@
+
+K1USN SST FREQUENTLY ASKED QUESTIONS 
+20 wpm seems fast for this event, can I go slower?
+Absolutely! 20 wpm is the maximum speed for this event. We encourage operators to use any speed slower than 20wpm they are comfortable with. Remember the objective for this event is to practice using CW on the air in a comfortable way.
+Do I need to call CQ to generate QSO’s?
+No. Tune around and find others calling CQ at comfortable speed and call that station. This is called S&P operating (Search and Pounce). Eventually you will get comfortable enough to call CQ yourself. Calling CQ and working many stations is called “Running”.
+Do I need to use N1MM Logger + to log contacts in the SST?
+No it’s not required. Any logging program will work including paper. However, you need to record station callsigns and the State/Province or DXCC country for each band you operate on. We highly recommend using N1MM Logger + because it automatically tracks all this information for you after installing the UDC file.
+How is the score calculated ?
+1 point for each QSO regardless of QTH
+Multipliers are the sum of States, Provinces and DXCC Countries
+No DXCC credit for the USA lower 48 States or Canada QSO’s just State or Province (applies to USA/Canada/all DX)
+DXCC Multiplier for stations worked outside the USA lower 48 states and Canada (applies to USA/Canada and all DX)
+Stations outside USA and Canada get credit for State/Province mult only, no K or VE DX mult
+DX is anything outside the USA lower 48 States and Canada (KH6 and KL7 are DX)
+Work each station once per band
+Score = Totals QSO’s x Total Multipliers (the same as total points x total multipliers)
+Let’s say you work 12 stations in 6 states, 1 Province and 3 DXCC countries. That’s 12 points and a total of 10 multipliers. (6+1+3)
+The score is 12 x 10 = 120 (There is a sample log in Rules document)
+I noticed strange scoring in N1MM + Did I do something wrong?
+You may have seen a situation where you have more multipliers than QSO’s, or MULT1 (State/Prov) and MULT 2 (DX) credits for the same station. These problems were caused by some states, provinces and countries having the same abbreviation or prefix. For example ON, LA, OK, CT, and CO. You could get MULT 1 and MULT 2 credit for working a CO station in Cuba before working a Colorado station. 
+This original UDC file design didn’t expect the same abbreviations. There should only be one MULT per station regardless of the callsign or QTH.
+The simple solution is to enter DX for all DX QSO’s, not the country prefix. For example, a QSO with ON6PQ should be entered as ON6PQ Pat DX, not ON6PQ Pat ON. An updated UDC file has taken care of this problem
+Don’t panic during the SST ! You can always go back into N1MM and make log changes after the SST is over. Right Click on the callsign in the log window and edit the QSO if necessary. After the edit(s) are done Rescore the contest under the Tools drop down.
+It’s always best to get the QSO right during the SST. That editing skill comes with practice.
+What are the Canadian Province Multipliers ? 
+N1MM Logger + uses data from tables that are part of the program installation. 
+The program keeps track of provinces and calculates the score from data entered in the log screen.
+During a Canadian QSO you enter the Op’s name and province abbreviation. This would normally be what the Op sends or what K1USN SST call history does automatically. The table below shows the correct abbreviations for Canadian Provinces. 
+However there is one Province that causes a scoring problem…..
+A Newfoundland station sends his province as NL (or call history enters that automatically). That will result in a missed multiplier because NL is not in the table shown. For Newfoundland QSO’s only the province abbreviation needs to be changed to NF. 
+You can edit the fields in N1MM during the QSO before hitting the enter button. 
+All other Canadian provinces work correctly via manually or call history entered QSO’s. 
+I get an error message when downloading the N1MM+ UDC file
+The error message is probably caused by ‘double clicking’ the UDC file and having Adobe Acrobat reader as your default opening program. The Adobe Acrobat Reader error message looks like this:
+There is no need to open the UDC file. N1MM Logger+ uses the UDC automatically once properly moved into your MyDocuments\N1MMlogger+\UserDefinedContests folder. This can be done by dragging and dropping or copying and pasting.
+There is information on the K1USN website on the procedure for downloading the UDC file. [https://www.google.com/url?q=http://www.k1usn.com/sst.html&sa=D&source=editors&ust=1796655005874303&usg=AOvVaw2Dx7O_aoZ9ymBQtuHonyyd] [https://www.google.com/url?q=http://www.k1usn.com/sst.html&sa=D&source=editors&ust=1796655005874375&usg=AOvVaw1mZKo0PrbXlv2_nXxIMDkM] http://www.k1usn.com/sst.html.
+Note: You have to close and restart N1MM+ after moving the UDC file into the UserDefinedContests folder. The UDC file won’t work until this step is completed.
+How do I find the correct folder on my computer for the UDC file?
+There are several ways to find the UserdefinedContests folder. You can search your computer hard drive by looking for UserDefinedContests. 
+If you have N1MM+ installed on your computer, start the program and click on Help at the top right side of the data entry window. A drop down menu will appear. Near the bottom of the list click on Open Explorer on Users Files Directory. The UserDefinedContests folder will appear (along with a bunch of other folders). Click on the UserdefinedContests folder to open it. You can drag and drop (or copy and paste) the UDC file into this folder. 
+For your records you should make a note of the path to this folder starting with your harddrive identifier which is usually C:\ on most computers.
+Do I need to send in a Cabrillo (.log) or .adif file to the K1USN Radio Club?
+NO. Thanks to Bruce WA7BNM you can upload results to the 3830scores.com website. Select the K1USNSST submittal form and enter your log information. The scores for all entrants will be posted in a K1USN SST Summary also visible on 3830scores.com. 
+There is a full explanation on using 3830scores.com in the K1USN SST Using 3830 document
+I tried to enter my score into 3830scores but the entry form wasn’t there ?
+The most likely explanation for this is “You waited too long to submit the score”. There is a rule in place that requires score submission within 2 days of the contest. This means by Sunday at 2359 UTC for the Friday SST and Tuesday at 2359 UTC for the Sunday SST. The submission rule is in place to prevent entering data into the wrong contest. All contests have entry deadlines and it’s important to pay attention to this rule. 
+It’s best to post your score immediately after the SST concludes. If you wait too long and go past the “due within 2 days” rule, the submittal form will disappear from 3830.
+Do I have to stay within the recommended frequency ranges?
+It’s OK to spread out beyond the first 28 to 45 kHz on 80, 40 , 20, 15 and 10M. However on 160M we recommend an upper limit of 1.825 kHz. On 160M there is a DX window between 1.830 and 1.840. In addition, the 160M FT8 frequency is 1.840. We do not want to create unnecessary QRM during the SST. Unless you have a really good 160M receiving antenna you can easily “step on” a station you can’t hear, especially in the DX window. 
+Remember as part of good operating practice it’s always best to send QRL before calling CQ (Is this frequency in use?). It’s not always possible to hear both sides of a QSO.
+Why was Monday at 0000 - 0100 UTC chosen as the time for the SST?
+The day and time selection was chosen after reviewing feedback from a large survey. 0000 UTC translates into Sunday evening at 7pm EST in the eastern USA. That changes to 8pm when daylight savings time starts. 
+In general, most weekend contests end by Monday at 0000 UTC which should reduce QRM.
+However, there may be special cases where the SST will move to the next day. Some contests (like the ARRL Sweepstakes) operate until 0300 UTC on Monday. In this situation calling CQ SS and CQ SST are so similar we would not want to cause unnecessary QRM during the SST.
+Watch the K1USN SST website for special operating announcements
+Why was Friday at 2000 - 2100 UTC added as a second SST?
+This additional SST was added to make it easier for European hams to participate in this slow speed event. The original SST time (Monday’s at 0000 UTC) is difficult for anyone going to work the next morning in Europe. 
+Although the second SST was focused on increasing EU participation, anyone interested is encouraged to participate. The rules are exactly the same as the original K1USN SST.
+What are call history files and how do they work?
+A call history file is a text file that gets imported and “enabled” by a logging program like N1MM Logger+. The file is a list of past contest participants and the contest exchange information. These files are created by submitting contest logs to call history file managers. There is a K1USN SST call history file listed on the N1MM Logger + call history website.
+Call history is an advanced tool that helps increase contest QSO rate per hour. When CW speeds increase to 30 wpm and above it becomes difficult to accurately type exchange data into N1MM +.
+Call history is one of many tools available to contest operators. However, for new CW operators we recommend becoming proficient at copying CW at slow speeds and entering data manually first. 
+Benefits
+Call history files assist with high QSO rates needed by operators trying to win contests. Automatic data entry can be a competitive advantage. Making small edits in an exchange is faster than typing the whole exchange.
+Limitations
+Call history files are only as good as the data used to make them. Stations change call signs and locations all the time.
+During an event you need to COPY the exchange data being sent. If there is a difference between what you copy and call history, what you should ALWAYS log what you copy. Relying on call history data alone may result in a “busted” QSO. Many big contests like CQ WW CW keep track of log accuracy and penalize you for errors like incorrect call sign, wrong exchange, etc.. 
+

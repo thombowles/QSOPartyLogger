@@ -622,6 +622,41 @@ Entries are in contest-date order.
   from the 2025 edition and moved to the 2026 one (posted 2026-10-05, adopted
   2026-12-02), which changes no rule it encodes; two inferences keep it partial.
 
+### Standing weekly contests
+
+These have no dates. The sponsor prints a formula — a weekday and a UTC hour —
+and the party file carries exactly that (`weeklySessions`, constitution
+Article 19 as amended 2026-12-07). Contest Setup shows the next session, the
+dashboard's upcoming list always has it, and **each session is its own entry
+in the history**, because the sponsors take a score per session.
+
+- **K1USN Slow Speed Test (SST)** (every Monday 0000–0100Z and every Friday
+  2000–2100Z) — an hour of CW at **20 WPM or less**, built from the K1USN
+  Radio Club's own rules document, FAQ and 3830 guide. The exchange is
+  **name + location, no report** — state, province, or the literal `DX`
+  ("For DX stations use DX, not the country prefix") — and every contact is
+  one point. **Multipliers are states + provinces + DXCC countries, counted
+  again on each band**, the same for every entrant. The per-band count is
+  *shown*, never stated: the sponsor's sample log credits Massachusetts on
+  80, 40 and 20 m and reaches 12 × (7 + 3) = 120, and
+  [`gen_sst.py`](research/gen_sst.py) and the tests replay its twelve rows.
+  A DX multiplier is the DXCC country **of the callsign** behind the `DX`;
+  type `ON` for ON6PQ and it is still Belgium, once. **The province list is
+  the sponsor's own 14** — Newfoundland is `NF`, Labrador `LB`, and `NL` is
+  refused, because the sponsor's table has no such row ("will result in a
+  missed multiplier"). DC counts with the states. The default F1 is the
+  sponsor's `CQ SST`. **No log is submitted** — scores go to
+  3830scores.com within two days, as QSOs and multipliers per band, which
+  the sidebar shows; the Cabrillo header `K1USNSST` is the WA7BNM
+  registry's and the export is for your own records. One caveat raises a
+  warning: the rules class **Alaska and Hawaii** as DX, but those stations
+  send `AK` and `HI` (the N1MM call history file records them that way), so
+  the app accepts what was sent — one multiplier per band either way,
+  unless one Alaskan is logged `AK` and another `DX` on the same band, which
+  counts the place twice. **Not modelled, deliberately:** the speed limit
+  (the keyer speed is yours), the Academy class, and sessions the sponsor
+  moves or replaces — it announces those on its page only. Fully verified.
+
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in
 contest-date order — Vermont, Minnesota, British Columbia, South Carolina, North

@@ -62,11 +62,12 @@ final class NoCountyPartyTests: XCTestCase {
 
     /// The parties that genuinely enumerate nothing: the Skeeter Hunt, whose
     /// multipliers are entirely the standard tables, and FOBB, whose S/P/C
-    /// is validated against those tables and multiplies nothing at all. A
-    /// party shipping empty joins this roster deliberately.
+    /// is validated against those tables and multiplies nothing at all, and
+    /// the K1USN SST, whose multipliers are states, provinces and DXCC
+    /// countries. A party shipping empty joins this roster deliberately.
     func testWhichBundledPartiesHaveNoCounties() {
         let empty = PartyCatalog.loadBundled()
             .filter(\.counties.isEmpty).map(\.id).sorted()
-        XCTAssertEqual(empty, ["fobb", "skeeter"])
+        XCTAssertEqual(empty, ["fobb", "skeeter", "sst"])
     }
 }

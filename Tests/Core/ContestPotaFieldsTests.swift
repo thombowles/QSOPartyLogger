@@ -55,7 +55,9 @@ final class ContestPotaFieldsTests: XCTestCase {
                 return XCTFail("\(party.id) does not lower")
             }
             XCTAssertFalse(lowered.potaProgram, party.id)
-            XCTAssertNil(lowered.cqLabel, party.id)
+            // A party may name its sponsor's CQ word ("Call CQ SST"); none
+            // gains one in the lowering.
+            XCTAssertEqual(lowered.cqLabel, party.cqLabel, party.id)
             XCTAssertFalse(lowered.enrichFromCallbook, party.id)
             XCTAssertTrue(lowered.cabrillo.submittable, party.id)
             XCTAssertFalse(lowered.dupe.utcDay, party.id)

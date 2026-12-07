@@ -12,6 +12,12 @@ Two phases:
             `!!Order!!` line into n1mm_callhistory_verify.json.
             Network. Re-run before a new season.
 
+  --fetch-party <id> [<id> ...]
+            The same, for the named parties only: scrape the listing,
+            add the party's files to the banked inventory, download the
+            newest and record it. For adding one party without
+            re-banking the other forty-odd (Article 9). Network.
+
   (default) Read the two banked files, assert the roster, and patch
             Resources/Parties/*.json with `callHistory` blocks.
             Offline; deterministic from the banked data.
@@ -38,6 +44,7 @@ INVENTORY = HERE / "n1mm_callhistory_inventory.json"
 VERIFY = HERE / "n1mm_callhistory_verify.json"
 
 BASE = "https://n1mmwp.hamdocs.com"
+USER_AGENT = "QSOPartyLogger-research/1.0"
 LISTING = BASE + "/mmfiles/categories/callhistory/"
 
 # Parties served by one combined file for the shared May weekend. The file's
@@ -55,6 +62,11 @@ COMBINED_TOKENS = {
 # The NAQPs are N1MM contest modules, not QSOPARTY sub-states; their files
 # carry the module name as a bare comment.
 NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB")}
+
+# The standing weekly CW contests are N1MM contest modules too (a built-in
+# log type or the sponsor's User Defined Contest); their files carry the
+# module name as a bare comment. Verified per party with --fetch-party.
+WEEKLY = {"sst": ("K1USNSST", "K1USNSST")}
 
 # Verified against the full inventory 2026-07-28: no call history file exists
 # for these parties under any name (no QSOP_AZ, QSOP_MD/MDC, QSOP_VT).
@@ -108,6 +120,8 @@ def mapping_for(pid: str, party: dict):
         return (COMBINED_PREFIX, COMBINED_TOKENS[pid])
     if pid in NAQP:
         return NAQP[pid]
+    if pid in WEEKLY:
+        return WEEKLY[pid]
     state = party["homeState"]
     return (f"QSOP_{state}", f"QSOPARTY {state}")
 
@@ -132,12 +146,13 @@ def newest(inventory, prefix):
 
 # --- fetch phase -----------------------------------------------------------
 
-def fetch_inventory():
+def scrape_listing():
+    import urllib.error
     import urllib.request
 
     def get(url):
         req = urllib.request.Request(
-            url, headers={"User-Agent": "QSOPartyLogger-research/1.0"}
+            url, headers={"User-Agent": USER_AGENT}
         )
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.read().decode("utf-8", "replace")
@@ -169,6 +184,11 @@ def fetch_inventory():
         print(f"page {page}: {len(found)}")
         page += 1
         time.sleep(1)
+    return entries
+
+
+def fetch_inventory():
+    entries = scrape_listing()
     assert len(entries) > 400, f"suspiciously small inventory: {len(entries)}"
     with open(INVENTORY, "w") as f:
         json.dump(entries, f, indent=1)
@@ -183,7 +203,7 @@ def download_file(page_url):
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(cj)
     )
-    opener.addheaders = [("User-Agent", "QSOPartyLogger-research/1.0")]
+    opener.addheaders = [("User-Agent", USER_AGENT)]
     html = opener.open(page_url, timeout=30).read().decode("utf-8", "replace")
     action = re.search(
         r'class="CMDM-downloadForm" action="([^"]+)"', html
@@ -193,9 +213,71 @@ def download_file(page_url):
     req = urllib.request.Request(
         action,
         data=f"cmdm_nonce={nonce}&id={fid}".encode(),
-        headers={"Referer": page_url, "User-Agent": "QSOPartyLogger-research/1.0"},
+        headers={"Referer": page_url, "User-Agent": USER_AGENT},
     )
     return opener.open(req, timeout=60).read()
+
+
+def verify_entry(prefix, token, entry, body):
+    """The banked record of one downloaded file: what it is, and whether
+    it declares the token the app will demand of it."""
+    text = body.decode("utf-8", "replace")
+    # The app's rule, mirrored: a token matches when some comment line,
+    # uppercased with all whitespace removed, equals it. Whitespace-blind
+    # because QSOP_OH-2025-003.txt writes "# QSO PARTY OH" where every
+    # sibling writes "# QSOPARTY XX".
+    squeeze = lambda s: "".join(s.upper().split())
+    matched = next(
+        (line.strip() for line in text.splitlines()
+         if line.startswith("#")
+         and squeeze(line.lstrip("#")) == squeeze(token)),
+        None,
+    )
+    order = next(
+        (l.strip() for l in text.splitlines()
+         if l.strip().upper().startswith("!!ORDER!!")),
+        None,
+    )
+    return {
+        "filePrefix": prefix,
+        "token": token,
+        "resolvedFile": entry["title"],
+        "pageURL": entry["pageURL"],
+        "listedDate": entry["date"],
+        "bytes": len(body),
+        "orderLine": order,
+        "matchedComment": matched,
+        "tokenVerified": matched is not None,
+    }
+
+
+def fetch_party(pids):
+    """Bank the named parties' files without touching anyone else's
+    record: the listing's entries for each party's prefix join the
+    inventory (newest first, as the listing is scraped), and the newest
+    is downloaded and verified."""
+    parties = bundled_parties()
+    inventory = json.load(open(INVENTORY))
+    verify = json.load(open(VERIFY))
+    listing = scrape_listing()
+    for pid in pids:
+        assert pid in parties, f"{pid} is not a bundled party"
+        m = mapping_for(pid, parties[pid])
+        assert m, f"{pid} has no N1MM listing mapping"
+        prefix, token = m
+        known = {e["pageURL"] for e in inventory}
+        fresh = [e for e in listing
+                 if matches(e["title"], prefix) and e["pageURL"] not in known]
+        inventory = fresh + inventory
+        entry = newest(inventory, prefix)
+        assert entry, f"{pid}: no listing file matches {prefix}"
+        print(f"{pid}: downloading {entry['title']}")
+        verify[pid] = verify_entry(prefix, token, entry, download_file(entry["pageURL"]))
+        time.sleep(1)
+    with open(INVENTORY, "w") as f:
+        json.dump(inventory, f, indent=1)
+    with open(VERIFY, "w") as f:
+        json.dump(verify, f, indent=1, sort_keys=True)
 
 
 def fetch_verify(inventory):
@@ -215,34 +297,7 @@ def fetch_verify(inventory):
             body = download_file(entry["pageURL"])
             seen_pages[entry["pageURL"]] = body
             time.sleep(1)
-        text = body.decode("utf-8", "replace")
-        # The app's rule, mirrored: a token matches when some comment line,
-        # uppercased with all whitespace removed, equals it. Whitespace-blind
-        # because QSOP_OH-2025-003.txt writes "# QSO PARTY OH" where every
-        # sibling writes "# QSOPARTY XX".
-        squeeze = lambda s: "".join(s.upper().split())
-        matched = next(
-            (line.strip() for line in text.splitlines()
-             if line.startswith("#")
-             and squeeze(line.lstrip("#")) == squeeze(token)),
-            None,
-        )
-        order = next(
-            (l.strip() for l in text.splitlines()
-             if l.strip().upper().startswith("!!ORDER!!")),
-            None,
-        )
-        verify[pid] = {
-            "filePrefix": prefix,
-            "token": token,
-            "resolvedFile": entry["title"],
-            "pageURL": entry["pageURL"],
-            "listedDate": entry["date"],
-            "bytes": len(body),
-            "orderLine": order,
-            "matchedComment": matched,
-            "tokenVerified": matched is not None,
-        }
+        verify[pid] = verify_entry(prefix, token, entry, body)
     with open(VERIFY, "w") as f:
         json.dump(verify, f, indent=1, sort_keys=True)
     return verify
@@ -308,7 +363,9 @@ def patch():
 
 
 if __name__ == "__main__":
-    if "--fetch" in sys.argv:
+    if "--fetch-party" in sys.argv:
+        fetch_party(sys.argv[sys.argv.index("--fetch-party") + 1:])
+    elif "--fetch" in sys.argv:
         inv = fetch_inventory()
         fetch_verify(inv)
     patch()

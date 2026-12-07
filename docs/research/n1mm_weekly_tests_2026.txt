@@ -1,0 +1,43 @@
+N1MM Logger+ documentation excerpts - behaviour reference only, never rule
+authority (constitution Article 1). Fetched 2026-12-07.
+
+== https://n1mmwp.hamdocs.com/manual-supported/contests-setup/setup-hf-contests/ ==
+CWops Mini CWT
+Several 1-hour mini-contests each week. Each 1-hour segment is a separate contest.
+Every Wednesday at 1300 – 1400z (favoring Asia/Pacific); 1900 – 2000z (favoring Europe/Africa); and 0300 – 0400z –Thursday (Wednesday evening in US/Canada). 
+Window: Select Log type
+Log Type: CWOPS
+Mode Category: CW
+Sent Exchange:
+Name and membership number (members – e.g. Fred 1234) 
+Name and state/province/country (non-members – e.g. Wilma NY) 
+Call history lookup for member numbers in the Sect or Exch1 field of the call history file is supported.
+
+== https://n1mmwp.hamdocs.com/manual-supported/contests-setup/setup-udc-contests/ ==
+ [https://n1mmwp.hamdocs.com/mmfiles/icwc-mst-udc/] ICWC-Medium Speed Test
+ICWC MST Every Monday 1300-1400 and 1900-2000UTC, Tuesday 0300-0400Z. Exchange: Serial Nr+Name.
+Filename: ICWC_MST.udc
+ [https://n1mmwp.hamdocs.com/mmfiles/k1usnsst-udc/] K1USNSST
+K1USN CW Slow Speed (con)Test. 
+Exchange: Name + State/Province/DXc
+Filename: K1USNSST.udc
+
+== https://n1mmwp.hamdocs.com/mmfiles/k1usnsst-udc/ ==
+K1USNSST.udc
+ [https://n1mmwp.hamdocs.com/mmfiles/] « Back to All Downloads
+Download Info
+ Author:
+ [https://n1mmwp.hamdocs.com/uploader/g4ogb/] g4ogb
+ File size:
+ 2.50 kB
+ Downloads:
+ 8677
+ Updated:
+ 2021-09-09
+ Categories:
+ [https://n1mmwp.hamdocs.com/mmfiles/categories/userdefinedcontests/] User Defined Contests
+ [#] Download
+ [#description] Description
+K1USN SST CW Slow Speed (con)Test
+Exchange: Name + State/Province/DX v.1.1.4 updated 2021-08-04 'DC' mult added. v1.1.5 Start time/date set to 2000 Friday.
+N1MM Logger+ Copyright @ 2022, [#] all rights reserved.

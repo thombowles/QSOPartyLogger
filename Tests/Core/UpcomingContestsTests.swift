@@ -30,15 +30,19 @@ final class UpcomingContestsTests: XCTestCase {
         XCTAssertEqual(first?.isApproved, true)
         XCTAssertEqual(first?.nextWindow.start, instant("2026-07-25T15:00:00Z"))
         // Sorted by next start: FOBB's July running is the very next day,
-        // then NAQP CW on Aug 1 and Maryland-DC on Aug 8 — bundled
-        // non-Challenge contests take their place in the list like any other.
+        // then the K1USN SST's standing Monday 0000Z session (Jul 27), NAQP
+        // CW on Aug 1 and Maryland-DC on Aug 8 — bundled non-Challenge
+        // contests take their place in the list like any other.
         XCTAssertEqual(list.dropFirst().first?.partyID, "fobb")
         XCTAssertEqual(list.dropFirst().first?.isApproved, false)
         XCTAssertEqual(list.dropFirst().first?.nextWindow.start,
                        instant("2026-07-26T17:00:00Z"))
-        XCTAssertEqual(list.dropFirst(2).first?.partyID, "naqpcw")
-        XCTAssertEqual(list.dropFirst(2).first?.isApproved, false)
-        XCTAssertEqual(list.dropFirst(3).first?.partyID, "mdc")
+        XCTAssertEqual(list.dropFirst(2).first?.partyID, "sst")
+        XCTAssertEqual(list.dropFirst(2).first?.nextWindow.start,
+                       instant("2026-07-27T00:00:00Z"))
+        XCTAssertEqual(list.dropFirst(3).first?.partyID, "naqpcw")
+        XCTAssertEqual(list.dropFirst(3).first?.isApproved, false)
+        XCTAssertEqual(list.dropFirst(4).first?.partyID, "mdc")
     }
 
     func testLiveWindowIsFlaggedAndStaysFirst() {
@@ -151,8 +155,14 @@ final class UpcomingContestsTests: XCTestCase {
         XCTAssertEqual(list.first { $0.partyID == "tqp" }?.enteredThisYear, false)
     }
 
-    func testSeasonOverYieldsEmptyList() {
-        XCTAssertTrue(upcoming(now: "2026-12-01T00:00:00Z").isEmpty)
+    /// With the dated season over, what is left is what never ends: the
+    /// standing weekly contests, each with its next session. 2026-12-01 is
+    /// a Tuesday; the K1USN SST's next session is Friday 2000Z.
+    func testSeasonOverLeavesOnlyTheWeeklyContests() {
+        let list = upcoming(now: "2026-12-01T00:00:00Z")
+        XCTAssertEqual(list.map(\.partyID), ["sst"])
+        XCTAssertEqual(list.first?.nextWindow.start, instant("2026-12-04T20:00:00Z"))
+        XCTAssertEqual(list.first?.isApproved, false)
     }
 
     /// A user-installed party whose name matches a calendar contest takes

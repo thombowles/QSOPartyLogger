@@ -154,6 +154,31 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   (checked 2026-08-10) and the sponsor accepts no log files at all —
   `ARS-FOBB` is this app's own header. Research write-up:
   [`fobb_rules.md`](research/fobb_rules.md).
+- sst (K1USN Slow Speed Test): rules, FAQ and 3830 guide from the K1USN
+  Radio Club's own published documents, embedded in k1usn.com/sst_rules.html,
+  sst_faq.html and sst_3830scores.html; fetched 2026-12-07 and banked as
+  [`sst_rules_2026.txt`](research/sst_rules_2026.txt),
+  [`sst_faq_2026.txt`](research/sst_faq_2026.txt) and
+  [`sst_3830_guide_2026.txt`](research/sst_3830_guide_2026.txt), with the
+  SST page itself ([`sst_page_2026.txt`](research/sst_page_2026.txt)). Two
+  facts exist only as images inside those documents and are banked as
+  images: the sample log that shows multipliers counting per band
+  ([`sst_sample_log_2026.png`](research/sst_sample_log_2026.png)) and the
+  14-row province table
+  ([`sst_provinces_table_2026.png`](research/sst_provinces_table_2026.png));
+  [`gen_sst.py`](research/gen_sst.py) carries both as transcriptions, tied
+  to the surrounding text by assertion, and replays the sample log to the
+  sponsor's 7 + 3 multipliers and 120 points. The schedule is the sponsor's
+  standing formula, not a list of dates. Cabrillo name `K1USNSST` from the
+  WA7BNM registry
+  ([`weekly_tests_cabnames_2026.txt`](research/weekly_tests_cabnames_2026.txt),
+  fetched 2026-12-07) — the sponsor takes no logs. N1MM Logger+'s notes on
+  the sponsor's contest file are banked as behaviour reference only
+  ([`n1mm_weekly_tests_2026.txt`](research/n1mm_weekly_tests_2026.txt)); its
+  call history file `K1USNSST-067.txt` (listed 2026-10-27) declares
+  `# K1USNSST` and was read to see what Alaska, Hawaii and Newfoundland
+  stations actually send. Research write-up:
+  [`sst_rules.md`](research/sst_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

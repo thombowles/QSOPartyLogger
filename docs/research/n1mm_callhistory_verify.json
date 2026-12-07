@@ -439,6 +439,17 @@
   "token": "QSOPARTY 7QP",
   "tokenVerified": true
  },
+ "sst": {
+  "bytes": 277625,
+  "filePrefix": "K1USNSST",
+  "listedDate": "2026-10-27",
+  "matchedComment": "# K1USNSST",
+  "orderLine": "!!Order!!,Call,Name,Exch1,UserText",
+  "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/k1usnsst-067-txt/",
+  "resolvedFile": "K1USNSST-067.txt",
+  "token": "K1USNSST",
+  "tokenVerified": true
+ },
  "tnqp": {
   "bytes": 64083,
   "filePrefix": "QSOP_TN",

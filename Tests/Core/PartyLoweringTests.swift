@@ -9,7 +9,7 @@ final class PartyLoweringTests: XCTestCase {
 
     func testEveryBundledPartyLowersAndValidates() throws {
         let parties = PartyCatalog.loadBundled()
-        XCTAssertEqual(parties.count, 50)
+        XCTAssertEqual(parties.count, 51)
         for p in parties {
             let c = try PartyLowering.lower(p)
             XCTAssertNoThrow(try c.validate(), p.id)

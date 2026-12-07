@@ -244,6 +244,13 @@ KINDS = {
         (4, "ruleInference", "A callsign’s blackjack digit is its first digit (0 worth 10); list the qualifying calls in your summary email yourself."),
         (None, "provenance", "Rules read from W2LJ’s blog page (2026-08-04); the qsl.net page still carried 2025. Re-check on the eve — the bonus gimmick can change yearly."),
     ],
+    # Written by gen_sst.py too, from the same constants - these entries
+    # must match it exactly, so running either leaves the file identical.
+    "sst": [
+        (0, "scoreAffecting", "Log Alaska and Hawaii the same way every time - mixing AK or HI with DX on one band counts the same place twice."),
+        (1, "cosmetic", "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently."),
+        (2, "cosmetic", "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep."),
+    ],
     "tnqp": [
         (0, "provenance", "Built from the 2025 rules; the 2026 edition is only partly re-read, and its K4TCG bonus wording differs."),
     ],
@@ -285,7 +292,7 @@ VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance"
 
 def main():
     files = sorted(f for f in os.listdir(PARTIES) if f.endswith(".json"))
-    assert len(files) == 50, f"expected 50 bundled parties, found {len(files)}"
+    assert len(files) == 51, f"expected 51 bundled parties, found {len(files)}"
 
     unclassified = []
     badge_count = 0

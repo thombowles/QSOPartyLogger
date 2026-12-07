@@ -18,9 +18,9 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(source.token, "QSOPARTY AL")
     }
 
-    /// 47 of the 50 bundled parties have a source upstream — 45 on the N1MM
-    /// listing plus two sponsor rosters (the Skeeter Hunt's sheet and FOBB's
-    /// report). A party joining or leaving this set changes what the app
+    /// 48 of the 51 bundled parties have a source upstream — 46 on the N1MM
+    /// listing (the K1USN SST's `K1USNSST` file joined 2026-12-07) plus two
+    /// sponsor rosters (the Skeeter Hunt's sheet and FOBB's report). A party joining or leaving this set changes what the app
     /// downloads, so it must be a deliberate edit backed by a regenerated
     /// mapping — never incidental.
     func testExactlyThreePartiesHaveNoCallHistoryFile() {
@@ -31,7 +31,7 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(without, ["azqp", "mdc", "vtqp"],
                        "no QSOP_AZ, QSOP_MD/MDC or QSOP_VT file exists in the "
                        + "504-file inventory of 2026-07-28")
-        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 47)
+        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 48)
     }
 
     /// The two non-N1MM sources, each a sponsor's own roster: the Skeeter

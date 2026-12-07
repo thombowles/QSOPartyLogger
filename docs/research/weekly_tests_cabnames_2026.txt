@@ -1,0 +1,8 @@
+WA7BNM Cabrillo name registry rows - https://www.contestcalendar.com/cabnames.php,
+fetched 2026-12-07. The page lists, per contest: its calendar link and id,
+the contest name, then the Cabrillo name. (K1USN's own SST page links the
+same id, ref=681.)
+
+CWops Test (CWT) | CW-OPS | [https://www.contestcalendar.com/contestdetails.php?ref=498] 498
+ICWC Medium Speed Test | ICWC-MST | [https://www.contestcalendar.com/contestdetails.php?ref=720] 720
+K1USN Slow Speed Test | K1USNSST | [https://www.contestcalendar.com/contestdetails.php?ref=681] 681

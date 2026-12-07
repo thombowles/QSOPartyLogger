@@ -165,7 +165,7 @@ final class ExchangeSummaryTests: XCTestCase {
             .map(\.id)
         XCTAssertEqual(
             silent,
-            ["cqp", "idqp", "mdc", "mnqp", "naqpcw", "naqpssb", "ncqp", "paqp", "vaqp", "wiqp"]
+            ["cqp", "idqp", "sst", "mdc", "mnqp", "naqpcw", "naqpssb", "ncqp", "paqp", "vaqp", "wiqp"]
         )
     }
 }

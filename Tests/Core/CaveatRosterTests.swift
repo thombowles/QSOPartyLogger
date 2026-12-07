@@ -39,7 +39,7 @@ final class CaveatRosterTests: XCTestCase {
     private static let badges: Set<String> = [
         "arqp", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
         "moqp", "msqp", "naqpcw", "naqpssb", "neqp",
-        "oqp", "paqp", "qcqp", "vaqp", "vtqp", "wiqp",
+        "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp",
     ]
 
     func testBadgeRosterIsExactlyAsExpected() {
@@ -114,11 +114,16 @@ final class CaveatRosterTests: XCTestCase {
     /// count, which one party definition cannot hold. Like NAQP's, it records
     /// a gap in coverage rather than a rule left unconfirmed, so the party
     /// stays verified.
+    ///
+    /// **`sst` joined 2026-12-07**, read whole from the sponsor's current
+    /// documents: its three caveats are a narrow double count (Alaska or
+    /// Hawaii logged two ways on one band) and two advisories, none of them
+    /// a rule left unconfirmed.
     func testVerifiedPartiesMayStillCarryCaveats() {
         let verifiedWithCaveats = parties
             .filter { !$0.isPartiallyVerified && !$0.caveats.isEmpty }
             .map(\.id)
-        XCTAssertEqual(verifiedWithCaveats, ["ksqp", "naqpcw", "naqpssb"])
+        XCTAssertEqual(verifiedWithCaveats, ["sst", "ksqp", "naqpcw", "naqpssb"])
 
         let warun = parties.first { $0.id == "warun" }
         XCTAssertFalse(warun?.isPartiallyVerified ?? true)

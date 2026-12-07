@@ -14,7 +14,7 @@ final class PartyCatalogTests: XCTestCase {
             Set(parties.map(\.id)),
             ["alqp", "arqp", "azqp", "bcqp", "coqp", "cqp", "deqp", "fobb", "fqp", "gaqp", "hqp", "iaqp", "in7qpne", "idqp", "ilqp", "inqp", "ksqp", "kyqp", "mdc",
              "meqp", "miqp",
-             "laqp", "mnqp", "moqp", "msqp", "naqpcw", "naqpssb", "ncqp", "ndqp", "neqp", "newenglandqp", "nhqp", "nmqp", "njqp", "nyqp", "ohqp", "okqp", "oqp", "paqp", "qcqp", "scqp", "sdqp", "sevenqp", "skeeter", "tnqp", "tqp", "vaqp", "vtqp",
+             "laqp", "mnqp", "moqp", "msqp", "naqpcw", "naqpssb", "ncqp", "ndqp", "neqp", "newenglandqp", "nhqp", "nmqp", "njqp", "nyqp", "ohqp", "okqp", "oqp", "paqp", "qcqp", "scqp", "sdqp", "sevenqp", "skeeter", "sst", "tnqp", "tqp", "vaqp", "vtqp",
              "warun", "wiqp"]
         )
     }
@@ -43,8 +43,9 @@ final class PartyCatalogTests: XCTestCase {
     /// shape: a QRP sprint with no home region, where every contact pays.
     /// FOBB is the third — "You run QRP CW – You can work Non-QRP Stations",
     /// and its own contacts count for both Home and Bumblebee entrants.
+    /// The K1USN SST is the fourth: "1 point for each QSO regardless of QTH".
     func testOutOfStateCreditRestrictionPerParty() {
-        let unrestricted: Set<String> = ["fobb", "meqp", "naqpcw", "naqpssb", "skeeter"]
+        let unrestricted: Set<String> = ["fobb", "meqp", "naqpcw", "naqpssb", "skeeter", "sst"]
         for party in PartyCatalog.loadBundled() {
             XCTAssertEqual(
                 party.outStateWorksHomeStationsOnly,
@@ -287,6 +288,6 @@ final class PartyCatalogTests: XCTestCase {
     func testBundledLoadIsMemoised() {
         let a = PartyCatalog.loadBundled(), b = PartyCatalog.loadBundled()
         XCTAssertEqual(a.map(\.id), b.map(\.id))
-        XCTAssertEqual(a.count, 50)
+        XCTAssertEqual(a.count, 51)
     }
 }

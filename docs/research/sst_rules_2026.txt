@@ -1,0 +1,37 @@
+
+K1USN SST Slow Speed Test RULES
+PURPOSE
+K1USN’s Slow Speed Test is designed to encourage and assist those who signed up for the CWops CW Academy to learn CW or to improve their CW skills but are not yet copying 25 WPM. The activity has an upper limit of 20 wpm but we encourage participants to use any slower speed they are comfortable with.
+We welcome everybody to join in the SSTs including new ops making their first attempt at completing a CW QSO. In addition to SST’s 20 WPM upper speed limit, we ask all to be patient, supportive, and willing to slow down as necessary to match the other op’s speed. The objective is a no pressure event that provides “on the air” CW practice. Using paddle keyers, bugs, side swipers and straight keys is fine.
+DAY / TIME
+Every Monday from 0000 UTC to 0100 UTC and every Friday from 2000 to 2100 UTC
+BANDS
+160, 80, 40, 20, 15 and 10M 
+Recommended Frequencies : (OK to spread out further if necessary)
+1.812 – 1.828, 3.528 - 3.545, 7.028 - 7.045, 14.028 - 14.045, 21.028 - 21.045, 28.028 - 28.045
+CLASSES
+Academy Single Op and Single Op ( QRP / Low / High) QRP: 5 watts, LP: 100 watts, HP: > 100 watts
+EXCHANGE Work each station once per band
+Call CQ SST or simply answer stations calling CQ SST. The exchange is your NAME and STATE for USA stations, NAME and PROVINCE for Canadian Stations and NAME and DX for DX Stations. Using abbreviations for States, Provinces is acceptable. For DX stations use DX, not the country prefix.
+LOGGING
+Although it’s possible to use a general purpose logging program (or paper log) we have developed a UDC file (User Defined Contest) for N1MM+. This file is available for download on the N1MM+ website. This contest file has all the features necessary to track QSO and multiplier information. UDC installation instructions can be found on the N1MM website. Follow the link shown on the K1USN website.
+When logging multipliers enter the USA state or Canadian province prefixes (i.e MA for Massachusetts, ON for Ontario, etc.) For ALL DX enter DX, not the country prefix. N1MM+ will let you know if the prefix entered isn’t correct. N1MM also keeps track of all the different DX stations and country totals.
+SCORING
+ 1 point for each QSO regardless of QTH
+ Multipliers are the sum of States, Provinces and DXCC Countries
+ No DXCC credit for the USA lower 48 States or Canada QSO’s just State or Province (applies to 
+ USA/Canada/all DX)
+ DXCC Multiplier for stations worked outside the USA lower 48 states and Canada (applies to 
+ USA/Canada and all DX)
+ Stations outside USA and Canada get credit for State/Province mult only, not the K or VE DX mult
+ DX is anything outside the USA lower 48 States and Canada (KH6 Hawaii and KL7 Alaska are DX)
+ Work each station once per band
+ Score = Totals QSO’s x Total Mulipliers (the same as total points x total multipliers)
+ Let’s say you work 12 stations in 6 states, 1 Province and 3 DXCC countries. 
+ That’s 12 points and a total of 10 multipliers. (6+1+3) The score is 12 x 10 = 120
+SAMPLE LOG with Scoring Explanation
+REPORTING
+Thanks to Bruce WA7BNM, everyone can post scores on the 3830scores.com website. Enter results using the K1USN SST submittal form. Score submittal to 3830 is due within 2 days of the contest.
+NOTE You should post your score as soon as possible after the SST concludes. If you wait too long and go past the “due within 2 days” rule, the score submittal form will be gone from 3830.
+K1USN SST results can be found under “Summaries of Current Contests”.
+

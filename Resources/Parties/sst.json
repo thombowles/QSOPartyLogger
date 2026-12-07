@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "sst",
+  "name": "K1USN Slow Speed Test",
+  "cabrilloContest": "K1USNSST",
+  "homeState": "NA",
+  "countyAbbrLength": 2,
+  "validBands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+  ],
+  "points": {
+    "phone": 1,
+    "cw": 1,
+    "digital": 1
+  },
+  "dupeScope": "bandMode",
+  "multipliers": {
+    "inState": {
+      "classes": [
+        "state",
+        "province",
+        "dx"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "perBand",
+      "dxCountsEntities": true
+    },
+    "outState": {
+      "classes": [
+        "state",
+        "province",
+        "dx"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "perBand",
+      "dxCountsEntities": true
+    }
+  },
+  "bonuses": [],
+  "dxStyle": "token",
+  "allowedModes": [
+    "cw"
+  ],
+  "maxSimultaneousCounties": 1,
+  "hasHomeRegion": false,
+  "exchangeIncludesRST": false,
+  "exchangeIncludesName": true,
+  "provinces": [
+    "AB",
+    "BC",
+    "LB",
+    "MB",
+    "NB",
+    "NF",
+    "NS",
+    "NT",
+    "NU",
+    "ON",
+    "PE",
+    "QC",
+    "SK",
+    "YT"
+  ],
+  "cqLabel": "SST",
+  "weeklySessions": [
+    {
+      "weekday": "monday",
+      "startUTC": "0000",
+      "minutes": 60
+    },
+    {
+      "weekday": "friday",
+      "startUTC": "2000",
+      "minutes": 60
+    }
+  ],
+  "counties": [],
+  "notes": "Rules from the sponsor's own documents: 'K1USN SST Slow Speed Test RULES', the FAQ and the 3830 guide, published by the K1USN Radio Club and embedded in k1usn.com/sst_rules.html, sst_faq.html and sst_3830scores.html; fetched 2026-12-07 and read verbatim, with the two images they carry (the sample log and the province table). No revision marker is printed. NOT A STATE QSO PARTY: a one-hour CW practice contest, absent from the State QSO Party Challenge. A STANDING WEEKLY CONTEST, NO DATES: 'Every Monday from 0000 UTC to 0100 UTC and every Friday from 2000 to 2100 UTC' - shipped as weekly sessions, and each session is its own entry in the history because the sponsor takes a score per session. EXCHANGE IS NAME + LOCATION AND NOTHING ELSE - no RST, no serial: 'your NAME and STATE for USA stations, NAME and PROVINCE for Canadian Stations and NAME and DX for DX Stations ... For DX stations use DX, not the country prefix.' Every entrant sends the same shape, so there is no home region. CW ONLY, ONE POINT PER CONTACT ('1 point for each QSO regardless of QTH'), stations worked once per band. MULTIPLIERS ARE STATES + PROVINCES + DXCC COUNTRIES, COUNTED AGAIN ON EACH BAND, the same for every entrant ('applies to USA/Canada and all DX'). The per-band count is shown, not stated: the sponsor's sample log credits Massachusetts on 80, 40 and 20 m and Germany on 80 and 20 m, and reaches 12 contacts x (7 + 3) = 120; gen_sst.py replays its twelve rows. A DX multiplier is the DXCC country of the callsign behind the literal DX. DC counts with the states - the rules say only 'States', and the sponsor's own N1MM contest file notes \"'DC' mult added\". PROVINCES ARE THE SPONSOR'S 14-TOKEN TABLE (AB BC LB MB NB NF NS NT NU ON PE QC SK YT). NO bonus stations, NO final-score multipliers; QRP (5 W), Low (100 W) and High are entry classes. Bands 160/80/40/20/15/10 m. The default CQ is the sponsor's: 'Call CQ SST'. NO LOG IS SUBMITTED: scores go to 3830scores.com within 2 days, as QSOs and multipliers per band, which the score sidebar shows; the Cabrillo CONTEST header K1USNSST is the WA7BNM registry's (Article 1 exception - the sponsor prints no token) and the export is for your own records. Nothing may follow the last marked item below: the caveats pass (gen_caveats.py) copies each item's body from the notes, and a trailing paragraph would ride along into the last caveat's detail. KNOWN LIMITATION 1: LOG ALASKA AND HAWAII THE SAME WAY EVERY TIME - MIXING AK OR HI WITH DX ON ONE BAND COUNTS THE SAME PLACE TWICE. The rules class them as DX ('KH6 Hawaii and KL7 Alaska are DX'), counted as DXCC countries; on the air those stations send their state, and the N1MM call history file for this contest records AK for 20 calls and HI for 24, DX for none. This app accepts what was sent: AK or HI lands with the states, DX lands with the countries (named from the callsign). The score is the sum of the two columns, so the total is the sponsor's either way - one multiplier per band - unless one Alaskan is logged AK and another DX on the same band, which is two multipliers here and one for the sponsor. KNOWN LIMITATION 2: NEWFOUNDLAND IS NF AND LABRADOR IS LB; NL IS REFUSED. The sponsor's own province table has 14 rows - the usual thirteen with NL replaced by NF, plus LB - and its FAQ says a station sending NL 'will result in a missed multiplier because NL is not in the table shown. For Newfoundland QSO's only the province abbreviation needs to be changed to NF.' This app refuses NL so the multiplier is not lost silently: type NF. KNOWN LIMITATION 3: THE APP KNOWS THE STANDING SESSIONS ONLY - Monday 0000-0100Z and Friday 2000-2100Z. The sponsor moves or replaces one now and then and announces it on k1usn.com/sst.html alone: the FAQ names ARRL Sweepstakes, which runs past 0000Z Monday ('there may be special cases where the SST will move to the next day'), and on 2026-09-11 the annual Slow Speed Open took the Friday slot. Also not modelled: the 20 WPM ceiling (the keyer speed is yours to set) and the Academy Single Op class, which is a choice on the 3830 form with no Cabrillo field.",
+  "caveats": [
+    {
+      "kind": "scoreAffecting",
+      "summary": "Log Alaska and Hawaii the same way every time - mixing AK or HI with DX on one band counts the same place twice.",
+      "detail": "LOG ALASKA AND HAWAII THE SAME WAY EVERY TIME - MIXING AK OR HI WITH DX ON ONE BAND COUNTS THE SAME PLACE TWICE. The rules class them as DX ('KH6 Hawaii and KL7 Alaska are DX'), counted as DXCC countries; on the air those stations send their state, and the N1MM call history file for this contest records AK for 20 calls and HI for 24, DX for none. This app accepts what was sent: AK or HI lands with the states, DX lands with the countries (named from the callsign). The score is the sum of the two columns, so the total is the sponsor's either way - one multiplier per band - unless one Alaskan is logged AK and another DX on the same band, which is two multipliers here and one for the sponsor."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently.",
+      "detail": "NEWFOUNDLAND IS NF AND LABRADOR IS LB; NL IS REFUSED. The sponsor's own province table has 14 rows - the usual thirteen with NL replaced by NF, plus LB - and its FAQ says a station sending NL 'will result in a missed multiplier because NL is not in the table shown. For Newfoundland QSO's only the province abbreviation needs to be changed to NF.' This app refuses NL so the multiplier is not lost silently: type NF."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep.",
+      "detail": "THE APP KNOWS THE STANDING SESSIONS ONLY - Monday 0000-0100Z and Friday 2000-2100Z. The sponsor moves or replaces one now and then and announces it on k1usn.com/sst.html alone: the FAQ names ARRL Sweepstakes, which runs past 0000Z Monday ('there may be special cases where the SST will move to the next day'), and on 2026-09-11 the annual Slow Speed Open took the Friday slot. Also not modelled: the 20 WPM ceiling (the keyer speed is yours to set) and the Academy Single Op class, which is a choice on the 3830 form with no Cabrillo field."
+    }
+  ],
+  "callHistory": {
+    "filePrefix": "K1USNSST",
+    "token": "K1USNSST"
+  }
+}
