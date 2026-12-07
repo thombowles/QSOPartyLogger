@@ -249,6 +249,62 @@ final class ContestNoticeTests: XCTestCase {
     }
     // MARK: Helper
 
+    // MARK: - A contest that is its own exchange spec
+
+    /// The same sheet, the same two groups: a contest's typed caveats reach
+    /// the screen split on the same line as a party's, most severe first, and
+    /// the quiet heading names a contest rather than a party.
+    func testAContestsCaveatsAreDrawnInTheSameTwoHeadedGroups() {
+        let contest = Self.contest(caveats: [
+            .init(kind: .ruleInference, summary: "An inference.", detail: nil),
+            .init(kind: .scoreAffecting, summary: "A score gap.", detail: nil),
+            .init(kind: .exportBlocking, summary: "An export gap.", detail: nil),
+            .init(kind: .cosmetic, summary: "A cosmetic note.", detail: nil),
+        ])
+        let notice = ContestNotice(contest: contest)
+
+        XCTAssertEqual(notice.warning?.lines, ["An export gap.", "A score gap."])
+        XCTAssertEqual(notice.warning?.header, "This log needs checking before you submit it.")
+        XCTAssertEqual(notice.informational?.lines, ["An inference.", "A cosmetic note."])
+        XCTAssertEqual(notice.informational?.header, "2 notes on how this app handles this contest.")
+        let ids = notice.rows.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertEqual(notice.rows.count, 6)
+    }
+
+    /// Parks on the Air and a special-event log carry no caveats, and Setup
+    /// must stay as it was for them: no groups, nothing drawn.
+    func testAContestWithNoCaveatsDrawsNothing() {
+        XCTAssertTrue(ContestNotice(contest: Self.contest(caveats: [])).groups.isEmpty)
+        for contest in ContestCatalog.standalone() where contest.caveats.isEmpty {
+            XCTAssertTrue(ContestNotice(contest: contest).rows.isEmpty, contest.id)
+        }
+    }
+
+    /// Every bundled contest's caveats — whichever are installed — land in
+    /// exactly one group, each group headed.
+    func testEveryBundledContestsCaveatsReachExactlyOneGroup() {
+        for contest in ContestCatalog.standalone() {
+            let notice = ContestNotice(contest: contest)
+            let drawn = notice.groups.flatMap(\.lines)
+            XCTAssertEqual(drawn.sorted(), contest.caveats.map(\.summary).sorted(), contest.id)
+            for group in notice.groups {
+                XCTAssertFalse(group.header.isEmpty, contest.id)
+                XCTAssertFalse(group.lines.isEmpty, contest.id)
+            }
+        }
+    }
+
+    private static func contest(caveats: [PartyDefinition.Caveat]) -> ContestDefinition {
+        ContestDefinition(
+            id: "t-notice", name: "Test Contest", family: .dx, caveats: caveats,
+            bands: [.m20], modeClasses: [.cw],
+            sides: [Side(id: "all", label: "Everyone", predicate: .always, workedPredicate: .always)],
+            exchange: [ExchangeElement(id: "rst", kind: .rst, sentBy: ["all": .init()])],
+            multipliers: [], points: [PointRule(points: 1)], dupe: DupeRule(scope: .band),
+            cabrillo: CabrilloSpec(contest: "TEST", location: .section))
+    }
+
     /// A party carrying no `caveats` at all — what a user-installed file, or
     /// one not yet classified, looks like. Decoded rather than constructed:
     /// `caveatsRaw` is private, and decoding is the only way a party is built.

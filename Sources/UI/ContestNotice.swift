@@ -101,12 +101,26 @@ struct ContestNotice: Equatable {
     }
 
     init(party: PartyDefinition) {
-        let blocking = party.blockingCaveats
         // A party with no typed caveats -- not yet classified, or user-installed
         // -- still shows whatever its notes carry, in the quiet tone.
         let fallback = party.caveats.isEmpty ? party.operatorAlerts : []
-        let quiet = party.advisoryCaveats.map(\.summary) + fallback
+        self.init(blocking: party.blockingCaveats,
+                  quiet: party.advisoryCaveats.map(\.summary) + fallback,
+                  noun: "party")
+    }
 
+    /// The same notice for a contest that is its own exchange spec — its typed
+    /// caveats, most severe first, split by the same `Kind.badges` line. A
+    /// contest with none (Parks on the Air, a special-event log) has no groups
+    /// and the sheet draws nothing.
+    init(contest: ContestDefinition) {
+        let caveats = contest.caveats.sorted { $0.kind.severity < $1.kind.severity }
+        self.init(blocking: caveats.filter(\.kind.badges),
+                  quiet: caveats.filter { !$0.kind.badges }.map(\.summary),
+                  noun: "contest")
+    }
+
+    private init(blocking: [PartyDefinition.Caveat], quiet: [String], noun: String) {
         warning = blocking.isEmpty ? nil : Group(
             tone: .warning,
             header: blocking.contains { $0.kind == .exportBlocking }
@@ -123,7 +137,7 @@ struct ContestNotice: Equatable {
         informational = quiet.isEmpty ? nil : Group(
             tone: .informational,
             header: "\(quiet.count) note\(quiet.count == 1 ? "" : "s") on how this app "
-                + "handles this party.",
+                + "handles this \(noun).",
             systemImage: "info.circle.fill",
             lines: quiet
         )

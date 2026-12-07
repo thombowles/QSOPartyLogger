@@ -153,6 +153,8 @@ struct SetupSheet: View {
                     }
                     if let party {
                         verificationNotice(party)
+                    } else if let standaloneContest {
+                        verificationNotice(standaloneContest)
                     }
                     if let party {
                         callHistoryRow(party)
@@ -825,6 +827,30 @@ struct SetupSheet: View {
                     .textSelection(.enabled)
             }
             .font(.caption)
+        }
+    }
+
+    /// The same notice for a contest that is its own exchange spec. One with
+    /// no typed caveats — Parks on the Air, a special-event log — draws
+    /// nothing here, provenance included: their rows above already say what
+    /// they are.
+    @ViewBuilder
+    private func verificationNotice(_ contest: ContestDefinition) -> some View {
+        if !contest.caveats.isEmpty {
+            ForEach(ContestNotice(contest: contest).rows) { row in
+                noticeRow(row)
+            }
+
+            if let notes = contest.notes {
+                DisclosureGroup("Rules provenance") {
+                    Text(notes)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                .font(.caption)
+            }
         }
     }
 
