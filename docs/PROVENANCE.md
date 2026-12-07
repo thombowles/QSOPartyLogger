@@ -223,6 +223,30 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   to declare `# CWOPS` by `gen_callhistory.py`; the file itself is not
   bundled — the app fetches the current one. Research write-up:
   [`cwt_rules.md`](research/cwt_rules.md).
+- arrl10m (ARRL 10-Meter Contest): rules from ARRL's own document, "ARRL
+  10-Meter Contest Rules", Version 2.0 (arrl.org, linked from
+  arrl.org/10-meter; HTTP Last-Modified 24 Jul 2026), fetched 2026-12-07 and
+  banked as [`arrl10m_rules_v2.0.pdf`](research/arrl10m_rules_v2.0.pdf) with
+  its text in [`arrl10m_rules_2026.txt`](research/arrl10m_rules_2026.txt). It
+  supersedes the Version 1.3b still served at
+  contests.arrl.org/ContestRules/10M-Rules.pdf; no scoring, exchange,
+  multiplier, operating-time or category sentence differs. States, provinces
+  and Mexican states are ARRL's Contest Multipliers List
+  (contests.arrl.org/contestmultipliers.php, "Version: 1.2.0, Revised: May
+  12, 2023", fetched 2026-12-07,
+  [`arrl10m_multipliers_2026.txt`](research/arrl10m_multipliers_2026.txt)),
+  **generated** by [`gen_arrl10m.py`](research/gen_arrl10m.py) with hard
+  counts: 51 states with DC, 14 provinces and territories, 32 Mexican
+  states. Dates: the rules' formula, the contest portal and ARRL's calendar
+  agree. Cabrillo name `ARRL-10` and the `LOCATION:` rule from WWROF's
+  Cabrillo header specification, which the rules designate
+  ([`cabrillo_v3_header_spec.txt`](research/cabrillo_v3_header_spec.txt)),
+  and from a log the sponsor publishes. That US, Canadian, Mexican, Alaskan
+  and Hawaiian stations are never DXCC entities is read from ARRL's 2025
+  results by [`arrl10m_results_probe.py`](research/arrl10m_results_probe.py),
+  not from a rule sentence — recorded as a rule inference. DXCC entities are
+  found through the bundled `cty.dat`. Research write-up:
+  [`arrl10m_rules.md`](research/arrl10m_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification

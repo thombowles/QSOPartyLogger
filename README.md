@@ -132,6 +132,7 @@ running the sponsor has announced.
 
 | Contest | Next running (UTC) | Window | You copy | Multipliers |
 | --- | --- | --- | --- | --- |
+| ARRL 10-Meter Contest | Dec 12–13, 2026 | 0000Z Sat – 2359Z Sun; 36 of the 48 hours | RS(T) + state or province (W/VE), Mexican state (XE), or serial number (DX) | States + DC, provinces, Mexican states and DXCC entities — each once on phone and once on CW |
 
 **The entry row has one field per piece of the exchange**, in the order it
 is sent on the air, so each piece is checked as what it is — a Sweepstakes
@@ -1967,7 +1968,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4437 unit tests**, none of which need hardware, a network or a microphone —
+**4461 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -723,6 +723,40 @@ in the history**, because the sponsors take a score per session.
   class and the SO2R and Remote check-boxes are 3830 form choices the app
   does not carry. Fully verified.
 
+### ARRL contests and Winter Field Day
+
+These are not QSO parties and are not party files: each is a contest file of
+its own (`Resources/Contests/`), built from its sponsor's rules the same way —
+banked sources, a generator that asserts every quoted sentence, and tests that
+replay the sponsor's examples. The entry row, Contest Setup, the log table and
+the exports are drawn from the contest's own exchange (README, *ARRL contests
+and Winter Field Day*). Dates are the next running the sponsor has announced.
+- **ARRL 10-Meter Contest** (Dec 12–13, 2026; 0000Z Saturday – 2359Z Sunday)
+  — 10 m only, phone and CW, built from ARRL's rules Version 2.0. Everyone
+  works everyone. The exchange is a report and **one more thing, which
+  depends on who sends it**: W/VE (Alaska and Hawaii with them) send a state
+  or province, Mexican stations their state, everyone else a serial number —
+  so the row has one field after the call and it takes whichever the station
+  sends (`CT`, `CMX`, `123`). Phone is 2 points, CW 4; a station counts once
+  per mode. **Multipliers are states and DC, provinces and territories,
+  Mexican states and DXCC entities, each counted once on phone and once on
+  CW**; the sponsor's worked example (KA1RWY, 886,200) is replayed by the
+  generator and the tests. Operating time is capped at 36 hours with off
+  times of 30 minutes or more; contacts past the cap score nothing and stay
+  in the log. Contest Setup puts your callsign on its side (W/VE, Mexico or
+  DX), asks for the state or province you send, and — because the Cabrillo
+  header wants it and the exchange does not carry it — your **ARRL/RAC
+  section**. **Read from results, not the rules text:** US, Canadian,
+  Mexican, Alaskan and Hawaiian stations are states and provinces and never
+  DXCC entities — the rules do not say, and five logs in ARRL's 2025 results
+  score only that way. **Known limitations, each a caveat in the app:** a
+  station outside the US, Canada and Mexico cannot *enter* with this file
+  (its serial number would not count up; working such stations is complete);
+  ITU regions are not counted, so a maritime mobile earns points and no
+  multiplier; an entity is where `cty.dat` puts the callsign; a Mexican
+  entrant's `LOCATION:` is `DX`, not its state; CW below 28.3 MHz and the
+  mode-category rules are not checked. `verified: partial`.
+
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in
 contest-date order — Vermont, Minnesota, British Columbia, South Carolina, North

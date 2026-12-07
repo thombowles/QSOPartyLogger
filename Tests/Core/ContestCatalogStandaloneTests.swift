@@ -7,7 +7,7 @@ final class ContestCatalogStandaloneTests: XCTestCase {
     /// every party stays in the party rows it has always had.
     func testStandaloneIsExactlyPotaAndTheEventLog() {
         let standalone = ContestCatalog.standalone(bundle: .main)
-        XCTAssertEqual(standalone.map(\.id), ["pota", "specialevent"])
+        XCTAssertEqual(standalone.map(\.id), ["arrl10m", "pota", "specialevent"])
         let partyIDs = Set(PartyCatalog.loadBundled(bundle: .main).map(\.id))
         XCTAssertTrue(partyIDs.isDisjoint(with: standalone.map(\.id)))
     }
