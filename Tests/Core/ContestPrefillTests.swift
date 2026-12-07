@@ -229,7 +229,8 @@ final class ContestPrefillTests: XCTestCase {
             ExchangeElement(id: "check", kind: .check, sentBy: ["all": .init()], fixed: true, prefill: [.stationMemory]),
             ExchangeElement(id: "section", kind: .token, sentBy: ["all": .init(sets: ["usStates"])], fixed: true,
                             prefill: [.callHistory]),
-        ], source: ssSource)
+        ], source: CallHistorySource(filePrefix: "SSCW", token: "SSCW",
+                                     fields: ["section": ["Sect"], "check": ["CK"]]))
         let form = ContestEntryForm(contest: c, sideID: "all")
         let log = [qso("K5NA", rcvd: ["check": "60", "section": "OK"])]
         XCTAssertEqual(offers("K5NA", form, log: log, file: ssFile), [
@@ -301,5 +302,14 @@ final class ContestPrefillTests: XCTestCase {
         XCTAssertEqual(offers("DL1AA", form, file: file), [:], "a DX call sends a number, whatever the file says")
         XCTAssertEqual(offers("W9XX", form, file: file), [:], "and a W/VE call does not send one")
         XCTAssertEqual(offers("DL1AA", form, index: index(archived("DL1AA", contest: "ksqp", loc: "NY"))), [:])
+    }
+
+    // MARK: Validation
+
+    func testAColumnMappedToAnElementTheExchangeLacksIsRefused() throws {
+        let stray = CallHistorySource(filePrefix: "SSCW", token: "SSCW", fields: ["section": ["Sect"], "class": ["Exch1"]])
+        XCTAssertThrowsError(try sweepstakes(source: stray)) { error in
+            XCTAssertEqual(error as? ContestValidationError, .unknownElement("class"))
+        }
     }
 }

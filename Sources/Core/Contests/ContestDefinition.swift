@@ -302,6 +302,12 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             guard seenTokenSets.insert(t.id).inserted else { throw ContestValidationError.duplicateID("token set", t.id) }
         }
 
+        // A call history column mapped to an element the exchange does not
+        // have would be read by nothing, silently.
+        for id in (sources.callHistory?.fields ?? [:]).keys.sorted() where !seenElements.contains(id) {
+            throw ContestValidationError.unknownElement(id)
+        }
+
         for set in tokenSets {
             do { try set.validate() } catch { throw ContestValidationError.badTokenSet(set.id, error.localizedDescription) }
         }

@@ -92,3 +92,44 @@ python3 docs/research/gen_callhistory.py           # offline re-patch
 Re-run `--fetch` at the start of each season. The patch phase asserts: 45
 mapped / 3 file-less of 48 bundled, every prefix resolves in the inventory,
 and every token was seen in its file's comments (whitespace-blind).
+
+## Contest files: the ARRL contests and Winter Field Day (read 2026-12-07)
+
+The contests that are their own exchange spec (`Resources/Contests/`) read the
+same listing, each through a **column map** (`CallHistorySource.fields`): an
+exchange element id to the `!!Order!!` column names that carry it. A party
+needs none — its one exchange field takes Exch1, Sect, State — but a
+Sweepstakes row has a check *and* a section, and a DX row a power.
+
+Banked record: [`n1mm_contest_callhistory_verify.json`](n1mm_contest_callhistory_verify.json).
+Helper every contest generator calls: [`contest_callhistory.py`](contest_callhistory.py)
+— it refuses a mapping the banked record does not bear out (the file must
+declare the contest's token, the prefix must claim the filename, each mapped
+column must be one the file declares and the bank tallied, and each mapped
+element must say it may be offered from a call history file).
+
+**How it was read.** On 2026-12-07 the listing answered plain script clients
+with HTTP 403 ("Unauthorized Access"), so `gen_callhistory.py --fetch` was not
+run and no file was saved: the listing (165 files) and each file were read in
+a web browser, and the record holds what they showed. The app's own download
+path against the listing was not exercised that day.
+
+| Contest | File (listed) | `!!Order!!` | Mapped | Left unmapped, and why |
+| --- | --- | --- | --- | --- |
+| `arrl10m` | `ARRL10M_2026-003.txt` (2026-03-05), 12097 stations | `Call,State,` | `location` ← State | — |
+| `arrl160` | `ARRL160-2026-002.txt` (2026-12-04), 10864 | `Call,Exch1,` | `section` ← Exch1 | — |
+| `arrldxcw` | `ARRLDXCW_USDX-2026-001.txt` (2025-03-14), 8350 | `Call,Name,State,Power,UserText,` then `Call,Name,State,` | `location` ← State, `power` ← Power | Name: the exchange has none |
+| `arrldxssb` | `ARRLDXSSB_USDX-2026-009.txt` (2026-03-07), 8358 | as the CW file | as the CW file | as the CW file |
+| `arrlsscw` | `SSCW.txt` (2026-11-02), 13200 | `Call,Sect,State,CK,Exch1,` | `section` ← Sect, `check` ← CK | Exch1 (precedence): filled in one row, and a precedence follows this year's power; State |
+| `arrlssssb` | `SSSSB_002.txt` (2026-11-19), 13238 | as the CW file | as the CW file | as the CW file |
+| `wfd` | `WFD_2026-005.txt` (2026-01-19), 2474 | `Call,Sect,Exch1,UserText,` | `section` ← Sect | Exch1 (class): empty in every row |
+| `arrlfd` | none on the listing | — | — | the `FD_2026-0xx` files of the July inventory are gone |
+
+Shapes worth remembering: the DX files re-declare their columns part-way down
+(a second `!!Order!!` line), and both declare `# ARRLDXCW` *and*
+`# ARRLDXSSB`; the Sweepstakes CW file carries checks of one digit and `-1`,
+which the check's own validator refuses, so they are never offered; the
+10-Meter file's State column holds Mexican states beside US states and
+Canadian provinces; `SSCW` also claims an older `SSCW_new.txt`, which the
+newest-first listing puts second.
+

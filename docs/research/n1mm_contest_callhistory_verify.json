@@ -1,0 +1,175 @@
+{
+ "_about": {
+  "what": "The N1MM call history file each contest that is its own exchange spec reads: the newest file the contest's prefix claims on the listing, its own header, and what its columns hold.",
+  "listing": "https://n1mmwp.hamdocs.com/mmfiles/categories/callhistory/",
+  "listingFiles": 165,
+  "read": "2026-12-07",
+  "how": "Read in a web browser on 2026-12-07: the listing answers plain script clients with HTTP 403 as of that date, so gen_callhistory.py --fetch was not run and no file was saved. Each record is what the listing and the file itself showed: the listed date, the file page, every !!Order!! line, the # comment that declares the contest, the record count, the UTF-8 byte count, and a tally of each column this app maps or deliberately leaves unmapped.",
+  "authority": "Hint data only, never rule authority (Constitution, Article 1). Nothing here reaches scoring; every value is offered only where the contest's own validator takes it."
+ },
+ "contests": {
+  "arrl10m": {
+   "bytes": 131569,
+   "columns": {
+    "State": "95 distinct values: US states and DC, Canadian provinces and territories (LB, NF, NT, NU, YT among them), Mexican states"
+   },
+   "declares": [
+    "ARRL10M"
+   ],
+   "filePrefix": "ARRL10M",
+   "listedDate": "2026-03-05",
+   "orderLines": [
+    "!!Order!!,Call,State,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/arrl10m_2026-003-txt/",
+   "records": 12097,
+   "resolvedFile": "ARRL10M_2026-003.txt",
+   "token": "ARRL10M",
+   "tokenVerified": true
+  },
+  "arrl160": {
+   "bytes": 121491,
+   "columns": {
+    "Exch1": "85 distinct values: ARRL/RAC sections"
+   },
+   "declares": [
+    "ARRL160"
+   ],
+   "filePrefix": "ARRL160",
+   "listedDate": "2026-12-04",
+   "orderLines": [
+    "!!Order!!,Call,Exch1,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/arrl160-2026-002-txt/",
+   "records": 10864,
+   "resolvedFile": "ARRL160-2026-002.txt",
+   "token": "ARRL160",
+   "tokenVerified": true,
+   "alsoClaimed": [
+    {
+     "file": "ARRL160-2026-001 (2).txt",
+     "listedDate": "2026-12-01"
+    }
+   ]
+  },
+  "arrldxcw": {
+   "bytes": 105599,
+   "columns": {
+    "State": "W/VE rows: a state or province",
+    "Power": "DX rows: 37 distinct values (100, 5W, 73W, 1KW, K, KW, and a few that are not a power, such as C)"
+   },
+   "declares": [
+    "ARRLDXCW",
+    "ARRLDXSSB"
+   ],
+   "filePrefix": "ARRLDXCW_USDX",
+   "listedDate": "2025-03-14",
+   "orderLines": [
+    "!!Order!!,Call,Name,State,Power,UserText,",
+    "!!Order!!,Call,Name,State,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/arrldxcw_usdx-2026-001-txt/",
+   "records": 8350,
+   "resolvedFile": "ARRLDXCW_USDX-2026-001.txt",
+   "token": "ARRLDXCW",
+   "tokenVerified": true,
+   "note": "Two !!Order!! lines: the second, at row 3779, re-declares the columns for the rows under it."
+  },
+  "arrldxssb": {
+   "bytes": 105680,
+   "columns": {
+    "State": "W/VE rows: a state or province",
+    "Power": "DX rows: a power, as in the CW file"
+   },
+   "declares": [
+    "ARRLDXCW",
+    "ARRLDXSSB"
+   ],
+   "filePrefix": "ARRLDXSSB_USDX",
+   "listedDate": "2026-03-07",
+   "orderLines": [
+    "!!Order!!,Call,Name,State,Power,UserText,",
+    "!!Order!!,Call,Name,State,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/arrldxssb_usdx-2026-009-txt/",
+   "records": 8358,
+   "resolvedFile": "ARRLDXSSB_USDX-2026-009.txt",
+   "token": "ARRLDXSSB",
+   "tokenVerified": true,
+   "note": "Two !!Order!! lines: the second is at row 3780."
+  },
+  "arrlsscw": {
+   "bytes": 224381,
+   "columns": {
+    "Sect": "an ARRL/RAC section",
+    "CK": "a check; some rows carry one digit (3) or -1, which is no check",
+    "Exch1": "the precedence column: filled in one row of 13200, so not mapped",
+    "State": "not mapped: the section is the exchange"
+   },
+   "declares": [
+    "SSCW"
+   ],
+   "filePrefix": "SSCW",
+   "listedDate": "2026-11-02",
+   "orderLines": [
+    "!!Order!!,Call,Sect,State,CK,Exch1,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/sscw-txt/",
+   "records": 13200,
+   "resolvedFile": "SSCW.txt",
+   "token": "SSCW",
+   "tokenVerified": true,
+   "alsoClaimed": [
+    {
+     "file": "SSCW_new.txt",
+     "listedDate": "2025-11-03"
+    }
+   ]
+  },
+  "arrlssssb": {
+   "bytes": 227059,
+   "columns": {
+    "Sect": "an ARRL/RAC section",
+    "CK": "a check, zero-padded to two digits",
+    "Exch1": "the precedence column: all but empty, so not mapped",
+    "State": "not mapped: the section is the exchange"
+   },
+   "declares": [
+    "SSSSB"
+   ],
+   "filePrefix": "SSSSB",
+   "listedDate": "2026-11-19",
+   "orderLines": [
+    "!!Order!!,Call,Sect,State,CK,Exch1,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/ssssb_002-txt/",
+   "records": 13238,
+   "resolvedFile": "SSSSB_002.txt",
+   "token": "SSSSB",
+   "tokenVerified": true
+  },
+  "wfd": {
+   "bytes": 28611,
+   "columns": {
+    "Sect": "87 distinct values: ARRL/RAC sections, DX and MX",
+    "Exch1": "the class column: empty in every row, so not mapped"
+   },
+   "declares": [
+    "WFD"
+   ],
+   "filePrefix": "WFD",
+   "listedDate": "2026-01-19",
+   "orderLines": [
+    "!!Order!!,Call,Sect,Exch1,UserText,"
+   ],
+   "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/wfd_2026-005-txt/",
+   "records": 2474,
+   "resolvedFile": "WFD_2026-005.txt",
+   "token": "WFD",
+   "tokenVerified": true
+  }
+ },
+ "noFile": {
+  "arrlfd": "No Field Day file is on the listing as read 2026-12-07 (the FD_2026-0xx files in the 2026-07-28 inventory are gone). Field Day reads no call history; its class and section are offered from this log and earlier logs only."
+ }
+}

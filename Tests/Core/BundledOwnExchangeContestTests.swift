@@ -107,6 +107,31 @@ final class BundledOwnExchangeContestTests: XCTestCase {
     }
 
     /// A dated contest: every window ends after it starts.
+    /// What may be offered for a station: never a number, a report, a call
+    /// sent back or a precedence — none of them is the station's to keep —
+    /// and a call history column only into an element that says it may be
+    /// offered from one, in a file named the way the listing names it.
+    func testOnlyWhatAStationKeepsIsEverOffered() throws {
+        for contest in contests {
+            for element in contest.exchange where !element.prefill.isEmpty {
+                XCTAssertFalse([.serial, .rst, .callEcho, .precedence, .report].contains(element.kind),
+                               "\(contest.id): \(element.id) changes from contact to contact and must not be offered")
+            }
+            guard let source = contest.sources.callHistory else { continue }
+            XCTAssertEqual(source.kind, .n1mm, contest.id)
+            XCTAssertFalse(source.filePrefix.isEmpty, contest.id)
+            XCTAssertNotNil(source.token, "\(contest.id): a file is installed only if it declares the contest")
+            let fields = try XCTUnwrap(source.fields, "\(contest.id): a typed-field contest reads a file through its column map")
+            XCTAssertFalse(fields.isEmpty, contest.id)
+            for (id, columns) in fields {
+                let element = try XCTUnwrap(contest.exchange.first { $0.id == id }, "\(contest.id): \(id)")
+                XCTAssertTrue(element.prefill.contains(.callHistory),
+                              "\(contest.id): \(id) has a column but does not say it may be offered from the file")
+                XCTAssertFalse(columns.isEmpty, "\(contest.id): \(id)")
+            }
+        }
+    }
+
     func testEveryWindowEndsAfterItStarts() throws {
         for contest in contests {
             let windows = try XCTUnwrap(contest.schedule, "\(contest.id) has no schedule")
