@@ -138,6 +138,7 @@ running the sponsor has announced.
 | ARRL International DX Contest, Phone | Mar 6–7, 2027 | 0000Z Sat – 2359Z Sun | RS + state or province (from W/VE) or power (from DX) | As the CW weekend |
 | ARRL Field Day | Jun 26–27, 2027 | 1800Z Sat – 2059Z Sun | Class (`3A`) + ARRL/RAC section or `DX` | None — QSO points × power multiplier, plus the bonus points you claim |
 | ARRL November Sweepstakes, CW | Nov 6–8, 2027 | 2100Z Sat – 0259Z Mon; 24 of the 30 hours | Serial number, precedence, their call, check, section | ARRL/RAC sections, once — 85 for a clean sweep |
+| ARRL November Sweepstakes, Phone | Nov 20–22, 2027 | 2100Z Sat – 0259Z Mon; 24 of the 30 hours | As the CW weekend | As the CW weekend |
 
 **The entry row has one field per piece of the exchange**, in the order it
 is sent on the air, so each piece is checked as what it is — a Sweepstakes
@@ -1973,7 +1974,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4584 unit tests**, none of which need hardware, a network or a microphone —
+**4599 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

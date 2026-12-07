@@ -837,6 +837,11 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   W/VE is inferred (US, Canada, Alaska, Hawaii and the KP/KH possessions);
   a contact that earns nothing does not interrupt an off time; the Limited
   Antennas overlay has no Cabrillo word. `verified: partial`.
+- **ARRL November Sweepstakes, Phone** (Nov 20–22, 2027; 2100Z Saturday –
+  0259Z Monday) — the same rules text on its phone weekend: the CW entry
+  above with phone contacts and the Cabrillo name `ARRL-SS-SSB`. One more
+  caveat: an FM contact is written with mode `FM`, where the sponsor's
+  template says `PH`. `verified: partial`.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in
