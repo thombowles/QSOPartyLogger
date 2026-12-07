@@ -551,7 +551,11 @@
       },
       "fixed": true,
       "required": true,
-      "cabrilloWidth": 6
+      "cabrilloWidth": 6,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
     }
   ],
   "multipliers": [
@@ -695,5 +699,16 @@
   "cabrillo": {
     "contest": "ARRL-10",
     "location": "section"
+  },
+  "sources": {
+    "callHistory": {
+      "filePrefix": "ARRL10M",
+      "token": "ARRL10M",
+      "fields": {
+        "location": [
+          "State"
+        ]
+      }
+    }
   }
 }

@@ -294,6 +294,61 @@ final class ARRL10MeterTests: XCTestCase {
         XCTAssertEqual(form.received(state, defaultRST: "59"), ["rst": "59", "location": "CT"])
     }
 
+    // MARK: What a station sends, offered
+
+    /// Rows in the shape of the N1MM community's `ARRL10M_2026-003.txt`
+    /// (listed 2026-03-05; `docs/research/n1mm_contest_callhistory_verify.json`):
+    /// one column after the call, State.
+    let historyFile = CallHistoryFile.parse("""
+    !!Order!!,Call,State,
+    # ARRL10M
+    K5NA,TX
+    VE3EJ,ON
+    XE2X,TAM
+    KH6XX,HI
+    DL1AA,NY
+    W9XX,44
+    """)
+
+    func testTheCallHistoryFileIsTheCommunitysARRL10MFile() throws {
+        let source = try XCTUnwrap(try contest().sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "ARRL10M")
+        XCTAssertEqual(source.token, "ARRL10M")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["location": ["State"]])
+        XCTAssertTrue(source.claims(fileNamed: "ARRL10M_2026-003.txt"))
+        XCTAssertTrue(source.isDeclared(inCommentTokens: historyFile.tokens))
+    }
+
+    /// A state, a province or a Mexican state is the station's to keep and
+    /// is offered; the same field carries a DX station's serial number, and
+    /// his last number is not his next one.
+    func testAStateIsOfferedAndASerialNumberNeverIs() throws {
+        let c = try contest()
+        let form = ContestEntryForm(contest: c, sideID: "wve")
+        func offer(_ call: String, log: [QSO] = [], file: CallHistoryFile.Parsed? = nil) -> ContestPrefill.Offer? {
+            ContestPrefill.offers(call: call, form: form, log: log, index: .empty, callHistory: file)["location"]
+        }
+
+        // Worked on phone, then called on CW.
+        let worked = [row("K1ABC", "MA"), row("XE1ZTW", "CMX"), row("PY5EG", "123")]
+        XCTAssertEqual(offer("K1ABC", log: worked), .init(value: "MA", source: .thisLog))
+        XCTAssertEqual(offer("XE1ZTW", log: worked), .init(value: "CMX", source: .thisLog))
+        XCTAssertNil(offer("PY5EG", log: worked), "PY5EG's next number is not 123")
+
+        // The file, for stations not yet in the log.
+        XCTAssertEqual(offer("K5NA", file: historyFile), .init(value: "TX", source: .callHistory))
+        XCTAssertEqual(offer("VE3EJ", file: historyFile), .init(value: "ON", source: .callHistory))
+        XCTAssertEqual(offer("XE2X", file: historyFile), .init(value: "TAM", source: .callHistory))
+        XCTAssertEqual(offer("KH6XX", file: historyFile), .init(value: "HI", source: .callHistory))
+        XCTAssertNil(offer("DL1AA", file: historyFile), "a DX call sends a number, whatever the file lists")
+        XCTAssertNil(offer("W9XX", file: historyFile), "and a number is never an offer")
+        XCTAssertNil(offer("N1NEW", file: historyFile))
+
+        // What was copied outranks the file.
+        XCTAssertEqual(offer("K5NA", log: [row("K5NA", "OK")], file: historyFile), .init(value: "OK", source: .thisLog))
+    }
+
     // MARK: Points
 
     /// "Each phone contact counts for two (2) QSO points. Each CW contact

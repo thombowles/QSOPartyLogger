@@ -396,3 +396,24 @@ each gap. Line numbers are at commit f9b9ba2.
 9. **Past 36 hours.** The engine marks rows after the limit out of time: they
    earn nothing and stay in the file. The rules set the limit and do not say
    what becomes of such a contact (`OPEN QUESTION 1`).
+
+## 15. Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1): what the app
+may *offer* for a station, grey, into the one field after the report.
+
+- **The N1MM community's file.** `ARRL10M_2026-003.txt` (listed 2026-03-05,
+  12097 stations) declares `# ARRL10M` and has one column after the call:
+  `!!Order!!,Call,State,` — 95 distinct values, US states and DC, Canadian
+  provinces and territories, Mexican states. The contest file names the
+  prefix `ARRL10M`, the token `ARRL10M`, and maps `location` ← `State`. Read
+  2026-12-07 in a browser; banked in `n1mm_contest_callhistory_verify.json`,
+  mechanics in `n1mm_callhistory.md`.
+- **Your own logs first.** A station worked on phone is offered its state on
+  CW; a station in an earlier running of this contest, or whose state you
+  copied in any other contest, likewise. The file ranks last.
+- **A serial number is never offered.** The same field carries a DX station's
+  number, and his last number is not his next one: a bare number is refused
+  as an offer whatever its source, and a state is offered only for a call on
+  a side that sends one (`testAStateIsOfferedAndASerialNumberNeverIs`).
+

@@ -10,6 +10,12 @@ Sources, all banked beside this script (fetched 2026-12-07):
                                 States, Canada and Mexico pages
   cabrillo_v3_header_spec.txt   WWROF's Cabrillo header specification, which
                                 the rules designate (ELOG.1)
+  n1mm_contest_callhistory_verify.json
+                                the N1MM community's call history file for
+                                this contest, as its listing and the file
+                                showed it (hint data, never a rule - read
+                                through contest_callhistory.py, which refuses
+                                a column the banked record does not bear out)
 
 Nothing is typed here that exists in a file (Constitution, Article 2): the
 three token lists are parsed from the banked Multipliers List with hard count
@@ -31,8 +37,11 @@ import datetime
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import contest_callhistory  # noqa: E402
 OUT = os.path.join(HERE, "..", "..", "Resources", "Contests", "arrl10m.json")
 FETCHED = "2026-12-07"
 
@@ -387,7 +396,13 @@ contest = {
          "sentBy": {"wve": {"sets": ["states", "provinces"]},
                     "xe": {"sets": ["mexicanStates"]},
                     "dx": {"sets": ["memberNumber"]}},
-         "fixed": True, "required": True, "cabrilloWidth": 6},
+         "fixed": True, "required": True, "cabrilloWidth": 6,
+         # A state, a province or a Mexican state is the station's to keep,
+         # so it may be offered: from this log (phone, then CW), an earlier
+         # log, or the call history file. A DX station's serial number is
+         # never offered - ContestPrefill refuses a bare number in a place
+         # field (testAStateIsOfferedAndASerialNumberNeverIs).
+         "prefill": ["callHistory", "stationMemory"]},
     ],
     "multipliers": [
         received("state", "state", "states", "states"),
@@ -417,8 +432,16 @@ contest = {
     "cabrillo": {"contest": CABRILLO_CONTEST, "location": "section"},
 }
 
+# The N1MM call history file: one column after the call, State, which is this
+# contest's one field. A hint, offered only where the field's own validator
+# takes it - nothing here reaches the score.
+contest["sources"] = {
+    "callHistory": contest_callhistory.source("arrl10m", {"location": ["State"]}, contest["exchange"]),
+}
+
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(contest, f, indent=2, ensure_ascii=False)
     f.write("\n")
 print(f"wrote {os.path.normpath(OUT)}: {len(states)} states, {len(provinces)} provinces, {len(mexican)} Mexican "
-      f"states; {START} to {END}; notes {len(NOTES)} characters, {len(CAVEATS)} caveats")
+      f"states; {START} to {END}; notes {len(NOTES)} characters, {len(CAVEATS)} caveats; "
+      f"{contest_callhistory.describe('arrl10m')}")

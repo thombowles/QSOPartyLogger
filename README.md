@@ -1414,6 +1414,13 @@ name parties.
   straight from the ARS report page (each bee offered under both its bare
   call and its `/BB` form). Both are converted to the same shape. Arizona,
   Maryland-DC and Vermont have none, and simply show no row in Contest Setup.
+- **The ARRL contests and Winter Field Day read their own files**, each
+  through a column map, because their exchanges have more pieces than a
+  place — the app reads the column that holds each piece and offers it
+  into that piece's own field:
+  - **ARRL 10-Meter** — `ARRL10M`: the state, province or Mexican state.
+    (A DX station's serial number is never offered, from the file or from
+    your own log.)
 - **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
   listing during 2026, so the MST reads the CWOPS file for names — many of
   the same operators — and ignores that file's number-or-place column. The
@@ -1992,7 +1999,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4678 unit tests**, none of which need hardware, a network or a microphone —
+**4680 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

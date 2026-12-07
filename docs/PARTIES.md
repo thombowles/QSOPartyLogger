@@ -756,7 +756,13 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   ITU regions are not counted, so a maritime mobile earns points and no
   multiplier; an entity is where `cty.dat` puts the callsign; a Mexican
   entrant's `LOCATION:` is `DX`, not its state; CW below 28.3 MHz and the
-  mode-category rules are not checked. `verified: partial`.
+  mode-category rules are not checked. `verified: partial`. **What a
+  station sends is offered**: a state, province or Mexican state from your
+  own log (phone, then CW), an earlier log, or the N1MM community's
+  `ARRL10M` call history file (its State column; `ARRL10M_2026-003.txt`,
+  12097 stations, as listed 2026-03-05) — grey until you type, and only
+  where the field's own check takes it. A DX station's serial number is
+  never offered.
 - **Winter Field Day** (Jan 23–24, 2027; 1600Z Saturday – 2159Z Sunday) —
   the Winter Field Day Association's event, built from its 2027 rules
   (Version 3, 04 OCT 2026). The exchange is **a class and a section, no
