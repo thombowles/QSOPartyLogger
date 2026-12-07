@@ -591,6 +591,29 @@ during the build; their full text is in the build's progress log.
   the frequency and the mode it answers each time either changes — the polls
   themselves stay at debug — because that bench's log could not show what
   WSJT-X had been told.
+- **R20 — A TCI radio is keyed for WSJT-X by its own key, not as a CAT
+  radio.** "Keying" above sketched a network SDR radio gaining
+  `TransmitControlCapable`. Built instead: a third capability,
+  `ProgramTransmitCapable` — key and unkey for a program that brings its own
+  audio, plus a report when the radio would not key or left transmit — which
+  the TCI driver has and `RadioController` uses for the relayed transmit when
+  the driver has no `TransmitControlCapable`. Why: Article 11 gives a radio
+  exactly one path for a recording, and `TransmitControlCapable` *is* the
+  sound-card path, so adding it would have given a TCI radio two; and a TCI
+  server answers a key it refuses, which `setTransmit` has no way to carry.
+  The bytes are TCI 2.1 §4.2's `TRX:0,true;` and `TRX:0,false;`, with no
+  audio source. On a refusal or a drop out of transmit the link closes
+  WSJT-X's connection (as R18) — WSJT-X asks whether the radio is
+  transmitting only in the second after `CmdTX`, so an `OFF` afterwards
+  would never be read — and the panel carries the driver's reason. The
+  panel's advice for a radio that cannot be keyed at all now names WSJT-X's
+  own radio connection beside VOX. **Unproven, and the bench's to answer:**
+  which audio the radio transmits when keyed this way. AetherSDR's source
+  (`trxWantsAudio`, `TciServer.cpp` at 0bd3a8f373, read 2026-12-07) takes a
+  key with no source on a digital mode down its DAX transmit path and starts
+  asking this connection for audio, which the driver does not answer; whether
+  the audio WSJT-X plays into AetherSDR's TX device is what then goes out was
+  not determined from the source. Dummy load first.
 
 **First bench session, 2026-12-06 (a radio reached through an SDR program,
 over TCI).** Seen in the two programs' logs: the port-in-use message, the
@@ -603,6 +626,26 @@ left where the transmit shift put it, which WSJT-X then reads back as its
 dial frequency (14.074 became 14.0745, then 14.07353). The panel's advice to
 use VOX does not help a radio whose audio arrives over the network. Open:
 whether the app should key such a radio for WSJT-X.
+
+**Second bench session, 2026-12-07 (same radio).** The operator asked for
+CAT and PTT through the app on this radio, which answers the question above:
+R20. The logs showed the radio link itself healthy — WSJT-X connected,
+polled twice a second and was answered, with its PTT on VOX and so never
+asking for the key. Two things the log turned up became R19. One it could
+not settle: after WSJT-X's start-up test set the radio 55 Hz up and back,
+later connections skipped that test, which they do only when the frequency
+answered does not end in a zero; the answers were not logged then and are
+now. AetherSDR's rigctl port, refused the night before, was listening again.
+
+**What the radio link is for — the operator, 2026-12-07:** "the whole idea is
+that wsjtx doesn't take up another connection to the radio by connecting to
+qsoparty logger as an intermetiate. for some radios (not flex/aethersdr) they
+only allow one connection." So *through this app* is the arrangement, not one
+of two equals: the app holds the radio's one connection and WSJT-X is its
+client. WSJT-X on its own radio connection stays supported for a radio that
+takes a second one, and is no answer for one that does not. The README leads
+with it accordingly, and a radio the app cannot key for WSJT-X is a gap to
+close in that radio's driver, one radio per commit.
 
 **Both listeners are loopback-only and accept bytes from any local process.**
 The UDP listener and the radio-link TCP server bind 127.0.0.1. Any program
@@ -617,6 +660,17 @@ brings the link's radio down before it exits. Every radio that can be keyed
 over CAT is a serial radio, and closing a serial port runs behind its queued
 writes, so the unkey has been written to the port before the process can
 exit. A test guards that every CAT-keyable radio stays serial.
+
+A radio keyed by its driver's own program key (R20) is reached over the
+network, where a close does not wait for what was written. There, a
+disconnect made while the key is held waits up to 200 ms for the transport
+to hand the unkey to the system before closing it; tests hold the order
+(unkey, driver stop, wait, close) and that every such radio gets a transport
+that can be waited on. *Not proven:* that AetherSDR acts on that unkey before
+the connection closes — though its source ends a transmit held by a client
+that disconnects (`onClientDisconnected` → `abortTciPtt`, read 2026-12-07),
+and its page says a client that dies *without* closing leaves the radio keyed
+until the connection times out. Also for the bench, into a dummy load.
 
 *Not proven:* that those bytes leave the Mac. The port is opened
 non-blocking, and the kernel's close of a non-blocking terminal discards

@@ -13,6 +13,26 @@ protocol TransmitControlCapable: RadioDriver, Sendable {
     func setTransmit(_ on: Bool)
 }
 
+/// A radio the app can key for another program that makes its own transmit
+/// audio and gets it to the radio by itself — WSJT-X playing into an SDR
+/// program's audio device. Only the key crosses this link: no audio, no
+/// stream. For a radio whose phone messages go out as
+/// `AudioStreamTransmitCapable`, so that it still has exactly one path for a
+/// recording (Article 11); a radio that is `TransmitControlCapable` is keyed
+/// for a linked program through that, and needs nothing here.
+///
+/// Conform in the driver, and only where the interface's own reference
+/// documents the key and unkey commands (Article 12).
+protocol ProgramTransmitCapable: RadioDriver, Sendable {
+    /// Key or unkey for the linked program. Keying while already keyed, and
+    /// unkeying with nothing held, send nothing.
+    func setProgramTransmit(_ on: Bool)
+    /// The radio would not key, or left transmit, while this key was held.
+    /// The driver has already withdrawn the key when it calls this; the text
+    /// is shown to the operator.
+    var onProgramTransmitLost: (@Sendable (String) -> Void)? { get set }
+}
+
 /// What a voice transport reports about one play. Exactly one terminal event
 /// (`finished`, `stopped` or `failed`) per play; the radio is unkeyed before
 /// any terminal event is reported.

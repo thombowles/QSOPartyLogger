@@ -5,9 +5,10 @@ import Foundation
 // link" and "Keying"). Queries are answered from `RadioController`; commands
 // are relayed to it; the key is relayed through `setRelayedTransmit`.
 //
-// The key (Article 11, amended 2026-12-06) is taken only on `CmdTX` from the
-// one connected client, while WSJT-X's heartbeat is arriving, on a radio the
-// app can key over CAT. It is let go, without being asked, when: the client
+// The key (Article 11, amended 2026-12-06 and 2026-12-07) is taken only on
+// `CmdTX` from the one connected client, while WSJT-X's heartbeat is
+// arriving, on a radio the app can key for a linked program — over CAT, or
+// by its driver's own key for one. It is let go, without being asked, when: the client
 // drops, a second connection appears, or the client sends bytes that are not
 // Commander's (the connection is then dropped); heartbeats stop; WSJT-X says it is
 // closing; `haltTransmit()` (Esc); `stop()`; a config change restarts the
@@ -20,7 +21,8 @@ import Foundation
 extension DigitalLink {
 
     nonisolated static let noRadioNote = "The radio is not connected to the app"
-    nonisolated static let cannotKeyNote = "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX"
+    nonisolated static let cannotKeyNote = "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX "
+        + "if the radio keys on audio, or give WSJT-X its own radio connection"
     nonisolated static let splitNote =
         "WSJT-X asked for rig split, which the app does not do — set its Split to “Fake It” or “None”"
     nonisolated static let noHeartbeatNote = "Not keyed: no heartbeat is arriving over UDP"
@@ -56,6 +58,10 @@ extension DigitalLink {
             return
         }
         tcp = server
+        radio.onRelayedTransmitLost = { [weak self] reason in
+            guard let self, self.session == session else { return }
+            self.keyWasLost(reason)
+        }
         server.onClientConnected = { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.session == session else { return }
@@ -80,6 +86,7 @@ extension DigitalLink {
     /// key is let go here rather than in the drop handler.
     func closeRadioLink() {
         releaseKey(cause: "link closed")
+        if tcp != nil { radio.onRelayedTransmitLost = nil }
         tcp?.onClientConnected = nil
         tcp?.onReceive = nil
         tcp?.onClientDisconnected = nil
@@ -249,6 +256,22 @@ extension DigitalLink {
         radioNote = Self.noRadioNote
         tcp?.dropClient()
         Self.digitalLog.notice("radio-link: \(query, privacy: .public) refused: \(Self.noRadioNote, privacy: .public); client dropped so WSJT-X reports it at once")
+    }
+
+    /// The radio would not key for WSJT-X, or left transmit under it — the
+    /// driver's own report, on a radio whose driver makes one. WSJT-X asks
+    /// whether the radio is transmitting only in the second after `CmdTX`,
+    /// so answering `OFF` from here on would tell it nothing: it would send
+    /// the rest of its transmission into a radio in receive. Closing the
+    /// connection makes it stop and say so at once, as for a query with no
+    /// radio (ruling R18). The key is already gone; the reason is the note.
+    private func keyWasLost(_ reason: String) {
+        Self.digitalLog.notice("radio-link: the key held for \(Self.programName, privacy: .public) was lost: \(reason, privacy: .public)")
+        guard hasClient else { return }
+        forgetClient()
+        radioNote = reason
+        tcp?.dropClient()
+        Self.digitalLog.notice("radio-link: client dropped so WSJT-X stops and reports it at once")
     }
 
     private func setRadioFrequency(_ hz: Int) {

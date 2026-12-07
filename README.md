@@ -440,28 +440,44 @@ never costs a contact its credit. The notice line says all this before you
 call. In a party that bars FT8 it reads "FT8 not valid for …", the same note
 as the radio bar's. The row can be completed by hand in Edit Contact.
 
-**Two ways for WSJT-X to reach the radio.** The app works with both and does
-not ask which one you use. The header says which one is in force.
+**WSJT-X reaches the radio through this app.** That is the arrangement the
+link is built for: the app holds the one connection to the radio and WSJT-X is
+a client of the app, so the radio is never asked for a second connection —
+which a radio on a serial port does not have to give. A radio that does take
+several (an SDR program's) can also be left to WSJT-X directly; the app works
+with both and does not ask which one you use. The header says which one is in
+force.
 
-- **On its own radio connection.** Nothing changes in WSJT-X's Radio settings.
-  WSJT-X does its own CAT, PTT and audio, as it does standalone. This is for a
-  radio with two CAT connections, which an SDR program gives you. The header
-  reads *WSJT-X is using its own radio connection*. The app keys nothing, and
-  Esc sends WSJT-X its HaltTx.
 - **Through this app.** In WSJT-X: Settings › Radio, Rig **DX Lab Suite
   Commander**, Network Server **127.0.0.1:52002**, PTT method **CAT**, Split
   **Fake It** or **None**. WSJT-X then tunes the radio the app is connected
-  to, and keys it where the app can key that radio over CAT — today the
-  Elecraft K3 family and the KX2/KX3. The app keys only when WSJT-X asks, and
+  to, and keys it where the app can key that radio for it — today the
+  Elecraft K3 family and the KX2/KX3 (over CAT), and a radio reached through
+  a TCI server such as AetherSDR. The app keys only when WSJT-X asks, and
   unkeys at once on Esc, or if WSJT-X's connection drops, its reports stop, or
   the link is let go. Any other radio stays unkeyed: the list says so, and
-  WSJT-X reports that the transceiver did not respond to PTT. A radio reached
-  through an SDR program is one of those, so run WSJT-X on its own radio
-  connection there. Connect the radio in the app before WSJT-X: with no radio
-  the app closes WSJT-X's connection at once and WSJT-X reports a rig error.
+  WSJT-X reports that the transceiver did not respond to PTT. Connect the
+  radio in the app before WSJT-X: with no radio the app closes WSJT-X's
+  connection at once and WSJT-X reports a rig error.
+  **A TCI radio (AetherSDR):** only the key goes through the app. WSJT-X's
+  audio goes to the SDR program's own audio devices — in WSJT-X's Audio
+  settings, AetherSDR's DAX receive device as Input and its TX device as
+  Output — so put the radio in its data mode (WSJT-X's Mode **Data/Pkt** does
+  it) and enable the TX stream in AetherSDR's DAX Audio. If the SDR program
+  refuses the key, or the radio drops out of transmit, the app closes
+  WSJT-X's connection so that WSJT-X stops and says so, and the list gives
+  the reason. *Not yet proven on the air:* which audio the radio transmits
+  when keyed this way — try it into a dummy load first.
   **Test CAT** in WSJT-X takes about five seconds with this rig type and
   moves the VFO 55 Hz and back while it measures the radio's tuning step;
   press it once and wait.
+- **On its own radio connection.** Nothing changes in WSJT-X's Radio settings.
+  WSJT-X does its own CAT, PTT and audio, as it does standalone, and the app
+  hears it over UDP only. This needs a radio that takes a second connection,
+  which an SDR program gives you — AetherSDR's own documentation, for one,
+  sets WSJT-X's rig to **Expert Electronics (TCI)** at `localhost:50001`. The
+  header reads *WSJT-X is using its own radio connection*. The app keys
+  nothing, and Esc sends WSJT-X its HaltTx.
 
 **One-time WSJT-X settings, for either way:** Settings › Reporting › **UDP
 Server 127.0.0.1**, port **2237**, **Accept UDP requests** on. UDP reporting
@@ -1837,7 +1853,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4061 unit tests**, none of which need hardware, a network or a microphone —
+**4092 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

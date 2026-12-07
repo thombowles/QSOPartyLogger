@@ -52,6 +52,21 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         func stopVoiceMessage() { events.append(.stopVoice) }
     }
 
+    /// Keyable for a linked program by its own key — not over CAT: records
+    /// what it was told, and can report the key lost.
+    final class ProgramKeyableDriver: ProgramTransmitCapable, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var onProgramTransmitLost: (@Sendable (String) -> Void)?
+        var keys: [Bool] = []
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func setProgramTransmit(_ on: Bool) { keys.append(on) }
+    }
+
     /// A radio the app cannot key over CAT.
     final class PlainDriver: RadioDriver, @unchecked Sendable {
         var onStateChange: (@Sendable (RadioState) -> Void)?
@@ -333,7 +348,8 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
     /// App quit gets the unkey written by closing the radio's transport
     /// (`DecodeListOwnership.applicationWillTerminate`), which holds only
     /// where the close runs behind the queued write — `SerialPort`. A radio
-    /// keyed over CAT on any other transport would need its own wait.
+    /// keyed over CAT on any other transport would need its own wait — the
+    /// one a radio keyed by its driver's own program key has, below.
     func testEveryRadioKeyedOverCATIsASerialRadio() {
         let keyable = RadioRegistry.all.filter { $0.makeDriver() is any TransmitControlCapable }
         XCTAssertFalse(keyable.isEmpty)
@@ -342,6 +358,174 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
                 return XCTFail("\(descriptor.id) is keyed over CAT on a network transport, whose close does not drain")
             }
         }
+    }
+
+    // MARK: A radio keyed by its driver's own key for a program
+
+    func testKeysAndUnkeysThroughTheDriversOwnProgramKey() {
+        let driver = ProgramKeyableDriver()
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.canRelayTransmit)
+        XCTAssertEqual(driver.keys, [], "no key on connect (Article 11)")
+
+        XCTAssertTrue(radio.setRelayedTransmit(true, label: "WSJT-X"))
+        XCTAssertTrue(radio.setRelayedTransmit(true, label: "WSJT-X"))
+        XCTAssertEqual(driver.keys, [true])
+        XCTAssertEqual(radio.nowSending, "WSJT-X")
+
+        radio.setRelayedTransmit(false, label: "WSJT-X")
+        XCTAssertEqual(driver.keys, [true, false])
+        XCTAssertNil(radio.relayedTransmitLabel)
+        XCTAssertNil(radio.nowSending)
+    }
+
+    func testEscAndDisconnectUnkeyTheDriversOwnProgramKey() {
+        let driver = ProgramKeyableDriver()
+        let settings = makeSettings()
+        let radio = connected(to: driver, settings: settings)
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        radio.abortTransmission(settings: settings)
+        XCTAssertEqual(driver.keys, [true, false])
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        radio.disconnect()
+        XCTAssertEqual(driver.keys, [true, false, true, false])
+    }
+
+    /// The driver says the radio would not key, or dropped out. It has
+    /// withdrawn the key itself, so the controller sends nothing more: it
+    /// clears what it held and passes the reason on.
+    func testALostProgramKeyClearsTheBadgeAndIsPassedOn() async {
+        let driver = ProgramKeyableDriver()
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        var reasons: [String] = []
+        radio.onRelayedTransmitLost = { reasons.append($0) }
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+
+        driver.onProgramTransmitLost?("refused")
+        await Task.yield()
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(reasons, ["refused"])
+        XCTAssertNil(radio.relayedTransmitLabel)
+        XCTAssertNil(radio.nowSending)
+        XCTAssertEqual(driver.keys, [true], "the driver withdrew the key; nothing more is sent")
+    }
+
+    /// A report that arrives with nothing held — the app unkeyed first — is
+    /// nobody's loss.
+    func testALossReportedWithNothingHeldIsIgnored() async {
+        let driver = ProgramKeyableDriver()
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        var reasons: [String] = []
+        radio.onRelayedTransmitLost = { reasons.append($0) }
+        driver.onProgramTransmitLost?("late")
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(reasons, [])
+    }
+
+    /// App quit closes the radio's transport right behind the unkey. A
+    /// serial port's close runs behind its queued writes; a network
+    /// transport's does not, so it must be one that can be waited on, and
+    /// every radio keyed this way over a network gets one.
+    func testEveryRadioKeyedForAProgramOverTheNetworkGetsATransportThatDrains() {
+        let keyable = RadioRegistry.all.filter { $0.makeDriver() is any ProgramTransmitCapable }
+        XCTAssertFalse(keyable.isEmpty)
+        for descriptor in keyable {
+            guard case .network = descriptor.connection else { continue }
+            // What the controller builds for it; never opened, so no socket.
+            let transport = RadioController().makeNetworkTransport("localhost", descriptor.defaultNetworkPort ?? 1)
+            XCTAssertNotNil(transport as? any DrainableTransport, descriptor.id)
+        }
+        XCTAssertEqual(RadioController.unkeyDrainTimeout, 0.2)
+    }
+
+    /// One ordered list shared by a fake driver and a fake transport, so a
+    /// test can see the unkey, the wait and the close in the order they
+    /// happened.
+    final class Order: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _events: [String] = []
+        func add(_ event: String) { lock.withLock { _events.append(event) } }
+        var events: [String] { lock.withLock { _events } }
+    }
+
+    final class OrderedProgramDriver: ProgramTransmitCapable, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var onProgramTransmitLost: (@Sendable (String) -> Void)?
+        let order: Order
+        init(order: Order) { self.order = order }
+        func start(transport: any SerialTransport) {}
+        func stop() { order.add("stop") }
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func setProgramTransmit(_ on: Bool) { order.add("key \(on)") }
+    }
+
+    /// A network transport that opens nothing and records being waited on
+    /// and closed.
+    final class OrderedTransport: SerialTransport, DrainableTransport, @unchecked Sendable {
+        var isOpen = true
+        var onReceive: (@Sendable (Data) -> Void)?
+        let order: Order
+        var timeouts: [TimeInterval] = []
+        init(order: Order) { self.order = order }
+        func open(baudRate: Int) throws {}
+        func close() { order.add("close") }
+        func write(_ data: Data) {}
+        func set(line: SerialLine, active: Bool) {}
+        func drain(timeout: TimeInterval) -> Bool {
+            timeouts.append(timeout)
+            order.add("drain")
+            return true
+        }
+    }
+
+    private func connectedOverTheNetwork(order: Order) -> (RadioController, OrderedTransport) {
+        let settings = makeSettings()
+        settings.radioID = "tci"
+        settings.tcpHost = "localhost"
+        let transport = OrderedTransport(order: order)
+        let radio = RadioController()
+        radio.makeDriver = { _ in OrderedProgramDriver(order: order) }
+        radio.makeNetworkTransport = { _, _ in transport }
+        radio.makeVoicePlayer = { RadioControllerRecordingTests.FakePlayer() }
+        radio.resolveOutputDevice = { _ in nil }
+        radio.connect(settings: settings)
+        XCTAssertTrue(radio.isConnected)
+        return (radio, transport)
+    }
+
+    /// Disconnecting with the key held — which is what app quit does: the
+    /// unkey, the driver's stop, then a bounded wait for the transport to
+    /// hand them over, and only then the close.
+    func testDisconnectingWhileKeyedWaitsForTheUnkeyBeforeClosingANetworkTransport() {
+        let order = Order()
+        let (radio, transport) = connectedOverTheNetwork(order: order)
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        radio.disconnect()
+        XCTAssertEqual(order.events, ["key true", "key false", "stop", "drain", "close"])
+        XCTAssertEqual(transport.timeouts, [RadioController.unkeyDrainTimeout])
+    }
+
+    /// With nothing held there is no last word to wait for.
+    func testDisconnectingUnkeyedDoesNotWait() {
+        let order = Order()
+        let (radio, _) = connectedOverTheNetwork(order: order)
+        radio.disconnect()
+        XCTAssertEqual(order.events, ["stop", "close"])
+    }
+
+    /// With nothing in flight there is nothing to wait for. (No socket: the
+    /// transport is never opened.)
+    func testATransportWithNothingWrittenDrainsAtOnce() {
+        let transport = TCPTransport(host: "localhost", port: 1)
+        let started = Date()
+        XCTAssertTrue(transport.drain(timeout: 5))
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
     }
 
     // MARK: Where the radio is

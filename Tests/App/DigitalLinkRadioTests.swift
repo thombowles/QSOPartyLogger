@@ -274,8 +274,73 @@ final class DigitalLinkRadioTests: XCTestCase {
         await transmit(h)
         await send(h, command("CmdSendTx"))
         XCTAssertEqual(h.tcp.sent, [CommanderReply.tx(false)])
-        XCTAssertEqual(h.link.radioNote, "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX")
+        XCTAssertEqual(h.link.radioNote, "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX "
+                       + "if the radio keys on audio, or give WSJT-X its own radio connection")
         h.link.stop()
+    }
+
+    // MARK: A radio keyed by its driver's own key for a program
+
+    /// A radio reached through an SDR program: no CAT transmit command, but
+    /// a key of its own for a program that brings its own audio. `CmdTX` and
+    /// `CmdRX` reach it exactly as they reach a radio keyed over CAT.
+    func testCmdTXKeysARadioThroughItsDriversOwnProgramKey() async {
+        let driver = RadioControllerRelayedTransmitTests.ProgramKeyableDriver()
+        let radio = radio(driver)
+        let h = await linked(radio)
+        await transmit(h)
+        await send(h, command("CmdSendTx"))
+        XCTAssertEqual(driver.keys, [true])
+        XCTAssertEqual(h.tcp.sent, [CommanderReply.tx(true)])
+        XCTAssertNil(h.link.radioNote)
+        await send(h, command("CmdRX"))
+        XCTAssertEqual(driver.keys, [true, false])
+        h.link.stop()
+    }
+
+    func testADroppedClientUnkeysTheDriversOwnProgramKey() async {
+        let driver = RadioControllerRelayedTransmitTests.ProgramKeyableDriver()
+        let h = await linked(radio(driver))
+        await transmit(h)
+        h.tcp.drop()
+        await h.settle()
+        XCTAssertEqual(driver.keys, [true, false])
+        h.link.stop()
+    }
+
+    /// The radio would not key, or dropped out of transmit. WSJT-X asks
+    /// whether the radio is transmitting only in the second after `CmdTX`
+    /// (`do_ptt`, DXLabSuiteCommanderTransceiver.cpp 150–196), so it would
+    /// send the rest of its transmission into a radio in receive. The link
+    /// closes its connection, which makes it stop and report at once, and
+    /// the panel carries the driver's reason.
+    func testALostKeyDropsTheClientAndSaysWhy() async {
+        let driver = RadioControllerRelayedTransmitTests.ProgramKeyableDriver()
+        let radio = radio(driver)
+        let h = await linked(radio)
+        await transmit(h)
+        XCTAssertEqual(radio.relayedTransmitLabel, "WSJT-X")
+
+        driver.onProgramTransmitLost?("The radio did not stay in transmit.")
+        await h.settle()
+        XCTAssertNil(radio.relayedTransmitLabel)
+        XCTAssertEqual(h.tcp.drops, 1)
+        XCTAssertEqual(h.link.radioPath, .ownConnection)
+        XCTAssertEqual(h.link.radioNote, "The radio did not stay in transmit.")
+        XCTAssertEqual(driver.keys, [true], "the driver withdrew the key itself; the app sends no second unkey")
+        await send(h, command("CmdSendTx"))
+        XCTAssertEqual(h.tcp.sent, [], "bytes after the drop reach nothing")
+        h.link.stop()
+    }
+
+    /// Once the link is let go it no longer listens for the radio's report.
+    func testLettingTheLinkGoStopsListeningForALostKey() async {
+        let driver = RadioControllerRelayedTransmitTests.ProgramKeyableDriver()
+        let radio = radio(driver)
+        let h = await linked(radio)
+        XCTAssertNotNil(radio.onRelayedTransmitLost)
+        h.link.stop()
+        XCTAssertNil(radio.onRelayedTransmitLost)
     }
 
     func testTransmitWithNoRadioKeysNothingAndSaysWhy() async {

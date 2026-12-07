@@ -158,6 +158,9 @@ final class RadioController {
     /// Builds the connected radio's driver from its descriptor. Tests hand in
     /// a fake that records what it is told; the app asks the descriptor.
     var makeDriver: (RadioDescriptor) -> any RadioDriver = { $0.makeDriver() }
+    /// Builds the transport for a radio reached over the network, from its
+    /// host and port. Tests hand in one that records; the app dials TCP.
+    var makeNetworkTransport: (String, UInt16) -> any SerialTransport = { TCPTransport(host: $0, port: $1) }
     /// The reason shown while the sound-card path has no device chosen.
     nonisolated static let chooseOutputReason = "Choose the radio's audio output in Messages → Phone."
 
@@ -184,6 +187,10 @@ final class RadioController {
     /// and both are nil on a radio that takes no audio from the Mac.
     private var streamer: (any AudioStreamTransmitCapable)?
     private var transmitControl: (any TransmitControlCapable)?
+    /// The key for a linked program on a radio with no `transmitControl` —
+    /// one whose own recordings go out as a stream. Never used for a
+    /// recording: that radio's one path for those is still the stream.
+    private var programTransmit: (any ProgramTransmitCapable)?
     private var voicePlayer: (any VoicePlaying)?
     /// True from `playRecording` until its terminal event — the recordings
     /// path's own flag, so an abort can end it without touching the radio's
@@ -278,14 +285,14 @@ final class RadioController {
                 return
             }
             let port = (1...65535).contains(settings.tcpPort) ? UInt16(settings.tcpPort) : defaultPort
-            let tcp = TCPTransport(host: host, port: port)
-            tcp.onDisconnect = { [weak self] reason in
+            let network = makeNetworkTransport(host, port)
+            (network as? TCPTransport)?.onDisconnect = { [weak self] reason in
                 Task { @MainActor [weak self] in
                     self?.transportDidDisconnect(reason: reason)
                 }
             }
-            try? tcp.open(baudRate: 0)  // connects asynchronously; validation reports failures
-            newTransport = tcp
+            try? network.open(baudRate: 0)  // connects asynchronously; validation reports failures
+            newTransport = network
         }
 
         let newDriver = makeDriver(descriptor)
@@ -332,6 +339,19 @@ final class RadioController {
                 Task { @MainActor [weak self] in self?.recordingDidReport(event, generation: stamp) }
             }
             streamer = streaming
+        }
+        // The key for a linked program, where the driver has one of its own.
+        // A report that it was lost is believed only from the driver that is
+        // still the connected one.
+        if let keyable = newDriver as? any ProgramTransmitCapable {
+            let reporting = ObjectIdentifier(newDriver)
+            keyable.onProgramTransmitLost = { [weak self] reason in
+                Task { @MainActor [weak self] in
+                    guard let self, let driver = self.driver, ObjectIdentifier(driver) == reporting else { return }
+                    self.relayedTransmitWasLost(reason)
+                }
+            }
+            programTransmit = keyable
         }
 
         newDriver.start(transport: newTransport)
@@ -489,6 +509,7 @@ final class RadioController {
         recordingIsPlaying = false
         // A transmit relayed for a linked program unkeys here too, for the
         // same reason: `transmitControl` is about to go.
+        let wasRelaying = relayedTransmitLabel != nil
         endRelayedTransmit()
         directKeyer?.shutdown()
         directKeyer = nil
@@ -498,7 +519,15 @@ final class RadioController {
         voiceDriver = nil
         streamer = nil
         transmitControl = nil
+        programTransmit = nil
         voicePathStatus = .unsupported
+        // The unkey just written must not die with the connection — or, at
+        // app quit, with the process. A serial port's close runs behind its
+        // queued writes; a network transport's does not, so it is given a
+        // moment to hand the unkey over. Only when a key was actually held.
+        if wasRelaying {
+            (transport as? any DrainableTransport)?.drain(timeout: Self.unkeyDrainTimeout)
+        }
         transport?.close()
         transport = nil
         connectedDescriptor = nil
@@ -904,8 +933,37 @@ final class RadioController {
 
     // MARK: A transmit relayed for a linked program
 
-    /// True when the connected radio's driver can be keyed over CAT.
-    var canRelayTransmit: Bool { transmitControl != nil }
+    /// True when the connected radio's driver can be keyed for a linked
+    /// program: over CAT, or by the driver's own key for one.
+    var canRelayTransmit: Bool { transmitControl != nil || programTransmit != nil }
+
+    /// How long a disconnect made while a relayed transmit was held waits
+    /// for a network transport to hand over the unkey before closing it.
+    nonisolated static let unkeyDrainTimeout: TimeInterval = 0.2
+
+    /// Told when the radio would not key, or left transmit, under a relayed
+    /// transmit — with the driver's reason. The key is already gone and the
+    /// badge cleared. Only a driver that reports such things calls it.
+    @ObservationIgnored var onRelayedTransmitLost: ((String) -> Void)?
+
+    private func keyRelay(_ on: Bool) {
+        if let control = transmitControl {
+            control.setTransmit(on)
+        } else {
+            programTransmit?.setProgramTransmit(on)
+        }
+    }
+
+    /// The driver says the key it held for the linked program is gone. It
+    /// has withdrawn it already, so nothing more goes to the radio.
+    private func relayedTransmitWasLost(_ reason: String) {
+        guard relayedTransmitLabel != nil else { return }
+        relayedTransmitLabel = nil
+        nowSending = nil
+        nowSendingIsVoice = false
+        badgeBeforeVoiceClaim = nil
+        onRelayedTransmitLost?(reason)
+    }
 
     /// Non-nil while a relayed transmit is held: the label the TX badge shows.
     /// The caller supplies it, so this layer never names the program.
@@ -922,14 +980,14 @@ final class RadioController {
     /// more. Unkeying when nothing is held sends nothing.
     @discardableResult
     func setRelayedTransmit(_ on: Bool, label: String) -> Bool {
-        guard isConnected, let control = transmitControl else { return false }
+        guard isConnected, canRelayTransmit else { return false }
         guard on else {
             endRelayedTransmit()
             return true
         }
         if relayedTransmitLabel == nil {
             stopMessagesOnTheAir()
-            control.setTransmit(true)
+            keyRelay(true)
         }
         relayedTransmitLabel = label
         sendingClearTask?.cancel()
@@ -947,7 +1005,7 @@ final class RadioController {
     private func endRelayedTransmit() {
         guard relayedTransmitLabel != nil else { return }
         relayedTransmitLabel = nil
-        transmitControl?.setTransmit(false)
+        keyRelay(false)
         nowSending = nil
         nowSendingIsVoice = false
         badgeBeforeVoiceClaim = nil

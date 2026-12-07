@@ -448,6 +448,15 @@ Therefore:
   play-to-radio asks, or a transmit request from the digital-mode program
   linked to this app, relayed through the app, which Esc stops and which ends
   the moment that program's connection does.
+- **A radio keyed for that linked program is keyed by one of two means, in
+  its driver.** `TransmitControlCapable` where the radio has it. Otherwise
+  `ProgramTransmitCapable` (`setProgramTransmit`) — the key alone, for a
+  program whose audio reaches the radio by its own road — on a radio whose
+  own recordings go out as a stream, so that it still has exactly one path
+  for a recording. Such a driver reports a key the radio refused or dropped,
+  and the app tells the linked program at once rather than let it transmit
+  into a radio in receive. A radio with neither stays unkeyed, with the
+  reason.
 - **The transport is tested without a radio:** the exact CAT bytes and the exact
   packet bytes over mock transports, the keying sequence (lead, play, tail,
   unkey; abort at every point) over a fake player, and the flow's choice of
@@ -491,6 +500,17 @@ Therefore:
 > [`2026-12-06-wsjtx-ft8-ft4-design.md`](superpowers/specs/2026-12-06-wsjtx-ft8-ft4-design.md)
 > ("Keying").
 
+> **Amended 2026-12-07.** The first bench of that link was on a radio reached
+> through an SDR program's TCI server, which the app could not key for WSJT-X:
+> its driver takes recordings as a stream and has no CAT transmit command, and
+> the 2026-12-06 text keyed only through `TransmitControlCapable`. The
+> operator asked for CAT and PTT through the app on that radio. Giving the
+> driver `TransmitControlCapable` would have given it a second path for a
+> recording, against the rule above, so the key for a linked program became a
+> capability of its own. The principle is unchanged: only on that program's
+> request, never on connect, and Esc, a disconnect or the end of the program's
+> connection unkeys at once. See the same design's "As built", R20.
+
 ### Article 12 — Protocol provenance
 
 The driver's header comment names the document and revision it was written
@@ -514,6 +534,7 @@ A driver implements the whole `RadioDriver` surface, honestly:
 | `VoiceMessageCapable` | Conformed to — with a real memory count and a real fitted/not-fitted answer — wherever the radio has on-board voice memories (Article 11) |
 | `TransmitControlCapable` | Conformed to wherever the app can key the radio over CAT around a sound-card message; the exact bytes for on and off are tested (Article 11) |
 | `AudioStreamTransmitCapable` | Conformed to wherever the radio takes transmit audio over its own link; the setup commands, the packet bytes, the key/unkey order and every failure are tested over mock transports (Article 11) |
+| `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey, a refused key and a loss of transmit are tested over a mock transport (Article 11) |
 
 Tests drive a **mock transport**: feed captured radio responses in, assert
 parsed `RadioState` out; assert the exact bytes the driver emits for a QSY, a
