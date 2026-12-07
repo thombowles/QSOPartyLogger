@@ -1234,7 +1234,10 @@ and `voice_transports.md` says where they were consulted.
   qtbase 5.15's own `qdatastream.cpp` and `qdatetime.cpp` (fetched
   2026-12-06). `QColor`, which Highlight Callsign carries, is from qtbase
   5.15's `qcolor.cpp` (its stream operators, `invalidate()`, `setRgb`) and
-  `qcolor.h` (the `Spec` enum), fetched 2026-12-06, in the same file. The
+  `qcolor.h` (the `Spec` enum), fetched 2026-12-06, in the same file; which
+  of its two wire forms WSJT-X's stream versions take is read from qtbase
+  5.15's `qdatastream.h` (the `Version` enum's values), banked unchanged as
+  [`qdatastream.h`](research/wsjtx/qdatastream.h), fetched 2026-12-06. The
   highlight colours themselves are the band map's system grey, red and blue
   as AppKit reports them in the light appearance (`SpotStatus.highlight`).
   Nothing was captured from a running WSJT-X.

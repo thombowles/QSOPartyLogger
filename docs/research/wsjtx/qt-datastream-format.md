@@ -50,9 +50,13 @@ From version 7 on it writes 11 bytes:
 | pad | `quint16` |
 
 WSJT-X writes with `Qt_5_4` (schema 3) or `Qt_5_2` (schema 2). The numeric
-values of the `QDataStream::Version` enumerators are in `qdatastream.h`, which
-was not fetched; that both Qt 5 versions are 7 or above (so take the 11-byte
-path) is inferred, not read. Nothing was tried against a running WSJT-X.
+values of the `QDataStream::Version` enumerators are read from `qdatastream.h`
+(banked beside this note: `qdatastream.h`, from
+https://raw.githubusercontent.com/qt/qtbase/5.15/src/corelib/serialization/qdatastream.h,
+the same qtbase 5.15 branch as `qcolor.cpp`, fetched 2026-12-06):
+`Qt_4_0 = 7`, `Qt_5_2 = 15`, `Qt_5_4 = 16`. Both versions WSJT-X writes with
+are 7 or above, so both take the 11-byte path — read, no longer inferred.
+Nothing was tried against a running WSJT-X.
 
 - **A valid RGB colour:** spec 1, alpha `0xFFFF` for opaque, then each
   component as 16 bits. `setRgb` and `fromRgb` store an 8-bit component as
