@@ -22,9 +22,13 @@ import SwiftUI
 /// correctly and appended every one after it: `KE5CW` came out `K5CWE`.
 ///
 /// Pinned by `UppercasingFieldCaretTests`, which types at a real field.
+///
+/// `prompt` is what the empty field shows — a value that applies when nothing
+/// is typed (Contest Setup's category-derived precedence). Nil, the default,
+/// is the field exactly as it was before the parameter existed.
 @MainActor
-func uppercasingTextField(_ label: String, text: Binding<String>) -> some View {
-    TextField(label, text: text.uppercasing)
+func uppercasingTextField(_ label: String, text: Binding<String>, prompt: Text? = nil) -> some View {
+    TextField(label, text: text.uppercasing, prompt: prompt)
         .uppercasingKeystrokes()
 }
 

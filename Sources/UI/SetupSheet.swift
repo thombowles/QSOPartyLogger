@@ -38,7 +38,12 @@ struct SetupSheet: View {
     @State private var countySearch = ""
     @State private var exchangeName = ""
     @State private var exchangeMember = ""
-    @State private var entryClassID = ""
+    /// What the selected contest itself asks for, read off its
+    /// `ContestDefinition`: the category values it admits, its entry class,
+    /// objectives and declared bonuses — and, for a contest that is its own
+    /// exchange spec, the side and what that side sends. This sheet only
+    /// draws it (`ContestSetup`).
+    @State private var setup = ContestSetup()
     @State private var selectedParks: [String] = []
     /// A special event log's own two settings — its name ("WAS-250") and
     /// whether its contacts also go to the operator's logbook.
@@ -55,6 +60,8 @@ struct SetupSheet: View {
 
     private enum Field: Hashable {
         case callsign, stateToken, countySearch, exchangeName, exchangeMember
+        /// One of a standalone contest's sent elements, by element id.
+        case sent(String)
     }
 
     private var parties: [PartyDefinition] {
@@ -79,6 +86,20 @@ struct SetupSheet: View {
     /// never its id. Such a log has two calls and no entry category.
     private var isEventLog: Bool {
         standaloneContest?.eventStation == true
+    }
+
+    /// The selected contest's rules as the engine reads them — a party's
+    /// lowered, a standalone contest's own. Nil for an id with none installed.
+    private var selectedContest: ContestDefinition? {
+        party == nil ? standaloneContest : ContestCatalog.contest(id: partyID)
+    }
+
+    /// `setup` for the selected contest, as the log and the station being
+    /// edited stand. Rebuilt when the picker moves: another contest's side
+    /// and sent values are not this one's.
+    private func rebuildSetup() {
+        setup = ContestSetup(contest: selectedContest, standalone: party == nil,
+                             log: document.log, station: station)
     }
 
     var body: some View {
@@ -121,11 +142,11 @@ struct SetupSheet: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let windows = party?.schedule, !windows.isEmpty {
+                    if let windows = party?.schedule ?? standaloneContest?.schedule, !windows.isEmpty {
                         Text(scheduleText(windows))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    } else if let sessions = party?.weeklySessions, !sessions.isEmpty {
+                    } else if let sessions = party?.weeklySessions ?? standaloneContest?.weeklySessions, !sessions.isEmpty {
                         Text(weeklyText(sessions))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -231,65 +252,8 @@ struct SetupSheet: View {
                 // declare — and its operator is asked for above, under the
                 // event's callsign, not here as a multi-op list.
                 if !isEventLog {
-                Section("Category") {
-                    Picker("Operator", selection: $station.categoryOperator) {
-                        ForEach(StationProfile.CategoryOperator.allCases, id: \.self) {
-                            Text($0.rawValue).tag($0)
-                        }
-                    }
-                    // SO vs SOA is its own axis, not an operator class — NAQP
-                    // rule 5A/5B is the canonical pair, and the sponsors that
-                    // do not split on it simply ignore the header.
-                    Picker("Assisted", selection: $station.categoryAssisted) {
-                        ForEach(StationProfile.CategoryAssisted.allCases, id: \.self) {
-                            Text($0.rawValue).tag($0)
-                        }
-                    }
-                    // The consequence, stated by the control that causes it.
-                    // Orange only once it actually bites — this log already
-                    // has spots on the record that the claim now contradicts;
-                    // otherwise it is a plain statement of what the default
-                    // selection means.
-                    if station.categoryAssisted == .nonAssisted {
-                        Label(SpottingPolicy.setupCaution, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(document.log.usedSpots
-                                             ? AnyShapeStyle(Color.orange)
-                                             : AnyShapeStyle(HierarchicalShapeStyle.secondary))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Picker("Power", selection: $station.categoryPower) {
-                        ForEach(StationProfile.CategoryPower.allCases, id: \.self) {
-                            Text($0.rawValue).tag($0)
-                        }
-                    }
-                    Picker("Station", selection: $station.categoryStation) {
-                        ForEach(StationProfile.CategoryStation.allCases, id: \.self) {
-                            Text($0.rawValue).tag($0)
-                        }
-                    }
-                    Picker("Transmitters", selection: $station.categoryTransmitter) {
-                        ForEach(StationProfile.CategoryTransmitter.allCases, id: \.self) {
-                            Text($0.rawValue).tag($0)
-                        }
-                    }
-                    // A party-declared class table (Skeeter Hunt X1–X4),
-                    // shown only where one exists. The factor multiplies the
-                    // whole score, so the label carries it.
-                    if let party, !party.entryClasses.isEmpty {
-                        Picker("Entry class", selection: $entryClassID) {
-                            ForEach(party.entryClasses, id: \.id) { entryClass in
-                                Text("\(entryClass.id) — \(entryClass.label)")
-                                    .tag(entryClass.id)
-                            }
-                        }
-                    }
-                    uppercasingTextField("Operators (multi-op)", text: $station.operators)
-                        .font(.body.monospaced())
-                    Text("Space-separated calls; @ marks the host station. Blank = your callsign.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                    categorySection
+                    scoreFactorSections
                 }
 
                 // Universal and party-agnostic: POTA rides any contest. The
@@ -392,6 +356,13 @@ struct SetupSheet: View {
                     }
                 }
                 }
+
+                // A contest that is its own exchange spec: which side of it
+                // the entrant is on, and what that side sends. A party has
+                // the section above instead; POTA and an event log, neither.
+                if setup.ownsExchange {
+                    contestExchangeSection
+                }
             }
             .formStyle(.grouped)
 
@@ -434,8 +405,256 @@ struct SetupSheet: View {
         // whatever party the log was on before.
         .onChange(of: partyID) { old, new in
             seedExchangeName()
-            entryClassID = party?.resolvedEntryClass(id: entryClassID)?.id ?? ""
             crossEventBoundary(from: old, to: new)
+            // After the crossing, which may have moved the callsign: the
+            // side follows the station as it now stands.
+            rebuildSetup()
+        }
+        // The side of a contest that has more than one follows the callsign
+        // until the operator picks.
+        .onChange(of: station.callsign) {
+            setup.callsignChanged(station: station)
+        }
+    }
+
+    // MARK: Category
+
+    /// One picker per Cabrillo axis, offering what the contest admits
+    /// (`ContestSetup`). A party admits everything, so its pickers list what
+    /// they always listed.
+    @ViewBuilder
+    private var categorySection: some View {
+        Section("Category") {
+            Picker("Operator", selection: $station.categoryOperator) {
+                ForEach(setup.operatorChoices(current: station.categoryOperator)) {
+                    Text($0.label).tag($0.value)
+                }
+            }
+            categoryProblem(.operator)
+            // SO vs SOA is its own axis, not an operator class — NAQP
+            // rule 5A/5B is the canonical pair, and the sponsors that
+            // do not split on it simply ignore the header.
+            Picker("Assisted", selection: $station.categoryAssisted) {
+                ForEach(setup.assistedChoices(current: station.categoryAssisted)) {
+                    Text($0.label).tag($0.value)
+                }
+            }
+            categoryProblem(.assisted)
+            // The consequence, stated by the control that causes it.
+            // Orange only once it actually bites — this log already
+            // has spots on the record that the claim now contradicts;
+            // otherwise it is a plain statement of what the default
+            // selection means.
+            if station.categoryAssisted == .nonAssisted {
+                Label(SpottingPolicy.setupCaution, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(document.log.usedSpots
+                                     ? AnyShapeStyle(Color.orange)
+                                     : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Picker("Power", selection: $station.categoryPower) {
+                ForEach(setup.powerChoices(current: station.categoryPower)) {
+                    Text($0.label).tag($0.value)
+                }
+            }
+            categoryProblem(.power)
+            Picker("Station", selection: $station.categoryStation) {
+                ForEach(setup.stationChoices(current: station.categoryStation)) {
+                    Text($0.label).tag($0.value)
+                }
+            }
+            categoryProblem(.station)
+            Picker("Transmitters", selection: $station.categoryTransmitter) {
+                ForEach(setup.transmitterChoices(current: station.categoryTransmitter)) {
+                    Text($0.label).tag($0.value)
+                }
+            }
+            categoryProblem(.transmitter)
+            optionalCategoryRows
+            // A class table the contest declares (Skeeter Hunt X1–X4,
+            // Field Day's power tiers), shown only where one exists. The
+            // factor multiplies the whole score, so the label carries it.
+            if !setup.entryClasses.isEmpty {
+                Picker("Entry class", selection: $setup.entryClassID) {
+                    ForEach(setup.entryClasses, id: \.id) { entryClass in
+                        Text("\(entryClass.id) — \(entryClass.label)")
+                            .tag(entryClass.id)
+                    }
+                }
+            }
+            uppercasingTextField("Operators (multi-op)", text: $station.operators)
+                .font(.body.monospaced())
+            Text("Space-separated calls; @ marks the host station. Blank = your callsign.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The axes only some contests have — single-band entries, overlays, a
+    /// time category. Each appears where the contest lists values for it, or
+    /// where this log already claims one the contest must be seen not to
+    /// have; a party lists none, so none of these rows is drawn for one.
+    @ViewBuilder
+    private var optionalCategoryRows: some View {
+        let bands = setup.bandChoices(current: station.categoryBand)
+        if !bands.isEmpty {
+            Picker("Band", selection: Binding(
+                get: { ContestSetup.bandSelection(station.categoryBand) },
+                set: { station.categoryBand = ContestSetup.storedBand($0) }
+            )) {
+                ForEach(bands) { Text($0.label).tag($0.value) }
+            }
+            categoryProblem(.band)
+        }
+        if let note = setup.modeNote {
+            Text(note)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        let overlays = setup.overlayChoices(current: station.categoryOverlay)
+        if !overlays.isEmpty {
+            Picker("Overlay", selection: Binding(
+                get: { ContestSetup.optionalSelection(station.categoryOverlay) },
+                set: { station.categoryOverlay = ContestSetup.storedOptional($0) }
+            )) {
+                ForEach(overlays) { Text($0.label).tag($0.value) }
+            }
+            categoryProblem(.overlay)
+        }
+        let times = setup.timeChoices(current: station.categoryTime)
+        if !times.isEmpty {
+            Picker("Time", selection: Binding(
+                get: { ContestSetup.optionalSelection(station.categoryTime) },
+                set: { station.categoryTime = ContestSetup.storedOptional($0) }
+            )) {
+                ForEach(times) { Text($0.label).tag($0.value) }
+            }
+            categoryProblem(.time)
+        }
+    }
+
+    /// A stored category the contest does not admit, said under its picker.
+    /// The value stays selected and marked; nothing is changed for the
+    /// operator.
+    @ViewBuilder
+    private func categoryProblem(_ axis: ContestSetup.Axis) -> some View {
+        if let problem = setup.categoryProblem(axis, station: station) {
+            Label(problem, systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: Objectives and bonuses
+
+    /// What the operator declares rather than logs — Winter Field Day's
+    /// objectives, Field Day's checklist bonuses — from the contest's
+    /// `scoreFactors`. One labelled control per row; a contest with neither
+    /// draws neither section.
+    @ViewBuilder
+    private var scoreFactorSections: some View {
+        if !setup.objectiveOptions.isEmpty {
+            Section("Objectives") {
+                ForEach(setup.objectiveOptions, id: \.id) { objective in
+                    Toggle(ContestSetup.objectiveLabel(objective), isOn: Binding(
+                        get: { setup.isClaimed(objective: objective.id) },
+                        set: { setup.setObjective(objective.id, claimed: $0) }
+                    ))
+                }
+            }
+        }
+        if !setup.bonusOptions.isEmpty {
+            Section("Bonuses") {
+                ForEach(setup.bonusOptions, id: \.id) { bonus in
+                    bonusRow(bonus)
+                }
+            }
+        }
+    }
+
+    /// A plain bonus is claimed or not; a counted one takes how many, held
+    /// to the most the contest pays for.
+    @ViewBuilder
+    private func bonusRow(_ bonus: ScoreFactors.DeclaredBonus) -> some View {
+        if bonus.perCount != nil {
+            LabeledContent(ContestSetup.bonusLabel(bonus)) {
+                TextField("", text: Binding(
+                    get: { ContestSetup.countText(setup.bonusCount(bonus.id)) },
+                    set: { setup.setBonus(bonus.id, count: ContestSetup.count(fromText: $0)) }
+                ), prompt: Text("0"))
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+                    .frame(width: 60)
+            }
+        } else {
+            Toggle(ContestSetup.bonusLabel(bonus), isOn: Binding(
+                get: { setup.bonusCount(bonus.id) > 0 },
+                set: { setup.setBonus(bonus.id, count: $0 ? 1 : 0) }
+            ))
+        }
+    }
+
+    // MARK: A standalone contest's exchange
+
+    @ViewBuilder
+    private var contestExchangeSection: some View {
+        let rows = setup.sentRows(log: document.log, station: station)
+        if !setup.sides.isEmpty || !rows.isEmpty {
+            Section("My Exchange") {
+                if !setup.sides.isEmpty {
+                    Picker("Entering as", selection: Binding(
+                        get: { setup.sideID },
+                        set: { setup.chooseSide($0, station: station) }
+                    )) {
+                        ForEach(setup.sides) { side in
+                            Text(side.label).tag(side.id)
+                        }
+                    }
+                    if let note = setup.sideNote {
+                        Text(note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                ForEach(rows) { row in
+                    sentRow(row)
+                }
+            }
+        }
+    }
+
+    /// One sent element: its label in the Form's label column, its field,
+    /// and under it what the field takes or what is wrong with it. Built
+    /// like the party's location row above — `LabeledContent`, never the
+    /// field's own title, so the width sizes the control alone.
+    @ViewBuilder
+    private func sentRow(_ row: ContestSetup.SentRow) -> some View {
+        LabeledContent(row.label) {
+            uppercasingTextField("", text: Binding(
+                get: { setup.sentText(row.id) },
+                set: { setup.setSent(row.id, $0) }
+            ), prompt: row.placeholder.isEmpty ? nil : Text(row.placeholder))
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+                .focused($focused, equals: .sent(row.id))
+                .frame(width: row.placeholder.isEmpty ? 120 : 220)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5)
+                        .stroke(Color.orange, lineWidth: row.isError ? 1.5 : 0)
+                )
+                .help(row.note ?? "")
+        }
+        if let note = row.note {
+            Text(note)
+                .font(.caption)
+                .foregroundStyle(row.isError
+                                 ? AnyShapeStyle(Color.orange)
+                                 : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -557,6 +776,11 @@ struct SetupSheet: View {
     private var initialFocus: Field {
         if station.callsign.trimmingCharacters(in: .whitespaces).isEmpty {
             return .callsign
+        }
+        // A standalone contest's own exchange: the first element still
+        // waiting for an answer.
+        if setup.ownsExchange {
+            return setup.firstUnanswered(log: document.log, station: station).map(Field.sent) ?? .callsign
         }
         // No location to ask for (MST): the name is what is left to set.
         if let party, !party.exchangeIncludesLocation {
@@ -841,9 +1065,12 @@ struct SetupSheet: View {
         // A standalone v2 contest (POTA) has no exchange location, name or
         // member element to gate on — a callsign is the whole requirement.
         // An event log needs its second call too: the operator.
+        // A contest that is its own exchange spec needs every element its
+        // side sends readable, and none the exchange requires left empty.
         guard let party else {
             guard let standaloneContest else { return false }
-            return !standaloneContest.eventStation || EventStation.hasBothCalls(station)
+            guard !standaloneContest.eventStation || EventStation.hasBothCalls(station) else { return false }
+            return setup.canSave(log: document.log, station: station)
         }
         // A name party without a name cannot produce one submittable line —
         // gated exactly as the location token is.
@@ -891,11 +1118,11 @@ struct SetupSheet: View {
         }
         exchangeName = document.log.exchangeName
         exchangeMember = document.log.exchangeMember
-        entryClassID = party?.resolvedEntryClass(id: document.log.entryClassID)?.id ?? ""
         selectedParks = document.log.myPotaRefs
         eventName = document.log.eventName
         sendsToLogbook = document.log.sendsToLogbook
         seedExchangeName()
+        rebuildSetup()
     }
 
     /// A name party with no name yet starts from the operator's own first
@@ -919,16 +1146,22 @@ struct SetupSheet: View {
         // And where the exchange has no location at all (MST) the log stores
         // none — the state seeded from the station profile was never shown,
         // and stamping it on every row would log something never sent.
-        let location: MyLocation = party?.exchangeIncludesLocation == false
+        // A contest that is its own exchange spec has no party location
+        // either: its side and what it sends go in whole, below.
+        let location: MyLocation = setup.ownsExchange || party?.exchangeIncludesLocation == false
             ? .outOfState(location: "")
             : isInState && party?.hasHomeRegion != false
             ? .inState(counties: selectedCounties)
             : .outOfState(location: stateToken.trimmingCharacters(in: .whitespaces).uppercased())
         document.updateStation(
-            station, location: location, partyID: partyID,
+            setup.remembering(in: station), location: location, partyID: partyID,
             exchangeName: exchangeName, exchangeMember: exchangeMember,
-            entryClassID: entryClassID, myPotaRefs: selectedParks,
+            entryClassID: setup.entryClassID, myPotaRefs: selectedParks,
             eventName: eventName, sendsToLogbook: sendsToLogbook,
+            sideID: setup.ownsExchange ? setup.sideID : nil,
+            sentExchange: setup.ownsExchange ? setup.storedSentExchange() : nil,
+            selectedObjectives: setup.storedObjectives,
+            declaredBonuses: setup.storedBonuses,
             undoManager: undoManager
         )
         closeSheet()
