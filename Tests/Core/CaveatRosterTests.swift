@@ -36,8 +36,12 @@ final class CaveatRosterTests: XCTestCase {
     /// is now unexpressed. It stays `verified: partial`, on a `provenance`
     /// item that correctly raises no warning: the Cabrillo CONTEST header is
     /// the WA7BNM registry's, since the sponsor's rules state none.
+    ///
+    /// **`cwt` joined 2026-12-07** on one narrow `scoreAffecting` item: one
+    /// station logged twice on a band with two different exchanges is two
+    /// contacts here and one for the sponsor.
     private static let badges: Set<String> = [
-        "arqp", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
+        "arqp", "cwt", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
         "moqp", "msqp", "naqpcw", "naqpssb", "neqp",
         "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp",
     ]
@@ -122,11 +126,16 @@ final class CaveatRosterTests: XCTestCase {
     ///
     /// **`mst` joined 2026-12-07** with one `cosmetic` caveat — the speed
     /// band and the 7030 kHz request are the operator's to keep.
+    ///
+    /// **`cwt` joined 2026-12-07**, read whole from the sponsor's page: its
+    /// three caveats are a narrow double count (one station logged twice on
+    /// a band with two different exchanges) and two advisories, none of
+    /// them a rule left unconfirmed.
     func testVerifiedPartiesMayStillCarryCaveats() {
         let verifiedWithCaveats = parties
             .filter { !$0.isPartiallyVerified && !$0.caveats.isEmpty }
             .map(\.id)
-        XCTAssertEqual(verifiedWithCaveats, ["mst", "sst", "ksqp", "naqpcw", "naqpssb"])
+        XCTAssertEqual(verifiedWithCaveats, ["cwt", "mst", "sst", "ksqp", "naqpcw", "naqpssb"])
 
         let warun = parties.first { $0.id == "warun" }
         XCTAssertFalse(warun?.isPartiallyVerified ?? true)

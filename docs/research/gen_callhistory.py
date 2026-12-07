@@ -66,7 +66,15 @@ NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB")}
 # The standing weekly CW contests are N1MM contest modules too (a built-in
 # log type or the sponsor's User Defined Contest); their files carry the
 # module name as a bare comment. Verified per party with --fetch-party.
-WEEKLY = {"sst": ("K1USNSST", "K1USNSST")}
+#
+# cwt: the CWOPS_nnnn.txt series (CWOPS_4047.txt on 2026-12-04; -BBB and
+# -CCC interim copies share the prefix and lose to the newest by date). Its
+# Exch1 column is what the station sends: a member number, or a state,
+# province or prefix - the location slot takes either.
+WEEKLY = {
+    "cwt": ("CWOPS", "CWOPS"),
+    "sst": ("K1USNSST", "K1USNSST"),
+}
 
 # Verified against the full inventory 2026-07-28: no call history file exists
 # for these parties under any name (no QSOP_AZ, QSOP_MD/MDC, QSOP_VT).

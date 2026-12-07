@@ -54,6 +54,17 @@
   "token": "QSOPARTY CA",
   "tokenVerified": true
  },
+ "cwt": {
+  "bytes": 59636,
+  "filePrefix": "CWOPS",
+  "listedDate": "2026-12-04",
+  "matchedComment": "# CWOPS",
+  "orderLine": "!!Order!!,Call,Name,Exch1,UserText",
+  "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/cwops_4047-txt/",
+  "resolvedFile": "CWOPS_4047.txt",
+  "token": "CWOPS",
+  "tokenVerified": true
+ },
  "deqp": {
   "bytes": 62018,
   "filePrefix": "QSOP_IN7QPNE_DE",

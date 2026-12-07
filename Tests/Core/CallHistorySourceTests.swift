@@ -18,8 +18,9 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(source.token, "QSOPARTY AL")
     }
 
-    /// 48 of the 52 bundled parties have a source upstream — 46 on the N1MM
-    /// listing (the K1USN SST's `K1USNSST` file joined 2026-12-07) plus two
+    /// 49 of the 53 bundled parties have a source upstream — 47 on the N1MM
+    /// listing (the K1USN SST's `K1USNSST` file and the CWT's `CWOPS` file
+    /// joined 2026-12-07) plus two
     /// sponsor rosters (the Skeeter Hunt's sheet and FOBB's report). A party joining or leaving this set changes what the app
     /// downloads, so it must be a deliberate edit backed by a regenerated
     /// mapping — never incidental.
@@ -36,7 +37,7 @@ final class CallHistorySourceTests: XCTestCase {
                        "no QSOP_AZ, QSOP_MD/MDC or QSOP_VT file exists in the "
                        + "504-file inventory of 2026-07-28, and no ICWC-MST file in "
                        + "the listing of 2026-12-07")
-        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 48)
+        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 49)
     }
 
     /// The two non-N1MM sources, each a sponsor's own roster: the Skeeter

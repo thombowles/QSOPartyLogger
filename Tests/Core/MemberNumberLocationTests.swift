@@ -56,7 +56,7 @@ final class MemberNumberLocationTests: XCTestCase {
 
     // MARK: The key
 
-    func testBundledPartiesTakeNoNumber() {
+    func testOnlyTheCWTTakesANumber() {
         for party in PartyCatalog.loadBundled() where party.id != "cwt" {
             XCTAssertFalse(party.locationAcceptsMemberNumber, party.id)
             XCTAssertFalse(accepts("2381", party), party.id)

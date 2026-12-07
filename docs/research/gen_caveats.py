@@ -244,6 +244,12 @@ KINDS = {
         (4, "ruleInference", "A callsign’s blackjack digit is its first digit (0 worth 10); list the qualifying calls in your summary email yourself."),
         (None, "provenance", "Rules read from W2LJ’s blog page (2026-08-04); the qsl.net page still carried 2025. Re-check on the eve — the bonus gimmick can change yearly."),
     ],
+    # Written by gen_cwt.py too, from the same constants.
+    "cwt": [
+        (0, "scoreAffecting", "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead."),
+        (1, "cosmetic", "Only the standing Wednesday and Thursday sessions are known. The Academy class and the SO2R and Remote boxes are 3830 form choices."),
+        (2, "cosmetic", "A bare Russian prefix (UA, R9) is refused - the DXCC list prints Russia's by call area. Type UA3, UA9 or DX; nothing counts the element."),
+    ],
     # Written by gen_mst.py too, from the same constant.
     "mst": [
         (0, "cosmetic", "Only the standing Monday and Tuesday sessions are known. The 20-25 WPM band and the 5 W request on 7030 kHz are yours to keep."),
@@ -296,7 +302,7 @@ VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance"
 
 def main():
     files = sorted(f for f in os.listdir(PARTIES) if f.endswith(".json"))
-    assert len(files) == 52, f"expected 52 bundled parties, found {len(files)}"
+    assert len(files) == 53, f"expected 53 bundled parties, found {len(files)}"
 
     unclassified = []
     badge_count = 0

@@ -1,0 +1,79 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CWT Calendar 2026//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:CWops CWT Sessions 2026
+
+BEGIN:VEVENT
+UID:20260107T130000@cwtcalendar
+DTSTAMP:20260219T193144Z
+DTSTART:20260107T130000Z
+DTEND:20260107T140000Z
+RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20261231T235900Z
+SUMMARY:CWT Session Wednesday 1300-1400 UTC
+DESCRIPTION:CWT Weekly Session (UTC)<br>1. The six bands used during the contest are 10\, 15\, 20\,
+  40\, 80\, and 160m. <br>2. Suggested frequencies are from 28 to 45 kHz fro
+ m the band edges.  However\, this range should not be considered a limit wh
+ en activity is such that participants find it necessary to spread further. 
+  <br>3. Please submit your results for each session at <a href="http://3830
+ scores.com">http://3830scores.com</a><br>4. Here is a link to the CWops Tes
+ ts (CWT) page for full details explaining CWT's if needed. <a href="https:/
+ /cwops.org/cwops-tests/"><u>&lt\;LINK&gt\;</u></a>
+CATEGORIES:CWT
+END:VEVENT
+
+BEGIN:VEVENT
+UID:20260107T190000@cwtcalendar
+DTSTAMP:20260219T193144Z
+DTSTART:20260107T190000Z
+DTEND:20260107T200000Z
+RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20261231T235900Z
+SUMMARY:CWT Session Wednesday 1900-2000 UTC
+DESCRIPTION:CWT Weekly Session (UTC)<br>1. The six bands used during the contest are 10\, 15\, 20\,
+  40\, 80\, and 160m. <br>2. Suggested frequencies are from 28 to 45 kHz fro
+ m the band edges.  However\, this range should not be considered a limit wh
+ en activity is such that participants find it necessary to spread further. 
+  <br>3. Please submit your results for each session at <a href="http://3830
+ scores.com">http://3830scores.com</a><br>4. Here is a link to the CWops Tes
+ ts (CWT) page for full details explaining CWT's if needed. <a href="https:/
+ /cwops.org/cwops-tests/"><u>&lt\;LINK&gt\;</u></a>
+CATEGORIES:CWT
+END:VEVENT
+
+BEGIN:VEVENT
+UID:20260101T030000@cwtcalendar
+DTSTAMP:20260219T193144Z
+DTSTART:20260101T030000Z
+DTEND:20260101T040000Z
+RRULE:FREQ=WEEKLY;BYDAY=TH;UNTIL=20261231T235900Z
+SUMMARY:CWT Session Thursday 0300-0400 UTC
+DESCRIPTION:CWT Weekly Session (UTC)<br>1. The six bands used during the contest are 10\, 15\, 20\,
+  40\, 80\, and 160m. <br>2. Suggested frequencies are from 28 to 45 kHz fro
+ m the band edges.  However\, this range should not be considered a limit wh
+ en activity is such that participants find it necessary to spread further. 
+  <br>3. Please submit your results for each session at <a href="http://3830
+ scores.com">http://3830scores.com</a><br>4. Here is a link to the CWops Tes
+ ts (CWT) page for full details explaining CWT's if needed. <a href="https:/
+ /cwops.org/cwops-tests/"><u>&lt\;LINK&gt\;</u></a>
+CATEGORIES:CWT
+END:VEVENT
+
+BEGIN:VEVENT
+UID:20260101T070000@cwtcalendar
+DTSTAMP:20260219T193144Z
+DTSTART:20260101T070000Z
+DTEND:20260101T080000Z
+RRULE:FREQ=WEEKLY;BYDAY=TH;UNTIL=20261231T235900Z
+SUMMARY:CWT Session Thursday 0700-0800 UTC
+DESCRIPTION:CWT Weekly Session (UTC)<br>1. The six bands used during the contest are 10\, 15\, 20\,
+  40\, 80\, and 160m. <br>2. Suggested frequencies are from 28 to 45 kHz fro
+ m the band edges.  However\, this range should not be considered a limit wh
+ en activity is such that participants find it necessary to spread further. 
+  <br>3. Please submit your results for each session at <a href="http://3830
+ scores.com">http://3830scores.com</a><br>4. Here is a link to the CWops Tes
+ ts (CWT) page for full details explaining CWT's if needed. <a href="https:/
+ /cwops.org/cwops-tests/"><u>&lt\;LINK&gt\;</u></a>
+CATEGORIES:CWT
+END:VEVENT
+
+END:VCALENDAR

@@ -4,7 +4,7 @@ import XCTest
 final class ContestCatalogTests: XCTestCase {
     func testBundledCatalogueIsEveryPartyLoweredPlusBundledV2() {
         let contests = ContestCatalog.loadBundled()
-        XCTAssertEqual(contests.count, 54)                    // 52 parties + pota (2026-08-25) + specialevent (2026-12-03)
+        XCTAssertEqual(contests.count, 55)                    // 53 parties + pota (2026-08-25) + specialevent (2026-12-03)
         XCTAssertEqual(Set(contests.map(\.id)),
                        Set(PartyCatalog.loadBundled().map(\.id)).union(["pota", "specialevent"]))
         XCTAssertEqual(contests.map(\.name), contests.map(\.name).sorted())
@@ -38,13 +38,13 @@ final class ContestCatalogTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("ksqp.json"))
         let all = ContestCatalog.all(userContestsDirectory: dir)
         XCTAssertEqual(all.first { $0.id == "ksqp" }?.name, "Kansas, overridden")
-        XCTAssertEqual(all.count, 54)                          // 52 parties + pota + specialevent
+        XCTAssertEqual(all.count, 55)                          // 53 parties + pota + specialevent
     }
 
     func testBundledLoadIsMemoisedAndComplete() {
         let a = ContestCatalog.loadBundled(), b = ContestCatalog.loadBundled()
         XCTAssertEqual(a.map(\.id), b.map(\.id))
-        XCTAssertEqual(a.count, 54)                            // 52 parties + pota + specialevent
+        XCTAssertEqual(a.count, 55)                            // 53 parties + pota + specialevent
         XCTAssertEqual(ContestCatalog.contest(id: "ksqp")?.id, "ksqp")
         XCTAssertEqual(ContestCatalog.contest(id: "ksqp")?.cabrillo.contest, "KS-QSO-PARTY")
     }

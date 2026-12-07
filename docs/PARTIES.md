@@ -681,6 +681,44 @@ in the history**, because the sponsors take a score per session.
   deliberately:** the speed band (the keyer speed is yours), the request
   that a station calling CQ near 7030 kHz run 5 W, and the SO2R and remote
   check-boxes on the 3830 form. Fully verified.
+- **CWops Test (CWT)** (every Wednesday 1300–1400Z and 1900–2000Z, every
+  Thursday 0300–0400Z and 0700–0800Z) — an hour of CW, built from The CW
+  Operators Club's own rules page, its 2026 schedule table and the calendar
+  file it links. The exchange is **a name and one more element**: "Just
+  send your First Name and CWops member number. Non-members will send First
+  Name, and State, Province, or DX Country prefix." So the entry row's one
+  exchange field, labelled **Nr or S/P/C** as N1MM's is, takes a member
+  number (one to five digits) *or* a state, a province or a DX country
+  prefix — and so does Contest Setup for your own ("Number or S/P/C"): a
+  member types their number, a non-member their state. `CWA`, which CW
+  Academy students send in place of a location, is accepted as a declared
+  token, and so is a literal `DX`, although the sponsor asks for a prefix:
+  nothing counts this element, and a log has to take what a station sent.
+  The default messages are `CQ CWT` and `{NAME} {EXCH}`. Every contact is
+  one point, a station may be worked once per band, and **the multiplier
+  is every different callsign worked, counted once across all bands** —
+  the sponsor's own example, 75 QSOs with 40 different callsigns = 3000,
+  is a test. The member number, the state and the prefix count for
+  nothing. **Call history**: the N1MM listing's `CWOPS` file prefills the
+  name and the number (or the place) by callsign. **No log is submitted**
+  — scores go to 3830scores.com per session ("CWT-1300, CWT-1900, CWT-0300
+  or CWT-0700"), which is why each session is its own history entry; the
+  Cabrillo header `CW-OPS` is the WA7BNM registry's, the export is for your
+  own records, and when your own exchange is a member number its
+  `LOCATION:` is your station profile's state, because a number is not a
+  place. **The schedule is the formula.** The sponsor adds that "the exact
+  dates … are posted in the above table"; its 2026 calendar file is the
+  formula exactly, and its 2026 table is the formula in every cell but one
+  — May's first week is printed "7-8", a Thursday and a Friday, where the
+  Wednesday and Thursday were 6–7 — which the generator asserts is the only
+  difference. **Known limitations, each a caveat in the app:** a station
+  logged twice on one band with two *different* exchanges counts as two
+  contacts (the dupe check reads the received exchange as part of the
+  contact, as it must for a county mobile) — correct the first row instead;
+  a bare Russian prefix (`UA`, `R9`) is refused, because the DXCC list
+  prints Russia's by call area — type `UA3`, `UA9` or `DX`; and the Academy
+  class and the SO2R and Remote check-boxes are 3830 form choices the app
+  does not carry. Fully verified.
 
 **Every US state and regional QSO party running from 2026-07-24 through
 2026-12-31 is bundled**, and the season's earlier parties are being added in

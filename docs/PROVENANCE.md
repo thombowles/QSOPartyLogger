@@ -198,6 +198,28 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   No call history file: the N1MM listing carried `ICWC-MST-055.txt` on
   2026-07-27 and none on 2026-12-07. Research write-up:
   [`mst_rules.md`](research/mst_rules.md).
+- cwt (CWops Test): rules from The CW Operators Club's own page,
+  cwops.org/cwops-tests/ (no revision marker; it carries the "2026 CWops
+  Test (CWT) Schedule" table); fetched 2026-12-07 and banked as
+  [`cwt_rules_2026.txt`](research/cwt_rules_2026.txt). The sponsor's 2026
+  calendar file, linked from that page (`CWOPSCWT2026.ics`), is banked as
+  [`cwt_calendar_2026.ics`](research/cwt_calendar_2026.ics).
+  [`gen_cwt.py`](research/gen_cwt.py) asserts every rule sentence, rebuilds
+  the schedule table from the weekly formula and compares it cell by cell
+  — one cell differs, May week 1, printed "7-8" for 6–7, asserted as the
+  only difference — and checks the calendar file is four weekly events with
+  no exception dates. The schedule shipped is the sponsor's standing
+  formula, not a list of dates. Cabrillo name `CW-OPS` from the WA7BNM
+  registry
+  ([`weekly_tests_cabnames_2026.txt`](research/weekly_tests_cabnames_2026.txt),
+  contest 498) — the sponsor takes no logs. N1MM Logger+'s notes on its
+  CWOPS log type are behaviour reference only
+  ([`n1mm_weekly_tests_2026.txt`](research/n1mm_weekly_tests_2026.txt)):
+  the single "Nr or S/P/C" field is its shape. Call history: the N1MM
+  listing's `CWOPS_4047.txt` (listed 2026-12-04), downloaded and verified
+  to declare `# CWOPS` by `gen_callhistory.py`; the file itself is not
+  bundled — the app fetches the current one. Research write-up:
+  [`cwt_rules.md`](research/cwt_rules.md).
 - Cabrillo V3 header values — the `CATEGORY-*` enumerations (including
   `CATEGORY-ASSISTED`), the `OPERATORS:` `@host` convention, and
   `GRID-LOCATOR:` — from the WWROF Cabrillo specification
