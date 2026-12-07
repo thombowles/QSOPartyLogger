@@ -125,7 +125,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `F12` | Wipe the entry fields and start over |
 | `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it |
 | `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
-| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. With the WSJT-X link up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X) |
+| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
@@ -139,7 +139,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘J` | Jump back to your CQ run frequency |
 | `⌘B` | Toggle the band map window — remembered: a log opened next time brings the map back if it was up, where it was |
 | `⇧⌘B` | Bolt the band map to the side of its log window — it moves, raises and hides with the window and can't be dragged off — or set it free. Bolting opens the map if it's closed |
-| `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Remembered like the band map |
+| `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Remembered like the band map |
 | `⇧⌘↑` / `⇧⌘↓` | Move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | Answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
@@ -396,17 +396,28 @@ to come.
   and CW and phone logging carry on with the list open. **⇧⌘↑ / ⇧⌘↓** move the
   selection. **⇧⌘Return** answers the selected CQ, as a double-click in
   WSJT-X's Band Activity would. A double-click on a row does the same.
-- **Esc** does everything it did before, and also stops a WSJT-X
-  transmission.
+- **Esc** does everything it did before. Whenever the link is up, it also
+  stops WSJT-X's transmission, even an Esc that only closes a sheet.
 - **Typing `FT8` or `FT4`** in the call field also switches WSJT-X's mode.
 - **⌥⌘F** brings the WSJT-X window forward. Calling CQ, enabling Tx, choosing
   a Tx message and watching the waterfall all still happen there. WSJT-X's
   protocol has no message that lets another program do them.
-- **Contacts are logged to the window that shows the list.** Showing it from
-  another tab moves it there. With the list hidden or its window closed, a
-  contact WSJT-X logs is not lost. The list keeps it as *not logged — no log
-  open*. ⌘Z removes a logged contact like any other. RUMlogNG and linked
-  copies follow the same way as for a typed contact.
+- **Contacts are logged to the window that holds the list.** A line under
+  the header names that log (*Logging to …*). ⇧⌘F in another window or tab
+  moves the list there, and nothing else does. ⌘Z removes a logged contact
+  like any other. RUMlogNG and linked copies follow the same way as for a
+  typed contact.
+- **Hiding the list does not stop logging.** ⇧⌘F or the panel's close button
+  only takes the panel away. WSJT-X's contacts keep going into the same log,
+  as N1MM Logger+ logs them whether or not its decode list is open. The panel
+  also goes with its window: it hides while its tab is not the one in front,
+  or while the window is minimised, and comes back with the window.
+- **Closing the window that holds the list ends the link,** even with other
+  logs open. WSJT-X is let go just as by Disconnect (below). Press ⇧⌘F in
+  another window to start it again there.
+- **A contact that could not be logged** is pinned at the top of the panel,
+  newest first, with only its call and the reason (for example, a log whose
+  contest rules are not installed). The full contact is in WSJT-X's own log.
 
 **What a contact carries and scores.** A contact arrives with exactly what
 WSJT-X received: the report each way, and the grid when there was one. Nothing
@@ -446,13 +457,16 @@ enable**. Without it, ⇧⌘Return selects the station and you enable Tx in
 WSJT-X.
 
 **Setup** is the gear on the list, or **Help › WSJT-X Link Setup…** from the
-keyboard, which shows the list first if it is hidden. It holds the UDP port,
+keyboard, which shows the list first if it is hidden. Opening Setup never
+starts the link or WSJT-X by itself, so a port can be changed before
+**Connect**. It holds the UDP port,
 the radio-link port, and an optional WSJT-X *configuration* to switch to while
 linked; WSJT-X is switched back on letting go. Return applies changes. The
 checklist there ticks an item only once the link has seen it working. The two
 settings it cannot see are listed without a tick. **Disconnect** lets go of
 WSJT-X: its configuration is put back, and it is closed if the app opened it.
-The same happens when the last log window closes and when the app quits.
+The same happens when the window holding the list closes, when the last log
+window closes, and when the app quits.
 Errors appear beside the setting they concern, never as an alert. For
 example, a UDP port another program already holds is named with the setting
 to change. JTAlert, GridTracker and RUMlogNG can all want port 2237, and only
@@ -1787,7 +1801,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4006 unit tests**, none of which need hardware, a network or a microphone —
+**4014 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -125,7 +125,7 @@ final class DecodeListPanelTests: XCTestCase {
         XCTAssertEqual(panel.frame, saved)
     }
 
-    // MARK: Who owns the list
+    // MARK: Who owns the list (`DecodeListOwnership`)
 
     private func potaDocument() -> LogDocument {
         let document = LogDocument()
@@ -143,16 +143,21 @@ final class DecodeListPanelTests: XCTestCase {
 
     /// A window's hooks, recording what the ownership asked of it.
     private final class WindowProbe {
-        var hidden = 0
+        var prepared = 0
+        var onScreen: [Bool] = []
         var shown = 0
         var front = false
+        var title = "Log"
+        var showList: () -> Void = {}
     }
 
     private func register(_ ownership: DecodeListOwnership, _ id: UUID, _ probe: WindowProbe) {
         ownership.windowOpened(id, hooks: .init(
-            hidePanel: { probe.hidden += 1 },
-            showPanel: { probe.shown += 1 },
-            isFrontmost: { probe.front }
+            preparePanel: { probe.prepared += 1 },
+            panelOnScreen: { probe.onScreen.append($0) },
+            showList: { probe.shown += 1; probe.showList() },
+            isFrontmost: { probe.front },
+            title: { probe.title }
         ))
     }
 
@@ -164,21 +169,47 @@ final class DecodeListPanelTests: XCTestCase {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID()
+        let probe = WindowProbe()
         let document = potaDocument()
-        register(ownership, a, WindowProbe())
+        register(ownership, a, probe)
         ownership.take(a, config: .init(), sink: try sink(document))
         XCTAssertEqual(ownership.owner, a)
         XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertEqual(probe.prepared, 1)
+        XCTAssertEqual(probe.onScreen.last, true)
         await h.datagram(WSJTXWire.heartbeat())
         await logged(h, call: "K1ABC")
         XCTAssertEqual(document.log.qsos.map(\.call), ["K1ABC"])
         h.link.stop()
     }
 
-    /// The safety rule: the sink holds the document strongly, so the window
-    /// that owns the list going away must take its log out of the link —
-    /// or a contact would be appended to a closed document.
-    func testClosingTheOwningWindowTakesItsLogOutOfTheLink() async throws {
+    /// Ruling A (as N1MM logs WSJT-X's contacts whether or not its decode
+    /// list is showing): hiding the list takes the panel away, never the log.
+    func testHidingTheListKeepsLoggingIntoTheOwnersLog() async throws {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        let a = UUID()
+        let probe = WindowProbe()
+        let document = potaDocument()
+        register(ownership, a, probe)
+        ownership.take(a, config: .init(), sink: try sink(document))
+        await h.datagram(WSJTXWire.heartbeat())
+        ownership.hideList(a)
+        XCTAssertEqual(probe.onScreen.last, false)
+        XCTAssertFalse(ownership.panelOnScreen)
+        XCTAssertEqual(ownership.owner, a)
+        XCTAssertTrue(ownership.linkInUse)
+        await logged(h, call: "K1ABC")
+        XCTAssertEqual(document.log.qsos.map(\.call), ["K1ABC"], "the contact is in the owning log")
+        XCTAssertTrue(h.link.unlogged.isEmpty)
+        h.link.stop()
+    }
+
+    /// The safety rule, under ruling C: the sink holds the document strongly,
+    /// so the owning window going away stops the link — even with other log
+    /// windows open — and nothing is appended anywhere afterwards. (That
+    /// `stop()` lets go of a held key is `DigitalLinkRadioTests.testStopUnkeys`.)
+    func testClosingTheOwningWindowStopsTheLink() async throws {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID(), b = UUID()
@@ -190,11 +221,11 @@ final class DecodeListPanelTests: XCTestCase {
 
         ownership.windowClosed(a)
         XCTAssertNil(ownership.owner)
-        XCTAssertEqual(h.link.phase, .linked, "another window is still open: the link keeps listening")
+        XCTAssertFalse(ownership.linkInUse)
+        XCTAssertEqual(h.link.phase, .off, "another window is open, but the link stops")
         await logged(h, call: "K1ABC")
         XCTAssertTrue(document.log.qsos.isEmpty, "nothing reaches the closed window's log")
-        XCTAssertEqual(h.link.unlogged.map(\.reason), [DigitalLink.noLogReason])
-        h.link.stop()
+        XCTAssertTrue(h.link.unlogged.isEmpty, "a stopped link hears nothing at all")
     }
 
     func testClosingAnotherWindowLeavesTheOwnerLogging() async throws {
@@ -213,32 +244,13 @@ final class DecodeListPanelTests: XCTestCase {
         h.link.stop()
     }
 
-    func testHidingTheListTakesTheLogOutOfTheLink() async throws {
-        let h = DigitalLinkHarness()
-        let ownership = DecodeListOwnership(link: { h.link })
-        let a = UUID()
-        let document = potaDocument()
-        register(ownership, a, WindowProbe())
-        ownership.take(a, config: .init(), sink: try sink(document))
-        await h.datagram(WSJTXWire.heartbeat())
-        ownership.letGo(a)
-        XCTAssertNil(ownership.owner)
-        await logged(h, call: "K1ABC")
-        XCTAssertTrue(document.log.qsos.isEmpty)
-        XCTAssertEqual(h.link.unlogged.count, 1)
-        h.link.stop()
-    }
-
     func testTheLastWindowOutStopsTheLink() {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
-        let a = UUID(), b = UUID()
+        let a = UUID()
         register(ownership, a, WindowProbe())
-        register(ownership, b, WindowProbe())
         ownership.take(a, config: .init(), sink: nil)
         ownership.windowClosed(a)
-        XCTAssertEqual(h.link.phase, .listening)
-        ownership.windowClosed(b)
         XCTAssertEqual(h.link.phase, .off)
         XCTAssertFalse(ownership.linkInUse)
     }
@@ -257,23 +269,57 @@ final class DecodeListPanelTests: XCTestCase {
         XCTAssertEqual(built, 0)
     }
 
-    /// "Showing it from another tab moves it there."
+    /// ⇧⌘F from a second window moves ownership — the only way it moves.
     func testShowingTheListInAnotherWindowMovesItThere() async throws {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID(), b = UUID()
         let first = potaDocument(), second = potaDocument()
-        let probeA = WindowProbe()
+        let probeA = WindowProbe(), probeB = WindowProbe()
         register(ownership, a, probeA)
-        register(ownership, b, WindowProbe())
+        register(ownership, b, probeB)
         ownership.take(a, config: .init(), sink: try sink(first))
         await h.datagram(WSJTXWire.heartbeat())
         ownership.take(b, config: .init(), sink: try sink(second))
-        XCTAssertEqual(probeA.hidden, 1, "the first window's panel goes")
+        XCTAssertEqual(probeA.onScreen.last, false, "the first window's panel goes")
+        XCTAssertEqual(probeB.onScreen.last, true)
         XCTAssertEqual(ownership.owner, b)
         await logged(h, call: "K1ABC")
         XCTAssertTrue(first.log.qsos.isEmpty)
         XCTAssertEqual(second.log.qsos.map(\.call), ["K1ABC"])
+        h.link.stop()
+    }
+
+    /// Ruling B: the panel follows its window — a deselected tab or a
+    /// miniaturised window takes it away, and it comes back with the window
+    /// if it is wanted. Nothing is detached either way.
+    func testThePanelFollowsItsWindowWithoutDetaching() async throws {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        let a = UUID(), b = UUID()
+        let probeA = WindowProbe(), probeB = WindowProbe()
+        let document = potaDocument()
+        register(ownership, a, probeA)
+        register(ownership, b, probeB)
+        ownership.take(a, config: .init(), sink: try sink(document))
+        await h.datagram(WSJTXWire.heartbeat())
+
+        ownership.windowVisibilityChanged(a, showing: false)
+        XCTAssertEqual(probeA.onScreen.last, false)
+        XCTAssertFalse(ownership.panelOnScreen)
+        await logged(h, call: "K1ABC")
+        XCTAssertEqual(document.log.qsos.count, 1, "a deselected tab still logs")
+
+        ownership.windowVisibilityChanged(b, showing: true)
+        XCTAssertTrue(probeB.onScreen.isEmpty, "another window's tab never shows the list")
+
+        ownership.windowVisibilityChanged(a, showing: true)
+        XCTAssertEqual(probeA.onScreen.last, true)
+
+        ownership.hideList(a)
+        ownership.windowVisibilityChanged(a, showing: false)
+        ownership.windowVisibilityChanged(a, showing: true)
+        XCTAssertEqual(probeA.onScreen.last, false, "a list hidden by ⇧⌘F stays hidden")
         h.link.stop()
     }
 
@@ -302,9 +348,11 @@ final class DecodeListPanelTests: XCTestCase {
         h.link.stop()
     }
 
-    /// Setup from the menu: the owner's panel opens it; with no owner, the
-    /// frontmost log window shows the list first.
-    func testSetupAskedForWithNoListShowsTheFrontWindowsListFirst() {
+    // MARK: Setup
+
+    /// With no list held, Setup from the menu puts up the frontmost window's
+    /// panel — and starts nothing.
+    func testSetupAskedForWithNoListPutsUpThePanelAndStartsNothing() {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID(), b = UUID()
@@ -312,10 +360,13 @@ final class DecodeListPanelTests: XCTestCase {
         probeB.front = true
         register(ownership, a, probeA)
         register(ownership, b, probeB)
-        XCTAssertFalse(ownership.setupPending)
         ownership.requestSetup()
-        XCTAssertEqual(probeA.shown, 0)
-        XCTAssertEqual(probeB.shown, 1)
+        XCTAssertEqual(probeA.prepared, 0)
+        XCTAssertEqual(probeB.prepared, 1)
+        XCTAssertEqual(probeB.onScreen.last, true)
+        XCTAssertEqual(probeB.shown, 0, "the list is not taken")
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertEqual(h.launches, 0)
         XCTAssertTrue(ownership.setupPending, "the panel opens Setup when it appears")
         ownership.setupShown()
         XCTAssertFalse(ownership.setupPending)
@@ -331,31 +382,131 @@ final class DecodeListPanelTests: XCTestCase {
         register(ownership, b, probeB)
         ownership.take(a, config: .init(), sink: nil)
         ownership.requestSetup()
-        XCTAssertEqual(probeA.shown, 0)
-        XCTAssertEqual(probeB.shown, 0)
+        XCTAssertEqual(ownership.owner, a)
+        XCTAssertEqual(probeB.prepared, 0)
         XCTAssertTrue(ownership.setupPending)
         h.link.stop()
     }
 
-    /// The Setup pane's Disconnect lets go of WSJT-X; Connect shows the list
-    /// again in the window that last had it, which starts the link anew.
-    func testDisconnectStopsTheLinkAndConnectShowsTheListAgain() async throws {
+    /// After Disconnect, Setup opens on the panel with the link still off,
+    /// so a port can be changed before Connect: no start, no launch.
+    func testSetupAfterDisconnectStartsAndLaunchesNothing() throws {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        let a = UUID()
+        let probe = WindowProbe()
+        let document = potaDocument()
+        probe.showList = { [unowned ownership, unowned self] in
+            ownership.take(a, config: .init(), sink: try? self.sink(document))
+        }
+        register(ownership, a, probe)
+        ownership.take(a, config: .init(), sink: try sink(document))
+        XCTAssertEqual(h.launches, 1)
+        ownership.stopLink()
+        ownership.requestSetup()
+        XCTAssertEqual(h.launches, 1, "the injected launch is not called again")
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertEqual(h.udpPorts, [2237], "nothing listens anew")
+        XCTAssertEqual(probe.shown, 0)
+        XCTAssertTrue(ownership.setupPending)
+    }
+
+    /// With no log window, nothing is left pending to pop Setup open unasked
+    /// on a panel that appears later.
+    func testSetupAskedForWithNoWindowLeavesNothingPending() {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        ownership.requestSetup()
+        XCTAssertFalse(ownership.setupPending)
+        let a = UUID()
+        register(ownership, a, WindowProbe())
+        ownership.take(a, config: .init(), sink: nil)
+        XCTAssertFalse(ownership.setupPending, "a panel appearing later does not open Setup")
+        h.link.stop()
+    }
+
+    /// Disconnect lets go of WSJT-X and keeps the panel; Connect takes the
+    /// list again in the window that holds it, which starts the link anew.
+    func testDisconnectStopsTheLinkAndConnectTakesTheListAgain() throws {
         let h = DigitalLinkHarness()
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID(), b = UUID()
-        let document = potaDocument()
         let probeA = WindowProbe(), probeB = WindowProbe()
         probeB.front = true
         register(ownership, a, probeA)
         register(ownership, b, probeB)
-        ownership.take(a, config: .init(), sink: try sink(document))
+        ownership.take(a, config: .init(), sink: try sink(potaDocument()))
         ownership.stopLink()
         XCTAssertEqual(h.link.phase, .off)
-        XCTAssertNil(ownership.owner)
+        XCTAssertEqual(ownership.owner, a, "the panel stays, offering Connect")
         XCTAssertFalse(ownership.linkInUse)
         ownership.connect()
-        XCTAssertEqual(probeA.shown, 1, "the window that last had the list")
+        XCTAssertEqual(probeA.shown, 1)
         XCTAssertEqual(probeB.shown, 0)
+    }
+
+    // MARK: What the panel says about its log
+
+    func testTheLoggingLineNamesTheLog() {
+        XCTAssertEqual(DecodeListOwnership.loggingLine(title: "KSQP 2026", contestName: "Kansas QSO Party",
+                                                       linked: true),
+                       "Logging to KSQP 2026 — Kansas QSO Party")
+        XCTAssertEqual(DecodeListOwnership.loggingLine(title: "POTA", contestName: "POTA", linked: true),
+                       "Logging to POTA")
+        XCTAssertEqual(DecodeListOwnership.loggingLine(title: "", contestName: "", linked: true),
+                       "Logging to this window's log")
+        XCTAssertEqual(DecodeListOwnership.loggingLine(title: "KSQP 2026", contestName: "Kansas QSO Party",
+                                                       linked: false),
+                       "Not linked — WSJT-X's contacts are not being logged here")
+    }
+
+    func testTheLoggingLineReadsTheOwnersWindow() throws {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        let a = UUID()
+        let probe = WindowProbe()
+        probe.title = "Parks 2026-12-06"
+        register(ownership, a, probe)
+        ownership.take(a, config: .init(), sink: try sink(potaDocument()))
+        XCTAssertEqual(ownership.loggingLine, "Logging to Parks 2026-12-06 — Parks on the Air (POTA)")
+        h.link.stop()
+    }
+
+    func testNotLoggedContactsArePinnedNewestFirst() {
+        let items = ["A1A", "B2B", "C3C", "D4D", "E5E"].map {
+            DigitalLink.Unlogged(id: UUID(), call: $0, reason: DigitalLink.noLogReason)
+        }
+        let pinned = DecodeListOwnership.pinnedUnlogged(items, limit: 3)
+        XCTAssertEqual(pinned.shown.map(\.call), ["E5E", "D4D", "C3C"])
+        XCTAssertEqual(pinned.more, 2)
+        let few = DecodeListOwnership.pinnedUnlogged(Array(items.prefix(2)), limit: 3)
+        XCTAssertEqual(few.shown.map(\.call), ["B2B", "A1A"])
+        XCTAssertEqual(few.more, 0)
+    }
+
+    // MARK: The sink's contest, lowered once
+
+    func testAPartyIsLoweredOncePerPartyNotOncePerProbe() throws {
+        let ksqp = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
+        var lowerings = 0
+        var party: PartyDefinition? = ksqp
+        let contest = DecodeListOwnership.contestSource(
+            party: { party }, standalone: { nil },
+            lower: { lowerings += 1; return PartyLowering.lowered($0) })
+        for _ in 0..<60 { _ = contest() }
+        XCTAssertEqual(lowerings, 1)
+        XCTAssertEqual(contest()?.id, PartyLowering.lowered(ksqp).id)
+        party = nil
+        XCTAssertNil(contest())
+    }
+
+    func testAStandaloneContestIsUsedAsItIs() throws {
+        let pota = try XCTUnwrap(ContestCatalog.contest(id: "pota"))
+        var lowerings = 0
+        let contest = DecodeListOwnership.contestSource(
+            party: { nil }, standalone: { pota }, lower: { lowerings += 1; return PartyLowering.lowered($0) })
+        XCTAssertEqual(contest()?.id, "pota")
+        XCTAssertEqual(lowerings, 0)
     }
 
     // MARK: Remembered

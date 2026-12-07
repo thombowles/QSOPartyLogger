@@ -722,8 +722,10 @@ struct MainView: View {
         // sink holds this window's document strongly, so a window going away
         // — closed, its tab closed, its document closed — must take its log
         // out of the link here, or WSJT-X's next contact would be appended to
-        // a closed document. `windowClosed` does that (attach(nil) when this
-        // window owns the list), and the last window out stops the link.
+        // a closed document. `windowClosed` does that: when this window owns
+        // the list it stops the link (unkeyed, detached, WSJT-X put back), so
+        // no link runs unseen with no log behind it; the last window out
+        // stops it too.
         // The tracker goes first: this close is not the operator's.
         decodeListTracker?.invalidate()
         decodeListTracker = nil
@@ -1548,22 +1550,36 @@ struct MainView: View {
 
     // MARK: Decode list panel — FT8 and FT4 through WSJT-X
 
-    /// This window, to the one decode list: what it may be asked to do.
+    /// This window, to the one decode list: what it may be asked to do. The
+    /// rules — hiding never stops logging, the panel follows its window, the
+    /// owner going away stops the link — are `DecodeListOwnership`'s.
     private func registerWithDecodeList() {
         DecodeListOwnership.shared.windowOpened(decodeListWindowID, hooks: .init(
-            hidePanel: { decodeListPanel?.orderOut(nil) },
-            showPanel: { showDecodeList() },
-            isFrontmost: { hostWindow?.isKeyWindow == true || hostWindow?.isMainWindow == true }
+            preparePanel: {
+                if decodeListPanel == nil, let host = hostWindow { _ = makeDecodeListPanel(near: host) }
+            },
+            panelOnScreen: { onScreen in
+                guard let panel = decodeListPanel else { return }
+                if onScreen {
+                    if !panel.isVisible { panel.orderFront(nil) }
+                } else if panel.isVisible {
+                    panel.orderOut(nil)
+                }
+            },
+            showList: { showDecodeList() },
+            isFrontmost: { hostWindow?.isKeyWindow == true || hostWindow?.isMainWindow == true },
+            title: { hostWindow?.title ?? "" }
         ))
     }
 
-    /// ⇧⌘F: show the list — which starts the link and logs WSJT-X's contacts
-    /// into this window — or hide it, and remember which.
+    /// ⇧⌘F: in the window that holds the list, show or hide it — hiding only
+    /// takes the panel away; WSJT-X's contacts keep coming into this log. In
+    /// any other window, take the list here.
     private func toggleDecodeList() {
-        if decodeListPanel?.isVisible == true {
+        let ownership = DecodeListOwnership.shared
+        if ownership.owner == decodeListWindowID, ownership.panelOnScreen {
             settings.decodeListShown = false
-            decodeListPanel?.orderOut(nil)
-            DecodeListOwnership.shared.letGo(decodeListWindowID)
+            ownership.hideList(decodeListWindowID)
         } else {
             showDecodeList()
         }
@@ -1572,12 +1588,10 @@ struct MainView: View {
     /// The list on screen beside this window, owning the link's log — taken
     /// from another window that had it.
     private func showDecodeList() {
-        guard let host = hostWindow else { return }
+        guard hostWindow != nil else { return }
         settings.decodeListShown = true
-        let panel = decodeListPanel ?? makeDecodeListPanel(near: host)
         DecodeListOwnership.shared.take(decodeListWindowID, config: settings.digitalLink,
                                         sink: decodeListSink())
-        if !panel.isVisible { panel.orderFront(nil) }
     }
 
     private func makeDecodeListPanel(near host: NSWindow) -> NSPanel {
@@ -1585,15 +1599,20 @@ struct MainView: View {
         let windowID = decodeListWindowID
         decodeListTracker = DecodeListPanelTracker(
             panel: panel,
+            host: host,
             onFrameChanged: { settings.decodeListFrame = $0 },
-            // The close button: the operator saying "no list". This window's
-            // log leaves the link with it.
+            // The close button: the operator saying "no list" — the panel
+            // goes, the logging stays.
             onClosedByOperator: {
                 settings.decodeListShown = false
-                DecodeListOwnership.shared.letGo(windowID)
+                DecodeListOwnership.shared.hideList(windowID)
+            },
+            onHostShowingChanged: { showing in
+                DecodeListOwnership.shared.windowVisibilityChanged(windowID, showing: showing)
             }
         )
         decodeListPanel = panel
+        DecodeListOwnership.shared.windowVisibilityChanged(windowID, showing: DecodeListPanel.isShowing(host))
         return panel
     }
 
@@ -1606,16 +1625,16 @@ struct MainView: View {
     }
 
     /// Where WSJT-X's contacts go and what colours the list: this window's
-    /// log, its contest's rules — the party lowered, as every export and
-    /// score reads them — its live multipliers, the entry row's own dupe
-    /// test, and this window's undo manager, so ⌘Z takes a contact back.
+    /// log, its contest's rules — the party lowered once per party, as every
+    /// export and score reads them — its live multipliers, the entry row's
+    /// own dupe test, and this window's undo manager, so ⌘Z takes a contact
+    /// back.
     private func decodeListSink() -> DigitalLink.Sink {
         let flow = flow
         let liveScore = liveScore
         let undo = undoManager
-        let contest: () -> ContestDefinition? = {
-            flow.standaloneContest ?? flow.party.map(PartyLowering.lowered)
-        }
+        let contest = DecodeListOwnership.contestSource(party: { flow.party },
+                                                        standalone: { flow.standaloneContest })
         return DigitalLink.Sink(
             document: document,
             contest: contest,

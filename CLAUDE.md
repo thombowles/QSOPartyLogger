@@ -59,7 +59,7 @@ The non-negotiables, so they are never a surprise:
 | `Sources/Hardware/Radio/` | `RadioDriver` protocol, `RadioRegistry`, per-radio drivers |
 | `Sources/Hardware/Keying/` | `CWSender` protocol, direct `CWKeyer`, internal-keyer bridge, timing |
 | `Sources/Hardware/Voice/` | Voice transport protocols, `VoicePlayer` keying sequence, recorder, file IO, resampler, device list |
-| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore`, `DigitalLink` (the link to WSJT-X: its UDP messages, the Commander radio relay, logging) |
+| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore`, `DigitalLink` (the link to WSJT-X: its UDP messages, the Commander radio relay, logging), `DecodeListOwnership` (which log window the link logs into, when its panel shows, when the link is let go) |
 | `Sources/UI/` | SwiftUI views — **no radio-specific or party-specific branching here** |
 | `Resources/Parties/` | Bundled party JSON (user files override by `id`) |
 | `docs/research/` | Banked official rules research + county generators |

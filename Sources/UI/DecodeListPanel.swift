@@ -104,6 +104,16 @@ enum DecodeListPanel {
 
     // MARK: The panel
 
+    /// Whether a log window is showing: on screen, not miniaturised, and —
+    /// in a tab group — the selected tab (asked directly, as the band map
+    /// bolt does, since a deselected tab can still report itself visible).
+    @MainActor
+    static func isShowing(_ window: NSWindow) -> Bool {
+        guard window.isVisible, !window.isMiniaturized else { return false }
+        guard let group = window.tabGroup, group.windows.count > 1 else { return true }
+        return group.selectedWindow === window
+    }
+
     @MainActor
     static func make(link: DigitalLink, near host: NSWindow, frame saved: NSRect?) -> NSPanel {
         let panel = NSPanel(
@@ -134,15 +144,33 @@ enum DecodeListPanel {
     }
 }
 
-/// The panel's frame remembered on every move and resize, and its close
-/// button reported — not fired by `invalidate()` and a programmatic close,
-/// which is the window going away.
+/// The panel's frame remembered on every move and resize, its close button
+/// reported — not fired by `invalidate()` and a programmatic close, which is
+/// the window going away — and whether its log window is showing, so the
+/// list goes with a deselected tab or a miniaturised window, as the band map
+/// does (`DecodeListOwnership.windowVisibilityChanged`).
 @MainActor
 final class DecodeListPanelTracker {
     private var observers: [any NSObjectProtocol] = []
 
-    init(panel: NSPanel, onFrameChanged: @escaping @MainActor (NSRect) -> Void,
-         onClosedByOperator: @escaping @MainActor () -> Void) {
+    init(panel: NSPanel, host: NSWindow,
+         onFrameChanged: @escaping @MainActor (NSRect) -> Void,
+         onClosedByOperator: @escaping @MainActor () -> Void,
+         onHostShowingChanged: @escaping @MainActor (Bool) -> Void) {
+        let visibility: [Notification.Name] = [
+            NSWindow.didBecomeMainNotification, NSWindow.didResignMainNotification,
+            NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification,
+            NSWindow.didChangeOcclusionStateNotification,
+        ]
+        for name in visibility {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: host, queue: nil) {
+                [weak host] _ in
+                MainActor.assumeIsolated {
+                    guard let host else { return }
+                    onHostShowingChanged(DecodeListPanel.isShowing(host))
+                }
+            })
+        }
         for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: panel, queue: nil) {
                 [weak panel] _ in
@@ -165,161 +193,6 @@ final class DecodeListPanelTracker {
     }
 }
 
-/// Which log window the one decode list belongs to, and so where WSJT-X's
-/// contacts are logged (design: "The log window that shows the panel is the
-/// one contacts are logged to; showing it from another tab moves it there").
-///
-/// **The ownership rule, enforced here.** `DigitalLink.Sink` holds its
-/// window's `LogDocument` strongly, so the link must never keep a sink for a
-/// window whose list is not showing:
-///
-/// - `take` — a window shows the list: the link starts (idempotent) and
-///   logs into that window; a window that had it hides its panel.
-/// - `letGo` — the owner hides its list (⇧⌘F, the panel's close button):
-///   `attach(nil)`.
-/// - `windowClosed` — every log window going away (window close, tab close,
-///   document close) calls it: `letGo` first, and the last window out stops
-///   the link.
-/// - `stopLink` — the Setup pane's Disconnect, the last window, app quit.
-///
-/// One for the app, like the link. Built by the first log window to appear;
-/// it touches neither `AppSettings.shared` nor `DigitalLink.shared` until a
-/// window actually shows the list.
-@MainActor
-@Observable
-final class DecodeListOwnership {
-
-    static let shared = DecodeListOwnership()
-
-    /// What the ownership may ask of a log window.
-    struct Hooks {
-        /// Another window took the list: take this window's panel off screen.
-        let hidePanel: @MainActor () -> Void
-        /// Show the list in this window (⇧⌘F's show path), which takes it.
-        let showPanel: @MainActor () -> Void
-        /// Whether this is the log window the operator is in.
-        let isFrontmost: @MainActor () -> Bool
-    }
-
-    @ObservationIgnored private let link: @MainActor () -> DigitalLink
-    @ObservationIgnored private var windows: [UUID: Hooks] = [:]
-    /// Opening order, so "the frontmost, else the newest" is deterministic.
-    @ObservationIgnored private var order: [UUID] = []
-    @ObservationIgnored private var lastOwner: UUID?
-    @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
-
-    /// The window whose log the link writes to; nil when none.
-    private(set) var owner: UUID?
-    /// Whether this app run started the link and has not stopped it.
-    private(set) var linkInUse = false
-    /// Setup asked for from the menu, waiting for the owner's panel to open it.
-    private(set) var setupPending = false
-
-    init(link: @escaping @MainActor () -> DigitalLink = { DigitalLink.shared }) {
-        self.link = link
-    }
-
-    func windowOpened(_ id: UUID, hooks: Hooks) {
-        if windows[id] == nil { order.append(id) }
-        windows[id] = hooks
-    }
-
-    func take(_ id: UUID, config: DigitalLink.Config, sink: DigitalLink.Sink?) {
-        if let previous = owner, previous != id {
-            owner = nil
-            windows[previous]?.hidePanel()
-        }
-        owner = id
-        lastOwner = id
-        let link = link()
-        link.start(config)
-        linkInUse = true
-        link.attach(sink)
-        observeTermination()
-    }
-
-    func letGo(_ id: UUID) {
-        guard owner == id else { return }
-        owner = nil
-        if linkInUse { link().attach(nil) }
-    }
-
-    func windowClosed(_ id: UUID) {
-        letGo(id)
-        windows[id] = nil
-        order.removeAll { $0 == id }
-        if lastOwner == id { lastOwner = nil }
-        if windows.isEmpty { stopLink() }
-    }
-
-    /// Let go of WSJT-X: no log attached, listeners closed, the key released,
-    /// its configuration put back (`DigitalLink.stop`).
-    func stopLink() {
-        owner = nil
-        guard linkInUse else { return }
-        let link = link()
-        link.attach(nil)
-        link.stop()
-        linkInUse = false
-    }
-
-    /// The Setup pane's Connect: the list shown again in the window that
-    /// last had it, else the one in front.
-    func connect() {
-        guard let target = lastOwner ?? frontmost() else { return }
-        windows[target]?.showPanel()
-    }
-
-    /// Esc, wherever the key gate takes the transmitter down: WSJT-X's own
-    /// transmission too (`HaltTx`, and the key if the app holds it).
-    func haltTransmitIfLinked() {
-        guard linkInUse else { return }
-        let link = link()
-        if link.phase == .linked { link.haltTransmit() }
-    }
-
-    /// A typed `FT8` / `FT4` that the log accepted switches WSJT-X too.
-    func setMode(_ rawMode: String) {
-        guard linkInUse else { return }
-        link().setMode(rawMode)
-    }
-
-    /// The Setup pane's settings changed: a running link restarts with them.
-    func configChanged(_ config: DigitalLink.Config) {
-        guard linkInUse else { return }
-        link().start(config)
-    }
-
-    /// Help › WSJT-X Link Setup…: open Setup on the list, showing the list
-    /// in the frontmost log window first when none is showing.
-    func requestSetup() {
-        if owner == nil, let target = frontmost() {
-            windows[target]?.showPanel()
-        }
-        setupPending = true
-    }
-
-    /// The panel has opened Setup.
-    func setupShown() {
-        setupPending = false
-    }
-
-    private func frontmost() -> UUID? {
-        order.first { windows[$0]?.isFrontmost() == true } ?? order.last
-    }
-
-    /// App quit is a let-go too: WSJT-X is switched back and, if this app
-    /// launched it, closed.
-    private func observeTermination() {
-        guard terminationObserver == nil else { return }
-        terminationObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.stopLink() }
-        }
-    }
-}
-
 // MARK: - The list
 
 struct DecodeListView: View {
@@ -336,7 +209,16 @@ struct DecodeListView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
+            // Which log WSJT-X's contacts go to — a line of its own, under the
+            // header, so the destination is never a guess.
+            Text(ownership.loggingLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(ownership.loggingLine)
             notes
+            pinnedUnlogged
             Divider()
             columnTitles
             list
@@ -429,9 +311,6 @@ struct DecodeListView: View {
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 4)
                     }
-                    if !link.unlogged.isEmpty {
-                        unloggedRows
-                    }
                 }
             }
             .onChange(of: link.list.selectedID) { _, id in
@@ -472,18 +351,33 @@ struct DecodeListView: View {
         .help("Double-click or ⇧⌘Return to answer \(row.call)")
     }
 
-    private var unloggedRows: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Divider().padding(.vertical, 2)
-            Text("Logged by WSJT-X, not in a log here")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            ForEach(link.unlogged) { item in
-                Text("\(item.call) — \(item.reason)")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.orange)
-                    .help(item.reason)
+    /// Contacts WSJT-X logged that are in no log here: pinned above the list,
+    /// outside its scroll, newest first — never scrolled away. Only the call
+    /// and the reason are kept; the full contact is in WSJT-X's own log.
+    @ViewBuilder private var pinnedUnlogged: some View {
+        if !link.unlogged.isEmpty {
+            let pinned = DecodeListOwnership.pinnedUnlogged(link.unlogged, limit: Self.unloggedShown)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Logged by WSJT-X, not in a log here — the full contact is in WSJT-X's log")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(pinned.shown) { item in
+                    Text("\(item.call) — \(item.reason)")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                        .help(item.reason)
+                }
+                if pinned.more > 0 {
+                    Text("and \(pinned.more) more")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .help(link.unlogged.reversed().dropFirst(Self.unloggedShown)
+                            .map { "\($0.call) — \($0.reason)" }.joined(separator: "\n"))
+                }
             }
         }
     }
+
+    private static let unloggedShown = 3
 }

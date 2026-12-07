@@ -72,6 +72,7 @@
 		12B5C43A3D964A6854B895FA /* HamQTHXML.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2B1C39FF387014B80984B2 /* HamQTHXML.swift */; };
 		12C6DC13CA936881DB5F134C /* ScoreSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA812496670164897C4A0447 /* ScoreSidebar.swift */; };
 		12E1FE53CDC81A2F09F47D71 /* CallFrameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94354D23B8B582B72B8FC894 /* CallFrameTests.swift */; };
+		13124310730BA6B9713CAAD7 /* DecodeListOwnership.swift in Sources */ = {isa = PBXBuildFile; fileRef = C48FE53C953F217C0EE800B6 /* DecodeListOwnership.swift */; };
 		13A320AB20D2D80FAC75AAB7 /* PotaStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CBE0E81E413979F7B89FB81 /* PotaStats.swift */; };
 		13C1577E42B93612BE314889 /* QSOExchangeShapeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93B3634D83869A7C0F6ED416 /* QSOExchangeShapeTests.swift */; };
 		14740F8C59E8B3789532EBAD /* ilqp-outside-barred-modes.log in Resources */ = {isa = PBXBuildFile; fileRef = A94CFA65CAB4F2620E6D9E76 /* ilqp-outside-barred-modes.log */; };
@@ -1123,6 +1124,7 @@
 		C366652F539E9935BD0A4502 /* RadioState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioState.swift; sourceTree = "<group>"; };
 		C37D026EFBE941E3104530AE /* SerialPortEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerialPortEnumerator.swift; sourceTree = "<group>"; };
 		C41F6E6CFC562804FCFC18E7 /* AdvisorInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorInput.swift; sourceTree = "<group>"; };
+		C48FE53C953F217C0EE800B6 /* DecodeListOwnership.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecodeListOwnership.swift; sourceTree = "<group>"; };
 		C4EE8FFEB31D798C6454C83D /* ClusterHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClusterHistory.swift; sourceTree = "<group>"; };
 		C547B8C6F97A27863035E7CD /* RepeatCQPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatCQPolicyTests.swift; sourceTree = "<group>"; };
 		C6C60E6C8DA6D7E3E33B0BE0 /* CombinedLogSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombinedLogSplit.swift; sourceTree = "<group>"; };
@@ -2159,6 +2161,7 @@
 				5355B86FB8F19C93A997AFA0 /* CallbookClient.swift */,
 				03CE1E1946B617E9A436FD8A /* CallHistoryClient.swift */,
 				32C89D2926CF6C8F0A3DEC77 /* CloudMirror.swift */,
+				C48FE53C953F217C0EE800B6 /* DecodeListOwnership.swift */,
 				9F6D6EDD529EA8E1F26D2E8E /* DigitalLink.swift */,
 				A927E019D829C3551B08ADA8 /* DigitalLink+Radio.swift */,
 				3CAE6A6F0991A97405ABD310 /* DXCCLabelClient.swift */,
@@ -2771,6 +2774,7 @@
 				4711366A73C9961DC8B7BD13 /* DashboardView.swift in Sources */,
 				6355451C03A7F20C8D4FE6EE /* DashboardWidgets.swift in Sources */,
 				3E665206D5488DD7AAEF29A6 /* DecodeList.swift in Sources */,
+				13124310730BA6B9713CAAD7 /* DecodeListOwnership.swift in Sources */,
 				1E53107D70E116F7AAD12B25 /* DecodeListPanel.swift in Sources */,
 				BF9D7C82A459227BD12FCD22 /* DigitalContact.swift in Sources */,
 				81075A47AC529A02B8195191 /* DigitalLink+Radio.swift in Sources */,
