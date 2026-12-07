@@ -632,6 +632,27 @@ during the build; their full text is in the build's progress log.
   keyable for a linked program. After this the only supported radio WSJT-X
   cannot be keyed on through the app is a Flex connected to directly.
   **Unproven on the air.**
+- **R22 — A Flex connected to directly is keyed for WSJT-X with `xmit 1` and
+  `xmit 0`; every radio is now keyable.** The operator, 2026-12-07: "so even
+  flex will use this qsoparty translator, correct? I want every supported
+  radio to work this way when wsjtx mode is in use." Built: the Flex driver
+  is `ProgramTransmitCapable`. The bytes are the SmartSDR TCP/IP API wiki's
+  `xmit` page (banked, `flex_smartsdr_tcpip_api_voice.txt` [7]). Only the
+  key is sent — no stream, no socket, and `transmit set dax` is left as the
+  operator set it, because the audio is WSJT-X's own, through FlexRadio's
+  DAX program. A non-zero reply to that `xmit 1` is a refusal, reported with
+  the wiki's meaning for the code. The radio's interlock status ends the key
+  when it reads `TX_FAULT`, `TIMEOUT`, `NOT_READY` or `STUCK_INPUT`, or —
+  once `TRANSMITTING` has been seen under this key — any state on the way
+  back to receive; before that, those states are the tail of an earlier
+  unkey and are ignored. A lost key is withdrawn with `xmit 0` and the link
+  closes WSJT-X's connection, as R20. **Not built:** a time limit on a radio
+  that accepts the key and never reports transmit — if interlock status did
+  not reach this client, a limit would end every transmission. The registry
+  guard now covers every radio, not only serial ones, and the panel's advice
+  for a radio that cannot be keyed no longer sends WSJT-X to its own radio
+  connection. **Unproven on the air**, including that DAX audio from
+  another client is what goes out under this client's `xmit 1`.
 
 **First bench session, 2026-12-06 (a radio reached through an SDR program,
 over TCI).** Seen in the two programs' logs: the port-in-use message, the

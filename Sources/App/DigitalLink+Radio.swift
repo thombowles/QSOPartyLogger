@@ -21,8 +21,13 @@ import Foundation
 extension DigitalLink {
 
     nonisolated static let noRadioNote = "The radio is not connected to the app"
+    /// For a radio whose driver has no key for a linked program. No radio in
+    /// the registry is one (`testEveryRadioCanBeKeyedForALinkedProgram`), so
+    /// this is what a driver still being written shows. It does not send
+    /// WSJT-X to its own radio connection: the link exists so the radio
+    /// needs only one.
     nonisolated static let cannotKeyNote = "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX "
-        + "if the radio keys on audio, or give WSJT-X its own radio connection"
+        + "if the radio keys on audio"
     nonisolated static let splitNote =
         "WSJT-X asked for rig split, which the app does not do — set its Split to “Fake It” or “None”"
     nonisolated static let noHeartbeatNote = "Not keyed: no heartbeat is arriving over UDP"

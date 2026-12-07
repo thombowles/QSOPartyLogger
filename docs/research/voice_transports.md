@@ -115,6 +115,16 @@ look at. 1–4 are kept for the record of how the answer was reached.
    default, adjustable in the tab; an amplifier's sequencer may want more.
 6. **KX3/KX2 audio input.** Their manuals were not read; the README points at
    them rather than describing a jack.
+7. **A linked program's audio under this client's `xmit 1`** (added
+   2026-12-07, for `ProgramTransmitCapable`). The Flex driver keys for
+   WSJT-X with `xmit 1` / `xmit 0` alone (banked page [7]) and creates no
+   stream; WSJT-X's audio is expected to arrive through FlexRadio's own DAX
+   program, whose TX channel then holds the radio's transmit stream — item 1
+   records that the radio keeps that stream when it is enabled. Item 2's
+   bench shows this client's `xmit 1` keys. Not tried together: that the DAX
+   program's audio is what goes out under this client's key, and that
+   interlock status (`sub tx all`) reaches this client during it, which is
+   what the driver's report of a lost key depends on.
 
 ## KNOWN LIMITATIONS
 

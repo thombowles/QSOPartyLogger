@@ -275,7 +275,7 @@ final class DigitalLinkRadioTests: XCTestCase {
         await send(h, command("CmdSendTx"))
         XCTAssertEqual(h.tcp.sent, [CommanderReply.tx(false)])
         XCTAssertEqual(h.link.radioNote, "This radio cannot be keyed from the app — set WSJT-X's PTT to VOX "
-                       + "if the radio keys on audio, or give WSJT-X its own radio connection")
+                       + "if the radio keys on audio")
         h.link.stop()
     }
 

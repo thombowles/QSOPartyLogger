@@ -458,10 +458,13 @@ Therefore:
   refused or dropped, the driver reports it, and the app tells the linked
   program at once rather than let it transmit into a radio in receive. A
   radio with neither stays unkeyed, with the reason.
-- **Every serial radio can be keyed for the linked program.** The app holds
-  the radio's one connection — that is what the link is for — so a serial
-  radio the app cannot key is one the linked program cannot transmit on at
-  all (`testEverySerialRadioCanBeKeyedForALinkedProgram`).
+- **Every radio can be keyed for the linked program.** The app is the
+  translator between that program and the radio: it holds the radio's
+  connection — for a serial radio, the only one there is — and turns what
+  the program asks into the radio's own commands. A radio the app cannot key
+  is one the linked program cannot transmit on, so a driver without one of
+  the two means above is not finished
+  (`testEveryRadioCanBeKeyedForALinkedProgram`).
 - **The transport is tested without a radio:** the exact CAT bytes and the exact
   packet bytes over mock transports, the keying sequence (lead, play, tail,
   unkey; abort at every point) over a fake player, and the flow's choice of
@@ -522,8 +525,11 @@ Therefore:
 > the app could not key a defect rather than a limit, and the one such radio
 > — keyed for CW on a control line, with no path for a recording — gained the
 > same capability from its maker's documented transmit and receive commands
-> (R21). Hence the rule that every serial radio can be keyed for the linked
-> program.
+> (R21). Then, asked whether a radio that does take several connections is
+> translated the same way: "I want every supported radio to work this way
+> when wsjtx mode is in use." The last radio without a key for a linked
+> program gained one from its API's documented transmit command (R22). Hence
+> the rule that every radio can be keyed for the linked program.
 
 ### Article 12 — Protocol provenance
 

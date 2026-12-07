@@ -454,13 +454,11 @@ force.
 - **Through this app.** In WSJT-X: Settings › Radio, Rig **DX Lab Suite
   Commander**, Network Server **127.0.0.1:52002**, PTT method **CAT**, Split
   **Fake It** or **None**. WSJT-X then tunes the radio the app is connected
-  to, and keys it where the app can key that radio for it — today every
-  serial radio (the Elecraft K3 family, the KX2/KX3 and the QRP Labs QMX,
-  over CAT) and a radio reached through a TCI server such as AetherSDR; not
-  yet a Flex connected to directly. The app keys only when WSJT-X asks, and
-  unkeys at once on Esc, or if WSJT-X's connection drops, its reports stop, or
-  the link is let go. Any other radio stays unkeyed: the list says so, and
-  WSJT-X reports that the transceiver did not respond to PTT. Connect the
+  to, and keys it — every supported radio: the Elecraft K3 family, the
+  KX2/KX3 and the QRP Labs QMX over CAT, a Flex connected to directly, and a
+  radio reached through a TCI server such as AetherSDR. The app keys only
+  when WSJT-X asks, and unkeys at once on Esc, or if WSJT-X's connection
+  drops, its reports stop, or the link is let go. Connect the
   radio in the app before WSJT-X: with no radio the app closes WSJT-X's
   connection at once and WSJT-X reports a rig error.
   **A TCI radio (AetherSDR):** only the key goes through the app. WSJT-X's
@@ -478,6 +476,15 @@ force.
   puts the radio in its Digi mode. The app is not told if the radio leaves
   transmit by itself (its SWR protection, say). *Not yet proven on the air* —
   dummy load first.
+  **A Flex connected to directly:** the key is the radio's own `xmit 1` and
+  `xmit 0` (SmartSDR TCP/IP API). WSJT-X's audio reaches the radio through
+  FlexRadio's own DAX program — its DAX transmit device as WSJT-X's Output —
+  with DAX chosen as the transmit source in SmartSDR; the app sends the key
+  and leaves that setting alone. If the radio refuses the key, or its
+  interlock leaves transmit under it (a fault, the transmit timeout, MOX
+  released elsewhere), the app closes WSJT-X's connection so that WSJT-X
+  stops and says so, and the list gives the radio's reason. *Not yet proven
+  on the air* — dummy load first.
   **Test CAT** in WSJT-X takes about five seconds with this rig type and
   moves the VFO 55 Hz and back while it measures the radio's tuning step;
   press it once and wait.
@@ -1863,7 +1870,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4102 unit tests**, none of which need hardware, a network or a microphone —
+**4115 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

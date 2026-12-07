@@ -20,7 +20,17 @@ import Foundation
 /// 3.2.37, both banked — see `docs/research/voice_transports.md`, which also
 /// names what a bench has not yet confirmed. Nothing network-side happens
 /// until the first play (Article 11: never key, or open, on connect).
-final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @unchecked Sendable {
+///
+/// A linked program that brings its own audio — WSJT-X, playing into the
+/// radio's DAX transmit channel through FlexRadio's own DAX program — is
+/// keyed with `xmit 1` and unkeyed with `xmit 0` alone
+/// (`ProgramTransmitCapable`): no stream, no socket, and the transmit audio
+/// source left as the operator set it. The wiki's `xmit` page gives the
+/// command and the interlock states that follow it; a refusal is the
+/// command's own reply code, and a radio that leaves transmit under the key
+/// says so in its interlock status.
+final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
+                             @unchecked Sendable {
 
     static let defaultPort: UInt16 = 4992
     /// The port the radio takes VITA-49 packets on (FlexLib: `VitaSocket(4991, …, IP, 4991)`).
@@ -45,6 +55,16 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @u
     var onStateChange: (@Sendable (RadioState) -> Void)?
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
     var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)?
+    var onProgramTransmitLost: (@Sendable (String) -> Void)?
+
+    /// The key held for a linked program (under `lock`). `seq` is its
+    /// `xmit 1`, so the radio's reply to that command can be told from any
+    /// other; `confirmed` is set by the first `TRANSMITTING` after it.
+    private struct ProgramKey {
+        let seq: Int
+        var confirmed = false
+    }
+    private var programKey: ProgramKey?
 
     // MARK: Transmit-audio state (all under `lock`)
 
@@ -130,8 +150,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @u
 
     func stop() {
         // A message still streaming comes down first — `xmit 0` while the
-        // transport is still there to carry it.
+        // transport is still there to carry it. So does a key still held for
+        // a linked program.
         stopTransmitAudio()
+        releaseProgramKey()
         lock.lock()
         pingTimer?.cancel()
         pingTimer = nil
@@ -432,6 +454,40 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @u
         return stateToken.dropFirst("state=".count) == "TRANSMITTING"
     }
 
+    /// `interlock state=<STATE> [reason=<REASON>] …` → the state's name and,
+    /// where the radio gives one, why it cannot transmit.
+    static func parseInterlock(_ status: String) -> (state: String, reason: String?)? {
+        guard status == "interlock" || status.hasPrefix("interlock ") else { return nil }
+        let tokens = status.split(separator: " ")
+        guard let state = tokens.first(where: { $0.hasPrefix("state=") })?.dropFirst("state=".count),
+              !state.isEmpty else { return nil }
+        let reason = tokens.first(where: { $0.hasPrefix("reason=") })?.dropFirst("reason=".count)
+        return (String(state), reason.flatMap { $0.isEmpty ? nil : String($0) })
+    }
+
+    /// Does this interlock state mean a key held for a linked program is
+    /// gone? The states are the `xmit` page's. A fault, a timeout, a stuck
+    /// input or "not ready" always does. A state the radio passes through on
+    /// its way back to receive does only once `TRANSMITTING` has been seen
+    /// under this key — before that it is the tail of an earlier unkey, which
+    /// arrives after a key sent close behind it.
+    static func interlockEndsProgramKey(state: String, confirmed: Bool) -> Bool {
+        switch state {
+        case "TRANSMITTING", "PTT_REQUESTED": false
+        case "TX_FAULT", "TIMEOUT", "NOT_READY", "STUCK_INPUT": true
+        default: confirmed
+        }
+    }
+
+    static func programKeyRefusedText(code: UInt32) -> String {
+        let meaning = replyMeaning(code).map { " — \($0)" } ?? ""
+        return String(format: "The radio refused to transmit (0x%08X%@).", code, meaning)
+    }
+
+    static func programKeyLostText(state: String, reason: String?) -> String {
+        "The radio is not transmitting (interlock state \(state)" + (reason.map { ", reason \($0)" } ?? "") + ")."
+    }
+
     /// `cwx … wpm=<n> …` → keyer speed (radio-side changes sync the app).
     static func parseCWXSpeed(_ status: String) -> Int? {
         guard status == "cwx" || status.hasPrefix("cwx ") else { return nil }
@@ -483,6 +539,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @u
             let state = publishableStateLocked()
             lock.unlock()
             if let state { onStateChange?(state) }
+            if let interlock = Self.parseInterlock(status) { programKeySaw(interlock) }
         } else if let wpm = Self.parseCWXSpeed(status) {
             lock.lock()
             let changed = wpm != lastWPM
@@ -636,9 +693,81 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, @u
         onTransmitAudioEvent?(.stopped)
     }
 
+    // MARK: A key for a linked program (ProgramTransmitCapable)
+
+    /// `xmit 1` to key, `xmit 0` to unkey — once each: keying while keyed and
+    /// unkeying with nothing held send nothing. Nothing else is sent: the
+    /// program's audio is its own, and whether DAX is the transmit source is
+    /// the operator's setting, not this key's.
+    func setProgramTransmit(_ on: Bool) {
+        guard on else { return releaseProgramKey() }
+        enum Outcome { case noConnection, held, key(Int) }
+        let outcome: Outcome = lock.withLock {
+            guard transport != nil else { return .noConnection }
+            guard programKey == nil else { return .held }
+            // Numbered under the same lock that records it, so the radio's
+            // reply cannot arrive before the driver knows which command it
+            // answers.
+            seq += 1
+            programKey = ProgramKey(seq: seq)
+            return .key(seq)
+        }
+        switch outcome {
+        case .noConnection: onProgramTransmitLost?("Not connected to the radio.")
+        case .held: break
+        case .key(let n):
+            let body = Self.cmdXmit(true)
+            currentTransport()?.write("C\(n)|\(body)\n")
+            note("→ C\(n)|\(body)  (for a linked program)")
+        }
+    }
+
+    private func releaseProgramKey() {
+        let held: Bool = lock.withLock {
+            defer { programKey = nil }
+            return programKey != nil
+        }
+        guard held else { return }
+        sendVoiceCommand(Self.cmdXmit(false))
+    }
+
+    /// An interlock status while a key may be held. The radio leaving
+    /// transmit under it — or saying it cannot transmit — ends the key: the
+    /// request is withdrawn, so the radio is not left asked to transmit for a
+    /// program that has been told it is not, and the reason is reported.
+    private func programKeySaw(_ interlock: (state: String, reason: String?)) {
+        let lost: Bool = lock.withLock {
+            guard var held = programKey else { return false }
+            if interlock.state == "TRANSMITTING" {
+                held.confirmed = true
+                programKey = held
+                return false
+            }
+            guard Self.interlockEndsProgramKey(state: interlock.state, confirmed: held.confirmed) else { return false }
+            programKey = nil
+            return true
+        }
+        guard lost else { return }
+        note("← interlock state=\(interlock.state) while keyed for a linked program")
+        sendVoiceCommand(Self.cmdXmit(false))
+        onProgramTransmitLost?(Self.programKeyLostText(state: interlock.state, reason: interlock.reason))
+    }
+
     // MARK: Setup replies and confirmations
 
     private func handleReply(_ reply: (seq: Int, code: UInt32, message: String)) {
+        // The reply to a linked program's `xmit 1`. Refused: nothing was
+        // keyed, so nothing is withdrawn — the key is forgotten and reported.
+        let refusedKey: Bool = lock.withLock {
+            guard reply.seq == programKey?.seq, reply.code != 0 else { return false }
+            programKey = nil
+            return true
+        }
+        if refusedKey {
+            note(String(format: "← R%d|%08X|%@", reply.seq, reply.code, reply.message))
+            onProgramTransmitLost?(Self.programKeyRefusedText(code: reply.code))
+            return
+        }
         let isStreamCreate: Bool = lock.withLock { reply.seq == pendingStreamCreateSeq }
         guard isStreamCreate else { return }
         note(String(format: "← R%d|%08X|%@", reply.seq, reply.code, reply.message))
