@@ -201,7 +201,11 @@
       "sentBy": {
         "wve": {}
       },
-      "fixed": true
+      "fixed": true,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
     },
     {
       "id": "section",
@@ -216,7 +220,11 @@
         }
       },
       "fixed": true,
-      "cabrilloWidth": 3
+      "cabrilloWidth": 3,
+      "prefill": [
+        "callHistory",
+        "stationMemory"
+      ]
     }
   ],
   "multipliers": [
@@ -307,5 +315,19 @@
       "summary": "An FM contact is written with mode FM; the sponsor's template says PH for the Phone Sweepstakes.",
       "detail": "AN FM CONTACT IS WRITTEN WITH MODE FM, WHERE THE SPONSOR'S TEMPLATE SAYS PH. 'In the CW Sweepstakes, use CW; in the Phone Sweepstakes, use PH.' SSB and AM contacts are written PH; a contact logged as FM (on 10 m) is written FM, the Cabrillo specification's own word for it. It scores the same here; the sponsor's log checker has not been tried with it."
     }
-  ]
+  ],
+  "sources": {
+    "callHistory": {
+      "filePrefix": "SSSSB",
+      "token": "SSSSB",
+      "fields": {
+        "section": [
+          "Sect"
+        ],
+        "check": [
+          "CK"
+        ]
+      }
+    }
+  }
 }

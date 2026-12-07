@@ -58,14 +58,10 @@ final class ARRLSweepstakesSSBTests: XCTestCase {
         XCTAssertEqual(cw.sponsor, ssb.sponsor)
         XCTAssertEqual(cw.bands, ssb.bands)
         XCTAssertEqual(cw.sides, ssb.sides)
-        // The CW weekend's check and section already say they may be offered
-        // (its own commit); the Phone weekend's follow in theirs. The pieces
-        // themselves are one exchange.
-        XCTAssertEqual(cw.exchange.map(\.id), ssb.exchange.map(\.id))
-        XCTAssertEqual(cw.exchange.map(\.kind), ssb.exchange.map(\.kind))
-        XCTAssertEqual(cw.exchange.map(\.sentBy), ssb.exchange.map(\.sentBy))
-        XCTAssertEqual(cw.exchange.map(\.letters), ssb.exchange.map(\.letters))
-        XCTAssertEqual(cw.exchange.map(\.derived), ssb.exchange.map(\.derived))
+        XCTAssertEqual(cw.exchange, ssb.exchange)
+        // Each weekend reads its own call history file, through the same columns.
+        XCTAssertEqual(cw.sources.callHistory?.fields, ssb.sources.callHistory?.fields)
+        XCTAssertNotEqual(cw.sources.callHistory?.filePrefix, ssb.sources.callHistory?.filePrefix)
         XCTAssertEqual(cw.multipliers, ssb.multipliers)
         XCTAssertEqual(cw.points, ssb.points)
         XCTAssertEqual(cw.dupe, ssb.dupe)
@@ -360,5 +356,58 @@ final class ARRLSweepstakesSSBTests: XCTestCase {
         let f = try fixture
         let text = CabrilloExporter.export(log: f.log([]), contest: f.contest, score: .init())
         XCTAssertTrue(text.components(separatedBy: "\n").contains("CATEGORY-MODE: SSB"), text)
+    }
+
+    // MARK: What a station sends, offered
+
+    func testTheCallHistoryFileIsTheCommunitysSSSSBFile() throws {
+        let source = try XCTUnwrap(try fixture.contest.sources.callHistory)
+        XCTAssertEqual(source.filePrefix, "SSSSB")
+        XCTAssertEqual(source.token, "SSSSB")
+        XCTAssertEqual(source.kind, .n1mm)
+        XCTAssertEqual(source.fields, ["section": ["Sect"], "check": ["CK"]])
+        XCTAssertTrue(source.claims(fileNamed: "SSSSB_002.txt"))
+        XCTAssertFalse(source.claims(fileNamed: "SSCW.txt"), "the CW weekend has its own file")
+    }
+
+    /// Rows in the shape of `SSSSB_002.txt` (listed 2026-11-19;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`): checks
+    /// zero-padded, the precedence column empty.
+    func testCheckAndSectionAreOfferedAndTheNumberAndPrecedenceNeverAre() throws {
+        let contest = try fixture.contest
+        let form = ContestEntryForm(contest: contest, sideID: "wve")
+        let file = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,State,CK,Exch1,
+        # SSSSB
+        K5NA,STX,TX,72,
+        W1AW,CT,CT,03,
+        VE3EJ,ONE,ON,85,
+        """)
+        XCTAssertTrue(try XCTUnwrap(contest.sources.callHistory).isDeclared(inCommentTokens: file.tokens))
+        func offers(_ call: String, index: StationMemory.Index = .empty) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: form, log: [], index: index, callHistory: file)
+        }
+        XCTAssertEqual(offers("K5NA"), [
+            "check": .init(value: "72", source: .callHistory),
+            "section": .init(value: "STX", source: .callHistory),
+        ])
+        XCTAssertEqual(offers("W1AW"), [
+            "check": .init(value: "03", source: .callHistory),
+            "section": .init(value: "CT", source: .callHistory),
+        ])
+        XCTAssertEqual(offers("VE3EJ")["section"], .init(value: "ONE", source: .callHistory))
+
+        // The CW weekend two weeks earlier: its section carries over, its
+        // check does not — the Phone file supplies that.
+        let cwWeekend = StationMemory.Index(byCall: ["K5NA": [StationMemory.ArchiveEntry(
+            call: "K5NA", theirLoc: "", partyID: "arrlsscw", year: 2027,
+            timestampUTC: Date(timeIntervalSince1970: 1_825_000_000), isCountyOfItsParty: false,
+            rcvd: ["serial": "40", "precedence": "A", "check": "61", "section": "NTX"])]])
+        XCTAssertEqual(offers("K5NA", index: cwWeekend), [
+            "check": .init(value: "72", source: .callHistory),
+            "section": .init(value: "NTX", source: .archive(partyID: "arrlsscw", year: 2027)),
+        ])
+        XCTAssertNil(offers("K5NA", index: cwWeekend)["precedence"])
+        XCTAssertNil(offers("K5NA", index: cwWeekend)["serial"])
     }
 }

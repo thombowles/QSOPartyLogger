@@ -875,6 +875,10 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   above with phone contacts and the Cabrillo name `ARRL-SS-SSB`. One more
   caveat: an FM contact is written with mode `FM`, where the sponsor's
   template says `PH`. `verified: partial`.
+  **What a station sends is offered** as on the CW weekend, from the
+  Phone weekend's own file: `SSSSB` (`SSSSB_002.txt`, 13238 stations, as
+  listed 2026-11-19). The section you copied on the CW weekend carries
+  over; its check does not — the Phone file supplies that.
 - **ARRL 160-Meter Contest** (Dec 3–5, 2027; 2200Z Friday – 1559Z Sunday) —
   160 m CW only, built from ARRL's rules Version 1.2b, the edition current
   when it was read. **W/VE work everyone; DX works only W/VE.** W/VE send a

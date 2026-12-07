@@ -516,6 +516,7 @@ SIDE = "wve"
 # power; the file's precedence column (Exch1) is all but empty and unmapped.
 CALL_HISTORY = {
     "arrlsscw": {"section": ["Sect"], "check": ["CK"]},
+    "arrlssssb": {"section": ["Sect"], "check": ["CK"]},
 }
 OFFERED = ["callHistory", "stationMemory"]
 
@@ -587,12 +588,12 @@ def columns(c):
 
 
 def assert_twins(a, b):
-    # The CW weekend names its call history file and says what may be offered;
-    # the Phone weekend's is its own commit.
-    assert set(a) - set(b) == {"sources"} and set(b) <= set(a)
-    differing = {k for k in b if a[k] != b[k]}
-    assert differing == {"id", "name", "modeClasses", "cabrillo", "schedule", "exchange"}, differing
-    assert [{k: v for k, v in e.items() if k != "prefill"} for e in a["exchange"]] == b["exchange"]
+    differing = {k for k in a if a[k] != b[k]}
+    assert set(a) == set(b)
+    assert differing == {"id", "name", "modeClasses", "cabrillo", "schedule", "sources"}, differing
+    # Each weekend names its own call history file: same columns, its own prefix and token.
+    ha, hb = a["sources"]["callHistory"], b["sources"]["callHistory"]
+    assert {k for k in ha if ha[k] != hb[k]} == {"filePrefix", "token"} and set(ha) == set(hb)
     assert {k for k in a["cabrillo"] if a["cabrillo"][k] != b["cabrillo"][k]} == {"contest", "categoryMode"}
 
 
