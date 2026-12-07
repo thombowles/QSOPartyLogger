@@ -369,3 +369,19 @@ Numbered as in `arrlfd.json`'s notes.
 8. **OPEN — the 24-hour limit applies only to a log that asks for it; whether
    it reaches home classes D and E is not stated.**
 9. **LIMITATION — no satellite band, nothing above 23 cm.**
+
+## 17. Call history and station memory (hints, not rules)
+
+Not from the sponsor, and never a rule (Constitution, Article 1).
+
+- **No call history file.** The N1MM listing carries none for Field Day as
+  read 2026-12-07 — the `FD_2026-0xx` files in the July 2026 inventory are
+  gone (`n1mm_contest_callhistory_verify.json`, `noFile`). The contest file
+  names no source, Contest Setup shows no download row, and
+  `gen_arrlfd.py` stops if the bank ever records a file, so the mapping is
+  written on purpose when one returns.
+- **Your own logs.** A station worked on another band or mode is offered the
+  class and section it gave then; an earlier Field Day log offers both too
+  (a class changes from year to year, which is why an offer is grey and
+  yours to type over); a state copied in another contest is offered only
+  where it is also a section.

@@ -1427,6 +1427,9 @@ name parties.
     when you are W/VE, a W/VE station's state or province when you are DX.
   - **ARRL International DX, Phone** — `ARRLDXSSB_USDX`: the same two
     pieces, from the Phone weekend's own file.
+  - **ARRL Field Day** — no file: the N1MM listing carries none, so there
+    is no download row in Contest Setup. Class and section are offered from
+    your own logs.
 - **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
   listing during 2026, so the MST reads the CWOPS file for names — many of
   the same operators — and ignores that file's number-or-place column. The
@@ -2005,7 +2008,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4686 unit tests**, none of which need hardware, a network or a microphone —
+**4688 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

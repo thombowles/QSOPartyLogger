@@ -57,6 +57,7 @@ from datetime import date, datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from extract_caveats import items  # noqa: E402  (Article 2: caveat detail is copied, never retyped)
+import contest_callhistory  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
 OUT = os.path.join(ROOT, "Resources", "Contests", "arrlfd.json")
@@ -567,6 +568,14 @@ CONTEST = {
     "caveats": CAVEATS,
 }
 
+# No call history file: the N1MM listing carries none for Field Day (banked in
+# n1mm_contest_callhistory_verify.json), so this contest names no source and
+# its class and section are offered from this log and earlier logs only. The
+# day a file is listed again the bank changes, this assertion stops the
+# generator, and the mapping is written here.
+NO_CALL_HISTORY = contest_callhistory.absent("arrlfd")
+assert "sources" not in CONTEST
+
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(CONTEST, f, indent=2, ensure_ascii=False)
     f.write("\n")
@@ -581,3 +590,4 @@ for b in BONUSES:
     cap = f" x up to {b['perCount']['max']} {b['perCount']['label']}" if "perCount" in b else ""
     print(f"    {b['points']:>4}{cap:<46} {b['id']:<24} {ELIGIBLE[b['id']]}")
 print(f"  caveats  {[c['kind'] for c in CAVEATS]}")
+print(f"  call history: none ({NO_CALL_HISTORY.split('.')[0].split('(')[0].strip()})")

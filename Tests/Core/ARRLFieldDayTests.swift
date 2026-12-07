@@ -462,4 +462,54 @@ final class ARRLFieldDayTests: XCTestCase {
             XCTAssertTrue(notes.contains(detail), "a caveat's detail is copied from the notes: \(caveat.summary)")
         }
     }
+
+    // MARK: What a station sends, offered
+
+    /// The N1MM listing carries no Field Day file (read 2026-12-07;
+    /// `docs/research/n1mm_contest_callhistory_verify.json`), so the contest
+    /// names none — and a file that happened to be loaded is not read.
+    func testFieldDayReadsNoCallHistoryFile() throws {
+        let contest = try fieldDay
+        XCTAssertNil(contest.sources.callHistory)
+        let form = ContestEntryForm(contest: contest, sideID: "all")
+        let stray = CallHistoryFile.parse("""
+        !!Order!!,Call,Sect,Exch1,
+        W1AW,CT,3A
+        """)
+        XCTAssertEqual(ContestPrefill.offers(call: "W1AW", form: form, log: [], index: .empty, callHistory: stray), [:])
+    }
+
+    func testClassAndSectionAreOfferedFromThisLogAndAnEarlierOne() throws {
+        let contest = try fieldDay
+        let form = ContestEntryForm(contest: contest, sideID: "all")
+        func offers(_ call: String, log: [QSO] = [], index: StationMemory.Index = .empty) -> [String: ContestPrefill.Offer] {
+            ContestPrefill.offers(call: call, form: form, log: log, index: index, callHistory: nil)
+        }
+        func earlier(_ call: String, contest id: String, loc: String = "", rcvd: [String: String] = [:]) -> StationMemory.Index {
+            StationMemory.Index(byCall: [call: [StationMemory.ArchiveEntry(
+                call: call, theirLoc: loc, partyID: id, year: 2026,
+                timestampUTC: Date(timeIntervalSince1970: 1_782_000_000), isCountyOfItsParty: false, rcvd: rcvd)]])
+        }
+
+        // Worked on 20 m phone, then found on 40 m CW.
+        let worked = [QSO(call: "W1AW", band: .m20, modeClass: .phone, rawMode: "SSB",
+                          sent: ["class": "1D", "section": "NTX"], rcvd: ["class": "3A", "section": "CT"])]
+        XCTAssertEqual(offers("W1AW", log: worked), [
+            "class": .init(value: "3A", source: .thisLog),
+            "section": .init(value: "CT", source: .thisLog),
+        ])
+
+        // Last year's Field Day log.
+        XCTAssertEqual(offers("K5NA", index: earlier("K5NA", contest: "arrlfd", rcvd: ["class": "2A", "section": "STX"])), [
+            "class": .init(value: "2A", source: .archive(partyID: "arrlfd", year: 2026)),
+            "section": .init(value: "STX", source: .archive(partyID: "arrlfd", year: 2026)),
+        ])
+
+        // Another contest: a section carries, and so does a state that is one; a class never does.
+        XCTAssertEqual(offers("K5NA", index: earlier("K5NA", contest: "wfd", rcvd: ["class": "2H", "section": "STX"])),
+                       ["section": .init(value: "STX", source: .archive(partyID: "wfd", year: 2026))])
+        XCTAssertEqual(offers("K1ABC", index: earlier("K1ABC", contest: "ksqp", loc: "CT")),
+                       ["section": .init(value: "CT", source: .archive(partyID: "ksqp", year: 2026))])
+        XCTAssertEqual(offers("K5NA", index: earlier("K5NA", contest: "ksqp", loc: "TX")), [:])
+    }
 }

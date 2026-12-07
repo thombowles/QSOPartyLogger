@@ -839,6 +839,11 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   those bands; DMR and C4FM are filed under Digital; the 24-hour limit for
   stations that set up early applies only when the log's time category is
   `24-HOURS`; there is no satellite band. `verified: partial`.
+  **What a station sends is offered** from your own logs: the class and
+  section it gave earlier in this log or in an earlier Field Day log, and a
+  section copied in another contest. **No call history file**: the N1MM
+  listing carries none for Field Day (read 2026-12-07), so Contest Setup
+  shows no download row.
 - **ARRL November Sweepstakes, CW** (Nov 6–8, 2027; 2100Z Saturday – 0259Z
   Monday) — 160–10 m, W/VE only, built from ARRL's rules Version 2.2. The
   exchange has **five pieces and no report**: a serial number, a precedence
