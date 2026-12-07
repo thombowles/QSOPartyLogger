@@ -18,8 +18,10 @@ protocol TransmitControlCapable: RadioDriver, Sendable {
 /// program's audio device. Only the key crosses this link: no audio, no
 /// stream. For a radio whose phone messages go out as
 /// `AudioStreamTransmitCapable`, so that it still has exactly one path for a
-/// recording (Article 11); a radio that is `TransmitControlCapable` is keyed
-/// for a linked program through that, and needs nothing here.
+/// recording (Article 11), and for a radio with no path for a recording at
+/// all, which this does not give it one; a radio that is
+/// `TransmitControlCapable` is keyed for a linked program through that, and
+/// needs nothing here.
 ///
 /// Conform in the driver, and only where the interface's own reference
 /// documents the key and unkey commands (Article 12).
@@ -29,7 +31,8 @@ protocol ProgramTransmitCapable: RadioDriver, Sendable {
     func setProgramTransmit(_ on: Bool)
     /// The radio would not key, or left transmit, while this key was held.
     /// The driver has already withdrawn the key when it calls this; the text
-    /// is shown to the operator.
+    /// is shown to the operator. A driver whose interface cannot tell it
+    /// either calls this only for a key asked for with no connection.
     var onProgramTransmitLost: (@Sendable (String) -> Void)? { get set }
 }
 

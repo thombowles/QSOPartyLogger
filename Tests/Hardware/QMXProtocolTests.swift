@@ -366,6 +366,144 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertEqual(mock.allWritten, before)
     }
 
+    // MARK: A key for a linked program (ProgramTransmitCapable)
+
+    /// The writes that are exactly a key or an unkey, in order. The poll's
+    /// `IF;KS;` and the setup's `AI0;` are other writes and never match.
+    private func keying(_ mock: MockSerialTransport) -> [String] {
+        mock.written.filter { $0 == "TX;" || $0 == "RX;" }
+    }
+
+    /// CAT manual, `TX`: "Command TX; immediately puts the radio into
+    /// transmit mode." `RX`: "Command RX; immediately puts the radio into
+    /// receive mode."
+    func testTheProgramKeyIsTXAndItsUnkeyIsRX() {
+        XCTAssertEqual(QRPLabsQMXDriver.cmdTransmit, "TX;")
+        XCTAssertEqual(QRPLabsQMXDriver.cmdReceive, "RX;")
+
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: mock)
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(keying(mock), ["TX;"])
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(keying(mock), ["TX;", "RX;"])
+        driver.stop()
+        XCTAssertEqual(keying(mock), ["TX;", "RX;"], "nothing held, so stopping sends no second unkey")
+    }
+
+    /// Article 11: never key on connect. Two poll cycles pass with the port
+    /// open and nothing asks for the key — and nothing asks for receive
+    /// either, which would cut off a transmission the operator began at the
+    /// radio.
+    func testConnectingNeitherKeysNorUnkeys() {
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: mock)
+        driver.setFrequency(hz: 14_074_000)
+        driver.setMode(rawMode: "DIGI")
+        Thread.sleep(forTimeInterval: 1.2)
+        driver.stop()
+        XCTAssertEqual(keying(mock), [])
+        XCTAssertFalse(mock.allWritten.contains("TX"), "wrote: \(mock.allWritten)")
+        XCTAssertFalse(mock.allWritten.contains("RX"), "wrote: \(mock.allWritten)")
+    }
+
+    func testKeyingWhileKeyedSendsNothing() {
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: mock)
+        driver.setProgramTransmit(true)
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(keying(mock), ["TX;"])
+        driver.stop()
+    }
+
+    /// Every path that wants the radio in receive can say so freely: with no
+    /// key of this driver's held, `RX;` is not sent — it would end a
+    /// transmission that is not this driver's to end.
+    func testUnkeyingWithNothingHeldSendsNothing() {
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: mock)
+        driver.setProgramTransmit(false)
+        driver.setProgramTransmit(true)
+        driver.setProgramTransmit(false)
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(keying(mock), ["TX;", "RX;"])
+        driver.stop()
+    }
+
+    /// The port is about to be closed with the radio transmitting for a
+    /// program that can no longer reach it: the unkey is the last thing
+    /// written, and it is written once.
+    func testStoppingWhileKeyedUnkeysBeforeThePortGoes() {
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: mock)
+        driver.setProgramTransmit(true)
+        driver.stop()
+        XCTAssertEqual(keying(mock), ["TX;", "RX;"])
+        XCTAssertEqual(mock.written.last, "RX;")
+        driver.stop()
+        XCTAssertEqual(keying(mock), ["TX;", "RX;"])
+    }
+
+    /// A key that outlived its port is not carried to the next one.
+    func testAKeyIsNotCarriedIntoTheNextConnection() {
+        let first = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        driver.start(transport: first)
+        driver.setProgramTransmit(true)
+        driver.stop()
+
+        let second = MockSerialTransport()
+        driver.start(transport: second)
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(keying(second), [], "nothing held on this port")
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(keying(second), ["TX;"], "and a new key is a new TX")
+        driver.stop()
+    }
+
+    /// With no port there is nothing to key: say so, hold nothing.
+    func testAKeyWithNoPortIsReportedAndNotHeld() {
+        let driver = QRPLabsQMXDriver()
+        nonisolated(unsafe) var reasons: [String] = []
+        driver.onProgramTransmitLost = { reasons.append($0) }
+        driver.setProgramTransmit(true)
+        XCTAssertEqual(reasons, ["Not connected to the radio."])
+
+        let mock = MockSerialTransport()
+        driver.start(transport: mock)
+        driver.setProgramTransmit(false)
+        XCTAssertEqual(keying(mock), [], "the refused key was never held")
+        driver.stop()
+    }
+
+    /// A stray CR takes the port out of CAT, and a keyed radio that has
+    /// stopped listening cannot be unkeyed — so the keying bytes are held to
+    /// the same rule as every other command.
+    func testTheKeyingCommandsCarryNoCarriageReturn() {
+        for command in [QRPLabsQMXDriver.cmdTransmit, QRPLabsQMXDriver.cmdReceive] {
+            XCTAssertFalse(command.contains("\r"), "carriage return in '\(command)'")
+            XCTAssertFalse(command.contains("\n"), "newline in '\(command)'")
+            XCTAssertTrue(command.hasSuffix(";"), "'\(command)' is not ';'-terminated")
+        }
+    }
+
+    /// Keyed for a program that brings its own audio, and nothing more: no
+    /// CAT key for a recording played through a sound card, no audio stream.
+    /// Either would be a phone-message path nobody has benched on a QMX.
+    func testTheDriverIsKeyedForAProgramAndOffersNoPathForARecording() {
+        // As the registry hands it out, so each check is made at run time.
+        let driver: any RadioDriver = QRPLabsQMXDriver()
+        XCTAssertTrue(driver is any ProgramTransmitCapable)
+        XCTAssertFalse(driver is any TransmitControlCapable)
+        XCTAssertFalse(driver is any AudioStreamTransmitCapable)
+        XCTAssertFalse(driver is any VoiceMessageCapable)
+    }
+
     // MARK: Registry
 
     func testRegistryHasTheQMX() {

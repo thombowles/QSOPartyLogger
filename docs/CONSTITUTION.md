@@ -453,10 +453,15 @@ Therefore:
   `ProgramTransmitCapable` (`setProgramTransmit`) — the key alone, for a
   program whose audio reaches the radio by its own road — on a radio whose
   own recordings go out as a stream, so that it still has exactly one path
-  for a recording. Such a driver reports a key the radio refused or dropped,
-  and the app tells the linked program at once rather than let it transmit
-  into a radio in receive. A radio with neither stays unkeyed, with the
-  reason.
+  for a recording, or on a radio with no path for a recording at all, which
+  this does not give it one. Where the interface reports a key the radio
+  refused or dropped, the driver reports it, and the app tells the linked
+  program at once rather than let it transmit into a radio in receive. A
+  radio with neither stays unkeyed, with the reason.
+- **Every serial radio can be keyed for the linked program.** The app holds
+  the radio's one connection — that is what the link is for — so a serial
+  radio the app cannot key is one the linked program cannot transmit on at
+  all (`testEverySerialRadioCanBeKeyedForALinkedProgram`).
 - **The transport is tested without a radio:** the exact CAT bytes and the exact
   packet bytes over mock transports, the keying sequence (lead, play, tail,
   unkey; abort at every point) over a fake player, and the flow's choice of
@@ -510,6 +515,15 @@ Therefore:
 > capability of its own. The principle is unchanged: only on that program's
 > request, never on connect, and Esc, a disconnect or the end of the program's
 > connection unkeys at once. See the same design's "As built", R20.
+>
+> The same day the operator said what the link is for: the linked program
+> reaches the radio through the app so that the radio is never asked for a
+> second connection, which some radios do not have. That made a serial radio
+> the app could not key a defect rather than a limit, and the one such radio
+> — keyed for CW on a control line, with no path for a recording — gained the
+> same capability from its maker's documented transmit and receive commands
+> (R21). Hence the rule that every serial radio can be keyed for the linked
+> program.
 
 ### Article 12 — Protocol provenance
 
@@ -534,7 +548,7 @@ A driver implements the whole `RadioDriver` surface, honestly:
 | `VoiceMessageCapable` | Conformed to — with a real memory count and a real fitted/not-fitted answer — wherever the radio has on-board voice memories (Article 11) |
 | `TransmitControlCapable` | Conformed to wherever the app can key the radio over CAT around a sound-card message; the exact bytes for on and off are tested (Article 11) |
 | `AudioStreamTransmitCapable` | Conformed to wherever the radio takes transmit audio over its own link; the setup commands, the packet bytes, the key/unkey order and every failure are tested over mock transports (Article 11) |
-| `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey, a refused key and a loss of transmit are tested over a mock transport (Article 11) |
+| `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey — and, where the interface reports them, a refused key and a loss of transmit — are tested over a mock transport (Article 11) |
 
 Tests drive a **mock transport**: feed captured radio responses in, assert
 parsed `RadioState` out; assert the exact bytes the driver emits for a QSY, a

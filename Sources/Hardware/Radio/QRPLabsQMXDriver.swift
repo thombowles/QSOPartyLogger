@@ -28,7 +28,15 @@ import Foundation
 ///   lines is keyed directly and only directly (Article 11). `KS` remains,
 ///   because the radio's own keyer speed still drives the paddles and the
 ///   front-panel display.
-final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
+/// - **`TX;` and `RX;` are for a linked program only.** A QMX has one CAT
+///   port and this app holds it, so a program that makes its own transmit
+///   audio — WSJT-X playing into the radio's USB sound card — reaches the
+///   transmitter through here or not at all (`ProgramTransmitCapable`). The
+///   CAT manual: "Command TX; immediately puts the radio into transmit mode",
+///   "Command RX; immediately puts the radio into receive mode". Nothing else
+///   in the app sends either: CW is keyed on DTR, and the driver offers no
+///   path for a recording.
+final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Sendable {
 
     /// The CAT link is a USB Virtual COM port, where the rate is decoration:
     /// "the baud rate 9600 is unimportant because it is irrelevant to the USB
@@ -50,6 +58,16 @@ final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
     private var lastState: RadioState?
     private var lastWPM: Int?
+
+    /// Called only for a key asked for with no port open. This driver does
+    /// not report a radio that leaves transmit under the key: the one sign of
+    /// it is the `IF` status digit, and the CAT manual does not say whether
+    /// that digit reads 1 between `TX;` and the first audio in Digi mode — a
+    /// wrong guess would end every transmission the linked program makes.
+    var onProgramTransmitLost: (@Sendable (String) -> Void)?
+    /// A `TX;` this driver sent for a linked program has not been answered
+    /// with its own `RX;` yet.
+    private var programKeyed = false
 
     // MARK: Lifecycle
 
@@ -83,6 +101,10 @@ final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
 
     func stop() {
         lock.lock()
+        // A key still held for a linked program is let go before the port is:
+        // nothing may leave a radio transmitting with no one holding it.
+        let keyedPort = programKeyed ? transport : nil
+        programKeyed = false
         pollTimer?.cancel()
         pollTimer = nil
         transport = nil
@@ -90,6 +112,7 @@ final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
         lastWPM = nil
         rxBuffer = ""
         lock.unlock()
+        keyedPort?.write(Self.cmdReceive)
     }
 
     private func poll() {
@@ -106,6 +129,12 @@ final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
     static let cmdPollIF = "IF;"
     static let cmdPollKS = "KS;"
     static let cmdAutoInfoOff = "AI0;"
+    /// "Command TX; immediately puts the radio into transmit mode. It is
+    /// equivalent to TQ1;" (CAT manual, `TX`).
+    static let cmdTransmit = "TX;"
+    /// "Command RX; immediately puts the radio into receive mode. It is
+    /// equivalent to TQ0;" (CAT manual, `RX`).
+    static let cmdReceive = "RX;"
 
     static func cmdSetFrequency(hz: Int) -> String {
         String(format: "FA%011d;", max(0, hz))
@@ -153,6 +182,31 @@ final class QRPLabsQMXDriver: RadioDriver, @unchecked Sendable {
     /// moment the operator asks so the two never disagree (Article 11).
     func setKeyerSpeed(wpm: Int) {
         currentTransport()?.write(Self.cmdSetKeyerSpeed(wpm: wpm))
+    }
+
+    // MARK: A key for a linked program (ProgramTransmitCapable)
+
+    /// `TX;` to key, `RX;` to unkey — once each: keying while keyed and
+    /// unkeying with nothing held send nothing, so every caller that wants
+    /// the radio in receive can say so freely.
+    ///
+    /// The audio is the linked program's own, into the radio's USB sound
+    /// card. The CAT manual's shaped key-up (`TA0;`, a 5 ms wait, then `RX;`)
+    /// belongs to tones a host sets with `TA`, which this app never sends;
+    /// the program stops its audio before it asks for receive.
+    func setProgramTransmit(_ on: Bool) {
+        enum Outcome { case nothing, noPort, write(any SerialTransport) }
+        let outcome: Outcome = lock.withLock {
+            guard on != programKeyed else { return .nothing }
+            guard let transport else { return .noPort }
+            programKeyed = on
+            return .write(transport)
+        }
+        switch outcome {
+        case .nothing: break
+        case .noPort: onProgramTransmitLost?("Not connected to the radio.")
+        case .write(let port): port.write(on ? Self.cmdTransmit : Self.cmdReceive)
+        }
     }
 
     // MARK: Response parsing (pure — unit tested)

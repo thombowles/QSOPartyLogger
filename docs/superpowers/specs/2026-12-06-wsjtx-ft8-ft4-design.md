@@ -614,6 +614,24 @@ during the build; their full text is in the build's progress log.
   asking this connection for audio, which the driver does not answer; whether
   the audio WSJT-X plays into AetherSDR's TX device is what then goes out was
   not determined from the source. Dummy load first.
+- **R21 — A QMX is keyed for WSJT-X with its own `TX;` and `RX;`.** After
+  R20 the one serial radio the app could not key for WSJT-X was the QMX — a
+  radio with one CAT port, which the app holds, so WSJT-X could not transmit
+  on it at all. Built: the QMX driver is `ProgramTransmitCapable`. The bytes
+  are the QMX CAT programming manual's (firmware 1_04_004): "Command TX;
+  immediately puts the radio into transmit mode", "Command RX; immediately
+  puts the radio into receive mode". Sent once each, only on WSJT-X's
+  request; `RX;` again from `stop()` if a key is still held; nothing on
+  connect. Not `TransmitControlCapable`: that is the sound-card path for a
+  recording, and nobody has benched a phone message on a QMX. **Not built:**
+  a report when the radio leaves transmit under the key. The only sign is
+  the `IF` status digit, and the manual does not say what it reads between
+  `TX;` and the first audio in Digi mode; a wrong reading would end every
+  transmission. So a QMX that drops out (SWR protection) is not reported to
+  WSJT-X. A guard test now requires every serial radio in the registry to be
+  keyable for a linked program. After this the only supported radio WSJT-X
+  cannot be keyed on through the app is a Flex connected to directly.
+  **Unproven on the air.**
 
 **First bench session, 2026-12-06 (a radio reached through an SDR program,
 over TCI).** Seen in the two programs' logs: the port-in-use message, the
@@ -640,7 +658,10 @@ now. AetherSDR's rigctl port, refused the night before, was listening again.
 **What the radio link is for — the operator, 2026-12-07:** "the whole idea is
 that wsjtx doesn't take up another connection to the radio by connecting to
 qsoparty logger as an intermetiate. for some radios (not flex/aethersdr) they
-only allow one connection." So *through this app* is the arrangement, not one
+only allow one connection." And: "the idea is that qsoparty logger should
+have a translator so that wsjtx connects to it over the dx commander suite
+protocol, and then translates into whatever kind of radio commands for the
+radio qsoparty logger is connected to." So *through this app* is the arrangement, not one
 of two equals: the app holds the radio's one connection and WSJT-X is its
 client. WSJT-X on its own radio connection stays supported for a radio that
 takes a second one, and is no answer for one that does not. The README leads

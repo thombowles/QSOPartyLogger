@@ -441,9 +441,12 @@ call. In a party that bars FT8 it reads "FT8 not valid for …", the same note
 as the radio bar's. The row can be completed by hand in Edit Contact.
 
 **WSJT-X reaches the radio through this app.** That is the arrangement the
-link is built for: the app holds the one connection to the radio and WSJT-X is
-a client of the app, so the radio is never asked for a second connection —
-which a radio on a serial port does not have to give. A radio that does take
+link is built for. The app is a translator: WSJT-X talks to it in DX Lab
+Suite Commander's protocol, and the app turns each request — frequency, mode,
+transmit, receive — into the commands of whatever radio it is connected to.
+The app holds the one connection to the radio and WSJT-X is a client of the
+app, so the radio is never asked for a second connection — which a radio on
+a serial port does not have to give. A radio that does take
 several (an SDR program's) can also be left to WSJT-X directly; the app works
 with both and does not ask which one you use. The header says which one is in
 force.
@@ -451,9 +454,10 @@ force.
 - **Through this app.** In WSJT-X: Settings › Radio, Rig **DX Lab Suite
   Commander**, Network Server **127.0.0.1:52002**, PTT method **CAT**, Split
   **Fake It** or **None**. WSJT-X then tunes the radio the app is connected
-  to, and keys it where the app can key that radio for it — today the
-  Elecraft K3 family and the KX2/KX3 (over CAT), and a radio reached through
-  a TCI server such as AetherSDR. The app keys only when WSJT-X asks, and
+  to, and keys it where the app can key that radio for it — today every
+  serial radio (the Elecraft K3 family, the KX2/KX3 and the QRP Labs QMX,
+  over CAT) and a radio reached through a TCI server such as AetherSDR; not
+  yet a Flex connected to directly. The app keys only when WSJT-X asks, and
   unkeys at once on Esc, or if WSJT-X's connection drops, its reports stop, or
   the link is let go. Any other radio stays unkeyed: the list says so, and
   WSJT-X reports that the transceiver did not respond to PTT. Connect the
@@ -468,6 +472,12 @@ force.
   WSJT-X's connection so that WSJT-X stops and says so, and the list gives
   the reason. *Not yet proven on the air:* which audio the radio transmits
   when keyed this way — try it into a dummy load first.
+  **A QMX:** the key is the radio's own `TX;` and `RX;` (QMX CAT programming
+  manual, firmware 1_04_004). WSJT-X's audio goes to the QMX's USB sound
+  card, chosen in WSJT-X's Audio settings, and WSJT-X's Mode **Data/Pkt**
+  puts the radio in its Digi mode. The app is not told if the radio leaves
+  transmit by itself (its SWR protection, say). *Not yet proven on the air* —
+  dummy load first.
   **Test CAT** in WSJT-X takes about five seconds with this rig type and
   moves the VFO 55 Hz and back while it measures the radio's tuning step;
   press it once and wait.
@@ -1853,7 +1863,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4092 unit tests**, none of which need hardware, a network or a microphone —
+**4102 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
