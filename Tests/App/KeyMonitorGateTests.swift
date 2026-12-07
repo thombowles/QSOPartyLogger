@@ -411,12 +411,45 @@ final class KeyMonitorGateTests: XCTestCase {
             XCTAssertTrue(KeyMonitorGate.isShortcut(keyCode: code, command: true, shift: shift, option: option),
                           "\(expected)")
             let r = KeyMonitorGate.response(keyCode: code, command: true, shift: shift, option: option,
-                                            focus: .document, repeatRunning: true)
+                                            focus: .document, repeatRunning: true, decodeListLive: true)
             XCTAssertEqual(r.action, expected)
             XCTAssertFalse(r.stopsRepeat, "\(expected) leaves a repeating CQ alone")
             XCTAssertFalse(r.abortsTransmission, "\(expected) takes nothing off the air")
             XCTAssertTrue(r.consumesEvent)
         }
+    }
+
+    /// ⇧⌘↑, ⇧⌘↓ and ⇧⌘Return drive the list only while this window holds it
+    /// and it is on screen. Otherwise nothing is done and the key passes on
+    /// untouched — a selection the operator cannot see is never answered.
+    func testTheListChordsDriveOnlyAListOnScreen() {
+        let drive: [(UInt16, KeyMonitorGate.Action)] = [
+            (126, .moveDecodeSelection(by: -1)),
+            (125, .moveDecodeSelection(by: 1)),
+            (returnKey, .answerDecode),
+            (keypadEnter, .answerDecode),
+        ]
+        for (code, expected) in drive {
+            for repeatRunning in [false, true] {
+                let hidden = KeyMonitorGate.response(keyCode: code, command: true, shift: true, focus: .document,
+                                                     repeatRunning: repeatRunning, decodeListLive: false)
+                XCTAssertNil(hidden.action, "\(expected): no list on screen, nothing driven")
+                XCTAssertFalse(hidden.consumesEvent, "\(expected) passes through")
+                XCTAssertFalse(hidden.abortsTransmission)
+                XCTAssertFalse(hidden.stopsRepeat)
+                let live = KeyMonitorGate.response(keyCode: code, command: true, shift: true, focus: .document,
+                                                   repeatRunning: repeatRunning, decodeListLive: true)
+                XCTAssertEqual(live.action, expected)
+                XCTAssertTrue(live.consumesEvent)
+            }
+        }
+        // ⇧⌘F and ⌥⌘F are not the list's driving keys: they work either way.
+        let toggle = KeyMonitorGate.response(keyCode: keyF, command: true, shift: true, focus: .document,
+                                             repeatRunning: false, decodeListLive: false)
+        XCTAssertEqual(toggle.action, .toggleDecodeList)
+        let program = KeyMonitorGate.response(keyCode: keyF, command: true, option: true, focus: .document,
+                                              repeatRunning: false, decodeListLive: false)
+        XCTAssertEqual(program.action, .showDigitalProgram)
     }
 
     /// The decode list is this document's own panel, like the band map.

@@ -8,7 +8,8 @@ import Foundation
 // The key (Article 11, amended 2026-12-06) is taken only on `CmdTX` from the
 // one connected client, while WSJT-X's heartbeat is arriving, on a radio the
 // app can key over CAT. It is let go, without being asked, when: the client
-// drops or a second connection appears; heartbeats stop; WSJT-X says it is
+// drops, a second connection appears, or the client sends bytes that are not
+// Commander's (the connection is then dropped); heartbeats stop; WSJT-X says it is
 // closing; `haltTransmit()` (Esc); `stop()`; a config change restarts the
 // link. The radio's own disconnect, the operator's Esc and any message the
 // operator sends end it inside `RadioController`, which is why "is it
@@ -24,6 +25,10 @@ extension DigitalLink {
         "WSJT-X asked for rig split, which the app does not do — set its Split to “Fake It” or “None”"
     nonisolated static let noHeartbeatNote = "Not keyed: no heartbeat is arriving over UDP"
     nonisolated static let secondClientNote = "Not keyed: a second connection reached the radio-link port"
+    nonisolated static let strayClientNote =
+        "Dropped a radio-link connection that did not speak DX Lab Commander's protocol"
+    /// The notes a key that then goes through makes stale.
+    nonisolated static let notKeyedNotes: Set<String> = [noRadioNote, cannotKeyNote, noHeartbeatNote, secondClientNote]
 
     /// The modes WSJT-X's Commander client writes; anything else is never
     /// handed to the radio.
@@ -115,11 +120,25 @@ extension DigitalLink {
 
     private func clientDidSend(_ data: Data) {
         guard hasClient else { return }
-        for request in commander.feed(data) {
+        let requests = commander.feed(data)
+        // Bytes WSJT-X never writes — a web page's HTTP request aimed at this
+        // port, say — end the connection, and nothing in that read is acted
+        // on (ruling R13).
+        if commander.violated { return dropStrayClient() }
+        for request in requests {
             // A request may end the session (nothing does today), so re-check.
             guard hasClient else { return }
             handle(request)
         }
+    }
+
+    /// As any client drop: the key let go, the client forgotten. Then the
+    /// server closes the connection; its report of the drop finds no client.
+    private func dropStrayClient() {
+        releaseKey()
+        forgetClient()
+        radioNote = Self.strayClientNote
+        tcp?.dropClient()
     }
 
     // MARK: Requests
@@ -202,7 +221,10 @@ extension DigitalLink {
             radioNote = Self.cannotKeyNote
             return
         }
-        radio.setRelayedTransmit(true, label: Self.programName)
+        guard radio.setRelayedTransmit(true, label: Self.programName) else { return }
+        // Keyed: a note that said the last request was not keyed is stale.
+        // Notes about something else — the split, a dropped stray — stay.
+        if let note = radioNote, Self.notKeyedNotes.contains(note) { radioNote = nil }
     }
 
     /// Unkey if the relay holds the key for this link. Sends nothing when it

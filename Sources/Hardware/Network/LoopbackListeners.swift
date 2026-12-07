@@ -1,8 +1,9 @@
 import Foundation
 
 // Loopback listeners for talking to WSJT-X on this Mac: a UDP socket (its
-// binary status/decode/reply protocol) and a TCP server (a log-file feed or
-// any line-oriented program that connects to us).
+// binary status/decode/reply protocol) and a TCP server (DX Lab Commander's
+// radio protocol, through which WSJT-X may reach the radio: one client at a
+// time).
 //
 // Constitution Article 5: tests open no socket. `UDPListener` and `TCPServer`
 // therefore have no unit test; the protocols exist so `FakeUDPListener` and
@@ -30,6 +31,9 @@ import Foundation
 //    then runs no further callback. Nothing is joined from the thread itself.
 //  - `close()` is idempotent, safe from any thread, and never fires
 //    `onClientDisconnected`.
+//  - `TCPServer.dropClient()` only records the request under the lock and
+//    wakes the read thread; the read thread closes the client descriptor
+//    itself, so the rule above holds for it too.
 //  - There is no `deinit` safety net: the read thread holds the listener
 //    strongly, so deinit could not run while it was live anyway. `close()` is
 //    mandatory; the owner calls it when it lets the listener go.
@@ -69,6 +73,9 @@ protocol TCPServing: AnyObject, Sendable {
     var onReceive: (@Sendable (Data) -> Void)? { get set }
     var onClientDisconnected: (@Sendable () -> Void)? { get set }
     func send(_ data: Data)
+    /// Close the current client's connection, if there is one, and keep
+    /// listening. Reported through `onClientDisconnected` like any drop.
+    func dropClient()
     func close()
 }
 
@@ -155,6 +162,23 @@ private final class ReaderLife: @unchecked Sendable {
             }
             return Thread.current === reader
         }
+    }
+
+    /// Wakes the read thread without stopping it, so it acts on a request
+    /// recorded under the lock (`TCPServer.dropClient`). Nothing once stopped
+    /// or released.
+    func wake() {
+        lock.withLock {
+            guard !released, !stopped else { return }
+            var byte: UInt8 = 1
+            _ = Darwin.write(wakeWrite, &byte, 1)
+        }
+    }
+
+    /// Empties the wake pipe. Read thread only, before it releases.
+    func drainWake() {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        while Darwin.read(wakeRead, &bytes, bytes.count) > 0 {}
     }
 
     /// Closes the owner's descriptors (via `closeOwned`, under the lock) and
@@ -304,6 +328,8 @@ final class TCPServer: TCPServing, @unchecked Sendable {
     private let listenFD: Int32
     /// Guarded by `life`'s lock (via `whileOpen` / `whileLive`).
     private var clientFD: Int32 = -1
+    /// `dropClient` was called; the read thread acts on it. Same lock.
+    private var dropAsked = false
     private let handlerLock = NSLock()
     private var connectedHandler: (@Sendable () -> Void)?
     private var receiveHandler: (@Sendable (Data) -> Void)?
@@ -357,6 +383,29 @@ final class TCPServer: TCPServing, @unchecked Sendable {
         clientFD = -1
     }
 
+    /// The most reads of the client in one wake: enough to reach a close that
+    /// follows a command or two, bounded so a client that never stops sending
+    /// cannot keep the loop from accepting or stopping.
+    static let readsPerWake = 8
+
+    /// One thing a wake of the serve loop does.
+    enum ServeStep: Equatable, Sendable { case dropClient, readClient, accept }
+
+    /// What one wake of the serve loop does, in order. The held client is
+    /// dealt with before a new connection is accepted: a dropped client goes
+    /// first, then the client's own read — which is where its EOF is seen —
+    /// so a reconnect that arrives in the same wake as the old connection's
+    /// close is taken as the client, not refused as a second one. A client
+    /// being dropped is not read.
+    static func steps(dropRequested: Bool, clientReadable: Bool, listenerReadable: Bool)
+        -> [ServeStep] {
+        var out: [ServeStep] = []
+        if dropRequested { out.append(.dropClient) }
+        if clientReadable, !dropRequested { out.append(.readClient) }
+        if listenerReadable { out.append(.accept) }
+        return out
+    }
+
     private func serveLoop() {
         defer {
             life.release { closeDescriptors() }
@@ -375,15 +424,51 @@ final class TCPServer: TCPServing, @unchecked Sendable {
                 if errno == EINTR { continue }
                 return
             }
-            if fds[1].revents != 0 { return }
+            // The pipe wakes the thread to stop, or to drop the client.
+            if fds[1].revents != 0 {
+                if life.isStopped { return }
+                life.drainWake()
+            }
             if fds[0].revents & Int16(POLLNVAL | POLLERR) != 0 { return }
             guard ready > 0 else { continue }
-            if fds[0].revents & Int16(POLLIN) != 0 {
-                acceptClient()
+            let dropRequested = life.whileOpen { () -> Bool in
+                let asked = dropAsked
+                dropAsked = false
+                return asked
+            } ?? false
+            let plan = Self.steps(dropRequested: dropRequested,
+                                  clientReadable: fds.count > 2 && fds[2].revents != 0,
+                                  listenerReadable: fds[0].revents & Int16(POLLIN) != 0)
+            for step in plan {
+                switch step {
+                case .dropClient: dropCurrentClient()
+                case .readClient: readClient(client, into: &buffer)
+                case .accept: acceptClient()
+                }
+                // A callback may have closed the server: touch nothing more.
                 if life.isStopped { return }
             }
-            if fds.count > 2, fds[2].revents != 0 { readClient(client, into: &buffer) }
         }
+    }
+
+    /// Asks the read thread to close the current client and report it.
+    func dropClient() {
+        life.whileLive { dropAsked = true }
+        life.wake()
+    }
+
+    /// Read thread only: the held client closed and reported, once.
+    private func dropCurrentClient() {
+        var dropped = false
+        life.whileOpen {
+            if clientFD >= 0 {
+                Darwin.close(clientFD)
+                clientFD = -1
+                dropped = true
+            }
+        }
+        guard dropped, !life.isStopped else { return }
+        onClientDisconnected?()
     }
 
     private func acceptClient() {
@@ -407,12 +492,20 @@ final class TCPServer: TCPServing, @unchecked Sendable {
         onClientConnected?()
     }
 
+    /// Reads what the client has sent, a few times over, so data followed by
+    /// the client's close is all taken in one wake and the close is seen
+    /// before the next connection is accepted (`steps`).
     private func readClient(_ client: Int32, into buffer: inout [UInt8]) {
-        let count = buffer.withUnsafeMutableBytes { Darwin.recv(client, $0.baseAddress, $0.count, 0) }
-        if count > 0 {
+        var reads = 0
+        var count = 0
+        while true {
+            count = buffer.withUnsafeMutableBytes { Darwin.recv(client, $0.baseAddress, $0.count, 0) }
+            guard count > 0 else { break }
             guard !life.isStopped else { return }
             onReceive?(Data(buffer[0..<count]))
-            return
+            // A callback may have closed the server, and with it this client.
+            reads += 1
+            if life.isStopped || reads >= Self.readsPerWake { return }
         }
         if count < 0, errno == EAGAIN || errno == EINTR { return }
         // EOF or a hard error: the client is gone. Reported exactly once, by

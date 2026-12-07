@@ -243,13 +243,19 @@ enum KeyMonitorGate {
     ///
     /// With no repeat running nothing is aborted but Esc — typing the next call
     /// while an F2 exchange goes out must let the exchange finish.
+    ///
+    /// `decodeListLive` is whether this document holds the decode list *and*
+    /// its panel is on screen. ⇧⌘↑, ⇧⌘↓ and ⇧⌘Return drive that list only
+    /// then: a selection the operator cannot see is never answered, and the
+    /// key passes through untouched as if the gate did not know it.
     static func response(
         keyCode: UInt16,
         command: Bool,
         shift: Bool = false,
         option: Bool = false,
         focus: Focus,
-        repeatRunning: Bool
+        repeatRunning: Bool,
+        decodeListLive: Bool = false
     ) -> Response {
         // Another document, the dashboard, or no window at all: not ours to
         // stop, abort, or consume.
@@ -262,7 +268,15 @@ enum KeyMonitorGate {
             response.abortsTransmission = true
         }
 
-        let mapped = action(keyCode: keyCode, command: command, shift: shift, option: option)
+        var mapped = action(keyCode: keyCode, command: command, shift: shift, option: option)
+        // The list's chords drive only a list on screen in this window; with
+        // none, the key passes through to whatever has focus.
+        switch mapped {
+        case .moveDecodeSelection, .answerDecode:
+            if !decodeListLive { mapped = nil }
+        default:
+            break
+        }
         if mapped == .abortTransmission { response.abortsTransmission = true }
 
         // A sheet owns the keyboard: the abort above still stands, but the key

@@ -45,12 +45,21 @@ final class DigitalLink {
 
     /// The window that owns the panel: where contacts go and what colours them.
     struct Sink {
-        let document: LogDocument
+        /// Weak: the window holds its document, the link never does. A log
+        /// gone from under the link is a log not open — its contacts are kept
+        /// unlogged with that reason, never appended anywhere.
+        weak var document: LogDocument?
         let contest: () -> ContestDefinition?
         let contestName: () -> String
         let multiplierKeys: () -> Set<ScoreEngine.MultKey>
         let worked: (QSO) -> Bool
         let undoManager: () -> UndoManager?
+        /// Called once after each contact is appended: the window keeps the
+        /// change — marks its document edited and writes it through to the
+        /// file — the way it keeps a linked copy, because the owning window is
+        /// routinely a background tab or a miniaturised window, where the
+        /// view's own change observer is not proven to run.
+        let keep: () -> Void
     }
 
     /// Lazy, like `RadioController.shared`: the first panel builds it and
@@ -279,19 +288,29 @@ final class DigitalLink {
 
     private func launchInstalledProgram() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) else {
-            phase = .failed("WSJT-X is not installed")
+            programLaunchFailed("WSJT-X is not installed")
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
+        let session = self.session
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { [weak self] _, error in
             guard let error else { return }
             let text = error.localizedDescription
             Task { @MainActor [weak self] in
-                guard let self, self.session != nil else { return }
-                self.phase = .failed(text)
+                guard let self, session != nil, self.session == session else { return }
+                self.programLaunchFailed(text)
             }
         }
+    }
+
+    /// The launch did not happen: say why. This app did not start the
+    /// program after all, so letting go must never send `Close` to a WSJT-X
+    /// the operator starts by hand. The listeners stay open — that hand-started
+    /// WSJT-X still links.
+    func programLaunchFailed(_ reason: String) {
+        phase = .failed(reason)
+        launchedProgram = false
     }
 
     // MARK: The window
@@ -468,12 +487,12 @@ final class DigitalLink {
 
         /// A log, its rules and WSJT-X's band are all known, so a status is a
         /// verdict and not the list's default.
-        var canJudge: Bool { sink != nil && contest != nil && band != nil }
+        var canJudge: Bool { sink?.document != nil && contest != nil && band != nil }
 
         @MainActor func status(call: String, grid: String?) -> SpotStatus {
-            guard let sink, let contest, let band else { return .unworked }
+            guard let sink, let document = sink.document, let contest, let band else { return .unworked }
             return DigitalContact.status(call: call, grid: grid, band: band, rawMode: rawMode,
-                                         log: sink.document.log, contest: contest,
+                                         log: document.log, contest: contest,
                                          multiplierKeys: multiplierKeys, worked: sink.worked)
         }
     }
@@ -484,8 +503,8 @@ final class DigitalLink {
         let verdicts = Verdicts(self)
         list.restatus { verdicts.status(call: $0.call, grid: $0.grid) }
         syncHighlights(judged: verdicts.canJudge)
-        if let sink, let contest = verdicts.contest, let status {
-            notice = DigitalContact.notice(rawMode: status.mode, log: sink.document.log, contest: contest,
+        if let sink, let document = sink.document, let contest = verdicts.contest, let status {
+            notice = DigitalContact.notice(rawMode: status.mode, log: document.log, contest: contest,
                                            contestName: sink.contestName())
         } else {
             notice = nil
@@ -567,7 +586,8 @@ final class DigitalLink {
     }
 
     /// One row per contact (or per county on a county line) in the attached
-    /// log, on its window's undo manager. The same contact again — WSJT-X can
+    /// log, on its window's undo manager, and then kept by the window
+    /// (`Sink.keep`) — once per contact. The same contact again — WSJT-X can
     /// be made to resend — is logged once. What cannot be logged is kept with
     /// its reason, never dropped silently.
     private func log(_ qso: WSJTXLoggedQSO) {
@@ -576,11 +596,12 @@ final class DigitalLink {
         loggedKeys.append(key)
         if loggedKeys.count > Self.loggedMemory { loggedKeys.removeFirst(loggedKeys.count - Self.loggedMemory) }
         let call = String(key.call.prefix(20))
-        guard let sink else { return keepUnlogged(call, Self.noLogReason) }
+        guard let sink, let document = sink.document else { return keepUnlogged(call, Self.noLogReason) }
         guard let contest = sink.contest() else { return keepUnlogged(call, Self.noContestReason) }
-        switch DigitalContact.rows(for: qso, log: sink.document.log, contest: contest) {
+        switch DigitalContact.rows(for: qso, log: document.log, contest: contest) {
         case .success(let rows):
-            sink.document.append(qsos: rows, undoManager: sink.undoManager())
+            document.append(qsos: rows, undoManager: sink.undoManager())
+            sink.keep()
         case .failure(let refusal):
             keepUnlogged(call, refusal.reason)
         }

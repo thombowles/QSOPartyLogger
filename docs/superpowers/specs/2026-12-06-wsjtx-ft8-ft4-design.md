@@ -495,3 +495,98 @@ one-time WSJT-X setup; `PROVENANCE.md` rows ride with 2 and 3.
 - The panel's exact layout and its place in `KeyMonitorGate`.
 - Names: `DigitalLink`, `DecodeList` and the rest are placeholders.
 - Whether the Commander parser tolerates commands WSJT-X does not send today.
+
+## As built
+
+What the build settled that this design said differently or left open. Each
+line gives what the spec said, what was built, and why. The rulings were made
+during the build; their full text is in the build's progress log.
+
+**The owner's two decisions.**
+
+- **"When in doubt, check what N1MM does"** (Tom, 2026-12-06). The N1MM
+  manual (n1mmwp.hamdocs.com, read 2026-12-06) is the reference for workflow
+  questions this spec left open. It shaped R9, R10 and R12 below.
+- **The received serial is exempt from rule (b).** The spec's rule (b) above
+  gives no credit to a row missing any required received element. As built,
+  a serial never counts as missing — any element of kind `.serial`, whatever
+  its id. Why: N1MM's Log Window page says missing or duplicated serial
+  numbers do not matter, and the entry row already accepts a contact without
+  one. Tom's option (b) itself stands for every other element; N1MM is silent
+  on how a forced contact scores.
+
+**Rulings.**
+
+- **R1 — Reply bytes.** The plan's Reply test compared "bytes after the type
+  field". Built: it compares the bytes after the *id* — time through
+  lowConfidence, then one modifiers byte. Why: the banked
+  `NetworkMessage.hpp` is the authority, and a Reply carries the id first.
+- **R2 — The 5 s timer.** The plan listed it under a later task. Built inside
+  `DigitalLink.start`, behind an injectable scheduler so tests call `tick()`
+  directly. Why: the timer belongs to the file that owns it.
+- **R3 — Order of work.** The highlight push was built before the bench with
+  Tom, so every task that needed no radio was done before the stop for him.
+- **R4 — Commander lengths.** The plan said declared lengths are byte counts.
+  Built: they count UTF-16 units of the decoded text. Why: the banked
+  `DXLabSuiteCommanderTransceiver.cpp` writes `QString::size()` and sends
+  UTF-8, so a multibyte group separator makes bytes outnumber units.
+- **R5 — `CmdSendTx`.** The spec's Keying text answers from what the link
+  asked for. Built: answered from what the radio holds
+  (`relayedTransmitLabel`). Why: the operator's own message takes the key,
+  so the link's own flag could report ON for a key that was dropped.
+- **R6 — Late decodes.** The spec said only "newest period first". Built: a
+  decode up to 2 minutes behind the newest listed period joins its period;
+  anything else is the newest and goes on top; an older decode never
+  replaces a newer one for the same call. Why: a live decode is never buried.
+- **R7 — An empty mode is refused.** A contact with no mode is kept
+  unlogged, not logged as FT8. Why: FT8 would be a guess.
+- **R8 — UDP reporting is required to transmit through the app.** The
+  spec's Keying text did not tie keying to the heartbeat. Built: a transmit
+  request keys only while WSJT-X's UDP heartbeats are arriving. Why: the
+  heartbeat is the dead man's handle. Without it, the unkey on heartbeat loss
+  would be undone by the next `CmdTX`. The README says so.
+- **R9 — Hiding the list never stops logging.** N1MM logs a WSJT-X contact
+  whether or not its decode window shows, and Tom said to follow N1MM.
+- **R10 — The list follows its window.** The panel shows only while its
+  window is the visible one, as the band map does. Ownership moves only by
+  ⇧⌘F in another window. When the owning window goes, the link stops, even
+  with other logs open. Why: a link with no log behind it must not run
+  unseen.
+- **R11 — The panel names its log** ("Logging to …") and pins contacts it
+  could not log above the decodes, with call and reason only; the full
+  contact is in WSJT-X's own log.
+- **R12 — The link starts only when asked.** The first build restored a shown
+  list when a log window opened, which started the link and could launch
+  WSJT-X unasked. Built: the link starts, and WSJT-X is launched, only on ⇧⌘F
+  or Connect. Only the list's position and size are remembered; the old
+  "shown" setting is never read. Why: N1MM starts WSJT-X only from its own
+  menu item and describes no automatic start.
+- **R13 — Strict Commander framing.** The spec left open whether the parser
+  tolerates what WSJT-X does not send. Built: at every command boundary the
+  bytes must begin `<command:`, followed at once by `<parameters:`. Anything
+  else — an HTTP request, a stray byte, a header that does not parse, a tail
+  past the buffer limit — yields nothing from that read and drops the
+  connection, unkeying first. Why: WSJT-X writes one whole command per
+  write and nothing between them, and this closes the route by which a web
+  page's request could carry `CmdTX` to the radio.
+- **R14 — Disconnect also hides the list.** ⇧⌘F stays a pure toggle: hidden
+  becomes shown and connected, shown becomes hidden. **Help › Disconnect
+  WSJT-X** gives Disconnect a keyboard path (Article 9).
+- **R15 — Local processes are trusted.** See below.
+
+**Both listeners are loopback-only and accept bytes from any local process.**
+The UDP listener and the radio-link TCP server bind 127.0.0.1. Any program
+running on this Mac can send them heartbeats and contacts, or connect to the
+radio link. The final review's verdict was that this is acceptable for
+loopback-only listeners once the Commander parser's leading-garbage route
+was closed (R13, built). A same-user process that wants to write rows into
+the owning log could write the log file itself.
+
+**On quitting with the radio keyed for WSJT-X,** the app unkeys and then
+brings the link's radio down before it exits. Every radio that can be keyed
+over CAT is a serial radio, and closing a serial port drains its queued
+writes, so the unkey reaches the radio. A test guards that every CAT-keyable
+radio stays serial.
+
+**Qt's wire formats for `bool` and `QColor`** (Open risks, above) are now read
+from Qt's own `qdatastream.h`, banked in `docs/research/wsjtx/`.

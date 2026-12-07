@@ -138,7 +138,7 @@ final class DecodeListPanelTests: XCTestCase {
     private func sink(_ document: LogDocument) throws -> DigitalLink.Sink {
         let pota = try XCTUnwrap(ContestCatalog.contest(id: "pota"))
         return DigitalLink.Sink(document: document, contest: { pota }, contestName: { pota.name },
-                                multiplierKeys: { [] }, worked: { _ in false }, undoManager: { nil })
+                                multiplierKeys: { [] }, worked: { _ in false }, undoManager: { nil }, keep: {})
     }
 
     /// A window's hooks, recording what the ownership asked of it.
@@ -205,12 +205,15 @@ final class DecodeListPanelTests: XCTestCase {
         h.link.stop()
     }
 
-    /// The safety rule, under ruling C: the sink holds the document strongly,
-    /// so the owning window going away stops the link — even with other log
-    /// windows open — and nothing is appended anywhere afterwards. (That
-    /// `stop()` lets go of a held key is `DigitalLinkRadioTests.testStopUnkeys`.)
+    /// The safety rule, under ruling C: the owning window going away stops
+    /// the link — even with other log windows open — a key held for WSJT-X
+    /// is let go at the radio, and nothing is appended anywhere afterwards.
     func testClosingTheOwningWindowStopsTheLink() async throws {
-        let h = DigitalLinkHarness()
+        let driver = DigitalLinkRadioTests.RecordingDriver()
+        let radio = DigitalLinkRadioTests.connectedRadio(driver)
+        addTeardownBlock { @MainActor in radio.disconnect() }
+        let h = DigitalLinkHarness(radio: radio)
+        h.programRunning = true
         let ownership = DecodeListOwnership(link: { h.link })
         let a = UUID(), b = UUID()
         let document = potaDocument()
@@ -218,8 +221,14 @@ final class DecodeListPanelTests: XCTestCase {
         register(ownership, b, WindowProbe())
         ownership.take(a, config: .init(), sink: try sink(document))
         await h.datagram(WSJTXWire.heartbeat())
+        h.tcp.connect()
+        await h.settle()
+        h.tcp.receive(Data("<command:5>CmdTX<parameters:0>".utf8))
+        await h.settle()
+        XCTAssertEqual(driver.transmits, [true], "the relay holds the key")
 
         ownership.windowClosed(a)
+        XCTAssertEqual(driver.transmits, [true, false], "the unkey reached the radio")
         XCTAssertNil(ownership.owner)
         XCTAssertFalse(ownership.linkInUse)
         XCTAssertEqual(h.link.phase, .off, "another window is open, but the link stops")
@@ -262,10 +271,12 @@ final class DecodeListPanelTests: XCTestCase {
         let ownership = DecodeListOwnership(link: { built += 1; return h.link })
         let a = UUID()
         register(ownership, a, WindowProbe())
+        ownership.disconnect()   // Help › Disconnect WSJT-X with nothing linked
         ownership.windowClosed(a)
         ownership.haltTransmitIfLinked()
         ownership.setMode("FT8")
         ownership.configChanged(.init())
+        ownership.applicationWillTerminate()
         XCTAssertEqual(built, 0)
     }
 
@@ -445,6 +456,41 @@ final class DecodeListPanelTests: XCTestCase {
         XCTAssertEqual(probeB.shown, 0)
     }
 
+    /// Ruling R14: Disconnect hides the list as it lets go, so ⇧⌘F stays a
+    /// plain toggle — after a Disconnect one ⇧⌘F shows the list and connects.
+    func testDisconnectHidesTheListAndOneShiftCommandFConnectsAgain() throws {
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { h.link })
+        let a = UUID()
+        let probe = WindowProbe()
+        let document = potaDocument()
+        probe.showList = { [unowned ownership, unowned self] in
+            ownership.take(a, config: .init(), sink: try? self.sink(document))
+        }
+        register(ownership, a, probe)
+        ownership.toggleList(a)
+        XCTAssertEqual(probe.shown, 1, "⇧⌘F shows the list")
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertTrue(ownership.panelOnScreen)
+
+        ownership.disconnect()
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertFalse(ownership.linkInUse)
+        XCTAssertFalse(ownership.panelOnScreen, "Disconnect hides the list")
+        XCTAssertEqual(probe.onScreen.last, false)
+        XCTAssertEqual(ownership.owner, a, "the window keeps the list for Setup and Connect")
+
+        ownership.toggleList(a)
+        XCTAssertEqual(probe.shown, 2, "one ⇧⌘F after Disconnect shows the list")
+        XCTAssertEqual(h.link.phase, .listening, "and connects")
+        XCTAssertTrue(ownership.panelOnScreen)
+
+        ownership.toggleList(a)
+        XCTAssertFalse(ownership.panelOnScreen, "⇧⌘F hides it again")
+        XCTAssertTrue(ownership.linkInUse, "hiding never stops the link")
+        h.link.stop()
+    }
+
     // MARK: What the panel says about its log
 
     func testTheLoggingLineNamesTheLog() {
@@ -511,19 +557,76 @@ final class DecodeListPanelTests: XCTestCase {
 
     // MARK: Remembered
 
-    func testWhetherTheListWasUpAndWhereAreRemembered() throws {
+    private func scratchDefaults() throws -> UserDefaults {
         let suiteName = "org.b5n.QSOPartyLogger.tests.decodeList"
         UserDefaults().removePersistentDomain(forName: suiteName)
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suiteName) }
-        let scratch = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        return try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    }
+
+    /// Where the list was is remembered; whether it was up is not (ruling R12).
+    func testOnlyWhereTheListWasIsRemembered() throws {
+        let scratch = try scratchDefaults()
         let first = AppSettings(defaults: scratch)
-        XCTAssertFalse(first.decodeListShown)
         XCTAssertNil(first.decodeListFrame)
-        first.decodeListShown = true
         first.decodeListFrame = CGRect(x: 1320, y: 300, width: 600, height: 380)
         let next = AppSettings(defaults: scratch)
-        XCTAssertTrue(next.decodeListShown)
         XCTAssertEqual(next.decodeListFrame, CGRect(x: 1320, y: 300, width: 600, height: 380))
+        XCTAssertNil(scratch.object(forKey: "decodeListShown"), "nothing records whether the list was up")
+    }
+
+    /// A profile saved by the build that remembered `decodeListShown` still
+    /// loads, frame and all; the old key is simply never read.
+    func testAProfileStillCarryingTheOldShownKeyDecodes() throws {
+        let scratch = try scratchDefaults()
+        let saved = AppSettings(defaults: scratch)
+        saved.decodeListFrame = CGRect(x: 40, y: 60, width: 600, height: 380)
+        saved.digitalLinkUDPPort = 2238
+        scratch.set(true, forKey: "decodeListShown")
+        let loaded = AppSettings(defaults: scratch)
+        XCTAssertEqual(loaded.decodeListFrame, CGRect(x: 40, y: 60, width: 600, height: 380))
+        XCTAssertEqual(loaded.digitalLinkUDPPort, 2238)
+    }
+
+    /// Ruling R12: a log window opening — even over a profile that says the
+    /// list was up — never starts the link, never binds a listener and never
+    /// launches WSJT-X. Only ⇧⌘F or Connect does. (The view's own appearance
+    /// path cannot be hosted here without real sockets; what it calls on the
+    /// ownership is all of this.)
+    func testAWindowOpeningNeverStartsTheLink() throws {
+        let scratch = try scratchDefaults()
+        scratch.set(true, forKey: "decodeListShown")
+        _ = AppSettings(defaults: scratch)
+        var built = 0
+        let h = DigitalLinkHarness()
+        let ownership = DecodeListOwnership(link: { built += 1; return h.link })
+        let a = UUID(), b = UUID()
+        let probe = WindowProbe()
+        probe.front = true
+        register(ownership, a, probe)
+        ownership.windowVisibilityChanged(a, showing: true)
+        register(ownership, b, WindowProbe())
+        ownership.windowVisibilityChanged(b, showing: true)
+        XCTAssertEqual(built, 0, "no link is even built")
+        XCTAssertEqual(h.udpPorts, [], "no UDP listener")
+        XCTAssertEqual(h.tcpPorts, [], "no radio-link listener")
+        XCTAssertEqual(h.launches, 0, "WSJT-X is not launched")
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertEqual(probe.shown, 0)
+        XCTAssertNil(ownership.owner)
+    }
+
+    // MARK: The Setup pane's port fields
+
+    /// A port field's text: blank, non-numeric and out of range are all
+    /// refused, so each shows its inline error; a port, padded or not, is one.
+    func testAPortFieldRefusesTextThatIsNotAPort() {
+        XCTAssertEqual(DigitalLinkPane.port(fromText: "2237"), 2237)
+        XCTAssertEqual(DigitalLinkPane.port(fromText: " 52002 "), 52002)
+        XCTAssertEqual(DigitalLinkPane.port(fromText: "65535"), 65535)
+        for text in ["22a37", "abc", "", " ", "0", "65536", "-1", "2237.5"] {
+            XCTAssertNil(DigitalLinkPane.port(fromText: text), "“\(text)” is not a port")
+        }
     }
 
     // MARK: The dupe test the colours use

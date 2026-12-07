@@ -98,7 +98,11 @@ enum StationMemory {
         let wanted = call.trimmingCharacters(in: .whitespaces).uppercased()
         guard !wanted.isEmpty else { return nil }
 
-        if let recent = DupeChecker.workedContacts(call: wanted, log: log).first,
+        // The most recent contact that carries a location: one logged as
+        // received (a WSJT-X contact has no county) says nothing about where
+        // he is, so it must not hide an earlier one that does.
+        if let recent = DupeChecker.workedContacts(call: wanted, log: log)
+            .first(where: { !$0.theirLoc.trimmingCharacters(in: .whitespaces).isEmpty }),
            parses(recent.theirLoc, party: party, role: role) {
             return Candidate(text: recent.theirLoc, source: .thisLog)
         }

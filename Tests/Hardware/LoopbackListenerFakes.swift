@@ -41,6 +41,7 @@ final class FakeTCPServer: TCPServing, @unchecked Sendable {
     private var disconnectedHandler: (@Sendable () -> Void)?
     private var sentLog: [Data] = []
     private var closedFlag = false
+    private var dropCount = 0
 
     var onClientConnected: (@Sendable () -> Void)? {
         get { lock.withLock { connectedHandler } }
@@ -59,9 +60,17 @@ final class FakeTCPServer: TCPServing, @unchecked Sendable {
 
     var sent: [Data] { lock.withLock { sentLog } }
     var isClosed: Bool { lock.withLock { closedFlag } }
+    /// How many times the code under test dropped the client.
+    var drops: Int { lock.withLock { dropCount } }
 
     func send(_ data: Data) {
         lock.withLock { sentLog.append(data) }
+    }
+
+    /// As the real server: the client is closed and the drop reported.
+    func dropClient() {
+        lock.withLock { dropCount += 1 }
+        onClientDisconnected?()
     }
 
     func close() {

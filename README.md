@@ -139,7 +139,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘J` | Jump back to your CQ run frequency |
 | `⌘B` | Toggle the band map window — remembered: a log opened next time brings the map back if it was up, where it was |
 | `⇧⌘B` | Bolt the band map to the side of its log window — it moves, raises and hides with the window and can't be dragged off — or set it free. Bolting opens the map if it's closed |
-| `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Remembered like the band map |
+| `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Only the list's position and size are remembered: nothing opens, and WSJT-X is never started, until ⇧⌘F or Connect. After **Help › Disconnect WSJT-X** one ⇧⌘F shows the list and connects again |
 | `⇧⌘↑` / `⇧⌘↓` | Move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | Answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
@@ -384,7 +384,8 @@ to come.
 
 - **⇧⌘F** shows the **decode list**, a panel beside the log window. The first
   time, it starts the link, and launches WSJT-X in the background if it isn't
-  running. The list shows only stations calling CQ or QRZ, because those are
+  running. Nothing else does: opening a log window never starts the link or
+  WSJT-X, and only the list's position and size are remembered. The list shows only stations calling CQ or QRZ, because those are
   the only lines WSJT-X will answer. The newest period is on top and alternate
   periods are shaded. Each call is coloured like the band map: grey if already
   worked, red if it would be a new multiplier, blue for everything else. The
@@ -413,8 +414,9 @@ to come.
 - **Contacts are logged to the window that holds the list.** A line under
   the header names that log (*Logging to …*). ⇧⌘F in another window or tab
   moves the list there, and nothing else does. ⌘Z removes a logged contact
-  like any other. RUMlogNG and linked copies follow the same way as for a
-  typed contact.
+  like any other. With the RUMlog feed on, RUMlogNG gets it as it gets a
+  typed contact. No linked copy is made: a linked copy goes by the county
+  received, and a WSJT-X contact carries none.
 - **Hiding the list does not stop logging.** ⇧⌘F or the panel's close button
   only takes the panel away. WSJT-X's contacts keep going into the same log,
   as N1MM Logger+ logs them whether or not its decode list is open. The panel
@@ -471,10 +473,13 @@ starts the link or WSJT-X by itself, so a port can be changed before
 the radio-link port, and an optional WSJT-X *configuration* to switch to while
 linked; WSJT-X is switched back on letting go. Return applies changes. The
 checklist there ticks an item only once the link has seen it working. The two
-settings it cannot see are listed without a tick. **Disconnect** lets go of
+settings it cannot see are listed without a tick. **Disconnect** — the button
+in Setup, or **Help › Disconnect WSJT-X** from the keyboard — lets go of
 WSJT-X: its configuration is put back, and it is closed if the app opened it.
-The same happens when the window holding the list closes, when the last log
-window closes, and when the app quits.
+It also hides the list, so the next ⇧⌘F shows it and connects again. WSJT-X
+is let go the same way when the window holding the list closes, when the last
+log window closes, and when the app quits; on quitting, a radio the app was
+keying for WSJT-X is unkeyed and disconnected before the app exits.
 Errors appear beside the setting they concern, never as an alert. For
 example, a UDP port another program already holds is named with the setting
 to change. JTAlert, GridTracker and RUMlogNG can all want port 2237, and only
@@ -482,8 +487,11 @@ one program at a time can have it.
 
 **RUMlogNG.** If RUMlogNG also gets contacts directly from WSJT-X, through its
 own UDP listener or WSJT-X's secondary UDP server, every FT8 contact reaches
-it twice: once from WSJT-X and once from this app's broadcast. Turn one off.
-The app's copy carries the contest in its Note.
+it twice: once from WSJT-X and once from this app's broadcast. Turn one off:
+either the direct path (RUMlogNG's WSJT-X listener, or WSJT-X's secondary
+UDP server), or this app's feed (**Send QSOs as they are logged** in the
+**RUMlog** toolbar pane). Keeping this app's feed is the better choice,
+because its copy carries the contest in its Note.
 
 ## Scoring
 
@@ -1809,7 +1817,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4024 unit tests**, none of which need hardware, a network or a microphone —
+**4058 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -19,13 +19,17 @@ import Observation
 ///   is showing** — a deselected tab or a miniaturised window takes it away,
 ///   as the band map goes with its window. No list is ever on screen over a
 ///   window that does not own it.
-/// - **The owning window going away stops the link.** `DigitalLink.Sink`
-///   holds that window's `LogDocument` strongly; a link with no log behind it
-///   must not keep running unseen, and must never append to a closed
-///   document. So every way a log window goes away (window, tab, document)
-///   calls `windowClosed`, which for the owner is `stopLink`. The last window
-///   out, Disconnect and app quit stop it too.
-/// - **Opening Setup never starts the link** — a port can be changed first.
+/// - **The owning window going away stops the link.** A link with no log
+///   behind it must not keep running unseen, and must never append to a
+///   closed document (`DigitalLink.Sink` holds the document weakly, so it
+///   cannot keep one alive either). So every way a log window goes away
+///   (window, tab, document) calls `windowClosed`, which for the owner is
+///   `stopLink`. The last window out, Disconnect and app quit stop it too;
+///   app quit also brings the link's radio down (`applicationWillTerminate`).
+/// - **The link starts only when the operator asks** — ⇧⌘F or Connect, never
+///   a window opening (ruling R12). Opening Setup never starts it either, so
+///   a port can be changed first. Disconnect hides the list as it lets go
+///   (ruling R14), so ⇧⌘F stays a plain show/hide toggle.
 ///
 /// One for the app, like the link. Built by the first log window to appear;
 /// it touches neither `AppSettings.shared` nor `DigitalLink.shared` until a
@@ -120,6 +124,18 @@ final class DecodeListOwnership {
         observeTermination()
     }
 
+    /// ⇧⌘F in a window: in the window whose list is on screen it hides the
+    /// list — the logging stays; in any other case it shows the list there
+    /// (the window's `showList`, which takes it and starts the link) — after
+    /// a Disconnect too, which hid the list (ruling R14).
+    func toggleList(_ id: UUID) {
+        if owner == id, panelOnScreen {
+            hideList(id)
+        } else {
+            windows[id]?.showList()
+        }
+    }
+
     /// ⇧⌘F or the close button in the owning window: the panel goes, the
     /// logging stays.
     func hideList(_ id: UUID) {
@@ -142,14 +158,24 @@ final class DecodeListOwnership {
     // MARK: The link
 
     /// Let go of WSJT-X: no log attached, listeners closed, the key released,
-    /// its configuration put back (`DigitalLink.stop`). The panel stays, so
-    /// Setup and Connect remain at hand.
+    /// its configuration put back (`DigitalLink.stop`). The panel is left as
+    /// it is; the operator's Disconnect (`disconnect`) also hides it.
     func stopLink() {
         guard linkInUse else { return }
         let link = link()
         link.attach(nil)
         link.stop()
         linkInUse = false
+    }
+
+    /// Disconnect — the Setup pane's button, or Help › Disconnect WSJT-X: the
+    /// link let go and the list hidden with it (ruling R14), so the next ⇧⌘F
+    /// shows the list and connects again. The window keeps the list, so Setup
+    /// and Connect still open on it. Harmless with nothing linked.
+    func disconnect() {
+        stopLink()
+        listWanted = false
+        applyPanel()
     }
 
     /// The Setup pane's Connect: the list taken again in the window that
@@ -260,14 +286,29 @@ final class DecodeListOwnership {
         order.first { windows[$0]?.isFrontmost() == true } ?? order.last
     }
 
-    /// App quit is a let-go too: WSJT-X is switched back and, if this app
-    /// launched it, closed.
+    /// App quit is a let-go too (`applicationWillTerminate`).
     private func observeTermination() {
         guard terminationObserver == nil else { return }
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.stopLink() }
+            MainActor.assumeIsolated { self?.applicationWillTerminate() }
         }
+    }
+
+    /// App quit: WSJT-X is switched back and, if this app launched it, closed;
+    /// and — when this run used the link — the link's radio is brought down
+    /// here, before the process exits. The unkey `stopLink` sends is a queued
+    /// write on the radio's transport; `RadioController.disconnect` closes
+    /// that transport, and a close drains what is queued (`SerialPort.close`
+    /// runs on the same serial queue as its writes), so the unkey reaches the
+    /// radio rather than dying with the process. The radio is the one the link
+    /// holds, never a fresh lookup: with nothing linked, nothing is built and
+    /// no setting is read.
+    func applicationWillTerminate() {
+        let wasInUse = linkInUse
+        stopLink()
+        guard wasInUse else { return }
+        link().radio.disconnect()
     }
 }

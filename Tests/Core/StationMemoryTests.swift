@@ -81,6 +81,21 @@ final class StationMemoryTests: XCTestCase {
         )
     }
 
+    /// A contact logged as received — a WSJT-X contact carries no county —
+    /// is the most recent, but it says nothing about where he is. The most
+    /// recent contact that carries a location is the one offered.
+    func testAnAsReceivedContactWithNoLocationDoesNotHideAnEarlierCounty() {
+        let log = [
+            qso(call: "K5NA", their: "JOH", t: 0),
+            qso(call: "K5NA", their: "", t: 3600),
+        ]
+        let candidate = StationMemory.candidate(
+            call: "K5NA", log: log, index: .empty, party: ksqp, role: .outOfState
+        )
+        XCTAssertEqual(candidate?.text, "JOH")
+        XCTAssertEqual(candidate?.source, .thisLog)
+    }
+
     /// Same sponsor, so a county from a previous year still means something.
     func testSamePartyCountyIsOffered() {
         let index = StationMemory.Index(byCall: [

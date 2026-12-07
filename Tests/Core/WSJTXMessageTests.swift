@@ -248,6 +248,29 @@ final class WSJTXMessageTests: XCTestCase {
         XCTAssertNil(WSJTXMessage.parse(d))
     }
 
+    /// WSJT-X 2.x sends schema 2; the fields read here are the same.
+    func testSchemaTwoIsAccepted() {
+        let d = hex(magic, "00 00 00 02",
+                    "00 00 00 00",                           // type: Heartbeat
+                    id,
+                    "00 00 00 02",                           // maximum schema: 2
+                    "00 00 00 05  32 2e 37 2e 30",           // version: "2.7.0"
+                    "00 00 00 04  61 31 62 32")              // revision: "a1b2"
+        XCTAssertEqual(WSJTXMessage.parse(d),
+                       .heartbeat(id: "WSJT-X", maxSchema: 2, version: "2.7.0", revision: "a1b2"))
+    }
+
+    /// A string declaring nearly 4 GiB in a short datagram is refused, not
+    /// allocated or read past the end.
+    func testAnOversizedDeclaredStringLengthIsNil() {
+        let d = hex(magic, schema3, "00 00 00 00",
+                    "ff ff ff fe  57 53 4a 54 2d 58")        // id length 4294967294
+        XCTAssertNil(WSJTXMessage.parse(d))
+        let big = hex(magic, schema3, "00 00 00 00",
+                      "7f ff ff ff  57 53")                  // id length Int32.max
+        XCTAssertNil(WSJTXMessage.parse(big))
+    }
+
     func testTruncatedMidStringIsNil() {
         // A Decode cut inside its message string.
         let full = decodeDatagram

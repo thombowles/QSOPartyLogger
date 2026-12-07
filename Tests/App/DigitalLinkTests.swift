@@ -200,11 +200,21 @@ final class DigitalLinkTests: XCTestCase {
         return document
     }
 
+    /// The link holds a window's document weakly, so a test that never
+    /// names its document keeps one here, as the window would.
+    private var heldDocuments: [LogDocument] = []
+
+    private func heldPotaDocument() -> LogDocument {
+        let document = potaDocument()
+        heldDocuments.append(document)
+        return document
+    }
+
     private func sink(_ document: LogDocument, contest: ContestDefinition?, name: String = "Parks on the Air (POTA)",
                       worked: @escaping (QSO) -> Bool = { _ in false },
-                      undoManager: UndoManager? = nil) -> DigitalLink.Sink {
+                      undoManager: UndoManager? = nil, keep: @escaping () -> Void = {}) -> DigitalLink.Sink {
         DigitalLink.Sink(document: document, contest: { contest }, contestName: { name },
-                         multiplierKeys: { [] }, worked: worked, undoManager: { undoManager })
+                         multiplierKeys: { [] }, worked: worked, undoManager: { undoManager }, keep: keep)
     }
 
     private var pota: ContestDefinition {
@@ -387,6 +397,25 @@ final class DigitalLinkTests: XCTestCase {
 
     // MARK: The decode list
 
+    /// A launch that failed launched nothing: the listeners stay open, a
+    /// WSJT-X the operator then starts by hand links, and letting go switches
+    /// nothing off that this app did not start — no `Close`.
+    func testAFailedLaunchNeverClosesAWSJTXStartedByHand() async {
+        let h = DigitalLinkHarness()
+        h.programRunning = false
+        h.link.launchProgram = { [unowned h] in h.link.programLaunchFailed("WSJT-X is not installed") }
+        h.link.start(.init())
+        XCTAssertEqual(h.link.phase, .failed("WSJT-X is not installed"))
+        XCTAssertFalse(h.udp.isClosed, "the listeners stay open for a WSJT-X started by hand")
+        XCTAssertFalse(h.tcp.isClosed)
+        await h.datagram(WSJTXWire.heartbeat())
+        XCTAssertEqual(h.link.phase, .linked)
+        let listener = h.udp
+        h.link.stop()
+        XCTAssertFalse(listener.sent.map(\.0).contains(WSJTXCommand.close(id: "WSJT-X").encoded(schema: 3)),
+                       "Close goes only to a WSJT-X this app launched")
+    }
+
     func testDecodesFillTheListAndClearEmptiesIt() async {
         let h = DigitalLinkHarness()
         await h.linked()
@@ -420,7 +449,7 @@ final class DigitalLinkTests: XCTestCase {
         radio.driverDidReportState(RadioState(frequencyHz: 14_074_000, rawMode: "RTTY", isTransmitting: false))
         let h = DigitalLinkHarness(radio: radio)
         var probe: QSO?
-        h.link.attach(sink(potaDocument(), contest: try pota, worked: { probe = $0; return false }))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota, worked: { probe = $0; return false }))
         await h.linked(dialHz: 7_074_000)
         await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
         XCTAssertEqual(probe?.band, .m40)
@@ -558,6 +587,43 @@ final class DigitalLinkTests: XCTestCase {
         h.link.stop()
     }
 
+    /// The window keeps each contact — saves it, or marks its log edited — as
+    /// it keeps a linked copy: once per contact, not again for a resend, and
+    /// not for a contact that could not be logged (final review, I1).
+    func testEachLoggedContactIsKeptByItsWindowOnce() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        var keeps: [Int] = []
+        h.link.attach(sink(document, contest: try pota, keep: { keeps.append(document.log.qsos.count) }))
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(keeps, [1], "kept once, after the row is in the log")
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(keeps, [1], "a resent datagram is not kept again")
+        await h.datagram(WSJTXWire.logged(call: "W1AW", timeOff: timeOff.addingTimeInterval(120)))
+        XCTAssertEqual(keeps, [1, 2])
+        await h.datagram(WSJTXWire.logged(call: "N0CALL", hz: 14_999_000, timeOff: timeOff.addingTimeInterval(240)))
+        XCTAssertEqual(keeps, [1, 2], "a contact kept unlogged changes no log")
+        h.link.stop()
+    }
+
+    /// The link holds the window's document weakly: once the window lets it
+    /// go, a contact is kept unlogged — never appended to a closed log.
+    func testALogGoneFromUnderTheLinkIsNotKeptAlive() async throws {
+        let h = DigitalLinkHarness()
+        var document: LogDocument? = potaDocument()
+        weak let held = document
+        var keeps = 0
+        h.link.attach(sink(try XCTUnwrap(document), contest: try pota, keep: { keeps += 1 }))
+        document = nil
+        XCTAssertNil(held, "the link does not keep the document alive")
+        await h.linked()
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(h.link.unlogged.first?.reason, DigitalLink.noLogReason)
+        XCTAssertEqual(keeps, 0)
+        h.link.stop()
+    }
+
     func testLoggedContactWithNoSinkIsKeptAsUnlogged() async {
         let h = DigitalLinkHarness()
         await h.linked()
@@ -593,7 +659,7 @@ final class DigitalLinkTests: XCTestCase {
         XCTAssertEqual(h.link.notice, "Texas QSO Party: FT8 contacts log as received and earn no credit")
         await h.datagram(WSJTXWire.status(mode: "FT4"))
         XCTAssertEqual(h.link.notice, "Texas QSO Party: FT4 contacts log as received and earn no credit")
-        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota))
         XCTAssertNil(h.link.notice)
         h.link.attach(nil)
         XCTAssertNil(h.link.notice)
@@ -753,7 +819,7 @@ final class DigitalLinkTests: XCTestCase {
         let h = DigitalLinkHarness()
         let udp = CloseOrderUDP()
         h.link.makeUDP = { _ in udp }
-        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota))
         h.link.start(.init())   // not running: launched, so stop also closes it
         for data in [WSJTXWire.heartbeat(), WSJTXWire.status(),
                      WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42"))] {
@@ -833,7 +899,7 @@ final class DigitalLinkTests: XCTestCase {
         let h = DigitalLinkHarness(radio: radio)
         let udp = SequenceUDP(sequence)
         h.link.makeUDP = { _ in udp }
-        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota))
         h.link.start(.init(configuration: "QSOPartyLogger"))   // not running: launched, so Close at the end
         for data in [WSJTXWire.heartbeat(), WSJTXWire.status(configuration: "Default"),
                      WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42"))] {
@@ -868,7 +934,7 @@ final class DigitalLinkTests: XCTestCase {
         XCTAssertEqual(DigitalLink.highlightLimit, 100, "NetworkMessage.hpp: \"no more than 100\"")
         let h = DigitalLinkHarness()
         XCTAssertEqual(h.link.highlightLimit, 100, "a link starts with the header's limit")
-        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota))
         await h.linked()
         for i in 0..<150 {
             await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W\(i)XX", timeMs: 66_135_000 + UInt32(i / 10) * 15_000)))
@@ -882,7 +948,7 @@ final class DigitalLinkTests: XCTestCase {
     func testAtTheLimitTheOldestHighlightIsClearedFirst() async throws {
         let h = DigitalLinkHarness()
         h.link.highlightLimit = 2
-        h.link.attach(sink(potaDocument(), contest: try pota))
+        h.link.attach(sink(heldPotaDocument(),contest: try pota))
         await h.linked()
         for call in ["K1AAA", "K1BBB", "K1CCC"] {
             await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ \(call)")))

@@ -12,8 +12,10 @@ struct DigitalLinkPane: View {
     let link: DigitalLink
     let ownership: DecodeListOwnership
     @State private var settings: AppSettings
-    @State private var udpPort: Int
-    @State private var radioPort: Int
+    /// The port fields as typed: text, so a non-numeric entry is seen — and
+    /// said — rather than silently kept as the last good number.
+    @State private var udpPortText: String
+    @State private var radioPortText: String
     @State private var configuration: String
 
     init(link: DigitalLink, ownership: DecodeListOwnership) {
@@ -22,22 +24,31 @@ struct DigitalLinkPane: View {
         // Built only when the popover opens — never at launch.
         let settings = AppSettings.shared
         _settings = State(initialValue: settings)
-        _udpPort = State(initialValue: settings.digitalLinkUDPPort)
-        _radioPort = State(initialValue: settings.digitalLinkRadioPort)
+        _udpPortText = State(initialValue: String(settings.digitalLinkUDPPort))
+        _radioPortText = State(initialValue: String(settings.digitalLinkRadioPort))
         _configuration = State(initialValue: settings.digitalLinkConfiguration)
     }
 
-    private var draft: DigitalLink.Config {
-        DigitalLink.Config(udpPort: udpPort, radioPort: radioPort,
-                           configuration: configuration.trimmingCharacters(in: .whitespacesAndNewlines))
+    /// The inline error for a port field's text, or nil when it is a port.
+    nonisolated static let notAPortText = "Not a port number — 1 to 65535"
+
+    /// A port field's text as a port, or nil: blank, non-numeric and out of
+    /// range all fail, and each shows `notAPortText` by the field.
+    nonisolated static func port(fromText text: String) -> Int? {
+        guard let value = Int(text.trimmingCharacters(in: .whitespaces)) else { return nil }
+        return DigitalLink.port(value).map { Int($0) }
     }
 
-    private var draftIsValid: Bool {
-        DigitalLink.port(udpPort) != nil && DigitalLink.port(radioPort) != nil
+    private var draft: DigitalLink.Config? {
+        guard let udp = Self.port(fromText: udpPortText), let radio = Self.port(fromText: radioPortText) else {
+            return nil
+        }
+        return DigitalLink.Config(udpPort: udp, radioPort: radio,
+                                  configuration: configuration.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     private func apply() {
-        guard draftIsValid else { return }
+        guard let draft else { return }
         settings.digitalLinkUDPPort = draft.udpPort
         settings.digitalLinkRadioPort = draft.radioPort
         settings.digitalLinkConfiguration = draft.configuration
@@ -53,10 +64,10 @@ struct DigitalLinkPane: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            portRow("UDP port", value: $udpPort, placeholder: "\(AppSettings.defaultDigitalLinkUDPPort)",
+            portRow("UDP port", text: $udpPortText, placeholder: "\(AppSettings.defaultDigitalLinkUDPPort)",
                     help: "WSJT-X's Settings › Reporting › UDP Server port (2237 unless changed)",
                     failure: failureText)
-            portRow("Radio-link port", value: $radioPort,
+            portRow("Radio-link port", text: $radioPortText,
                     placeholder: "\(AppSettings.defaultDigitalLinkRadioPort)",
                     help: "The Network Server port of WSJT-X's “DX Lab Suite Commander” rig, "
                         + "when WSJT-X reaches the radio through this app",
@@ -75,10 +86,11 @@ struct DigitalLinkPane: View {
             HStack(spacing: 8) {
                 Button("Apply", action: apply)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!draftIsValid || draft == settings.digitalLink)
+                    .disabled(draft == nil || draft == settings.digitalLink)
                 if ownership.linkInUse {
-                    Button("Disconnect") { ownership.stopLink() }
-                        .help("Let go of WSJT-X: put its configuration back, and close it if this app opened it")
+                    Button("Disconnect") { ownership.disconnect() }
+                        .help("Let go of WSJT-X and hide the list: put its configuration back, and close it if "
+                              + "this app opened it. Also Help › Disconnect WSJT-X; ⇧⌘F connects again")
                 } else {
                     Button("Connect") { ownership.connect() }
                         .help("Show the decode list again, which starts the link")
@@ -99,20 +111,20 @@ struct DigitalLinkPane: View {
     }
 
     /// One labelled field per row; its error under it.
-    private func portRow(_ label: String, value: Binding<Int>, placeholder: String, help: String,
+    private func portRow(_ label: String, text: Binding<String>, placeholder: String, help: String,
                          failure: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(label)
                     .font(.callout)
-                TextField(placeholder, value: value, format: .number.grouping(.never))
+                TextField(placeholder, text: text)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 70)
                     .onSubmit(apply)
                     .help(help)
             }
-            if DigitalLink.port(value.wrappedValue) == nil {
-                inlineError("Not a port number — 1 to 65535", help: help)
+            if Self.port(fromText: text.wrappedValue) == nil {
+                inlineError(Self.notAPortText, help: "“\(text.wrappedValue)” is not a port. \(help)")
             } else if let failure {
                 inlineError(failure, help: failure)
             }

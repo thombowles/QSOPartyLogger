@@ -19,7 +19,8 @@ final class DigitalLinkRadioTests: XCTestCase {
         var transmits: [Bool] = []
         var events: [String] = []
         func start(transport: any SerialTransport) {}
-        func stop() {}
+        /// The radio's disconnect reaching the driver.
+        func stop() { events.append("stop") }
         func setFrequency(hz: Int) { events.append("freq \(hz)") }
         func setMode(rawMode: String) { events.append("mode \(rawMode)") }
         func setKeyerSpeed(wpm: Int) {}
@@ -420,19 +421,86 @@ final class DigitalLinkRadioTests: XCTestCase {
         h.link.stop()
     }
 
-    func testMalformedAndOversizedReadsChangeNothing() async {
+    /// Each malformed or oversized read breaks the framing: it changes
+    /// nothing and costs the client its connection (ruling R13); a clean
+    /// reconnect works as before. A well-framed command the app does not know
+    /// is not a violation.
+    func testMalformedAndOversizedReadsChangeNothingAndDropTheClient() async {
         let driver = RecordingDriver()
         let h = await linked(radio(driver))
-        await send(h, Data("<command:99999>CmdTX<parameters:0>".utf8))
+        let bad: [Data] = [
+            Data("<command:99999>CmdTX<parameters:0>".utf8),
+            Data(repeating: UInt8(ascii: "<"), count: 20_000),
+            Data((0..<10_000).map { UInt8(truncatingIfNeeded: $0) }),
+            Data("<parameters:0><command:5>CmdTX".utf8),
+        ]
+        for (n, data) in bad.enumerated() {
+            await send(h, data)
+            XCTAssertEqual(h.tcp.drops, n + 1, "read \(n) drops the client")
+            XCTAssertEqual(h.link.radioPath, .ownConnection)
+            h.tcp.connect()
+            await h.settle()
+        }
         await send(h, Data("<command:4>CmdT<parameters:0>".utf8))
-        await send(h, Data(repeating: UInt8(ascii: "<"), count: 20_000))
-        await send(h, Data((0..<10_000).map { UInt8(truncatingIfNeeded: $0) }))
-        await send(h, Data("<parameters:0><command:5>CmdTX".utf8))
+        XCTAssertEqual(h.tcp.drops, bad.count, "an unknown command is well framed")
         XCTAssertEqual(driver.transmits, [])
         XCTAssertEqual(driver.events, [])
         XCTAssertEqual(h.tcp.sent, [])
         await send(h, command("CmdSendSplit"))
-        XCTAssertEqual(h.tcp.sent, [CommanderReply.split(false)], "the stream recovers")
+        XCTAssertEqual(h.tcp.sent, [CommanderReply.split(false)], "a clean connection is served")
+        h.link.stop()
+    }
+
+    /// The browser route (ruling R13): a web page can make the browser send
+    /// an HTTP request to 127.0.0.1:52002 with a Commander command as its
+    /// body. The request line comes first, so nothing in it is acted on, the
+    /// client is dropped, and a held key is let go as on any drop.
+    func testAnHTTPRequestCarryingCmdTXKeysNothingAndDropsTheClient() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        let body = "<command:5>CmdTX<parameters:0>"
+        let request = "POST / HTTP/1.1\r\nHost: 127.0.0.1:52002\r\nContent-Type: text/plain\r\n"
+            + "Content-Length: \(body.utf8.count)\r\n\r\n" + body
+        await send(h, Data(request.utf8))
+        XCTAssertEqual(driver.transmits, [])
+        XCTAssertEqual(h.tcp.drops, 1)
+        XCTAssertEqual(h.link.radioPath, .ownConnection)
+        XCTAssertEqual(h.link.radioNote, DigitalLink.strayClientNote)
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [], "bytes after the drop reach nothing")
+        h.link.stop()
+    }
+
+    func testStrayBytesAfterAKeyLetItGo() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await transmit(h)
+        await send(h, Data("GET / HTTP/1.1\r\n\r\n".utf8))
+        XCTAssertEqual(driver.transmits, [true, false])
+        XCTAssertEqual(h.tcp.drops, 1)
+        h.link.stop()
+    }
+
+    /// A good command and garbage in one read: none of that read is acted on.
+    func testAReadThatBreaksTheFramingIsNotActedOnAtAll() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await send(h, command("CmdTX") + Data("\r\n".utf8))
+        XCTAssertEqual(driver.transmits, [])
+        XCTAssertEqual(h.tcp.drops, 1)
+        h.link.stop()
+    }
+
+    func testACleanStreamIsNeverDropped() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await send(h, command("CmdSendSplit") + command("CmdTX"))
+        await send(h, command("CmdSetFreq", token("xcvrfreq", "14,074.055")).prefix(9))
+        await send(h, command("CmdSetFreq", token("xcvrfreq", "14,074.055")).dropFirst(9))
+        await send(h, command("CmdRX"))
+        XCTAssertEqual(h.tcp.drops, 0)
+        XCTAssertEqual(driver.transmits, [true, false])
+        XCTAssertEqual(driver.events, ["tx true", "freq 14074055", "tx false"])
         h.link.stop()
     }
 
@@ -456,8 +524,89 @@ final class DigitalLinkRadioTests: XCTestCase {
         await h.settle()
         await send(h, Data("dTX<parameters:0>".utf8))
         XCTAssertEqual(driver.transmits, [], "a tail from the old connection never completes a command")
+        XCTAssertEqual(h.tcp.drops, 1, "on a new connection it is not a command at all")
+        h.tcp.connect()
+        await h.settle()
         await send(h, command("CmdSendSplit"))
         XCTAssertEqual(h.tcp.sent, [CommanderReply.split(false)])
         h.link.stop()
+    }
+
+    // MARK: A stale note
+
+    /// A note that said why the key was refused goes once a key goes through.
+    func testASuccessfulKeyClearsTheNotKeyedNote() async {
+        let driver = RecordingDriver()
+        let h = DigitalLinkHarness(radio: radio(driver))
+        h.programRunning = true
+        h.link.start(.init())
+        h.tcp.connect()
+        await h.settle()
+        await transmit(h)
+        XCTAssertEqual(h.link.radioNote, DigitalLink.noHeartbeatNote)
+        await h.datagram(WSJTXWire.heartbeat())
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [true])
+        XCTAssertNil(h.link.radioNote)
+        h.link.stop()
+    }
+
+    func testASuccessfulKeyLeavesTheSplitNote() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await send(h, command("CmdSplit", token("1", "on")))
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [true])
+        XCTAssertEqual(h.link.radioNote, DigitalLink.splitNote, "split is still not done: the note stands")
+        h.link.stop()
+    }
+
+    // MARK: App quit
+
+    /// Quitting with the relay keyed: the unkey reaches the driver, and then
+    /// the radio is brought down — which closes its transport, draining the
+    /// queued unkey before the process exits (final review, C2).
+    func testQuittingWithTheKeyHeldUnkeysThenDisconnectsTheRadio() async {
+        let driver = RecordingDriver()
+        let radio = radio(driver)
+        let h = DigitalLinkHarness(radio: radio)
+        h.programRunning = true
+        let ownership = DecodeListOwnership(link: { h.link })
+        let window = UUID()
+        ownership.windowOpened(window, hooks: .init(preparePanel: {}, panelOnScreen: { _ in }, showList: {},
+                                                    isFrontmost: { true }, title: { "Log" }))
+        ownership.take(window, config: .init(), sink: nil)
+        await h.datagram(WSJTXWire.heartbeat())
+        h.tcp.connect()
+        await h.settle()
+        await transmit(h)
+        XCTAssertEqual(driver.events, ["tx true"])
+
+        ownership.applicationWillTerminate()
+        XCTAssertEqual(driver.events, ["tx true", "tx false", "stop"], "unkeyed, then the radio brought down")
+        XCTAssertFalse(radio.isConnected)
+        XCTAssertEqual(h.link.phase, .off)
+    }
+
+    // MARK: The server's own order (`TCPServer.steps`)
+
+    /// A reconnect that arrives in the same wake as the old connection's
+    /// close: the old client's read (where its EOF is seen) comes before the
+    /// accept, so the new connection is taken, not refused as a second one.
+    func testTheServerReadsItsClientBeforeAcceptingAnother() {
+        XCTAssertEqual(TCPServer.steps(dropRequested: false, clientReadable: true, listenerReadable: true),
+                       [.readClient, .accept])
+        XCTAssertEqual(TCPServer.steps(dropRequested: false, clientReadable: false, listenerReadable: true),
+                       [.accept])
+        XCTAssertEqual(TCPServer.steps(dropRequested: false, clientReadable: true, listenerReadable: false),
+                       [.readClient])
+    }
+
+    /// A client being dropped is dropped first and never read.
+    func testADroppedClientIsDroppedFirstAndNotRead() {
+        XCTAssertEqual(TCPServer.steps(dropRequested: true, clientReadable: true, listenerReadable: true),
+                       [.dropClient, .accept])
+        XCTAssertEqual(TCPServer.steps(dropRequested: true, clientReadable: false, listenerReadable: false),
+                       [.dropClient])
     }
 }

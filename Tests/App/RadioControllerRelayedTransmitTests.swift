@@ -27,6 +27,31 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         func setTransmit(_ on: Bool) { transmits.append(on) }
     }
 
+    /// Keyable over CAT, with its own keyer and voice memories: every thing
+    /// it is told, in one ordered list, so a test can see the unkey arrive
+    /// before the message that takes the key.
+    final class EventDriver: TransmitControlCapable, InternalKeyerDriver, VoiceMessageCapable,
+                             @unchecked Sendable {
+        enum Event: Equatable { case transmit(Bool), cw(String), stopCW, voice(Int), stopVoice }
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var onVoiceKeyerStatusChange: (@Sendable (VoiceKeyerStatus) -> Void)?
+        var onVoicePlaybackChange: (@Sendable (Bool) -> Void)?
+        var onVoiceMessageDropped: (@Sendable (Int, VoiceMessageDropReason) -> Void)?
+        var onVoiceBankChange: (@Sendable (Int) -> Void)?
+        var events: [Event] = []
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func setTransmit(_ on: Bool) { events.append(.transmit(on)) }
+        func sendInternalKeyerText(_ text: String) { events.append(.cw(text)) }
+        func stopInternalKeyer() { events.append(.stopCW) }
+        func playVoiceMessage(memory: Int) { events.append(.voice(memory)) }
+        func stopVoiceMessage() { events.append(.stopVoice) }
+    }
+
     /// A radio the app cannot key over CAT.
     final class PlainDriver: RadioDriver, @unchecked Sendable {
         var onStateChange: (@Sendable (RadioState) -> Void)?
@@ -224,6 +249,99 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         XCTAssertTrue(player.plays[0].keysRadio, "radio command: the player keys through the driver")
         XCTAssertNil(radio.relayedTransmitLabel)
         XCTAssertEqual(driver.transmits, [], "the app itself keyed nothing; the player owns the key")
+    }
+
+    // MARK: The order the radio hears (final review, I6)
+
+    /// A radio keyed through its own keyer, with voice memories, so CW and a
+    /// memory both reach the driver and land in its one event list.
+    private func ownKeyerSettings() -> AppSettings {
+        let s = makeSettings()
+        s.radioID = "elecraft-kx"
+        return s
+    }
+
+    private func connectedWithEvents() -> (RadioController, EventDriver, AppSettings) {
+        let driver = EventDriver()
+        let settings = ownKeyerSettings()
+        let radio = connected(to: driver, settings: settings)
+        radio.voiceDidChangeStatus(.available(count: 4))
+        return (radio, driver, settings)
+    }
+
+    /// A voice memory the operator plays takes the key: the driver is told
+    /// to unkey before it is told to play.
+    func testAVoiceMemoryUnkeysTheRelayedTransmitBeforeItPlays() {
+        let (radio, driver, _) = connectedWithEvents()
+        defer { radio.disconnect() }
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        radio.playVoiceMessage(memory: 1, caption: "M1 CQ")
+        XCTAssertEqual(driver.events, [.transmit(true), .transmit(false), .voice(1)])
+        XCTAssertNil(radio.relayedTransmitLabel)
+        XCTAssertEqual(radio.nowSending, "M1 CQ")
+    }
+
+    /// CW the operator sends takes the key the same way.
+    func testCWUnkeysTheRelayedTransmitBeforeItIsSent() {
+        let (radio, driver, settings) = connectedWithEvents()
+        defer { radio.disconnect() }
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        radio.sendCW("CQ TEST", settings: settings)
+        XCTAssertEqual(driver.events, [.transmit(true), .transmit(false), .cw("CQ TEST")])
+        XCTAssertNil(radio.relayedTransmitLabel)
+    }
+
+    /// The other direction, for a voice memory on the air: it is stopped
+    /// before the relay keys.
+    func testARelayedKeyStopsAVoiceMemoryOnTheAirFirst() {
+        let (radio, driver, _) = connectedWithEvents()
+        defer { radio.disconnect() }
+        radio.playVoiceMessage(memory: 2, caption: "M2 EXCH")
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        XCTAssertEqual(driver.events, [.voice(2), .stopVoice, .transmit(true)])
+        XCTAssertEqual(radio.nowSending, "WSJT-X")
+    }
+
+    /// And for CW on the air.
+    func testARelayedKeyStopsCWOnTheAirFirst() {
+        let (radio, driver, settings) = connectedWithEvents()
+        defer { radio.disconnect() }
+        radio.sendCW("CQ TEST", settings: settings)
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        XCTAssertEqual(driver.events, [.cw("CQ TEST"), .stopCW, .transmit(true)])
+        XCTAssertEqual(radio.nowSending, "WSJT-X")
+    }
+
+    /// The direct keyer's chunk and finish reports hop to the main actor. A
+    /// CW send replaced by a relayed key reports both after the key is taken,
+    /// and neither may paint over or clear the relay's badge.
+    func testTheDirectKeyersLateReportsLeaveTheRelaysBadgeAlone() {
+        let settings = makeSettings()   // direct keying: the keyer owns the line
+        let radio = connected(to: KeyableDriver(), settings: settings)
+        defer { radio.disconnect() }
+        radio.sendCW("TEST", settings: settings)
+        // The keyer thread starts the chunk and queues its report; the main
+        // thread is held, so the report cannot land before the key is taken.
+        Thread.sleep(forTimeInterval: 0.2)
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        // The keyer is aborted: its finish follows. Let both reports land.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(radio.relayedTransmitLabel, "WSJT-X")
+        XCTAssertEqual(radio.nowSending, "WSJT-X", "the chunk's text and the finish's nil are both refused")
+    }
+
+    /// App quit drains the unkey by closing the radio's transport
+    /// (`DecodeListOwnership.applicationWillTerminate`), which holds only
+    /// where the close runs behind the queued write — `SerialPort`. A radio
+    /// keyed over CAT on any other transport would need its own drain.
+    func testEveryRadioKeyedOverCATIsASerialRadio() {
+        let keyable = RadioRegistry.all.filter { $0.makeDriver() is any TransmitControlCapable }
+        XCTAssertFalse(keyable.isEmpty)
+        for descriptor in keyable {
+            guard case .serial = descriptor.connection else {
+                return XCTFail("\(descriptor.id) is keyed over CAT on a network transport, whose close does not drain")
+            }
+        }
     }
 
     // MARK: Where the radio is

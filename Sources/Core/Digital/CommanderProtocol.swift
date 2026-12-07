@@ -23,39 +23,58 @@ enum CommanderRequest: Equatable, Sendable {
 }
 
 /// Turns the byte stream into requests. Incomplete tails are kept for the next read.
+///
+/// Strict framing (ruling R13): at every command boundary the bytes must be
+/// the start of `<command:N>Name<parameters:M>`. WSJT-X's client writes
+/// nothing else — every write is one whole command (`simple_command` and
+/// `command_with_reply` in the banked `.cpp`), with nothing between commands.
+/// Anything else — an HTTP request a web page aimed at this port, a stray
+/// newline, a header that does not parse, a tail past `bufferLimit` — is a
+/// protocol violation: the read it arrives in yields nothing, `violated` is
+/// set for good, and the caller drops the connection.
 struct CommanderParser: Sendable {
     private var buffer: [UInt8] = []
+    /// The stream broke the framing; nothing more is parsed from it.
+    private(set) var violated = false
 
     /// The longest tail kept; a legitimate command is far shorter than this.
     static let bufferLimit = 4096
     /// The longest `<name:len>` header looked for before giving up on it.
     private static let headerLimit = 32
 
+    private static let commandOpen = Array("<command:".utf8)
+    private static let parametersOpen = Array("<parameters:".utf8)
+
     mutating func feed(_ data: Data) -> [CommanderRequest] {
+        guard !violated else { return [] }
         buffer.append(contentsOf: data)
         var out: [CommanderRequest] = []
         var pos = 0
         scan: while pos < buffer.count {
-            guard let start = buffer[pos...].firstIndex(of: UInt8(ascii: "<")) else {
-                pos = buffer.count
-                break
+            // `<command:N>Name`, at the boundary and nowhere else.
+            switch Self.opens(Self.commandOpen, in: buffer, at: pos) {
+            case .malformed: return violate()
+            case .incomplete: break scan
+            case .token: break
             }
-            pos = start
             switch Self.token(in: buffer, at: pos) {
             case .incomplete:
                 break scan
             case .malformed:
-                pos += 1
-            case .token(let name, let commandValue, let afterCommand):
-                // `<command:N>Name` is followed by `<parameters:M>` and its M bytes.
-                guard name == "command" else { pos += 1; continue }
+                return violate()
+            case .token(_, let commandValue, let afterCommand):
+                // ...followed at once by `<parameters:M>` and its M units.
+                switch Self.opens(Self.parametersOpen, in: buffer, at: afterCommand) {
+                case .malformed: return violate()
+                case .incomplete: break scan
+                case .token: break
+                }
                 switch Self.token(in: buffer, at: afterCommand) {
                 case .incomplete:
                     break scan
                 case .malformed:
-                    pos += 1
-                case .token(let pname, let params, let end):
-                    guard pname == "parameters" else { pos += 1; continue }
+                    return violate()
+                case .token(_, let params, let end):
                     let commandName = String(decoding: commandValue, as: UTF8.self)
                     out.append(Self.request(named: commandName, parameters: params))
                     pos = end
@@ -63,8 +82,24 @@ struct CommanderParser: Sendable {
             }
         }
         buffer.removeSubrange(0..<pos)
-        if buffer.count > Self.bufferLimit { buffer.removeAll() }
+        if buffer.count > Self.bufferLimit { return violate() }
         return out
+    }
+
+    /// The stream broke the framing: nothing from this read, nothing ever again.
+    private mutating func violate() -> [CommanderRequest] {
+        violated = true
+        buffer.removeAll()
+        return []
+    }
+
+    /// Whether the bytes at `at` begin with `opening`: `.token` when they do,
+    /// `.incomplete` when what is there so far is a true prefix of it, and
+    /// `.malformed` at the first byte that differs.
+    private static func opens(_ opening: [UInt8], in bytes: [UInt8], at: Int) -> Token {
+        let available = min(opening.count, bytes.count - at)
+        for k in 0..<available where bytes[at + k] != opening[k] { return .malformed }
+        return available < opening.count ? .incomplete : .token(name: "", value: [], next: at)
     }
 
     // MARK: Tokenizer
@@ -198,7 +233,10 @@ enum CommanderReply {
     }
 
     /// `n.nnn` kHz, as the C++ reads it with the C locale.
+    /// No real frequency is negative: one is answered as 0, never as a
+    /// malformed number (or a trap in the padding below).
     private static func kilohertz(_ hz: Int) -> String {
+        let hz = max(0, hz)
         let fraction = String(hz % 1000)
         return "\(hz / 1000)." + String(repeating: "0", count: 3 - fraction.count) + fraction
     }

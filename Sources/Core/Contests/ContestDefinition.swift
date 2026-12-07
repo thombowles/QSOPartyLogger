@@ -247,14 +247,14 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
 
     /// Ids of the elements the worked side sends, marked `required`, that `rcvd` lacks.
     /// `.rst` and `.callEcho` never count: a report has a default and the echo is the call.
-    /// Nor does the serial: the number never decides a contact's worth, and the entry row
+    /// Nor does a serial — any element of kind `.serial`, whatever its id: the number never decides a contact's worth, and the entry row
     /// accepts a contact without one (N1MM: "Missing or duplicated serial numbers in the
     /// log do not matter"; owner, 2026-12-06).
     /// A row that lacks one earns no credit and is left out of the Cabrillo
     /// file; the ADIF keeps it (Tom's decision (b), 2026-12-06).
     func missingRequiredReceived(in rcvd: [String: String], workedSide: String) -> [String] {
         exchange.filter { e in
-            e.required && e.kind != .rst && e.kind != .callEcho && e.id != ExchangeElementID.serial
+            e.required && e.kind != .rst && e.kind != .callEcho && e.kind != .serial
                 && e.sentBy[workedSide] != nil
                 && (rcvd[e.id]?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
         }.map(\.id)

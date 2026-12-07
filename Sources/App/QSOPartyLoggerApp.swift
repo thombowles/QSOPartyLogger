@@ -47,6 +47,13 @@ struct QSOPartyLoggerApp: App {
                 Button("WSJT-X Link Setup…") {
                     DecodeListOwnership.shared.requestSetup()
                 }
+                // Stopping the link from the keyboard (Article 7), the same
+                // way: nothing is built or read until it is chosen, and with
+                // nothing linked it does nothing. It hides the list too
+                // (ruling R14), so ⇧⌘F afterwards shows it and connects.
+                Button("Disconnect WSJT-X") {
+                    DecodeListOwnership.shared.disconnect()
+                }
             }
         }
 

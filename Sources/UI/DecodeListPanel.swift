@@ -91,8 +91,9 @@ enum DecodeListPanel {
             var keys: Set<DupeChecker.RuleKey> = []
         }
         let memo = Memo()
-        return { probe in
-            guard let contest = contest() else { return false }
+        // Weak, as `DigitalLink.Sink` holds the document: the window owns it.
+        return { [weak document] probe in
+            guard let document, let contest = contest() else { return false }
             if memo.generation != document.generation || memo.contestID != contest.id {
                 memo.keys = Set(document.log.qsos.map { DupeChecker.key($0, rule: contest.dupe) })
                 memo.generation = document.generation

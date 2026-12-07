@@ -80,21 +80,81 @@ final class CommanderProtocolTests: XCTestCase {
         XCTAssertEqual(parse(data), [.unknown("CmdFoo"), .getFrequency])
     }
 
-    func testGarbageBeforeACommandIsDiscarded() {
-        XCTAssertEqual(parse("\r\n<command:10>CmdGetFreq<parameters:0>"), [.getFrequency])
+    // MARK: Strict framing (ruling R13)
+
+    /// WSJT-X writes nothing between commands, so anything at a command
+    /// boundary that is not `<command:` breaks the stream for good.
+    func testGarbageBeforeACommandIsAViolation() {
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(Data("\r\n<command:10>CmdGetFreq<parameters:0>".utf8)), [])
+        XCTAssertTrue(parser.violated)
+        XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:0>".utf8)), [],
+                       "nothing more is parsed from a broken stream")
     }
 
-    func testOversizedBufferIsCleared() {
+    /// The browser route: an HTTP request a web page aims at the port, with a
+    /// Commander command as its body. The request line is at the boundary.
+    func testAnHTTPRequestIsAViolationAndItsBodyIsNeverParsed() {
+        var parser = CommanderParser()
+        let request = "POST / HTTP/1.1\r\nHost: 127.0.0.1:52002\r\nContent-Length: 31\r\n\r\n"
+            + "<command:5>CmdTX<parameters:0>"
+        XCTAssertEqual(parser.feed(Data(request.utf8)), [])
+        XCTAssertTrue(parser.violated)
+    }
+
+    /// Seen as early as the first byte that cannot begin `<command:`.
+    func testAViolationIsSeenAtTheFirstWrongByte() {
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(Data("<comm".utf8)), [])
+        XCTAssertFalse(parser.violated, "a true prefix waits for more")
+        XCTAssertEqual(parser.feed(Data("x".utf8)), [])
+        XCTAssertTrue(parser.violated)
+        var other = CommanderParser()
+        XCTAssertEqual(other.feed(Data("G".utf8)), [])
+        XCTAssertTrue(other.violated)
+    }
+
+    func testMisframedCommandsAreViolations() {
+        for text in ["<parameters:0><command:5>CmdTX",          // tokens out of order
+                     "<command:5>CmdTX<params:0>",              // the wrong second token
+                     "<command:99999>CmdTX<parameters:0>",      // a length past the limit
+                     "<command:x>CmdTX<parameters:0>",          // a length that is no number
+                     "<command:5>CmdTX<parameters:0>\r\n",      // bytes after a whole command
+                     "<command:5>CmdTX<parameters:0><x"] {      // a tail that cannot be a command
+            var parser = CommanderParser()
+            XCTAssertEqual(parser.feed(Data(text.utf8)), [], text)
+            XCTAssertTrue(parser.violated, text)
+        }
+    }
+
+    /// A read that ends a command and breaks the framing yields nothing at
+    /// all: none of a broken read is acted on.
+    func testAReadThatBreaksTheFramingYieldsNothing() {
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(Data("<command:5>CmdTX<parameters:0>GET".utf8)), [])
+        XCTAssertTrue(parser.violated)
+    }
+
+    func testACleanStreamIsNeverAViolation() {
+        var parser = CommanderParser()
+        XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:0><command:5>Cm".utf8)),
+                       [.getFrequency])
+        XCTAssertEqual(parser.feed(Data("dTX<parameters:0>".utf8)), [.transmit(true)])
+        XCTAssertFalse(parser.violated)
+    }
+
+    /// A command still incomplete past `bufferLimit` is nothing WSJT-X sends.
+    func testAnOversizedTailIsAViolation() {
         var parser = CommanderParser()
         // A 39-byte header declaring 4096 units of parameters: incomplete, kept.
         XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:4096>".utf8)), [])
         XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 4000)), [])   // 4039 bytes held
+        XCTAssertFalse(parser.violated)
         // 4100 bytes held, still short of the 4135 the command needs: past the cap.
         XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 61)), [])
-        // Without the cap this would complete the old command (4200 >= 4135)
-        // and report .getFrequency; with it the tail was dropped.
+        XCTAssertTrue(parser.violated)
+        // Without the cap this would complete the old command (4200 >= 4135).
         XCTAssertEqual(parser.feed(Data(repeating: 0x20, count: 100)), [])
-        XCTAssertEqual(parser.feed(Data("<command:10>CmdGetFreq<parameters:0>".utf8)), [.getFrequency])
     }
 
     // MARK: Lengths count UTF-16 units, not bytes
@@ -163,6 +223,20 @@ final class CommanderProtocolTests: XCTestCase {
         XCTAssertEqual(CommanderReply.tx(true), Data("<CmdTX:2>ON".utf8))
         XCTAssertEqual(CommanderReply.tx(false), Data("<CmdTX:3>OFF".utf8))
         XCTAssertEqual(CommanderReply.mode("DATA-U"), Data("<CmdMode:6>DATA-U".utf8))
+    }
+
+    /// No real frequency is negative; a bad one is answered as 0, never as
+    /// a malformed number.
+    func testANegativeFrequencyIsAnsweredAsZero() {
+        XCTAssertEqual(CommanderReply.frequency(hz: -5), Data("<CmdFreq:5>0.000".utf8))
+        XCTAssertEqual(CommanderReply.txFrequency(hz: -42), Data("<CmdTXFreq:5>0.000".utf8))
+    }
+
+    /// Before the clamp, a negative frequency whose last three digits were
+    /// 100 or more asked `String(repeating:count:)` for a negative count: a trap.
+    func testAFarNegativeFrequencyDoesNotTrap() {
+        XCTAssertEqual(CommanderReply.frequency(hz: -14_074_500), Data("<CmdFreq:5>0.000".utf8))
+        XCTAssertEqual(CommanderReply.frequency(hz: Int.min), Data("<CmdFreq:5>0.000".utf8))
     }
 
     func testModeTable() {

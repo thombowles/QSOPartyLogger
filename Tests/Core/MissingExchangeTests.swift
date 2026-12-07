@@ -179,6 +179,25 @@ final class MissingExchangeTests: XCTestCase {
                                                    workedSide: PartyLowering.insideID), [])
     }
 
+    /// The exemption is for the serial *kind*, as everywhere else a serial is
+    /// recognised — not for the element that happens to have the id
+    /// "serial". The same contest with its serial under another id still
+    /// exempts it.
+    func testMissingRequiredReceivedIgnoresASerialUnderAnotherID() throws {
+        let cqp = try XCTUnwrap(ContestCatalog.contest(id: "cqp"))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(cqp)) as? [String: Any])
+        var exchange = try XCTUnwrap(json["exchange"] as? [[String: Any]])
+        let index = try XCTUnwrap(exchange.firstIndex { $0["id"] as? String == ExchangeElementID.serial })
+        exchange[index]["id"] = "nr"
+        json["exchange"] = exchange
+        let renamed = try JSONDecoder().decode(ContestDefinition.self,
+                                               from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertTrue(renamed.exchange.contains { $0.id == "nr" && $0.kind == .serial && $0.required })
+        XCTAssertFalse(renamed.exchange.contains { $0.id == ExchangeElementID.serial })
+        XCTAssertEqual(renamed.missingRequiredReceived(in: [ExchangeElementID.location: "SCLA"],
+                                                       workedSide: PartyLowering.insideID), [])
+    }
+
     func testCqpRowWithASerialButNoLocationEarnsNoCredit() throws {
         let cqp = try XCTUnwrap(ContestCatalog.contest(id: "cqp"))
         // An in-state entrant works everyone, so only the rule can take the
