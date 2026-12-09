@@ -25,7 +25,10 @@ The non-negotiables, so they are never a surprise:
    **Voice: phone messages are recordings made on this Mac, played by the app,
    which keys the radio around them (CAT PTT through a sound card, or the
    radio's own network audio stream); the radio's own voice memories are the
-   option where it has them (Article 11, amended 2026-08-15).** Never key on
+   option where it has them (Article 11, amended 2026-08-15).** **RTTY: tones
+   this app makes, down the path a recording takes, or the radio's own modem
+   where it has one — chosen, never fallen back to; a receive audio stream
+   keys nothing (Article 11, amended 2026-12-09).** Never key on
    connect — no `TX;`, no socket, no stream until an F-key asks.
 6. **One party, or one radio, per commit.** A scoring regression must bisect to a
    single sponsor's rules.

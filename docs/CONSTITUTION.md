@@ -531,6 +531,50 @@ Therefore:
 > program gained one from its API's documented transmit command (R22). Hence
 > the rule that every radio can be keyed for the linked program.
 
+#### RTTY: tones this app makes, or the radio's own modem
+
+**RTTY is sent one of two ways, and a radio has one default.** Either as tones
+this app makes, sent down the path a recording already takes, or by the radio's
+own modem where it has one. Where a radio has both, the operator chooses; the
+app never falls back from one to the other, for the reason the voice rules give
+— a fallback would put different text on the air than the operator expects.
+
+Therefore:
+
+- **Tones this app makes go the way a recording goes.** The message is rendered
+  to a clip and played through `AudioStreamTransmitCapable` or
+  `TransmitControlCapable`, whichever the driver conforms to, with the same
+  keying sequence, the same Esc abort and the same real end-of-message from the
+  transport. Nothing new keys a radio, and RTTY adds no keying path of its own.
+- **The radio's own modem is a capability of the driver.** Where the radio
+  accepts text over CAT and sends it itself, the driver says so with a
+  capability of its own, `TextModemCapable`, and nothing in the app layer names
+  the radio. That text feeds the same pane as the app's decoder. Per-bit
+  confidence does not exist on this path and the pane does not pretend it does.
+- **A receive audio stream may start when the operator is in RTTY.** It is not
+  a transmission and it keys nothing. It stops when the pane goes or the radio
+  disconnects. A radio that hands the app its receive audio says so with
+  `ReceiveAudioCapable`, in its driver, and nothing in the app layer names the
+  radio (Article 10).
+- **Never key on connect** is unchanged. No `TX;`, no socket, no stream that
+  sends, until an F-key, Return under ESM, repeat CQ, or the editor's test
+  button asks. A receive stream is the one stream that may open without one.
+
+> **Amended 2026-12-09.** RTTY with a built-in modem needs the radio's receive
+> audio, which no earlier text allowed for, and a way to send text that is not
+> a recording, which the voice rules did not name. The operator chose the
+> approach in two words, "Built-in modem", and then said how the Elecraft
+> radios fit it: "for kx2 and kx3 they send decoded text over cat back to the
+> radio. this works the same for using the k-series built in modem, it just
+> works over cat. … rumlog does it this way today. K3 may also do it this way."
+> The principle the article already states — own the path so it can be tested
+> and aborted, and never key a radio that has not been asked to — is unchanged:
+> a receive stream keys nothing, and a radio's own modem is chosen, never
+> fallen back to. This amendment lands in its own commit before any behaviour.
+> See
+> [`2026-12-09-rtty-built-in-modem-design.md`](superpowers/specs/2026-12-09-rtty-built-in-modem-design.md)
+> ("The constitution").
+
 ### Article 12 — Protocol provenance
 
 The driver's header comment names the document and revision it was written
@@ -555,6 +599,8 @@ A driver implements the whole `RadioDriver` surface, honestly:
 | `TransmitControlCapable` | Conformed to wherever the app can key the radio over CAT around a sound-card message; the exact bytes for on and off are tested (Article 11) |
 | `AudioStreamTransmitCapable` | Conformed to wherever the radio takes transmit audio over its own link; the setup commands, the packet bytes, the key/unkey order and every failure are tested over mock transports (Article 11) |
 | `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey — and, where the interface reports them, a refused key and a loss of transmit — are tested over a mock transport (Article 11) |
+| `ReceiveAudioCapable` | Conformed to wherever the radio can hand the app its receive audio; the exact start and stop bytes, a parsed packet, a malformed packet and a refusal are tested over a mock transport (Article 11, "RTTY") |
+| `TextModemCapable` | Reserved for the radios whose own modem takes text over CAT; defined in a later plan, and nothing is required of a driver until then (Article 11, "RTTY") |
 
 Tests drive a **mock transport**: feed captured radio responses in, assert
 parsed `RadioState` out; assert the exact bytes the driver emits for a QSY, a
