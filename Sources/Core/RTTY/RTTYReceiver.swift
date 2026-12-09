@@ -37,7 +37,9 @@ struct RTTYCharacter: Equatable, Sendable {
 ///    timing moves to the mean of all its transitions' zero crossings (on the
 ///    unclipped, linearly corrected discriminator), then leans on where the
 ///    characters before it say it should be. The start bit must be space and
-///    the stop bit mark, or nothing is printed.
+///    the stop bit mark, and the tones must have been there through the
+///    character (`characterLevel`), or nothing is printed — so noise does
+///    not print in the time the squelch takes to shut after a transmission.
 /// 5. Tuning error: while the squelch is shut a bank of mark/space pairs every
 ///    10 Hz across the tracking range finds the signal; once open, each good
 ///    character's phase turn across same-tone bit pairs corrects the offset.
@@ -83,6 +85,7 @@ final class RTTYReceiver {
     private let range: Double
     private let timingGain: Double
     private let trackingGain: Double
+    private let characterLevel: Double
 
     // MARK: State
 
@@ -241,6 +244,7 @@ final class RTTYReceiver {
         func unit(_ x: Double, _ fallback: Double) -> Double { x.isFinite ? max(0, min(1, x)) : fallback }
         timingGain = unit(settings.characterTimingGain, 0.25)
         trackingGain = unit(settings.trackingGain, 0.3)
+        characterLevel = unit(settings.characterLevel, 0.3)
         reset()
     }
 
@@ -304,8 +308,9 @@ final class RTTYReceiver {
         samples.withUnsafeBufferPointer { buffer in
             for x in buffer { input(x.isFinite ? max(-1000, min(1000, x)) : 0) }
         }
+        guard !output.isEmpty else { return [] }
         let printed = output
-        output = []
+        output.removeAll(keepingCapacity: true)
         return printed
     }
 
@@ -601,7 +606,8 @@ final class RTTYReceiver {
 
     /// Moves `start` to the mean of the character's transitions (the start
     /// edge included), each found within `reach` of where `start` puts it.
-    private func refined(_ start: Double, reach: Double, bits: inout [Bool]) -> Double {
+    private func refined(_ start: Double, reach: Double) -> Double {
+        var bits = Bits()
         for j in 0...6 { bits[j] = value(at: start + Double(j) * bit) > 0 }
         var shift = 0.0, count = 0
         for j in 0...6 where j == 0 || bits[j] != bits[j - 1] {
@@ -621,17 +627,17 @@ final class RTTYReceiver {
         // looked for close to that, and they move it only part of the way.
         // Otherwise it is timed from its crossing and its own transitions.
         var start = crossing + bit / 2
-        var bits = [Bool](repeating: false, count: 7)
+        var bits = Bits()
         var inStep = false
         if let last = lastStart, abs(start - (last + period)) <= bit / 2 {
             let predicted = last + period
-            let error = max(-bit / 4, min(bit / 4, refined(predicted, reach: bit / 3, bits: &bits) - predicted))
+            let error = max(-bit / 4, min(bit / 4, refined(predicted, reach: bit / 3) - predicted))
             start = predicted + timingGain * error
             period = max(7 * bit, min(9 * bit, period + 0.2 * timingGain * error))
             inStep = true
         } else {
             for _ in 0..<2 {
-                start = max(crossing, min(crossing + bit, refined(start, reach: bit / 2, bits: &bits)))
+                start = max(crossing, min(crossing + bit, refined(start, reach: bit / 2)))
             }
         }
         var code: UInt8 = 0
@@ -659,7 +665,7 @@ final class RTTYReceiver {
         }
         huntCursor = Int64((start + 6 * bit).rounded(.down))
         lastStart = start
-        guard squelchOpen else { return }
+        guard squelchOpen, tonesPresent(from: start) else { return }
         track(start: start, bits: bits)
         if let printed = baudot.decode(code) {
             let edge = start * Double(Self.blockLength) - edgeLag
@@ -668,9 +674,37 @@ final class RTTYReceiver {
         }
     }
 
+    /// Whether the tones were there through the character starting at
+    /// `start`: the louder channel's mean over the whole start-to-stop span
+    /// is at least `characterLevel` of the way from the noise floor to the
+    /// envelope, and over the start bit alone at least half that. After a
+    /// transmission the envelope window still holds the signal for a while,
+    /// and so does the squelch; noise framed as a character in that time
+    /// fails the span. Noise framed as a start bit just before a transmission
+    /// begins fails the start bit. (Half, for one bit: a whole-level test on
+    /// a single bit drops real characters in deep noise.)
+    private func tonesPresent(from start: Double) -> Bool {
+        let nf = (sums.markOff.mean + sums.spaceOff.mean) / 2
+        let rise = (sums.markOn.mean + sums.spaceOn.mean) / 2 - nf
+        return meanLevel(from: start, to: start + 6 * bit) >= nf + characterLevel * rise
+            && meanLevel(from: start - bit / 2, to: start + bit / 2) >= nf + characterLevel / 2 * rise
+    }
+
+    /// The louder channel's mean from block `a` to block `b`.
+    private func meanLevel(from a: Double, to b: Double) -> Double {
+        let first = Int64(a.rounded()), last = Int64(b.rounded())
+        guard last >= first else { return 0 }
+        var total = 0.0
+        for i in first...last {
+            let r = Int(i & Int64(mask))
+            total += max(magMark[r], magSpace[r])
+        }
+        return total / Double(last - first + 1)
+    }
+
     /// Tuning from a good character: the phase turned across each pair of
     /// adjacent bits on one tone, half a bit apart, in that tone's channel.
-    private func track(start: Double, bits: [Bool]) {
+    private func track(start: Double, bits: Bits) {
         let d = Int64((bit / 2).rounded())
         var sum = (re: 0.0, im: 0.0)
         for j in 1...6 where bits[j] == bits[j - 1] {
@@ -703,6 +737,16 @@ final class RTTYReceiver {
             if curvature < 0 { hz += max(-0.5, min(0.5, 0.5 * (l - r) / curvature)) * Self.gridStep }
         }
         setOffset(hz)
+    }
+}
+
+/// A character's seven bit decisions, start bit first, without an allocation.
+private struct Bits {
+    private var mask: UInt8 = 0
+
+    subscript(j: Int) -> Bool {
+        get { mask & (1 << UInt8(j)) != 0 }
+        set { if newValue { mask |= 1 << UInt8(j) } else { mask &= ~(1 << UInt8(j)) } }
     }
 }
 

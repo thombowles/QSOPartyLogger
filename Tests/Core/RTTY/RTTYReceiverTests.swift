@@ -106,6 +106,40 @@ final class RTTYReceiverTests: XCTestCase {
         assertPrintsNothing(keyed, rate: rate, "700 Hz keyed")
     }
 
+    func testPassbandNoisePrintsNothing() {
+        for seed: UInt64 in [3, 4] {
+            let noise = RTTYBench.passbandNoise(seconds: 30, sampleRate: 24_000, seed: seed)
+            assertPrintsNothing(noise.samples, rate: 24_000, "300–2700 Hz noise \(seed)")
+        }
+    }
+
+    /// When a transmission ends and the band noise goes on, nothing prints
+    /// after the last character sent, though the squelch takes a while to
+    /// shut (measured before the fix: a trailing "T" at +10 dB, "M" at 0 dB).
+    func testNothingPrintsAfterATransmissionWhenTheNoiseGoesOn() {
+        let rate = 24_000.0
+        let line = "CQ RU KE5CW KE5CW TEST W1AW 599 CT"
+        let clip = RTTYSender.clip(for: line, sampleRate: rate)
+        let signal = RTTYBench.power(of: clip)
+        let tail = VoiceAudio.silence(seconds: 5, sampleRate: rate)
+        for (seed, snr) in [(UInt64(50), 10.0), (51, 6), (52, 3), (53, 0)] {
+            // A clean transmission, then band noise.
+            let noiseAfter = RTTYBench.noise(tail, snrDB: snr, seed: seed, signalPower: signal)
+            let clean = VoiceAudio(sampleRate: rate, samples: clip.samples + noiseAfter.samples)
+            let cleanText = RTTYBench.decode(clean, settings: .standard)
+            XCTAssertEqual(cleanText, line, "clean, then noise at \(snr) dB")
+            // The transmission itself in the same noise.
+            let both = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: clip.samples + tail.samples),
+                                       snrDB: snr, seed: seed + 100, signalPower: signal)
+            let noisyText = RTTYBench.decode(both, settings: .standard)
+            XCTAssertEqual(noisyText, line, "in noise at \(snr) dB")
+        }
+        // In band-shaped noise as well.
+        let band = RTTYBench.passbandNoise(seconds: 5, sampleRate: rate, seed: 54)
+        let shaped = VoiceAudio(sampleRate: rate, samples: clip.samples + band.samples.map { $0 * 0.5 })
+        XCTAssertEqual(RTTYBench.decode(shaped, settings: .standard), line, "then 300–2700 Hz noise")
+    }
+
     func testEmptyNaNAndInfinityDoNotTrapOrPoisonTheReceiver() {
         let receiver = RTTYReceiver(sampleRate: 24_000)
         XCTAssertEqual(receiver.process([]), [])
@@ -140,14 +174,16 @@ final class RTTYReceiverTests: XCTestCase {
     /// Character error rate against SNR in 3 kHz, measured against ideal
     /// non-coherent FSK. The receiver must be within 1 dB of the theory:
     /// at each SNR, no worse than the theory 1 dB lower. Where the theory
-    /// expects errors at all (−6 dB) the rate is pooled over four noise seeds
-    /// (about 3700 characters), so one unlucky seed neither passes nor fails it.
+    /// expects errors at all (−8 to −6 dB) the rate is pooled over four noise
+    /// seeds (about 3700 characters), so one unlucky seed neither passes nor
+    /// fails it; at −8 and −7 dB both the measured rate and the theory are
+    /// well above zero, so there the 1 dB claim is a real comparison.
     func testNoiseBenchIsWithinOneDBOfNonCoherentFSK() {
         let clip = RTTYSender.clip(for: text, sampleRate: 24_000)
         var table = "RTTY noise bench (24 kHz, matched filter, optimal ATC; character error rate by edit distance)\n"
         table += "SNR(3k)  chars  measured   theory     theory-1dB\n"
-        for snr in [-6.0, -3, 0, 3, 6] {
-            let seeds: [UInt64] = snr == -6 ? [100, 101, 102, 103] : [100]
+        for snr in [-8.0, -7, -6, -3, 0, 3, 6] {
+            let seeds: [UInt64] = snr <= -6 ? [100, 101, 102, 103] : [100]
             var errors = 0.0
             for seed in seeds {
                 let noisy = RTTYBench.noise(clip, snrDB: snr, seed: seed + UInt64(snr + 10) * 1000)

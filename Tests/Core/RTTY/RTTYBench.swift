@@ -10,7 +10,10 @@ import Foundation
 enum RTTYBench {
     /// Contest traffic: CQs, calls, 599s, states and serial numbers. Only
     /// characters the code can carry; no leading or trailing space.
-    static let text: String = [
+    static let text: String = lines.joined(separator: " ")
+
+    /// The bench text's lines, each one over as an operator would send it.
+    static let lines: [String] = [
         "CQ RU KE5CW KE5CW TEST",
         "W1AW W1AW",
         "W1AW 599 CT KE5CW",
@@ -73,16 +76,24 @@ enum RTTYBench {
         "VE7CC 599 BC",
         "N0AX 599 WA WA",
         "TNX FER QSO 73",
-    ].joined(separator: " ")
+    ]
+
+    /// `s` with every run of whitespace (the line breaks and spaces the
+    /// sender frames each over with) taken as one space, trimmed.
+    static func words(_ s: String) -> String {
+        s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
 
     // MARK: Channel
 
     /// `a` plus white Gaussian noise at `snrDB` in 3 kHz. A silent clip is
     /// taken to carry the sender's unit sine (power ½), so noise added to
     /// silence is what a unit signal would get.
-    static func noise(_ a: VoiceAudio, snrDB: Double, seed: UInt64) -> VoiceAudio {
-        let power = a.samples.isEmpty ? 0 : a.samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(a.samples.count)
-        let signal = power > 0 ? power : 0.5
+    /// `signalPower`, when given, is the power the SNR is stated against
+    /// (a faded clip's mean power is its unfaded clip's).
+    static func noise(_ a: VoiceAudio, snrDB: Double, seed: UInt64, signalPower: Double? = nil) -> VoiceAudio {
+        let measured = power(of: a)
+        let signal = signalPower ?? (measured > 0 ? measured : 0.5)
         // White noise of variance σ² has σ²/(fs/2) per Hz; 3 kHz of it is
         // the SNR's denominator.
         let variance = signal / pow(10, snrDB / 10) * (a.sampleRate / 2) / 3000
@@ -91,6 +102,127 @@ enum RTTYBench {
         var out = a.samples
         for i in out.indices { out[i] += sigma * g.next() }
         return VoiceAudio(sampleRate: a.sampleRate, samples: out)
+    }
+
+    static func power(of a: VoiceAudio) -> Double {
+        a.samples.isEmpty ? 0 : a.samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(a.samples.count)
+    }
+
+    /// `seconds` of white Gaussian noise band-limited to 300–2700 Hz (a
+    /// brick wall in the frequency domain): what a receiver's SSB filter
+    /// passes with no signal in it. RMS 0.3.
+    static func passbandNoise(seconds: Double, sampleRate: Double, seed: UInt64) -> VoiceAudio {
+        let n = Int(seconds * sampleRate)
+        var g = Gaussian(seed: seed)
+        let white = (0..<n).map { _ in Double(g.next()) }
+        var spectrum = Spectrum(white)
+        let size = spectrum.size
+        for k in 0..<size {
+            let bin = k <= size / 2 ? k : size - k
+            let f = Double(bin) * sampleRate / Double(size)
+            if f < 300 || f > 2700 { spectrum.re[k] = 0; spectrum.im[k] = 0 }
+        }
+        let shaped = spectrum.inverse(count: n).re
+        let rms = (shaped.reduce(0) { $0 + $1 * $1 } / Double(max(1, n))).squareRoot()
+        let gain = rms > 0 ? 0.3 / rms : 0
+        return VoiceAudio(sampleRate: sampleRate, samples: shaped.map { Float($0 * gain) })
+    }
+
+    // MARK: Fading (ITU-R F.520-2, docs/research/itu_r_f520_2.md)
+
+    /// F.520-2 Annex 1 §2.2: two independently fading paths, equal mean
+    /// attenuation, equal frequency spreads, no frequency shift.
+    enum Path: CaseIterable, Sendable {
+        case good, moderate, poor
+
+        /// Differential time delay, seconds (F.520-2 §2.2.1–2.2.3).
+        var delay: Double {
+            switch self {
+            case .good: 0.5e-3
+            case .moderate: 1e-3
+            case .poor: 2e-3
+            }
+        }
+
+        /// Frequency spread, Hz (F.520-2 §2.2.1–2.2.3), taken as 2σ of the
+        /// tap-gain's Gaussian Doppler spectrum (F.1487-0 §2).
+        var spread: Double {
+            switch self {
+            case .good: 0.1
+            case .moderate: 0.5
+            case .poor: 1
+            }
+        }
+    }
+
+    /// `a` through a two-path Watterson channel: the analytic signal and a
+    /// copy delayed by `path.delay`, each multiplied by its own complex
+    /// Gaussian tap gain with a Gaussian Doppler spectrum of `path.spread`,
+    /// summed, real part. Mean power is the input's. Seeded, deterministic.
+    static func fade(_ a: VoiceAudio, path: Path, seed: UInt64) -> VoiceAudio {
+        let n = a.samples.count
+        guard n > 0 else { return a }
+        let rate = a.sampleRate
+        let delaySamples = path.delay * rate
+        var spectrum = Spectrum(a.samples.map(Double.init), padding: Int(delaySamples.rounded(.up)) + 1)
+        let size = spectrum.size
+        // The analytic signal: positive frequencies doubled, negative ones gone.
+        for k in 1..<size {
+            if k < size / 2 { spectrum.re[k] *= 2; spectrum.im[k] *= 2 } else if k > size / 2 { spectrum.re[k] = 0; spectrum.im[k] = 0 }
+        }
+        let direct = spectrum.inverse(count: n)
+        // The same, delayed: a phase ramp of −2πfτ on each positive frequency.
+        for k in 1..<(size / 2) {
+            let angle = -2 * Double.pi * Double(k) / Double(size) * delaySamples
+            let c = cos(angle), s = sin(angle)
+            let re = spectrum.re[k], im = spectrum.im[k]
+            spectrum.re[k] = re * c - im * s
+            spectrum.im[k] = re * s + im * c
+        }
+        let delayed = spectrum.inverse(count: n)
+
+        let first = tapGain(count: n, rate: rate, sigma: path.spread / 2, seed: seed)
+        let second = tapGain(count: n, rate: rate, sigma: path.spread / 2, seed: seed &+ 0x5EED_F520)
+        let half = 0.5.squareRoot()
+        var out = [Float](repeating: 0, count: n)
+        for i in 0..<n {
+            let one = direct.re[i] * first.re[i] - direct.im[i] * first.im[i]
+            let two = delayed.re[i] * second.re[i] - delayed.im[i] * second.im[i]
+            out[i] = Float(half * (one + two))
+        }
+        return VoiceAudio(sampleRate: rate, samples: out)
+    }
+
+    /// `count` samples at `rate` of a zero-mean complex Gaussian process of
+    /// unit mean power whose power spectrum is exp(−f²/2σ²): white noise at
+    /// 50 Hz through a Gaussian FIR, then linear interpolation.
+    static func tapGain(count: Int, rate: Double, sigma: Double, seed: UInt64) -> (re: [Double], im: [Double]) {
+        let low = 50.0
+        // h(t) = exp(−t²/2s²) has power response exp(−4π²s²f²) = exp(−f²/2σ²).
+        let s = 1 / (2 * 2.0.squareRoot() * Double.pi * sigma)
+        let half = Int((4 * s * low).rounded(.up))
+        var h = (-half...half).map { k -> Double in
+            let t = Double(k) / low
+            return exp(-t * t / (2 * s * s))
+        }
+        let energy = h.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        h = h.map { $0 / energy }
+        let lowCount = Int((Double(count) / rate * low).rounded(.up)) + 2
+        var g = Gaussian(seed: seed)
+        let unit = 0.5.squareRoot()   // re and im each carry half the power
+        let wRe = (0..<(lowCount + 2 * half)).map { _ in Double(g.next()) * unit }
+        let wIm = (0..<(lowCount + 2 * half)).map { _ in Double(g.next()) * unit }
+        var lowRe = [Double](repeating: 0, count: lowCount), lowIm = lowRe
+        vDSP_convD(wRe, 1, h, 1, &lowRe, 1, vDSP_Length(lowCount), vDSP_Length(h.count))
+        vDSP_convD(wIm, 1, h, 1, &lowIm, 1, vDSP_Length(lowCount), vDSP_Length(h.count))
+        var re = [Double](repeating: 0, count: count), im = re
+        for i in 0..<count {
+            let x = Double(i) / rate * low
+            let j = Int(x), f = x - Double(j)
+            re[i] = lowRe[j] * (1 - f) + lowRe[j + 1] * f
+            im[i] = lowIm[j] * (1 - f) + lowIm[j + 1] * f
+        }
+        return (re, im)
     }
 
     /// `a` with the band within 70 Hz of `tone` turned down by `byDB` (a
@@ -157,6 +289,28 @@ enum RTTYBench {
                     + receiver.process([Float](repeating: 0, count: Int(a.sampleRate))))
     }
 
+    /// The multi-receiver's merged text for `a`, fed the way `decode` feeds:
+    /// every burst's final text, in order, joined.
+    static func decodeMerged(_ a: VoiceAudio) -> String {
+        let receiver = RTTYMultiReceiver(sampleRate: a.sampleRate)
+        var bursts: [UUID: RTTYBurst] = [:]
+        var order: [UUID] = []
+        func take(_ changed: [RTTYBurst]) {
+            for burst in changed {
+                if bursts[burst.id] == nil { order.append(burst.id) }
+                bursts[burst.id] = burst
+            }
+        }
+        var start = 0
+        while start < a.samples.count {
+            let end = min(a.samples.count, start + 4096)
+            take(receiver.process(Array(a.samples[start..<end])))
+            start = end
+        }
+        take(receiver.process([Float](repeating: 0, count: Int(a.sampleRate))))
+        return text(of: order.flatMap { bursts[$0]!.characters })
+    }
+
     static func feed(_ receiver: RTTYReceiver, _ samples: [Float], chunk: Int) -> [RTTYCharacter] {
         var out: [RTTYCharacter] = []
         var start = 0
@@ -181,6 +335,39 @@ enum RTTYBench {
         let ebN0 = pow(10, snrDB / 10) * 3000 / RTTYTiming.baud
         let pb = 0.5 * exp(-ebN0 / 2)
         return 1 - pow(1 - pb, 7)
+    }
+}
+
+/// A whole clip's DFT, zero-padded to a power of two at least `padding`
+/// samples longer than the clip.
+struct Spectrum {
+    var re: [Double]
+    var im: [Double]
+    let size: Int
+
+    init(_ samples: [Double], padding: Int = 0) {
+        var size = 16
+        while size < samples.count + padding { size <<= 1 }
+        self.size = size
+        var input = [Double](repeating: 0, count: size)
+        for i in samples.indices { input[i] = samples[i] }
+        let zero = [Double](repeating: 0, count: size)
+        re = zero; im = zero
+        if let setup = vDSP_DFT_zop_CreateSetupD(nil, vDSP_Length(size), .FORWARD) {
+            vDSP_DFT_ExecuteD(setup, input, zero, &re, &im)
+            vDSP_DFT_DestroySetupD(setup)
+        }
+    }
+
+    /// The inverse transform's first `count` samples, scaled.
+    func inverse(count: Int) -> (re: [Double], im: [Double]) {
+        var outRe = [Double](repeating: 0, count: size), outIm = outRe
+        if let setup = vDSP_DFT_zop_CreateSetupD(nil, vDSP_Length(size), .INVERSE) {
+            vDSP_DFT_ExecuteD(setup, re, im, &outRe, &outIm)
+            vDSP_DFT_DestroySetupD(setup)
+        }
+        let scale = 1 / Double(size)
+        return (outRe[0..<count].map { $0 * scale }, outIm[0..<count].map { $0 * scale })
     }
 }
 

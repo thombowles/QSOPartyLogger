@@ -42,7 +42,33 @@ struct RTTYReceiverSettings: Equatable, Sendable {
     /// the other — reaches `squelchOpen`, and closes below `squelchClose`
     /// (0…1; two channels of noise alone average about 0.3).
     var squelchOpen: Double = 0.5
-    var squelchClose: Double = 0.42
+    var squelchClose: Double = 0.38
+    /// A character prints only if, over its start-to-stop span, the louder
+    /// tone's mean level is at least this fraction of the way from the noise
+    /// floor up to the envelope (0…1), and over its start bit at least half
+    /// of it: noise framed as a character after a transmission ends (while
+    /// the squelch is still open), or just before one begins, does not print.
+    var characterLevel: Double = 0.3
 
     static let standard = RTTYReceiverSettings()
+    /// Fast trackers for flutter: the envelopes and noise floors follow a
+    /// window of 4 bits ahead and 6 behind (about 0.2 s), so the threshold
+    /// correction keeps up with fades a few tenths of a second long.
+    static let flutter: RTTYReceiverSettings = {
+        var s = RTTYReceiverSettings()
+        s.envelopeLookAheadBits = 4
+        s.envelopeLookBehindBits = 6
+        s.squelchClose = 0.36
+        return s
+    }()
+
+    /// For selective fading, where each tone fades on its own over a second
+    /// or so: a window of 6 bits ahead and 10 behind (about 0.35 s).
+    static let selective: RTTYReceiverSettings = {
+        var s = RTTYReceiverSettings()
+        s.envelopeLookAheadBits = 6
+        s.envelopeLookBehindBits = 10
+        s.squelchClose = 0.36
+        return s
+    }()
 }
