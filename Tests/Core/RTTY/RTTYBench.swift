@@ -86,11 +86,15 @@ enum RTTYBench {
     /// `gapSeed` is given — a random extra stretch of mark, uniform in
     /// 0…`maxGap` seconds, after every character but the last (typing
     /// speed, seeded). Continuous phase, unit peak, like `RTTYSender`.
+    /// `leadIdles` idles go first (the sender's four by default); with
+    /// `framed` false the text goes as given — no line break before it, no
+    /// space after — so with no idles it starts cold.
     static func clip(for text: String, sampleRate: Double, stopBits: Double,
                      gapSeed: UInt64? = nil, maxGap: Double = 0.3,
+                     leadIdles: Int = RTTYSender.leadIdles, framed: Bool = true,
                      tones: RTTYTones = .lowerSideband) -> VoiceAudio {
-        let codes = [UInt8](repeating: Baudot.letters, count: RTTYSender.leadIdles)
-            + Baudot.encode(RTTYSender.framed(text))
+        let codes = [UInt8](repeating: Baudot.letters, count: leadIdles)
+            + Baudot.encode(framed ? RTTYSender.framed(text) : text)
         let bit = 1 / RTTYTiming.baud
         var state = gapSeed ?? 0
         func uniform() -> Double {

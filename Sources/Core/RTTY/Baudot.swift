@@ -42,8 +42,9 @@ enum Baudot {
 
     /// The codes to send for `text`, assuming the receiver starts in letters
     /// shift. Lower case is folded to upper. A shift is sent only when the
-    /// next character needs the other one; with `unshiftOnSpace`, a space
-    /// returns the receiver to letters, so the next figure re-sends FIGS.
+    /// next character needs the other one; with `unshiftOnSpace`, a space or
+    /// a line break returns the receiver to letters, so the next figure
+    /// re-sends FIGS.
     /// Characters the code cannot carry are dropped (see `unsendable`).
     static func encode(_ text: String, unshiftOnSpace: Bool = true) -> [UInt8] {
         var out: [UInt8] = []
@@ -54,8 +55,10 @@ enum Baudot {
                 if unshiftOnSpace { inFigures = false }
             } else if s == "\r" {
                 out.append(0x08)
+                if unshiftOnSpace { inFigures = false }
             } else if s == "\n" {
                 out.append(0x02)
+                if unshiftOnSpace { inFigures = false }
             } else if let code = letterCodes[s] {
                 if inFigures { out.append(letters); inFigures = false }
                 out.append(code)
@@ -113,7 +116,10 @@ enum Baudot {
 
     /// Turns received codes into characters, tracking the shift.
     struct Decoder {
-        /// A space returns the receiver to letters shift.
+        /// A space, or a carriage return or line feed, returns the receiver
+        /// to letters shift. The line break too: a station that ended in
+        /// figures ("599 05", then CR LF) would otherwise leave the next
+        /// station's callsign printing in figures until its first space.
         var unshiftOnSpace = true
         private var inFigures = false
 
@@ -125,7 +131,7 @@ enum Baudot {
             if code == Baudot.figures { inFigures = true; return nil }
             let table = inFigures ? Baudot.figureTable : Baudot.letterTable
             let s = table[Int(code)]
-            if code == Baudot.space && unshiftOnSpace { inFigures = false }
+            if unshiftOnSpace && (code == Baudot.space || code == 0x08 || code == 0x02) { inFigures = false }
             if s == Baudot.nothing || s == "\u{7}" { return nil }
             return Character(s)
         }
