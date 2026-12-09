@@ -118,9 +118,18 @@ final class RTTYReceiverTests: XCTestCase {
         }
     }
 
+
+    /// Every setting's text, and the merge's (whitespace runs taken as one
+    /// space), for `audio`.
+    private func copies(_ audio: VoiceAudio) -> [(String, String)] {
+        RTTYMultiReceiver.settings.enumerated().map { ("setting \($0.offset)", RTTYBench.words(RTTYBench.decode(audio, settings: $0.element))) }
+            + [("merged", RTTYBench.words(RTTYBench.decodeMerged(audio)))]
+    }
+
     /// When a transmission ends and the band noise goes on, nothing prints
     /// after the last character sent, though the squelch takes a while to
-    /// shut (measured before the fix: a trailing "T" at +10 dB, "M" at 0 dB).
+    /// shut (measured before the fix: a trailing "T" at +10 dB, "M" at 0 dB)
+    /// — for every setting and for the merge.
     func testNothingPrintsAfterATransmissionWhenTheNoiseGoesOn() {
         let rate = 24_000.0
         let line = "CQ RU KE5CW KE5CW TEST W1AW 599 CT"
@@ -131,19 +140,66 @@ final class RTTYReceiverTests: XCTestCase {
             // A clean transmission, then band noise.
             let noiseAfter = RTTYBench.noise(tail, snrDB: snr, seed: seed, signalPower: signal)
             let clean = VoiceAudio(sampleRate: rate, samples: clip.samples + noiseAfter.samples)
-            let cleanText = RTTYBench.decode(clean, settings: .standard)
-            XCTAssertEqual(cleanText, line, "clean, then noise at \(snr) dB")
+            for (who, text) in copies(clean) { XCTAssertEqual(text, line, "\(who): clean, then noise at \(snr) dB") }
             // The transmission itself in the same noise.
             let both = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: clip.samples + tail.samples),
                                        snrDB: snr, seed: seed + 100, signalPower: signal)
-            let noisyText = RTTYBench.decode(both, settings: .standard)
-            XCTAssertEqual(noisyText, line, "in noise at \(snr) dB")
+            for (who, text) in copies(both) { XCTAssertEqual(text, line, "\(who): in noise at \(snr) dB") }
         }
         // In band-shaped noise as well.
         let band = RTTYBench.passbandNoise(seconds: 5, sampleRate: rate, seed: 54)
         let shaped = VoiceAudio(sampleRate: rate, samples: clip.samples + band.samples.map { $0 * 0.5 })
-        XCTAssertEqual(RTTYBench.decode(shaped, settings: .standard), line, "then 300–2700 Hz noise")
+        for (who, text) in copies(shaped) { XCTAssertEqual(text, line, "\(who): then 300–2700 Hz noise") }
     }
+
+    /// The commonest thing in a contest: a strong station's over ends and,
+    /// within a few hundred milliseconds, a much weaker one answers on the
+    /// same frequency. The weak one (0 dB SNR) is 20 or 30 dB below the
+    /// strong one, 0.3 s or 1 s after it, with the sender's four idles; its
+    /// text is exact, from every setting and merged.
+    func testAWeakStationRightAfterAStrongOneIsCopiedExactly() {
+        let rate = 24_000.0
+        let strongText = "CQ RU KE5CW KE5CW TEST", weakText = "W1AW 599 CT KE5CW"
+        let strong = RTTYSender.clip(for: strongText, sampleRate: rate).samples
+        let weak = RTTYSender.clip(for: weakText, sampleRate: rate).samples
+        for (db, gap) in [(20.0, 0.3), (30.0, 0.3), (20.0, 1.0), (30.0, 1.0)] {
+            for seed: UInt64 in [77, 78, 79] {
+                let g = Float(pow(10, db / 20))
+                let samples = [Float](repeating: 0, count: Int(rate)) + strong.map { $0 * g }
+                    + [Float](repeating: 0, count: Int(gap * rate)) + weak + [Float](repeating: 0, count: Int(2 * rate))
+                // 0 dB for the weak station (unit sine, power ½).
+                let audio = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: samples), snrDB: 0, seed: seed, signalPower: 0.5)
+                for (who, text) in copies(audio) {
+                    XCTAssertEqual(text, strongText + " " + weakText, "\(who): \(db) dB weaker, \(gap) s after, seed \(seed)")
+                }
+            }
+        }
+    }
+
+    /// Other senders: two stop bits, and hand-typed text with a random pause
+    /// of up to 0.3 s after each character. Clean and at 0 and +6 dB, every
+    /// setting and the merge copy them exactly.
+    func testTwoStopBitsAndHandTypedTextAreCopiedExactly() {
+        let rate = 24_000.0
+        let text = RTTYBench.lines[0..<6].joined(separator: " ")
+        let senders: [(String, VoiceAudio)] = [
+            ("2 stop bits", RTTYBench.clip(for: text, sampleRate: rate, stopBits: 2)),
+            ("hand-typed", RTTYBench.clip(for: text, sampleRate: rate, stopBits: 1.5, gapSeed: 31)),
+        ]
+        for (name, clip) in senders {
+            let signal = RTTYBench.power(of: clip)
+            let padded = VoiceAudio(sampleRate: rate, samples: [Float](repeating: 0, count: Int(rate)) + clip.samples
+                                    + [Float](repeating: 0, count: Int(2 * rate)))
+            var cases: [(String, VoiceAudio)] = [("clean", padded)]
+            for (snr, seed) in [(0.0, UInt64(33)), (6, 34)] {
+                cases.append(("\(snr) dB", RTTYBench.noise(padded, snrDB: snr, seed: seed, signalPower: signal)))
+            }
+            for (label, audio) in cases {
+                for (who, copied) in copies(audio) { XCTAssertEqual(copied, text, "\(name), \(label), \(who)") }
+            }
+        }
+    }
+
 
     func testEmptyNaNAndInfinityDoNotTrapOrPoisonTheReceiver() {
         let receiver = RTTYReceiver(sampleRate: 24_000)

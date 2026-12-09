@@ -36,17 +36,23 @@ struct RTTYCharacter: Equatable, Sendable {
 /// 4. A character starts where the decision crosses from mark to space. Its
 ///    timing moves to the mean of all its transitions' zero crossings (on the
 ///    unclipped, linearly corrected discriminator), then leans on where the
-///    characters before it say it should be. The start bit must be space and
-///    the stop bit mark, and the tones must have been there through the
-///    character (`characterLevel`), or nothing is printed — so noise does
+///    characters before it say it should be — unless it reads cleaner timed
+///    on its own (a second stop bit, a typist's pause). The start bit must be
+///    space and the stop bit mark, and the tones must have been there through
+///    the character (`characterLevel`), or nothing is printed — so noise does
 ///    not print in the time the squelch takes to shut after a transmission.
+///    A character out of step with the one before must also clear a
+///    confidence floor and read as space a quarter bit either side of its
+///    start bit's centre, so a misframe among the idles does not print.
 /// 5. Tuning error: while the squelch is shut a bank of mark/space pairs every
 ///    10 Hz across the tracking range finds the signal; once open, each good
 ///    character's phase turn across same-tone bit pairs corrects the offset.
 /// 6. The squelch opens on contrast — how much of the two channels' level is
 ///    one tone or the other rather than both — needs both tones present, and
 ///    needs the tones to be a real part of the input, so noise, a carrier or
-///    a tone elsewhere in the passband print nothing.
+///    a tone elsewhere in the passband print nothing. Once open it holds
+///    through one steady tone (mark held between typed characters), and the
+///    letters/figures shift survives a closure shorter than a second.
 /// 7. Each character's confidence is its weakest bit's soft value.
 ///
 /// Deterministic and independent of how the samples are chunked; nothing is
@@ -90,11 +96,31 @@ final class RTTYReceiver {
     /// Time constant of the remembered signal level (`tonesPresent`).
     private static let riseHoldSeconds = 0.5
     /// The weakest-bit confidence a character must have to print when it is
-    /// not in step with the one before it — the over's first character, or
-    /// the first after a fade. Noise framed as a character just before an
-    /// over begins or just after it ends sits near zero (measured 0.01–0.03);
-    /// a character in step prints whatever its confidence.
+    /// not in step with the one before it — the over's first character, the
+    /// first after a fade, or every character typed by hand. Noise framed as
+    /// a character just before an over begins or just after it ends sits near
+    /// zero (measured 0.01–0.03); a character in step prints whatever its
+    /// confidence.
     private static let unframedConfidence = 0.1
+    /// A character not in step must also be framed on a start bit: the
+    /// threshold-corrected decision a quarter bit either side of the start
+    /// bit's centre is space by at least this much of its scale. A misframe
+    /// inside the lead idles has a "start bit" that is half mark — measured:
+    /// the stray "M" before an over at 0 dB had confidence 0.21, enough for
+    /// the floor above, and fails this. The decision, not the raw tones, so
+    /// a start bit whose space tone is deep in a selective fade still counts.
+    private static let startBitSpace = 0.3
+    /// A character this much of a bit or more late against the lattice is
+    /// also timed from its own crossing, and the framing that reads cleaner
+    /// by `retimeMargin` (mean soft value, 0…1) is kept: two stop bits, or a
+    /// typist's pause shorter than half a bit.
+    private static let retimeLate = 0.25
+    private static let retimeMargin = 0.15
+    /// The letters/figures shift survives a squelch closure shorter than
+    /// this (seconds): a typist's pause keeps its shift, a new station after
+    /// a gap starts in letters.
+    private static let shiftHoldSeconds = 1.0
+    private var closedAt: Double?
 
     // MARK: State
 
@@ -315,6 +341,7 @@ final class RTTYReceiver {
         lastStart = nil
         heldRise = 0
         heldRiseAt = 0
+        closedAt = nil
         period = RTTYTiming.bitsPerCharacter * bit
         output = []
     }
@@ -551,11 +578,20 @@ final class RTTYReceiver {
         let inBand = inputPower > 0 && level * level >= Self.inBandFloor * inputPower
         let wasOpen = squelchOpen
         if squelchOpen {
-            squelchOpen = inBand && contrast >= settings.squelchClose && balance >= 0.03
+            // Once open, a window of one steady tone holds it open: a typist's
+            // pause is mark, and in the flutter setting's 0.2 s window a
+            // pause of that length left the balance at exactly zero, shut
+            // the squelch mid-word and lost the shift (measured: every
+            // letters shift after a figure in the hand-typed bench).
+            squelchOpen = inBand && contrast >= settings.squelchClose
         } else {
             squelchOpen = inBand && contrast >= settings.squelchOpen && balance >= 0.05
         }
-        if wasOpen && !squelchOpen { baudot.reset() }
+        if wasOpen && !squelchOpen { closedAt = Double(t) }
+        if !wasOpen && squelchOpen, let closed = closedAt,
+           Double(t) - closed >= Self.shiftHoldSeconds * Self.blockRate {
+            baudot.reset()
+        }
 
         frame(through: t)
     }
@@ -642,7 +678,6 @@ final class RTTYReceiver {
         // looked for close to that, and they move it only part of the way.
         // Otherwise it is timed from its crossing and its own transitions.
         var start = crossing + bit / 2
-        var bits = Bits()
         var inStep = false
         if let last = lastStart, abs(start - (last + period)) <= bit / 2 {
             let predicted = last + period
@@ -650,20 +685,28 @@ final class RTTYReceiver {
             start = predicted + timingGain * error
             period = max(7 * bit, min(9 * bit, period + 0.2 * timingGain * error))
             inStep = true
-        } else {
-            for _ in 0..<2 {
-                start = max(crossing, min(crossing + bit, refined(start, reach: bit / 2)))
+            if crossing + bit / 2 - predicted > Self.retimeLate * bit {
+                // Late against the lattice — a second stop bit, or a short
+                // pause: time it from its own crossing too, and keep that if
+                // it reads clearly cleaner.
+                let own = ownTiming(crossing)
+                if clarity(own) > clarity(start) + Self.retimeMargin { start = own }
             }
+        } else {
+            start = ownTiming(crossing)
         }
-        var code: UInt8 = 0
-        var confidence = 1.0
-        for j in 0...6 {
-            let x = start + Double(j) * bit
-            let v = value(at: x)
-            bits[j] = v > 0
-            let unit = scale[Int(Int64(x.rounded()) & Int64(mask))]
-            confidence = min(confidence, unit > 0 ? min(1, abs(v) / unit) : 0)
-            if (1...5).contains(j) && v > 0 { code |= 1 << UInt8(j - 1) }
+        var (bits, code, confidence) = read(start)
+        if inStep && (bits[0] || !bits[6]) {
+            // The lattice framed no character here; if the character's own
+            // crossing frames one, it is a character out of step (a pause
+            // that moved it less than half a bit), not a lost one.
+            let own = ownTiming(crossing)
+            let again = read(own)
+            if !again.bits[0], again.bits[6] {
+                start = own
+                (bits, code, confidence) = again
+                inStep = false
+            }
         }
         armed = false
         guard !bits[0], bits[6] else {
@@ -680,7 +723,13 @@ final class RTTYReceiver {
         }
         huntCursor = Int64((start + 6 * bit).rounded(.down))
         lastStart = start
-        guard squelchOpen, inStep || confidence >= Self.unframedConfidence, tonesPresent(from: start) else { return }
+        // In step, a character prints if the tones are there. Out of step it
+        // must also be framed on a real start bit, and not be noise: see
+        // `unframedConfidence` and `startBitSpace`.
+        guard squelchOpen, tonesPresent(from: start) else { return }
+        guard inStep || (confidence >= Self.unframedConfidence
+                         && soft(start - bit / 4) <= -Self.startBitSpace
+                         && soft(start + bit / 4) <= -Self.startBitSpace) else { return }
         track(start: start, bits: bits)
         if let printed = baudot.decode(code) {
             let edge = start * Double(Self.blockLength) - edgeLag
@@ -688,6 +737,40 @@ final class RTTYReceiver {
             output.append(RTTYCharacter(character: printed, confidence: Float(confidence), time: time))
         }
     }
+
+    /// A start bit's centre timed from its own crossing and transitions.
+    private func ownTiming(_ crossing: Double) -> Double {
+        var start = crossing + bit / 2
+        for _ in 0..<2 {
+            start = max(crossing, min(crossing + bit, refined(start, reach: bit / 2)))
+        }
+        return start
+    }
+
+    /// The seven bits read from a start bit centred at `start`: the bits
+    /// (true is mark), the five-bit code, and the weakest bit's soft value.
+    private func read(_ start: Double) -> (bits: Bits, code: UInt8, confidence: Double) {
+        var bits = Bits()
+        var code: UInt8 = 0
+        var confidence = 1.0
+        for j in 0...6 {
+            let x = start + Double(j) * bit
+            let v = value(at: x)
+            bits[j] = v > 0
+            let unit = scale[Int(Int64(x.rounded()) & Int64(mask))]
+            confidence = min(confidence, unit > 0 ? min(1, abs(v) / unit) : 0)
+            if (1...5).contains(j) && v > 0 { code |= 1 << UInt8(j - 1) }
+        }
+        return (bits, code, confidence)
+    }
+
+    /// The threshold-corrected decision at block `x` against its scale
+    /// (mark positive).
+    private func soft(_ x: Double) -> Double {
+        let unit = scale[Int(Int64(x.rounded()) & Int64(mask))]
+        return unit > 0 ? value(at: x) / unit : 0
+    }
+
 
     /// Whether the tones were there through the character starting at
     /// `start`: over its whole start-to-stop span the louder channel's mean
@@ -703,7 +786,14 @@ final class RTTYReceiver {
     /// `riseHoldSeconds`: a few tenths of a second after an over ends the
     /// window holds mostly noise, whose own "envelope" the noise would pass.
     /// Half a second is short beside the bench's fades (measured: no faded
-    /// cell got worse by more than one character).
+    /// cell got worse by more than one character). It is also why a station
+    /// answering right after a much stronger one can lose its first
+    /// character: measured 2026-12-09, a 0 dB station 0.3 s or 1 s after one
+    /// 20 or 30 dB stronger copies exactly (the sender's four lead idles
+    /// cover the hold); 40 dB stronger and 0.3 s after, its first character
+    /// is lost on every setting. A 0.25 s hold keeps that character but lets
+    /// noise after a strong over print again ("V", "F" at 20–40 dB), so the
+    /// hold stays at 0.5 s.
     private func tonesPresent(from start: Double) -> Bool {
         let nf = (sums.markOff.mean + sums.spaceOff.mean) / 2
         let rise = max(0, (sums.markOn.mean + sums.spaceOn.mean) / 2 - nf)
@@ -712,6 +802,18 @@ final class RTTYReceiver {
         heldRiseAt = max(heldRiseAt, start)
         return meanLevel(from: start, to: start + 6 * bit) >= nf + characterLevel * heldRise
             && meanLevel(from: start - bit / 2, to: start + bit / 2) >= nf + characterLevel / 2 * heldRise
+    }
+
+    /// How cleanly a character framed from `start` reads: the mean, over its
+    /// seven bits, of each bit's soft value against the scale (0…1).
+    private func clarity(_ start: Double) -> Double {
+        var total = 0.0
+        for j in 0...6 {
+            let x = start + Double(j) * bit
+            let unit = scale[Int(Int64(x.rounded()) & Int64(mask))]
+            total += unit > 0 ? min(1, abs(value(at: x)) / unit) : 0
+        }
+        return total / 7
     }
 
     /// The louder channel's mean from block `a` to block `b`.

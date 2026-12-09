@@ -217,39 +217,79 @@ final class RTTYMultiReceiverTests: XCTestCase {
     }
 
     /// Ten minutes of back-to-back overs (half a second apart, so the squelch
-    /// never shuts for a second): bursts are cut at the cap, and the work per
-    /// second of audio does not grow with the length of the stream.
-    func testTenMinutesOfContinuousTrafficStaysBounded() {
-        var samples: [Float] = []
-        var line = 0
-        while Double(samples.count) < 600 * rate {
-            samples += RTTYSender.clip(for: RTTYBench.lines[line % RTTYBench.lines.count], sampleRate: rate).samples
-            samples += [Float](repeating: 0, count: Int(0.5 * rate))
-            line += 1
-        }
-        samples = Array(samples.prefix(Int(600 * rate)))
-        let noisy = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: samples), snrDB: 10, seed: 90,
-                                    signalPower: 0.5).samples
-        let receiver = RTTYMultiReceiver(sampleRate: rate)
-        var bursts: [UUID: RTTYBurst] = [:]
+    /// never shuts for a second), fed in 0.1 s slices; every burst's latest
+    /// state, in order of first appearance, and the CPU each minute took.
+    private func run(_ samples: [Float], maxBurstSeconds: TimeInterval = RTTYMultiReceiver.maxBurstSeconds)
+        -> (bursts: [RTTYBurst], perMinute: [Double]) {
+        let receiver = RTTYMultiReceiver(sampleRate: rate, maxBurstSeconds: maxBurstSeconds)
+        let collector = Collector()
         var perMinute: [Double] = []
         let minute = Int(60 * rate)
         var n = 0
-        while n < noisy.count {
+        while n < samples.count {
             let started = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-            let stop = min(noisy.count, n + minute)
+            let stop = min(samples.count, n + minute)
             while n < stop {
                 let end = min(stop, n + 2400)
-                for burst in receiver.process(Array(noisy[n..<end])) { bursts[burst.id] = burst }
+                collector.take(receiver.process(Array(samples[n..<end])))
                 n = end
             }
             perMinute.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - started) / 1e9 / 60)
         }
+        collector.take(receiver.process([Float](repeating: 0, count: Int(3 * rate))))
+        return (collector.list, perMinute)
+    }
+
+    private func continuousTraffic(seconds: Double) -> (samples: [Float], sent: String) {
+        var samples: [Float] = []
+        var sent: [String] = []
+        var line = 0
+        while Double(samples.count) < seconds * rate {
+            let text = RTTYBench.lines[line % RTTYBench.lines.count]
+            samples += RTTYSender.clip(for: text, sampleRate: rate).samples
+            samples += [Float](repeating: 0, count: Int(0.5 * rate))
+            sent.append(text)
+            line += 1
+        }
+        return (samples, sent.joined(separator: " "))
+    }
+
+    /// Bursts are cut by time, at a space: every setting's characters go to
+    /// one side of the cut or the other by their own timing, so nothing at a
+    /// cut is lost or doubled, and no word is split across two bursts.
+    func testTenMinutesOfContinuousTrafficIsCutAtSpacesAndStaysBounded() {
+        let (samples, sent) = continuousTraffic(seconds: 600)
+        let (bursts, perMinute) = run(samples)
         print(String(format: "RTTY multi-receiver, 10 min continuous: %d bursts; CPU per audio second, first minute %.4f, last minute %.4f",
                      bursts.count, perMinute.first ?? 0, perMinute.last ?? 0))
-        XCTAssertGreaterThanOrEqual(bursts.count, 5)
-        for burst in bursts.values { XCTAssertLessThanOrEqual(burst.characters.count, RTTYMultiReceiver.maxBurstCharacters) }
+        XCTAssertGreaterThanOrEqual(bursts.count, 9)
+        XCTAssertTrue(bursts.allSatisfy(\.isComplete))
+        for burst in bursts {
+            let span = (burst.characters.last?.time ?? 0) - (burst.characters.first?.time ?? 0)
+            XCTAssertLessThanOrEqual(span, RTTYMultiReceiver.maxBurstSeconds + 1, "a burst ran \(span) s")
+        }
+        XCTAssertEqual(RTTYBench.words(bursts.map(\.text).joined()), sent)
+        for k in bursts.indices.dropLast() {
+            let end = bursts[k].text.last, start = bursts[k + 1].text.first
+            XCTAssertTrue(end?.isWhitespace == true || start?.isWhitespace == true,
+                          "burst \(k) ends …\(bursts[k].text.suffix(12).debugDescription), next begins \(bursts[k + 1].text.prefix(12).debugDescription)…")
+        }
         XCTAssertLessThan(perMinute.last!, 1.5 * perMinute.first! + 0.002)
+    }
+
+    /// The same at +6 dB: cutting costs no copy — the error rate equals one
+    /// endless burst's.
+    func testCuttingBurstsCostsNoCopyInNoise() {
+        let (clean, sent) = continuousTraffic(seconds: 600)
+        let noisy = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: clean), snrDB: 6, seed: 91, signalPower: 0.5).samples
+        let cut = run(noisy).bursts
+        let endless = run(noisy, maxBurstSeconds: .infinity).bursts
+        XCTAssertEqual(endless.count, 1)
+        XCTAssertGreaterThanOrEqual(cut.count, 9)
+        let cutRate = RTTYBench.errorRate(sent: sent, received: RTTYBench.words(cut.map(\.text).joined()))
+        let endlessRate = RTTYBench.errorRate(sent: sent, received: RTTYBench.words(endless.map(\.text).joined()))
+        print(String(format: "RTTY multi-receiver, 10 min at +6 dB: cut %.5f, one burst %.5f", cutRate, endlessRate))
+        XCTAssertEqual(cutRate, endlessRate, accuracy: 1e-9)
     }
 
     func testAlternatesAreTheOtherSettingsTextWhereItDiffers() {

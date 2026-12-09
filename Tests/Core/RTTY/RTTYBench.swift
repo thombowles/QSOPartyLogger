@@ -78,6 +78,58 @@ enum RTTYBench {
         "TNX FER QSO 73",
     ]
 
+    // MARK: Other senders
+
+    /// What another station's software, or a hand on a keyboard, sends:
+    /// `text` framed as `RTTYSender` frames it (four idles, a line break
+    /// first, a space after), but with `stopBits` stop bits, and — when
+    /// `gapSeed` is given — a random extra stretch of mark, uniform in
+    /// 0…`maxGap` seconds, after every character but the last (typing
+    /// speed, seeded). Continuous phase, unit peak, like `RTTYSender`.
+    static func clip(for text: String, sampleRate: Double, stopBits: Double,
+                     gapSeed: UInt64? = nil, maxGap: Double = 0.3,
+                     tones: RTTYTones = .lowerSideband) -> VoiceAudio {
+        let codes = [UInt8](repeating: Baudot.letters, count: RTTYSender.leadIdles)
+            + Baudot.encode(RTTYSender.framed(text))
+        let bit = 1 / RTTYTiming.baud
+        var state = gapSeed ?? 0
+        func uniform() -> Double {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return Double((z ^ (z >> 31)) >> 11) / 9_007_199_254_740_992
+        }
+        // Every tone change, as (mark?, ends at, in seconds).
+        var segments: [(mark: Bool, end: Double)] = []
+        var t = 0.0
+        for (i, code) in codes.enumerated() {
+            t += bit
+            segments.append((false, t))
+            for b in 0..<RTTYTiming.dataBits {
+                t += bit
+                segments.append(((code >> UInt8(b)) & 1 == 1, t))
+            }
+            t += stopBits * bit
+            if gapSeed != nil && i < codes.count - 1 { t += uniform() * maxGap }
+            segments.append((true, t))
+        }
+        let count = Int((t * sampleRate).rounded())
+        let markStep = 2 * Double.pi * tones.mark / sampleRate
+        let spaceStep = 2 * Double.pi * tones.space / sampleRate
+        var samples = [Float](repeating: 0, count: count)
+        var phase = 0.0
+        var k = 0
+        for n in 0..<count {
+            let time = Double(n) / sampleRate
+            while k < segments.count - 1 && time >= segments[k].end { k += 1 }
+            samples[n] = Float(sin(phase))
+            phase += segments[k].mark ? markStep : spaceStep
+            if phase >= 2 * Double.pi { phase -= 2 * Double.pi }
+        }
+        return VoiceAudio(sampleRate: sampleRate, samples: samples)
+    }
+
     /// `s` with every run of whitespace (the line breaks and spaces the
     /// sender frames each over with) taken as one space, trimmed.
     static func words(_ s: String) -> String {
