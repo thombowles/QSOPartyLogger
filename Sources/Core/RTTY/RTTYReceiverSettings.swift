@@ -45,7 +45,8 @@ struct RTTYReceiverSettings: Equatable, Sendable {
     var squelchClose: Double = 0.38
     /// A character prints only if, over its start-to-stop span, the louder
     /// tone's mean level is at least this fraction of the way from the noise
-    /// floor up to the envelope (0…1), and over its start bit at least half
+    /// floor up to the signal's level — the envelope, or the level it had
+    /// lately if that is higher (0…1) — and over its start bit at least half
     /// of it: noise framed as a character after a transmission ends (while
     /// the squelch is still open), or just before one begins, does not print.
     var characterLevel: Double = 0.3

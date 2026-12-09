@@ -117,6 +117,141 @@ final class RTTYMultiReceiverTests: XCTestCase {
         }
     }
 
+    /// When a setting other than the standard is shown, the offset is that
+    /// setting's: overs 40 Hz high through the poor path, where the shorter
+    /// windows win some overs.
+    func testOffsetFollowsANonStandardSettingWhenItIsShown() {
+        let tones = RTTYTones(mark: 2165, space: 2335)
+        var samples: [Float] = []
+        var signal: [Float] = []
+        for over in RTTYFadingBenchTests.overs {
+            let clip = RTTYSender.clip(for: over, sampleRate: rate, tones: tones).samples
+            samples += clip + [Float](repeating: 0, count: Int(2 * rate))
+            signal += clip
+        }
+        let power = RTTYBench.power(of: VoiceAudio(sampleRate: rate, samples: signal))
+        let faded = RTTYBench.fade(VoiceAudio(sampleRate: rate, samples: samples), path: .poor, seed: 523)
+        let noisy = RTTYBench.noise(faded, snrDB: 12, seed: 61, signalPower: power).samples
+        let receiver = RTTYMultiReceiver(sampleRate: rate)
+        var shownOffsets: [Double] = []
+        var n = 0
+        while n < noisy.count {
+            let end = min(noisy.count, n + 2400)
+            _ = receiver.process(Array(noisy[n..<end]))
+            n = end
+            let shown = receiver.shownSetting
+            XCTAssertEqual(receiver.offsetHz, receiver.settingOffsetsHz[shown])
+            if receiver.isSquelchOpen && shown != 0 { shownOffsets.append(receiver.offsetHz) }
+        }
+        XCTAssertGreaterThan(shownOffsets.count, 10, "no over showed another setting")
+        // Through the poor path the offset wanders with the fades; most of
+        // the time it is near the signal.
+        let near = shownOffsets.filter { abs($0 - 40) <= 10 }.count
+        XCTAssertGreaterThan(Double(near), 0.5 * Double(shownOffsets.count), "\(shownOffsets)")
+    }
+
+    func testNoiseMakesNoBurstsAndNeverOpensTheSquelch() {
+        let silence = VoiceAudio.silence(seconds: 30, sampleRate: rate)
+        var inputs: [(String, [Float])] = []
+        for seed: UInt64 in [71, 72] {
+            inputs.append(("white \(seed)", RTTYBench.noise(silence, snrDB: 0, seed: seed).samples))
+            inputs.append(("passband \(seed)", RTTYBench.passbandNoise(seconds: 30, sampleRate: rate, seed: seed).samples))
+        }
+        for (name, samples) in inputs {
+            let receiver = RTTYMultiReceiver(sampleRate: rate)
+            var bursts: [RTTYBurst] = []
+            var n = 0
+            var opened = false
+            while n < samples.count {
+                let end = min(samples.count, n + 2400)
+                bursts += receiver.process(Array(samples[n..<end]))
+                opened = opened || receiver.isSquelchOpen
+                n = end
+            }
+            XCTAssertEqual(bursts, [], name)
+            XCTAssertFalse(opened, name)
+        }
+    }
+
+    /// A short over after seconds of noise, with the sender's four idles
+    /// ahead of it, with one, and with none (other software may send none).
+    /// With at least one idle the text is exact, from every setting alone and
+    /// merged. With none, the over's first character — the carriage return
+    /// the sender puts first — has only noise before its start bit, so its
+    /// leading edge may be misplaced and it may print as one wrong letter
+    /// (measured: "H", whose code differs from CR's by one bit shift); the
+    /// pinned bound, for the standard setting and merged, is the over itself
+    /// exact after at most that one character. (The flutter setting alone,
+    /// with no idles, was measured once framing the whole over out of step at
+    /// 0 dB — characters back to back give it no idle to re-find the start
+    /// bits — so it is held to nothing here; the merge must not choose it.)
+    func testAShortOverAfterNoiseIsCopiedExactlyWithFourOneOrNoIdles() {
+        let over = "W1AW 599 CT KE5CW"
+        let full = RTTYSender.clip(for: over, sampleRate: rate).samples
+        let idle = RTTYTiming.bitsPerCharacter / RTTYTiming.baud * rate
+        for idles in [4, 1, 0] {
+            let clip = Array(full[Int((Double(RTTYSender.leadIdles - idles) * idle).rounded())...])
+            let power = RTTYBench.power(of: VoiceAudio(sampleRate: rate, samples: clip))
+            let audio = VoiceAudio(sampleRate: rate, samples: [Float](repeating: 0, count: Int(2.5 * rate)) + clip
+                                   + [Float](repeating: 0, count: Int(2 * rate)))
+            for snr in [0.0, 3, 6] {
+                for seed: UInt64 in [80, 81, 82, 83] {
+                    let noisy = RTTYBench.noise(audio, snrDB: snr, seed: seed * 100 + UInt64(snr) * 10 + UInt64(idles),
+                                                signalPower: power)
+                    let name = "\(idles) idles, \(snr) dB, seed \(seed)"
+                    var copies = RTTYMultiReceiver.settings.enumerated().map { ("setting \($0.offset)", RTTYBench.decode(noisy, settings: $0.element)) }
+                    copies.append(("merged", RTTYBench.decodeMerged(noisy)))
+                    for (who, got) in copies {
+                        let text = RTTYBench.words(got)
+                        if idles > 0 {
+                            XCTAssertEqual(text, over, "\(who), \(name)")
+                        } else if who == "setting 0" || who == "merged" {
+                            // At most the first character wrong.
+                            XCTAssertTrue(text == over || (text.hasSuffix(" " + over) && text.count <= over.count + 2),
+                                          "\(who), \(name): \(got.debugDescription)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Ten minutes of back-to-back overs (half a second apart, so the squelch
+    /// never shuts for a second): bursts are cut at the cap, and the work per
+    /// second of audio does not grow with the length of the stream.
+    func testTenMinutesOfContinuousTrafficStaysBounded() {
+        var samples: [Float] = []
+        var line = 0
+        while Double(samples.count) < 600 * rate {
+            samples += RTTYSender.clip(for: RTTYBench.lines[line % RTTYBench.lines.count], sampleRate: rate).samples
+            samples += [Float](repeating: 0, count: Int(0.5 * rate))
+            line += 1
+        }
+        samples = Array(samples.prefix(Int(600 * rate)))
+        let noisy = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: samples), snrDB: 10, seed: 90,
+                                    signalPower: 0.5).samples
+        let receiver = RTTYMultiReceiver(sampleRate: rate)
+        var bursts: [UUID: RTTYBurst] = [:]
+        var perMinute: [Double] = []
+        let minute = Int(60 * rate)
+        var n = 0
+        while n < noisy.count {
+            let started = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+            let stop = min(noisy.count, n + minute)
+            while n < stop {
+                let end = min(stop, n + 2400)
+                for burst in receiver.process(Array(noisy[n..<end])) { bursts[burst.id] = burst }
+                n = end
+            }
+            perMinute.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - started) / 1e9 / 60)
+        }
+        print(String(format: "RTTY multi-receiver, 10 min continuous: %d bursts; CPU per audio second, first minute %.4f, last minute %.4f",
+                     bursts.count, perMinute.first ?? 0, perMinute.last ?? 0))
+        XCTAssertGreaterThanOrEqual(bursts.count, 5)
+        for burst in bursts.values { XCTAssertLessThanOrEqual(burst.characters.count, RTTYMultiReceiver.maxBurstCharacters) }
+        XCTAssertLessThan(perMinute.last!, 1.5 * perMinute.first! + 0.002)
+    }
+
     func testAlternatesAreTheOtherSettingsTextWhereItDiffers() {
         let receiver = RTTYMultiReceiver(sampleRate: rate)
         let collector = Collector()

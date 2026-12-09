@@ -86,8 +86,20 @@ final class RTTYReceiver {
     private let timingGain: Double
     private let trackingGain: Double
     private let characterLevel: Double
+    private let riseHoldBlocks: Double
+    /// Time constant of the remembered signal level (`tonesPresent`).
+    private static let riseHoldSeconds = 0.5
+    /// The weakest-bit confidence a character must have to print when it is
+    /// not in step with the one before it — the over's first character, or
+    /// the first after a fade. Noise framed as a character just before an
+    /// over begins or just after it ends sits near zero (measured 0.01–0.03);
+    /// a character in step prints whatever its confidence.
+    private static let unframedConfidence = 0.1
 
     // MARK: State
+
+    private var heldRise = 0.0
+    private var heldRiseAt = 0.0
 
     private let history: UnsafeMutablePointer<Float>   // doubled ring
     private var historyWrite = 0
@@ -229,6 +241,7 @@ final class RTTYReceiver {
         lookAhead = ahead
         window = ahead + blocks(settings.envelopeLookBehindBits, 24) + 1
         var c = 64
+        riseHoldBlocks = Self.riseHoldSeconds * Self.blockRate
         while c < window + Int(12 * bit) + 64 { c <<= 1 }
         capacity = c
         mask = c - 1
@@ -300,6 +313,8 @@ final class RTTYReceiver {
         armed = false
         pendingCrossing = nil
         lastStart = nil
+        heldRise = 0
+        heldRiseAt = 0
         period = RTTYTiming.bitsPerCharacter * bit
         output = []
     }
@@ -665,7 +680,7 @@ final class RTTYReceiver {
         }
         huntCursor = Int64((start + 6 * bit).rounded(.down))
         lastStart = start
-        guard squelchOpen, tonesPresent(from: start) else { return }
+        guard squelchOpen, inStep || confidence >= Self.unframedConfidence, tonesPresent(from: start) else { return }
         track(start: start, bits: bits)
         if let printed = baudot.decode(code) {
             let edge = start * Double(Self.blockLength) - edgeLag
@@ -675,19 +690,28 @@ final class RTTYReceiver {
     }
 
     /// Whether the tones were there through the character starting at
-    /// `start`: the louder channel's mean over the whole start-to-stop span
-    /// is at least `characterLevel` of the way from the noise floor to the
-    /// envelope, and over the start bit alone at least half that. After a
-    /// transmission the envelope window still holds the signal for a while,
-    /// and so does the squelch; noise framed as a character in that time
-    /// fails the span. Noise framed as a start bit just before a transmission
+    /// `start`: over its whole start-to-stop span the louder channel's mean
+    /// is at least `characterLevel` of the way from the noise floor up to the
+    /// signal's level, and over its start bit at least half that. Noise
+    /// framed as a character after an over ends, while the squelch is still
+    /// open, fails the span; noise framed as a start bit just before an over
     /// begins fails the start bit. (Half, for one bit: a whole-level test on
     /// a single bit drops real characters in deep noise.)
+    ///
+    /// The signal's level is the envelope window's, or — when that is lower —
+    /// the level the signal last had, fading with a time constant of
+    /// `riseHoldSeconds`: a few tenths of a second after an over ends the
+    /// window holds mostly noise, whose own "envelope" the noise would pass.
+    /// Half a second is short beside the bench's fades (measured: no faded
+    /// cell got worse by more than one character).
     private func tonesPresent(from start: Double) -> Bool {
         let nf = (sums.markOff.mean + sums.spaceOff.mean) / 2
-        let rise = (sums.markOn.mean + sums.spaceOn.mean) / 2 - nf
-        return meanLevel(from: start, to: start + 6 * bit) >= nf + characterLevel * rise
-            && meanLevel(from: start - bit / 2, to: start + bit / 2) >= nf + characterLevel / 2 * rise
+        let rise = max(0, (sums.markOn.mean + sums.spaceOn.mean) / 2 - nf)
+        let elapsed = max(0, start - heldRiseAt)
+        heldRise = max(rise, heldRise * exp(-elapsed / riseHoldBlocks))
+        heldRiseAt = max(heldRiseAt, start)
+        return meanLevel(from: start, to: start + 6 * bit) >= nf + characterLevel * heldRise
+            && meanLevel(from: start - bit / 2, to: start + bit / 2) >= nf + characterLevel / 2 * heldRise
     }
 
     /// The louder channel's mean from block `a` to block `b`.

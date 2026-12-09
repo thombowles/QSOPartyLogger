@@ -66,18 +66,23 @@ final class RTTYReceiverTests: XCTestCase {
 
     // MARK: Squelch: nothing in, nothing out
 
+    /// For every setting the multi-receiver runs: the squelch never opens and
+    /// nothing prints.
     private func assertPrintsNothing(_ samples: [Float], rate: Double, _ name: String) {
-        let receiver = RTTYReceiver(sampleRate: rate)
-        var printed: [RTTYCharacter] = []
-        var start = 0
-        while start < samples.count {
-            let end = min(samples.count, start + 4096)
-            printed += receiver.process(Array(samples[start..<end]))
-            XCTAssertFalse(receiver.isSquelchOpen, "\(name): squelch opened at \(Double(end) / rate) s")
-            if receiver.isSquelchOpen { break }
-            start = end
+        for (index, settings) in RTTYMultiReceiver.settings.enumerated() {
+            let receiver = RTTYReceiver(sampleRate: rate, settings: settings)
+            var printed: [RTTYCharacter] = []
+            var start = 0
+            while start < samples.count {
+                let end = min(samples.count, start + 4096)
+                printed += receiver.process(Array(samples[start..<end]))
+                XCTAssertFalse(receiver.isSquelchOpen, "\(name), setting \(index): squelch opened at \(Double(end) / rate) s")
+                if receiver.isSquelchOpen { break }
+                start = end
+            }
+            XCTAssertEqual(printed.count, 0,
+                           "\(name), setting \(index): printed \(String(printed.map(\.character)).debugDescription)")
         }
-        XCTAssertEqual(printed.count, 0, "\(name): printed \(String(printed.map(\.character)).debugDescription)")
     }
 
     func testNoiseSilenceACarrierAndAKeyedToneEachPrintNothing() {
@@ -122,7 +127,7 @@ final class RTTYReceiverTests: XCTestCase {
         let clip = RTTYSender.clip(for: line, sampleRate: rate)
         let signal = RTTYBench.power(of: clip)
         let tail = VoiceAudio.silence(seconds: 5, sampleRate: rate)
-        for (seed, snr) in [(UInt64(50), 10.0), (51, 6), (52, 3), (53, 0)] {
+        for (seed, snr) in [(UInt64(50), 10.0), (51, 6), (52, 3), (53, 0), (55, 6), (56, 3), (57, 0), (58, 0)] {
             // A clean transmission, then band noise.
             let noiseAfter = RTTYBench.noise(tail, snrDB: snr, seed: seed, signalPower: signal)
             let clean = VoiceAudio(sampleRate: rate, samples: clip.samples + noiseAfter.samples)

@@ -10,7 +10,8 @@ struct RTTYBurst: Identifiable, Equatable, Sendable {
     /// The chosen setting's characters.
     var characters: [RTTYCharacter]
     /// True once every setting's squelch has been shut for
-    /// `RTTYMultiReceiver.hangTime`; the burst changes no more.
+    /// `RTTYMultiReceiver.hangTime`, or a setting has printed
+    /// `RTTYMultiReceiver.maxBurstCharacters` into it; it changes no more.
     var isComplete: Bool
     var text: String { String(characters.map(\.character)) }
     /// The other settings' text for the same transmission, where it differs
@@ -43,6 +44,12 @@ final class RTTYMultiReceiver {
     static let switchMargin = 0.05
     static let switchFloor = 0.5
 
+    /// A burst is complete once any setting has printed this many characters
+    /// into it, and the next characters start a new one: a CQ loop or overs
+    /// closer together than `hangTime` would otherwise keep one burst open
+    /// for a whole session.
+    static let maxBurstCharacters = 400
+
     let sampleRate: Double
     let tones: RTTYTones
 
@@ -57,9 +64,13 @@ final class RTTYMultiReceiver {
     private var ring: [Float]
     private var ringWrite = 0
 
+    /// The burst being heard. Characters, texts and scores grow by what each
+    /// slice adds; the `RTTYBurst` the caller sees is built once per
+    /// `process` call that changed it.
     private struct Building {
-        var burst: RTTYBurst
+        let id = UUID()
         var perSetting: [[RTTYCharacter]]
+        var texts: [String]
         /// Each setting's sum of confidences.
         var scores: [Double]
         var chosen = 0
@@ -78,7 +89,14 @@ final class RTTYMultiReceiver {
     /// The tuning error of the setting being shown, in Hz (positive when the
     /// signal is higher than the tones). Meaningful only while
     /// `isSquelchOpen`.
-    var offsetHz: Double { receivers[current?.chosen ?? 0].offsetHz }
+    var offsetHz: Double { receivers[shownSetting].offsetHz }
+
+    /// The index in `settings` of the setting the current burst shows (the
+    /// standard's, 0, when there is no burst).
+    var shownSetting: Int { current?.chosen ?? 0 }
+
+    /// Every setting's own tuning error, in `settings` order.
+    var settingOffsetsHz: [Double] { receivers.map(\.offsetHz) }
 
     /// True while any setting's squelch is open.
     var isSquelchOpen: Bool { receivers.contains { $0.isSquelchOpen } }
@@ -97,8 +115,12 @@ final class RTTYMultiReceiver {
     /// latest state, oldest first.
     func process(_ samples: [Float]) -> [RTTYBurst] {
         var changed: [RTTYBurst] = []
-        func note(_ burst: RTTYBurst) {
-            if let i = changed.firstIndex(where: { $0.id == burst.id }) { changed[i] = burst } else { changed.append(burst) }
+        var currentChanged = false
+        func finish() {
+            guard let building = current else { return }
+            changed.append(snapshot(building, complete: true))
+            current = nil
+            currentChanged = false
         }
         var position = 0
         while position < samples.count {
@@ -111,52 +133,52 @@ final class RTTYMultiReceiver {
             count += Int64(n)
             if printed.contains(where: { !$0.isEmpty }) {
                 if current == nil {
-                    current = Building(burst: RTTYBurst(id: UUID(), startedAt: 0, characters: [],
-                                                        isComplete: false, alternates: []),
-                                       perSetting: receivers.map { _ in [] },
+                    current = Building(perSetting: receivers.map { _ in [] }, texts: receivers.map { _ in "" },
                                        scores: receivers.map { _ in 0 })
                     lastOpen = count
                 }
-                for (i, characters) in printed.enumerated() {
+                for (i, characters) in printed.enumerated() where !characters.isEmpty {
                     current!.perSetting[i] += characters
+                    current!.texts[i].append(contentsOf: characters.map(\.character))
                     current!.scores[i] += characters.reduce(0.0) { $0 + Double($1.confidence) }
                 }
-                choose()
-                note(current!.burst)
+                current!.chosen = Self.choice(current!.scores)
+                currentChanged = true
+                if current!.perSetting.contains(where: { $0.count >= Self.maxBurstCharacters }) { finish() }
             }
             guard count % Int64(grid) == 0 else { continue }
             if isSquelchOpen {
                 lastOpen = count
             } else if current != nil, count - lastOpen >= hangSamples {
-                current!.burst.isComplete = true
-                note(current!.burst)
-                current = nil
+                finish()
             }
         }
+        if currentChanged, let building = current { changed.append(snapshot(building, complete: false)) }
         return changed
     }
 
-    /// Picks the setting to show for the current burst and fills it in.
-    private func choose() {
-        guard var building = current else { return }
-        let scores = building.scores
+    /// The setting to show for these scores: the best, if it beats the
+    /// standard's by the margin; otherwise the standard.
+    static func choice(_ scores: [Double]) -> Int {
         var chosen = 0
         for i in scores.indices.dropFirst() where scores[i] > scores[chosen] {
             chosen = i
         }
-        if chosen != 0, scores[chosen] < scores[0] * (1 + Self.switchMargin) + Self.switchFloor { chosen = 0 }
-        building.chosen = chosen
-        building.burst.characters = building.perSetting[chosen]
-        building.burst.startedAt = building.perSetting[chosen].first?.time
-            ?? building.perSetting.compactMap { $0.first?.time }.min() ?? 0
-        let shown = building.burst.text
+        if chosen != 0, scores[chosen] < scores[0] * (1 + switchMargin) + switchFloor { chosen = 0 }
+        return chosen
+    }
+
+    private func snapshot(_ building: Building, complete: Bool) -> RTTYBurst {
+        let chosen = building.chosen
+        let shown = building.texts[chosen]
         var alternates: [String] = []
-        for (i, characters) in building.perSetting.enumerated() where i != chosen && !characters.isEmpty {
-            let text = String(characters.map(\.character))
+        for (i, text) in building.texts.enumerated() where i != chosen && !text.isEmpty {
             if text != shown, !alternates.contains(text) { alternates.append(text) }
         }
-        building.burst.alternates = alternates
-        current = building
+        let startedAt = building.perSetting[chosen].first?.time
+            ?? building.perSetting.compactMap { $0.first?.time }.min() ?? 0
+        return RTTYBurst(id: building.id, startedAt: startedAt, characters: building.perSetting[chosen],
+                         isComplete: complete, alternates: alternates)
     }
 
     // MARK: Spectrum

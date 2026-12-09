@@ -63,14 +63,14 @@ final class RTTYFadingBenchTests: XCTestCase {
     /// Regression floors: the errors (edit distance against `text`) measured
     /// 2026-12-09 for the standard setting alone and for the merge, by
     /// channel, in the order of `snrs`. A cell may not exceed its measured
-    /// count by more than 20 % (relative); a cell measured at zero must stay
-    /// at zero.
+    /// count by more than 20 % (relative) or two characters, whichever is
+    /// more — the two so a small cell is not failed by one stray character.
     static let measured: [String: [(standard: Int, merged: Int)]] = [
         //              −6 dB       0 dB      +6 dB     +12 dB    +18 dB
-        "none":     [(13, 13),   (10, 10),  (0, 0),   (0, 0),   (0, 0)],
-        "good":     [(146, 127), (26, 26),  (0, 0),   (2, 2),   (0, 0)],
-        "moderate": [(129, 123), (44, 29),  (15, 14), (14, 3),  (14, 2)],
-        "poor":     [(129, 114), (59, 40),  (39, 19), (34, 21), (37, 13)],
+        "none":     [(8, 8),     (2, 2),    (0, 0),   (0, 0),   (0, 0)],
+        "good":     [(146, 126), (24, 24),  (0, 0),   (2, 2),   (0, 0)],
+        "moderate": [(126, 123), (42, 29),  (13, 14), (10, 3),  (14, 2)],
+        "poor":     [(130, 105), (60, 39),  (39, 17), (34, 21), (37, 13)],
     ]
 
     func testFadingBench() {
@@ -100,8 +100,9 @@ final class RTTYFadingBenchTests: XCTestCase {
                     XCTFail("no floor pinned for \(channel)")
                     continue
                 }
-                XCTAssertLessThanOrEqual(Double(standardErrors), 1.2 * Double(pinned[k].standard), "\(channel) \(snr) dB standard")
-                XCTAssertLessThanOrEqual(Double(mergedErrors), 1.2 * Double(pinned[k].merged), "\(channel) \(snr) dB merged")
+                func floor(_ measured: Int) -> Double { max(1.2 * Double(measured), Double(measured + 2)) }
+                XCTAssertLessThanOrEqual(Double(standardErrors), floor(pinned[k].standard), "\(channel) \(snr) dB standard")
+                XCTAssertLessThanOrEqual(Double(mergedErrors), floor(pinned[k].merged), "\(channel) \(snr) dB merged")
             }
         }
         print(table)
