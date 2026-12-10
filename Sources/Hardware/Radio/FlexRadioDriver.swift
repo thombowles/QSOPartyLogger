@@ -46,8 +46,15 @@ import os
 /// amended 2026-12-09). The driver has one UDP socket per session, shared by
 /// both directions, and so one `client udpport`: the wiki calls changing the
 /// port once streaming has begun undefined.
+///
+/// The mode word `RTTY` is the lower data mode, `digl` (the wiki's "Supported
+/// Modes", `docs/research/flex_smartsdr_supported_modes.txt`): the app's own
+/// tones put the mark 2125 Hz below the dial, which `rttyDialRelation` says
+/// while the radio is in it. `DIGI` (FT8, FT4, PSK31, a linked program) is
+/// `digu`. The radio's own `rtty` mode, "Special DIGU mode for ASFK RTTY", is
+/// never selected: its tone sense is unconfirmed.
 final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
-                             ReceiveAudioCapable, @unchecked Sendable {
+                             ReceiveAudioCapable, RTTYTonesCapable, @unchecked Sendable {
 
     static let defaultPort: UInt16 = 4992
     /// The port the radio takes VITA-49 packets on (FlexLib: `VitaSocket(4991, …, IP, 4991)`).
@@ -162,6 +169,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private struct SliceState {
         var frequencyHz: Int?
         var rawMode: String?
+        var dataSideband: DataSideband?
         var active: Bool?
         var tx: Bool?
         var daxChannel: Int?
@@ -172,6 +180,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         var index: Int
         var frequencyHz: Int?
         var rawMode: String?
+        /// The data sideband that goes with `rawMode`; meaningful only when
+        /// `rawMode` is non-nil (nil there = not a data mode).
+        var dataSideband: DataSideband?
         var active: Bool?
         /// `tx=<0|1>` — this slice is the transmitter.
         var tx: Bool?
@@ -286,7 +297,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         guard let flexMode = Self.flexMode(forAppMode: rawMode, frequencyHz: freq) else { return }
         let idx = activeSliceIndexOrDefault()
         sendCommand(Self.cmdSetMode(sliceIndex: idx, flexMode: flexMode))
-        applyLocal(index: idx) { $0.rawMode = Self.appRawMode(flexMode: flexMode) }
+        applyLocal(index: idx) {
+            $0.rawMode = Self.appRawMode(flexMode: flexMode)
+            $0.dataSideband = Self.dataSideband(flexMode: flexMode)
+        }
     }
 
     /// Apply a self-commanded change to the local slice model and publish —
@@ -428,15 +442,30 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         }
     }
 
+    /// The sideband of a Flex data mode — `digl`, `digu` ("Digital Lower /
+    /// Upper sideband", docs/research/flex_smartsdr_supported_modes.txt);
+    /// nil for every other mode, including the radio's own `rtty`.
+    static func dataSideband(flexMode: String) -> DataSideband? {
+        switch flexMode.uppercased() {
+        case "DIGU": .upper
+        case "DIGL": .lower
+        default: nil
+        }
+    }
+
     /// App mode → Flex mode; "SSB" resolves to the conventional sideband for
-    /// the frequency (USB at/above 10 MHz, LSB below).
+    /// the frequency (USB at/above 10 MHz, LSB below). "RTTY" is the lower
+    /// data mode, where the app's own tones have the mark 2125 Hz below the
+    /// dial; "DIGI" (FT8, FT4, PSK31, a linked program's data mode) stays on
+    /// the upper one. Never the radio's own `rtty` mode.
     static func flexMode(forAppMode mode: String, frequencyHz: Int) -> String? {
         switch mode.uppercased() {
         case "CW": "CW"
         case "USB": "USB"
         case "LSB": "LSB"
         case "SSB": frequencyHz >= 10_000_000 ? "USB" : "LSB"
-        case "RTTY", "DIGI": "DIGU"
+        case "RTTY": "DIGL"
+        case "DIGI": "DIGU"
         case "AM": "AM"
         case "FM": "FM"
         default: nil
@@ -460,6 +489,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
                 }
             case "mode":
                 update.rawMode = appRawMode(flexMode: String(kv[1]))
+                update.dataSideband = dataSideband(flexMode: String(kv[1]))
             case "active":
                 update.active = kv[1] == "1"
             case "tx":
@@ -652,7 +682,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         lock.lock()
         var slice = slices[update.index] ?? SliceState()
         if let f = update.frequencyHz { slice.frequencyHz = f }
-        if let m = update.rawMode { slice.rawMode = m }
+        if let m = update.rawMode {
+            slice.rawMode = m
+            slice.dataSideband = update.dataSideband
+        }
         if let a = update.active { slice.active = a }
         if let t = update.tx { slice.tx = t }
         if let d = update.daxChannel { slice.daxChannel = d }
@@ -670,12 +703,24 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let state = RadioState(
             frequencyHz: freq,
             rawMode: active.rawMode ?? "USB",
-            isTransmitting: transmitting
+            isTransmitting: transmitting,
+            dataSideband: active.dataSideband
         )
         guard state != lastPublished else { return nil }
         lastPublished = state
         return state
     }
+
+    // MARK: RTTY tones (RTTYTonesCapable)
+
+    /// The mark is 2125 Hz below the dial in the lower data mode, and only
+    /// there; the upper data mode (FT8, a linked program) and every other
+    /// mode have no RTTY relation.
+    var rttyDialRelation: RTTYDialRelation? {
+        lock.withLock { lastPublished?.dataSideband == .lower ? .markBelowDial(hz: 2125) : nil }
+    }
+
+    var rttyTones: RTTYTones { .lowerSideband }
 
     // MARK: Transmit audio over DAX (AudioStreamTransmitCapable)
 

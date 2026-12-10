@@ -1106,6 +1106,21 @@ shows the radio's reply to the stream, its status line, the channel chosen and
 why, and once a second the packets received and samples delivered. *Not yet
 tried against a radio.*
 
+**Flex data modes.** Which radio mode each mode word selects (names from
+FlexRadio's *SmartSDR Supported Modes* page,
+`docs/research/flex_smartsdr_supported_modes.txt`):
+
+| You type or WSJT-X asks for | The slice goes to | The frequency shown is |
+| --- | --- | --- |
+| `RTTY` | `DIGL`, digital lower sideband | the radio's dial; the RTTY mark is 2125 Hz below it |
+| `FT8`, `FT4`, `PSK31`, or WSJT-X's Data/Pkt | `DIGU`, digital upper sideband | the radio's dial |
+
+Either data mode is logged as before, as the one data mode `RTTY` (or what
+you typed for FT8, FT4 or PSK31). The radio's own `rtty` mode, "Special DIGU
+mode for ASFK RTTY", is never selected: the app makes its own RTTY tones. The
+radio bar still shows the dial; turning it into the mark is a later step.
+*Not yet tried against a radio.*
+
 ### Connecting through AetherSDR (TCI)
 
 **When to use it.** *Connecting a Flex* above talks to the radio itself, which
@@ -2027,7 +2042,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4805 unit tests**, none of which need hardware, a network or a microphone —
+**4812 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

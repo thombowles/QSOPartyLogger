@@ -1,0 +1,53 @@
+FlexRadio SmartSDR TCP/IP API — SmartSDR Supported Modes, full text
+=====================================================================
+
+Source: https://github.com/flexradio/smartsdr-api-docs/wiki/SmartSDR-Supported-Modes
+(FlexRadio Systems' own GitHub organisation; the page the "Supported Modes" table
+in flex_smartsdr_tcpip_api_voice.txt links to, as SmartSDR-Supported-Modes /
+SmartSDR_Supported_Modes.)
+Fetched 2026-12-09 from the wiki's raw markdown
+(raw.githubusercontent.com/wiki/flexradio/smartsdr-api-docs/SmartSDR-Supported-Modes.md)
+and read on the page. The wiki carries no revision number or date of its own, so
+the page is banked whole, as the other Flex wiki pages are.
+
+Page text, exactly as written:
+
+    Modes select the signal chain used to demodulate the received signal.
+    Modes include not only the demodulation for the mode, but also noise
+    reduction, noise blanking, and other filters.
+
+    | Mode | Description                             |
+    |------|:----------------------------------------|
+    | usb  | Upper sideband                          |
+    | lsb  | Lower sideband                          |
+    | cw   | CW demodulated in upper sideband        |
+    | am   | Amplitude Modulation                    |
+    | sam  | Synchronous Amplitude Modulation        |
+    | fm   | Narrow band frequency modulation (5kHz) |
+    | nfm  | Narrow band frequency modulation (3kHz) |
+    | dfm  | Digital frequency modulation            |
+    | digl | Digital Lower sideband                  |
+    | digu | Digital Upper sideband                  |
+    | rtty | Special DIGU mode for ASFK RTTY         |
+
+    Below are supported Waveform modes. These are third-party "plugins"
+    supported in SmartSDR.
+
+    | Waveform | Description                                 |
+    |----------|:--------------------------------------------|
+    | fdv      | [FreeDV](https://freedv.org/tiki-index.php) |
+
+What the app takes from it:
+- `digl` and `digu` are slice mode names: "Digital Lower sideband" and "Digital
+  Upper sideband". The lower data mode is `digl`.
+- `rtty` is a separate, special mode, "Special DIGU mode for ASFK RTTY". This
+  app never selects it (the built-in modem makes its own tones in `digl`).
+
+What the page does not say:
+- The page writes every name in lower case. It says nothing about case
+  sensitivity. The banked wiki elsewhere shows `mode=usb` in a `slice create`
+  example and `mode=USB` in a slice status line, so the radio is seen to accept and
+  to report both; this app sends and compares upper case (`DIGL`, `DIGU`).
+- It does not say which sideband of `rtty` the tones fall on, nor what "ASFK"
+  means; the tone sense of `rtty` is unconfirmed, which is why it is not used.
+- It gives no filter widths, offsets or mark/space relation for any mode.

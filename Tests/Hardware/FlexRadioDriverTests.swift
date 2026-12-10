@@ -61,7 +61,8 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "SSB", frequencyHz: 14_200_000), "USB")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "SSB", frequencyHz: 7_200_000), "LSB")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "CW", frequencyHz: 14_040_000), "CW")
-        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "RTTY", frequencyHz: 14_080_000), "DIGU")
+        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "RTTY", frequencyHz: 14_080_000), "DIGL")
+        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "DIGI", frequencyHz: 14_074_000), "DIGU")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "USB", frequencyHz: 7_200_000), "USB")
         XCTAssertNil(FlexRadioDriver.flexMode(forAppMode: "???", frequencyHz: 14_000_000))
     }
@@ -241,6 +242,84 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(received?.rawMode, "USB")
         XCTAssertEqual(received?.frequencyKHz, 14242, "frequency carried over")
         driver.stop()
+    }
+
+    // MARK: RTTY is the lower data mode; the dial's relation to the mark
+    // (docs/research/flex_smartsdr_supported_modes.txt: `digl`, `digu`; the
+    // radio's own `rtty` is "Special DIGU mode for ASFK RTTY" and is not used)
+
+    /// Feed one slice status line and return the state the driver published.
+    private func stateAfter(_ line: String, then act: ((FlexRadioDriver) -> Void)? = nil)
+        -> (RadioState?, FlexRadioDriver, MockSerialTransport) {
+        let mock = MockSerialTransport()
+        let driver = FlexRadioDriver()
+        nonisolated(unsafe) var received: RadioState?
+        let got = expectation(description: "state")
+        got.assertForOverFulfill = false
+        driver.onStateChange = { state in received = state; got.fulfill() }
+        driver.start(transport: mock)
+        mock.inject(line)
+        wait(for: [got], timeout: 2)
+        act?(driver)
+        return (received, driver, mock)
+    }
+
+    func testRTTYSelectsTheLowerDataMode() {
+        let (state, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") { $0.setMode(rawMode: "RTTY") }
+        XCTAssertNotNil(state)
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=DIGL"))
+        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
+        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        driver.stop()
+    }
+
+    func testDIGIStillSelectsTheUpperDataMode() {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.074000 mode=USB active=1\n") { $0.setMode(rawMode: "DIGI") }
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=DIGU"))
+        XCTAssertNil(driver.rttyDialRelation, "FT8 on the upper data mode is not RTTY's relation")
+        driver.stop()
+    }
+
+    func testLowerDataModeStatusIsRTTYWithLowerSideband() {
+        let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1\n")
+        XCTAssertEqual(state?.rawMode, "RTTY", "what a QSO is logged with is unchanged")
+        XCTAssertEqual(state?.dataSideband, .lower)
+        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        XCTAssertEqual(driver.rttyTones, .lowerSideband)
+        driver.stop()
+    }
+
+    func testUpperDataModeStatusIsRTTYWithUpperSidebandAndNoRelation() {
+        let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.074000 mode=DIGU active=1\n")
+        XCTAssertEqual(state?.rawMode, "RTTY", "what a QSO is logged with is unchanged")
+        XCTAssertEqual(state?.dataSideband, .upper)
+        XCTAssertNil(driver.rttyDialRelation)
+        driver.stop()
+    }
+
+    func testNoRelationOutsideTheDataModes() {
+        for mode in ["CW", "USB"] {
+            let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.040000 mode=\(mode) active=1\n")
+            XCTAssertNil(state?.dataSideband, mode)
+            XCTAssertNil(driver.rttyDialRelation, mode)
+            driver.stop()
+        }
+    }
+
+    func testLeavingTheDataModeClearsTheRelation() {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1\n") { $0.setMode(rawMode: "CW") }
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=CW"))
+        XCTAssertNil(driver.rttyDialRelation)
+        driver.stop()
+    }
+
+    func testDriverNeverSelectsTheRadiosOwnRTTYMode() {
+        for mode in ["RTTY", "DIGI", "FT8", "PSK31"] {
+            XCTAssertNotEqual(FlexRadioDriver.flexMode(forAppMode: mode, frequencyHz: 14_080_000), "RTTY")
+        }
     }
 
     func testDriverIgnoresInactiveSliceForState() {

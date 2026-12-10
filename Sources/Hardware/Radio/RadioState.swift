@@ -28,12 +28,22 @@ enum K3Mode: Character, Sendable {
     }
 }
 
+/// Which sideband a radio's audio data mode is on.
+enum DataSideband: Equatable, Sendable {
+    case upper
+    case lower
+}
+
 /// Radio-agnostic live state: any driver (serial CAT, TCP) publishes this.
 struct RadioState: Equatable, Sendable {
     var frequencyHz: Int
     /// ADIF-style mode string ("CW", "USB", "RTTY"…).
     var rawMode: String
     var isTransmitting: Bool
+    /// The sideband of the audio data mode the radio is in; nil in any other
+    /// mode, and for a driver that does not say. Additive: it changes nothing
+    /// a driver that leaves it nil reports.
+    var dataSideband: DataSideband? = nil
 
     var frequencyKHz: Int { frequencyHz / 1000 }
     var band: Band? { Band.from(freqKHz: frequencyKHz) }
