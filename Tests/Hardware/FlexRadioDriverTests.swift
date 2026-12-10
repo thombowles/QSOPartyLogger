@@ -266,6 +266,16 @@ final class FlexRadioDriverTests: XCTestCase {
         return (received, driver, mock)
     }
 
+    /// The radio's answer to the command `body` on a serial-shaped mock.
+    private func answer(_ mock: MockSerialTransport, _ body: String, code: String = "00000000") {
+        guard let line = mock.written.first(where: { $0.hasPrefix("C") && $0.hasSuffix("|\(body)\n") }),
+              let bar = line.firstIndex(of: "|"),
+              let seq = Int(line[line.index(after: line.startIndex)..<bar]) else {
+            return XCTFail("\(body) was never sent")
+        }
+        mock.inject("R\(seq)|\(code)|\n")
+    }
+
     func testRTTYSelectsTheRadiosOwnRTTYMode() {
         let (state, driver, mock) = stateAfter(
             "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") { $0.setMode(rawMode: "RTTY") }
@@ -273,6 +283,7 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGL"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
+        answer(mock, "slice set 0 mode=RTTY")
         XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
         XCTAssertEqual(driver.rttyTones, .lowerSideband, "no mark or shift reported: the stated defaults")
         driver.stop()
@@ -290,6 +301,7 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGL"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
+        answer(mock, "slice set 0 mode=RTTY")
         XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
         driver.stop()
     }
@@ -358,6 +370,7 @@ final class FlexRadioDriverTests: XCTestCase {
         let (_, driver, mock) = stateAfter(
             "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1\n") { $0.setMode(rawMode: "RTTY") }
         XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
+        answer(mock, "slice set 0 mode=RTTY")
         XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
         driver.stop()
     }
@@ -453,12 +466,14 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, log) = connectedLogging()
         defer { driver.stop() }
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower), "precondition: applied at once")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY", "precondition: shown at once")
+        XCTAssertNil(driver.rttyDialRelation, "precondition: no relation while the command is out")
         transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
         XCTAssertEqual(log.all.last?.rawMode, "USB")
         XCTAssertNil(log.all.last?.dataSideband)
         XCTAssertNil(driver.rttyDialRelation)
-        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertEqual(driver.rttyUnreadyReason,
+                       FlexRadioDriver.refusedRTTYReason(code: 0x5000_0016), "fix round 2: the operator is told")
         XCTAssertEqual(transport.commands, ["slice set 0 mode=RTTY"], "nothing keyed, nothing further sent")
     }
 
@@ -504,6 +519,137 @@ final class FlexRadioDriverTests: XCTestCase {
         transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
         XCTAssertEqual(log.all.count, count, "the record was cleared by the status: nothing put back")
         XCTAssertEqual(driver.rttyDialRelation, nil)
+    }
+
+    // MARK: Fix round 2 — the relation waits for the radio
+
+    /// Typed RTTY, a play requested before the radio answers: no relation,
+    /// so the app reports not ready and keys nothing; nothing but the mode
+    /// command is on the wire. The answer states the relation, and a play
+    /// then keys as before.
+    func testNoRelationUntilTheRadioAnswersTheModeCommand() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY", "the mode field does not wait")
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNil(driver.rttyUnreadyReason, "a command out is not the operator's to fix")
+        XCTAssertEqual(transport.commands, ["slice set 0 mode=RTTY"])
+        XCTAssertFalse(transport.commands.contains("xmit 1"))
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+    }
+
+    /// The radio's status line carrying the commanded mode states the
+    /// relation too, with no reply.
+    func testTheSlicesStatusWithTheCommandedModeStatesTheRelation() {
+        let (driver, transport, _) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertNil(driver.rttyDialRelation)
+        transport.feed("S0|slice 0 mode=RTTY\n")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// DIGL by hand, then RTTY typed: while it is out the DIGL relation is
+    /// withdrawn too — the radio may already be changing mode.
+    func testFromDIGLTheRelationWaitsForTheAnswer() {
+        let (driver, transport, _) = connectedLogging()
+        defer { driver.stop() }
+        transport.feed("S0|slice 0 mode=DIGL\n")
+        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertNil(driver.rttyDialRelation)
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// Two commands out, the reply to the n-th command.
+    private func twoCommands(_ first: String, _ second: String)
+        -> (FlexRadioDriver, MockNetworkTransport, StateLog) {
+        let (driver, transport, log) = connectedLogging()
+        driver.setMode(rawMode: first)
+        driver.setMode(rawMode: second)
+        return (driver, transport, log)
+    }
+
+    /// RTTY typed twice, both refused: the mode the radio is known to be
+    /// in (USB) comes back — not the first command's unconfirmed RTTY.
+    func testTwoRefusedCommandsPutTheKnownModeBack() {
+        let (driver, transport, log) = twoCommands("RTTY", "RTTY")
+        defer { driver.stop() }
+        let first = transport.seq(of: "slice set 0 mode=RTTY")!
+        transport.feed("R\(first)|50000016|\n")
+        XCTAssertNil(driver.rttyDialRelation, "the second is still out")
+        transport.feed("R\(first + 1)|50000016|\n")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
+        XCTAssertNil(driver.rttyDialRelation)
+    }
+
+    /// The first accepted, the second refused: the first's mode.
+    func testFirstAcceptedSecondRefusedLeavesTheFirstsMode() {
+        let (driver, transport, log) = twoCommands("RTTY", "CW")
+        defer { driver.stop() }
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertNil(driver.rttyDialRelation, "CW is still out")
+        transport.reply(to: "slice set 0 mode=CW", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// The first refused, the second accepted: the second's mode.
+    func testFirstRefusedSecondAcceptedLeavesTheSecondsMode() {
+        let (driver, transport, log) = twoCommands("CW", "RTTY")
+        defer { driver.stop() }
+        transport.reply(to: "slice set 0 mode=CW", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY", "still showing the latest command out")
+        XCTAssertNil(driver.rttyDialRelation)
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// Replies out of the order sent: matched by sequence number. The later
+    /// command accepted first, then the earlier one accepted late: the
+    /// later stands.
+    func testRepliesOutOfOrderAreMatchedBySequence() {
+        let (driver, transport, log) = twoCommands("CW", "RTTY")
+        defer { driver.stop() }
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertNil(driver.rttyDialRelation, "CW is still out")
+        transport.reply(to: "slice set 0 mode=CW", code: "0", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// A refused RTTY mode tells the operator so, with the code — not
+    /// "type RTTY", which would be refused again; cleared by the radio's
+    /// next status line with a mode, or the next mode command.
+    func testARefusedRTTYModeSaysSo() {
+        let (driver, transport, _) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
+        XCTAssertEqual(driver.rttyUnreadyReason,
+                       "The radio refused its RTTY mode (0x50000016). Select RTTY or DIGL on the radio.")
+        transport.feed("S0|slice 0 mode=USB\n")
+        XCTAssertNil(driver.rttyUnreadyReason, "cleared by the radio's status line")
+        transport.clearWritten()
+        driver.setMode(rawMode: "RTTY")
+        transport.feed("R\(transport.seq(of: "slice set 0 mode=RTTY")!)|50000016|\n")
+        XCTAssertNotNil(driver.rttyUnreadyReason)
+        driver.setMode(rawMode: "CW")
+        XCTAssertNil(driver.rttyUnreadyReason, "cleared by the next mode command")
+    }
+
+    /// A refused CW is not the RTTY mode's refusal: no reason stated.
+    func testARefusedOtherModeStatesNoReason() {
+        let (driver, transport, _) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "CW")
+        transport.reply(to: "slice set 0 mode=CW", code: "50000016", message: "")
+        XCTAssertNil(driver.rttyUnreadyReason)
     }
 
     /// The driver never writes the operator's mark or shift.

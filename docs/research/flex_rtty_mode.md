@@ -122,7 +122,12 @@ does not show, nothing is sent) while the radio reports a mark other than
 and the `rtty` log says, "The radio's RTTY Mark is <m> Hz and Shift <s> Hz;
 this app's modem needs Mark 2125 and Shift 170 — set them on the radio."
 
-A refused `slice set <n> mode=…` (any mode, not only `RTTY`) puts the
-slice's mode as it was before the command back in the app, with its RTTY
-relation, and logs the refusal (category `rtty`); the radio's own status line
-for the slice wins over a command not yet answered.
+No RTTY relation is stated while a `slice set <n> mode=…` is unanswered; a
+zero reply, or the radio's status line carrying a mode, states it. A refused
+command (any mode, not only `RTTY`) puts back the last mode the radio is known
+to be in — however many commands are out — and logs the refusal (category
+`rtty`); a refused `RTTY` mode tells the operator "The radio refused its RTTY
+mode (0x…). Select RTTY or DIGL on the radio." The radio's own status line for
+the slice wins over every command not yet answered. The wiki read says nothing
+about whether replies come in the order sent; the app matches them by
+sequence number and does not depend on it.

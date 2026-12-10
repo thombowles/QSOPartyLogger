@@ -597,9 +597,12 @@ the radio reports any other mark or shift the pane does not show and nothing
 is sent — an F-key, ESM or **Send a test** is refused with, for example, *The
 radio's RTTY Mark is 915 Hz and Shift 170 Hz; this app's modem needs Mark 2125
 and Shift 170 — set them on the radio.* (the same words are in the log,
-category `rtty`). If the radio refuses the mode command itself, the app puts
-the mode it had back, so the pane never shows for a mode the radio did not
-take, and logs the refusal there too. Tune so the signal's two peaks sit on
+category `rtty`). The pane shows, and RTTY can be sent, only once the radio
+has accepted the mode command or reported the mode itself — about one round
+trip after you type `RTTY`. If the radio refuses the command, the app goes
+back to the last mode the radio is known to be in, logs the refusal there
+too, and a refused `RTTY` mode is reported in so many words (*The radio
+refused its RTTY mode (0x…). Select RTTY or DIGL on the radio.*). Tune so the signal's two peaks sit on
 the pane's markers. `DIGL` picked by hand still works — there the mark is
 2125 Hz below the dial, and the slice's filter must pass both tones, 2125 and
 2295 Hz below it. Typing `RTTY` while the radio is in `DIGL` moves it into
@@ -2273,7 +2276,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5055 unit tests**, none of which need hardware, a network or a microphone —
+**5064 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
