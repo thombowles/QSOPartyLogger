@@ -1038,6 +1038,27 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
         if !daxWasOn { sendVoiceCommand(Self.cmdTransmitDAX(true)) }
         sendVoiceCommand(Self.cmdXmit(true))
+        // A stop from another thread since the lock was let go has already
+        // written its `xmit 0` — possibly before the `xmit 1` above reached
+        // the wire — and stopped this streamer, which will now send nothing
+        // and report nothing. Take the key back down unless another play has
+        // since keyed it for itself.
+        enum AfterKeyDown { case stream, unkey, leaveToTheNewPlay }
+        let after: AfterKeyDown = lock.withLock {
+            guard self.streamer !== streamer else { return .stream }
+            return isStreaming ? .leaveToTheNewPlay : .unkey
+        }
+        switch after {
+        case .stream:
+            break
+        case .unkey:
+            sendVoiceCommand(Self.cmdXmit(false))
+            if !daxWasOn { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
+            note("stopped before the key-down landed; unkeyed again")
+            return
+        case .leaveToTheNewPlay:
+            return
+        }
         streamer.stream(
             packets,
             onFirstPacket: { [weak self] in

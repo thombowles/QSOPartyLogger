@@ -351,12 +351,28 @@ final class FlexRadioDriverTests: XCTestCase {
         let port: UInt16 = 4992
         private let lock = NSLock()
         private var lines: [String] = []
+        private var hook: (body: String, run: @Sendable () -> Void)?
 
         func open(baudRate: Int) throws {}
         func close() { isOpen = false }
         func set(line: SerialLine, active: Bool) {}
         func write(_ data: Data) {
-            lock.withLock { lines.append(String(data: data, encoding: .utf8) ?? "") }
+            let line = String(data: data, encoding: .utf8) ?? ""
+            // A hook armed for this command runs before the command is
+            // recorded — on the writer's thread, as a stop from another
+            // thread would land just before the write reached the wire.
+            let run: (@Sendable () -> Void)? = lock.withLock {
+                guard let hook, line.hasSuffix("|\(hook.body)\n") else { return nil }
+                self.hook = nil
+                return hook.run
+            }
+            run?()
+            lock.withLock { lines.append(line) }
+        }
+
+        /// Run `action` once, just before the first write of `body`.
+        func beforeWriting(_ body: String, _ action: @escaping @Sendable () -> Void) {
+            lock.withLock { hook = (body, action) }
         }
 
         /// The command bodies, in order — "C12|xmit 1\n" → "xmit 1".
@@ -635,6 +651,47 @@ final class FlexRadioDriverTests: XCTestCase {
         usleep(50_000)
         XCTAssertEqual(events.all, [.started, .stopped], "no .finished after a stop")
         driver.stop()
+    }
+
+    /// The race the final review found: the first play of a session keys
+    /// from the transport's thread once the radio confirms the stream. A stop
+    /// from another thread that lands after the play is registered but before
+    /// its `xmit 1` reaches the wire writes its `xmit 0` first — and the
+    /// `xmit 1` that follows must not leave the radio keyed with nothing to
+    /// send and nothing left for Esc to stop.
+    func testAStopLandingJustBeforeTheKeyDownLeavesTheRadioUnkeyed() {
+        for daxAlreadyOn in [false, true] {
+            let (driver, transport, udp) = connectedDriver()
+            if daxAlreadyOn { transport.feed("S0|transmit dax=1\n") }
+            let events = Events()
+            driver.onTransmitAudioEvent = { events.append($0) }
+            driver.transmitAudio(clip)
+            transport.beforeWriting("xmit 1") { driver.stopTransmitAudio() }
+            confirmStream(transport)
+            usleep(100_000)
+            let what = daxAlreadyOn ? "DAX already on" : "DAX off"
+            let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+            XCTAssertEqual(keying.last(where: { $0.hasPrefix("xmit") }), "xmit 0", "\(what): \(keying)")
+            // On the wire: the stop's own unkey, the late key-down, and the
+            // key taken back down (with DAX put back where it was off).
+            XCTAssertEqual(keying, daxAlreadyOn
+                           ? ["xmit 0", "xmit 1", "xmit 0"]
+                           : ["transmit set dax=1", "xmit 0", "transmit set dax=0", "xmit 1", "xmit 0", "transmit set dax=0"],
+                           what)
+            if !daxAlreadyOn {
+                XCTAssertEqual(keying.last(where: { $0.hasPrefix("transmit set dax") }), "transmit set dax=0",
+                               "\(what): DAX is put back: \(keying)")
+            } else {
+                XCTAssertFalse(keying.contains("transmit set dax=0"), "\(what): DAX is left on: \(keying)")
+            }
+            XCTAssertEqual(events.all, [.stopped], "\(what): reported once, by the stop")
+            XCTAssertTrue(udp.sent.isEmpty, "\(what): no audio went out")
+            // Esc afterwards finds nothing in flight — and nothing is keyed.
+            transport.clearWritten()
+            driver.stopTransmitAudio()
+            XCTAssertEqual(transport.commands, [], "\(what)")
+            driver.stop()
+        }
     }
 
     func testStopDuringSetupReportsStoppedAndNeverKeys() {
