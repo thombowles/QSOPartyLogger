@@ -247,6 +247,31 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   not from a rule sentence — recorded as a rule inference. DXCC entities are
   found through the bundled `cty.dat`. Research write-up:
   [`arrl10m_rules.md`](research/arrl10m_rules.md).
+- arrlrtty (ARRL RTTY Roundup): rules from ARRL's own document, "ARRL RTTY
+  Roundup Contest Rules", Version 3.0b
+  (contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf, linked from
+  arrl.org/rtty-roundup; HTTP Last-Modified 22 Aug 2024, 996091 bytes,
+  sha256 87c9f0032e6ce502b4ae94d47b397a9a34c49a3eafdb5a50fc226694696fe1ce),
+  with that page's off-time paragraphs, the contest portal, ARRL's contest
+  calendar, the upload form and ARRL's Contest Multipliers List ("Version:
+  1.2.0, Revised: May 12, 2023"), all fetched 2026-12-09 and banked as
+  text — no PDF — in
+  [`arrlrtty_rules_2027.txt`](research/arrlrtty_rules_2027.txt). States
+  and provinces are **generated** by
+  [`gen_arrlrtty.py`](research/gen_arrlrtty.py) with hard counts (48 states
+  and DC, the list's 51 less Alaska and Hawaii; 14 provinces and
+  territories), asserted equal to the same list banked for the DX contest;
+  the generator asserts every quoted sentence. Dates: the rules' formula,
+  the portal and the calendar agree. Cabrillo name `ARRL-RTTY` from four
+  2026 logs the sponsor publishes (K0AD, DL1QW, KL7AC, KH6ZM, banked in
+  block 7) and WA7BNM's registry
+  ([`cabrillo_v3_spec_2025.txt`](research/cabrillo_v3_spec_2025.txt));
+  WWROF's specification names none. That only the two longest breaks are
+  off time is the sponsor's RTTY Roundup page, not the rules PDF. DXCC
+  entities are found through the bundled `cty.dat`. No call history file
+  is mapped: `ARRLRTTY_2027-002.txt` is on the N1MM listing (listed
+  2026-01-07), not yet read or banked. Research write-up:
+  [`arrlrtty_rules.md`](research/arrlrtty_rules.md).
 - wfd (Winter Field Day): rules from the Winter Field Day Association's own
   page (winterfieldday.org/sop.php) and the rules PDF it links
   (`2027-rules-v3.pdf`, cover "Version 3, 04 OCT 2026", Last-Modified

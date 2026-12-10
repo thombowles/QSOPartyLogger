@@ -763,6 +763,32 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   12097 stations, as listed 2026-03-05) — grey until you type, and only
   where the field's own check takes it. A DX station's serial number is
   never offered.
+- **ARRL RTTY Roundup** (Jan 2–3, 2027; 1800Z Saturday – 2359Z Sunday) —
+  80, 40, 20, 15 and 10 m, **RTTY only**, built from ARRL's rules Version
+  3.0b. Everyone works everyone. W/VE (the 48 contiguous states, DC and
+  Canada) send a report and their state or province; everyone else — Alaska
+  and Hawaii included — a report and a serial number starting at 1, so the
+  row shows a State/Prov field and a Serial field and asks only for the one
+  the station in the call field sends. Every contact is 1 point and a
+  station counts once per band. **Multipliers are states and DC, provinces
+  and territories (Labrador `LB` beside `NF`) and DXCC entities other than
+  the US and Canada, each counted once for the whole contest**; a /MM or /AM
+  outside W/VE is a point and no multiplier. A row logged in any mode but
+  RTTY is invalid, not zero-point. **Single operators get 24 of the 30
+  hours, and only the two longest breaks of 30 minutes or more count as off
+  time** (the sponsor's log-checking rule, on its RTTY Roundup page);
+  contacts past 24 hours score nothing and stay in the log. Multi-operator
+  entries have no limit. The default messages are `CQ RU` and `{RST}
+  {EXCH}` (W/VE) or `{RST} {SERIAL}` (DX); Cabrillo is `ARRL-RTTY`, mode
+  `RY`. **Open questions, each a caveat in the app:** the Limited Antennas
+  overlay has no Cabrillo word (claim it on ARRL's upload form); a /MM with
+  a US or Canadian callsign is read as W/VE; only the raw mode RTTY counts,
+  where the glossary's Part 97 definition reads wider. **Known
+  limitations:** `LOCATION:` is the section given Contest Setup (`DX`
+  without one); the transmitter column is always 0 and band-change limits
+  are not checked. `verified: partial`. **No call history file is mapped**:
+  the N1MM listing carries one, not yet read and checked; a state or
+  province is offered from your own logs, a serial number never.
 - **Winter Field Day** (Jan 23–24, 2027; 1600Z Saturday – 2159Z Sunday) —
   the Winter Field Day Association's event, built from its 2027 rules
   (Version 3, 04 OCT 2026). The exchange is **a class and a section, no

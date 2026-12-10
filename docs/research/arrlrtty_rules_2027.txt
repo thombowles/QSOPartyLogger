@@ -1,0 +1,834 @@
+ARRL RTTY ROUNDUP - RAW SPONSOR SOURCE TEXT (read for the 2-3 January 2027 running)
+Fetched: 2026-12-09 (UTC). The rules PDF was fetched with WebFetch, which kept the server's bytes, and converted with
+pdftotext -layout (the PDF itself is not committed); the HTML pages were fetched with curl -A "Mozilla/5.0" and stripped
+of tags by a script that keeps link targets as <url> and table cells as ' | '. Navigation boilerplate is dropped.
+Sponsor: American Radio Relay League (ARRL), Contest Program, contests@arrl.org, 860-594-0232
+
+WHY "2027" IS IN THE FILE NAME: the next running is 2-3 January 2027. ARRL has published no rules document dated for
+2027; what is banked is the rules PDF current on 2026-12-09 (Version 3.0b, HTTP Last-Modified 2024-08-22) together
+with the sponsor's portal and calendar, which print the 2027 dates. Re-fetch before the 2028 running (Article 20).
+
+INDEX OF DOCUMENTS IN THIS FILE
+  [1] https://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf - 'ARRL RTTY Roundup Contest Rules', page footer
+      'Version 3.0b', 10 pages; PDF title 'ARRL RTTY Roundup Rules v3.0b'; embedded 'Entry Categories for ARRL RTTY
+      Roundup Version 1.5 - 25 Aug 2022', 'Rules for Entry Version 1.2 - 15 Jul 2022', 'Log Submission Rules Version
+      1.01 - 30 April 2020', 'Definitions and Glossary Version 1.06 - 15 Jul 2022'.
+      HTTP Last-Modified: Thu, 22 Aug 2024 14:15:11 GMT; 996091 bytes;
+      sha256 87c9f0032e6ce502b4ae94d47b397a9a34c49a3eafdb5a50fc226694696fe1ce. Linked from [2] as
+      'Click Here for the Complete ARRL RTTY Roundup Rules (PDF)'.
+  [2] https://www.arrl.org/rtty-roundup - the sponsor's contest page (HTML, no Last-Modified header). Content section
+      only. It carries the off-time paragraphs rule 1.3 points to ('See the ARRL RTTY Roundup web page for more
+      information about the off-time rule').
+  [3] https://contests.arrl.org/rttyru/ - the per-contest portal ('Version: 1.5.1, Revised: August 16, 2023'). Prints
+      the 2027 running and its log deadline.
+  [4] https://contests.arrl.org/calendar.php - 'Version: 1.5.2, Revised: July 9, 2025' - header row and the RTTY RU row.
+  [5] https://contests.arrl.org/contestmultipliers.php?a=usa and ?a=ve - the 'ARRL Contest Multipliers List' rules 4.2.1
+      and 5.2.2 name ('Version: 1.2.0, Revised: May 12, 2023'). Compare docs/research/arrldx_rules_2027.txt, which banked
+      the same two pages on 2026-12-07.
+  [6] https://contest-log-submission.arrl.org/index.php?eid=6 - the sponsor's log upload form 'Log Submission - RTTY
+      Roundup' ('Version: 3.13.2, Revised: December 1, 2026'). Location list and category questions; the club list is
+      dropped.
+  [7] https://contests.arrl.org/showpubliclog.php?cn=rttyru&yr=2026&call=... - four logs of the January 2026 running the
+      sponsor publishes ('Public Logs', https://contests.arrl.org/publiclogs.php?eid=6&iid=1116): a W/VE entrant, a DX
+      entrant, an Alaskan and a Hawaiian. Their CONTEST:, CALLSIGN:, LOCATION: and CATEGORY- lines and a few QSO lines
+      each, for the shape of the lines ARRL's robot accepted. Not the whole logs.
+  ALREADY BANKED ELSEWHERE, NOT REPEATED HERE:
+      docs/research/arrl_dxcc_current_2026.txt - ARRL DXCC List, Current Entities (the entity codes).
+      docs/research/cabrillo_v3_header_spec.txt - wwrof.org Cabrillo V3 header specification ('Last update: 5 June
+        2025'), which the rules name as the official format (ELOG.1). Its CONTEST examples do not list this contest.
+      docs/research/cabrillo_v3_spec_2025.txt - WA7BNM's Cabrillo name registry ('217 | ARRL RTTY Roundup |
+        ARRL-RTTY'), corroboration only (Constitution, Article 1, exception 1).
+
+==================================================================================================
+[1] https://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf   (fetched 2026-12-09; pdftotext -layout; 'ARRL RTTY Roundup Contest Rules Version 3.0b')
+==================================================================================================
+ARRL RTTY Roundup Contest Rules
+Introduction and How to Operate
+Contest Objective: To encourage amateurs worldwide to contact and exchange QSO information with
+other amateurs using only the Radioteletype (RTTY) mode on the HF bands.
+
+    Your ARRL membership helps support the ARRL Contest Program – the world’s largest with
+    many different events from HF through microwave. Along with your membership, you’ll get
+   free access to the National Contest Journal, the ARRL’s online archive of QST articles, and the
+   Technical Information Service. Contesting builds skills and understanding – come join the fun!
+
+
+Contest Period: (All dates are maintained in the ARRL contest calendar):
+       First full weekend of January (but never on January 1)
+       Contest Period: Begins 1800 UTC Saturday and runs through 2359 UTC Sunday. Single-Op
+       stations may operate for 24 hours out of the 30-hour contest period. Multioperator stations
+       may operate the entire 30 hours. See the Special Rules for information about off times.
+
+Log Deadline: Upload your log at contest-log-submission.arrl.org no later than SEVEN (7) days after the
+contest is over at 2359 UTC.
+
+Bands and Modes: Use only the 3.5, 7, 14, 21, and 28 MHz bands. Use only the Radioteletype (RTTY)
+mode. Automated operation is not permitted. Log QSOs with the RY (RTTY) mode abbreviation.
+
+Categories: Single Operator in all power categories; Single Operator Unlimited in all power categories.
+Multioperator-Single, -Two, and Multitransmitter –see Special Rules and HF Categories for power
+categories.
+
+Limited Antennas Overlay: Any Single Operator or Single Operator Unlimited entrant can enter
+using the Limited Antennas Overlay. Operation is limited to the use of single-element antennas such as a
+single vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its highest
+point. The antenna(s) may cover multiple bands, as in the case of multiband verticals and dipoles with
+fan or trap constructions.
+
+Contacts: All stations may contact any other station. Contact stations only once per band.
+
+Exchange: W/VE stations send a signal report and their US state or Canadian province. (See the ARRL
+Contest Multipliers List for a list of abbreviations.) DX stations send a signal report and serial number.
+
+This is a typical contest contact:
+         CQing Station: CQ RU DE W1PY
+         Answering Station: K9CT
+         CQer: K9CT 599 CT
+         Answer: 599 IL
+         CQer: TU RU DE W1PY
+
+
+ARRL RTTY Roundup Contest Rules                Version 3.0b                                     Page 1 of 10
+
+        Or
+
+        CQing Station: CQ RU DE JH3HHT
+        Answering Station: WK6I
+        CQer: WK6I 599 428
+        Answer: 599 CA
+        CQer: TU JH3HHT
+
+As the answering station, it is not necessary to send the CQing station's call before the exchange
+unless you think there might be some confusion about which station you are responding to.
+
+Scoring: Each contact counts for one (1) QSO point. Multiply total QSO points by the number of DXCC
+entities (not including the US and Canada), plus US states, and Canadian provinces contacted to get your
+final score. Each multiplier counts once, not once per band.
+
+Club Competition: You can contribute your score to your ARRL Affiliated Club by selecting the club name
+when you upload your log. Club Competition rules are available here: Affiliated Club Competition Rules.
+
+Feedback about the contest:
+Send us your stories and photos! Tell us what fun you had, how you did, and what challenges you faced
+at the ARRL Contest Program’s “Soapbox” page.
+
+Additional Resources:
+DXCC Entities List
+
+All contest queries should be directed to contests@arrl.org or 860-594-0232.
+
+
+
+
+ARRL RTTY Roundup Contest Rules               Version 3.0b                                    Page 2 of 10
+
+Special RTTY Roundup Rules
+   1. Operating Period: 1800 UTC Saturday through 2359 UTC Sunday.
+       1.1 Single Operator stations may operate up to 24 hours out of the 30-hour contest period.
+           The operating period begins with the first contact, after which each off time must be at
+           least 30 minutes long until 24 hours have been completed. Multioperator stations may
+           operate the entire 30 hours.
+       1.2 Off time must be taken in one or two breaks that are at least 30 minutes long.
+       1.3 After 24 hours of operating time is reached, Single Operator stations may continue to make
+           and log QSOs but they will not count toward the final score, there is no penalty for
+           including those contacts in a submitted log, and the station contacted is eligible to receive
+           credit for the contact. See the ARRL RTTY Roundup web page for more information about
+           the off-time rule.
+   2. Contacts
+       2.1 Use only the 3.5, 7, 14, 21, and 28 MHz bands.
+       2.2 Use only the Radioteletype (RTTY) mode.
+       2.3 Contact each station only once per band.
+       2.4 In the Cabrillo formatted log, contacts must be coded as RY (RTTY).
+   3. Categories
+       3.1 See the HF Categories section for power sub-categories.
+       3.2 Single Operator
+       3.3 Single Operator Unlimited
+       3.4 Multioperator-Single Transmitter (LP and HP), -Two Transmitter (HP), and Multitransmitter
+           (HP).
+   4. Contest Exchange - the required exchange consists of:
+      4.1 Signal report
+      4.2 Location or Power
+          4.2.1 W/VE stations send a signal report and their state or province. (See the ARRL
+                   Contest Multipliers List for a list of abbreviations.)
+          4.2.2 DX stations send a signal report and serial number beginning with 1.
+   5. Scoring
+       5.1 QSO points: Each contact counts for one (1) point.
+       5.2 Multipliers:
+           5.2.1 Multipliers count only once, not once per band.
+           5.2.2 All Stations count DXCC entities (Except USA and Canada), US states plus the
+                    District of Columbia, and Canadian Provinces and Territories plus Labrador. (See
+                    the ARRL Contest Multipliers List.) Hawaii (KH6) and Alaska (KL7) count as DXCC
+                    entities.
+       5.3 Final score equals the total QSO points times the total multipliers contacted.
+   6. Operating Restrictions:
+       6.1 See the HF Category section for band change limits.
+   7. Awards
+       7.1 Online certificates will be available to all eligible participants. This includes:
+           7.1.1 Top High Power, Low Power, and QRP Single Operator and Multioperator station in
+                    each ARRL/RAC Section.
+           7.1.2 Top High Power, Low Power, and QRP Single Operator and Multioperator station in
+                    each DXCC entity other than W/VE.
+
+
+
+
+ARRL RTTY Roundup Contest Rules              Version 3.0b                                  Page 3 of 10
+
+       7.2 Plaques (if sponsored) Top High Power, Low Power, and QRP station in each category
+           overall, each ARRL Division, and Canada.
+           7.2.1 Entrants who qualify for unsponsored plaques may purchase them from the ARRL
+                    Contest Branch.
+   8. Log Submission
+       8.1 Logs are due SEVEN (7) days after the event is over at 2359 UTC. If an extension of the log
+           deadline is needed, contact the ARRL Contest Program Manager. All entries received are
+           displayed on the Logs Received page.
+
+
+Entry Categories for ARRL RTTY Roundup
+Version 1.5 – 25 Aug 2022
+
+                                               Category Summary
+                         (See Special Rules of each contest for Mode-based Categories)
+
+       Categories           QRP1    Low High Power           Band Change           Spotting      Number of
+                                   Power   (HP)3             Restrictions         Assistance    Simultaneous
+                                         2
+                                    (LP)                                                           Signals4
+ Single Operator (SO)       Yes     Yes       Yes                None                 No             One
+
+ Single Operator            Yes     Yes       Yes                None                Yes             One
+ Unlimited (SOU)
+
+ Multioperator, Single      No      Yes       Yes           10 per clock hour        Yes             One
+ Transmitter (MS)
+
+ Multioperator, Two         No      No        Yes        6 per clock hour for        Yes             Two
+ Transmitter (M2)                                         each transmitter
+
+ Multioperator,             No      No        Yes                None                Yes           One per
+ Multitransmitter (MM)                                                                              Band
+
+ Checklog                             n/a                         n/a                n/a             n/a
+
+1 — 5 watts PEP output or less
+2 — 100 watts PEP output or less
+3 — 1500 watts PEP output or the maximum allowable power level established by the national licensing
+authority issuing the operator and/or station license, whichever is less.
+4 — Multiple signals are not allowed on the same band, regardless of category or mode.
+
+HCAT.1. Single Operator (SO)
+       HCAT.1.1. Use of spotting assistance is not permitted.
+       HCAT.1.2. Only one transmitted signal is permitted at any time
+
+
+
+
+ARRL RTTY Roundup Contest Rules              Version 3.0b                                  Page 4 of 10
+
+       HCAT.1.3. Power sub-categories include QRP (SOQRP), Low Power (SOLP), and High Power
+       (SOHP).
+       HCAT.1.4. Any Single Operator entrant who meets the requirements may enter the following
+       Category Overlay:
+       Limited Antennas Overlay – Operation is limited to the use of single-element antennas such as a
+       single vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its
+       highest point. The antenna(s) may cover multiple bands, as in the case of multiband verticals
+       and dipoles with fan or trap constructions.
+HCAT.2. Single Operator Unlimited (SOU)
+       HCAT.2.1. Use of spotting assistance is permitted. Spotting information must be derived from
+       sources within the station’s circle or sources open to the general public.
+       HCAT.2.2. Entrants are permitted to use social media, video live streaming, and internet chat
+       rooms.
+       HCAT.2.3. Only one transmitted signal is permitted at any time, not including transmissions on a
+       spotting net or network.
+       HCAT.2.4. Power sub-categories include QRP (SOUQRP), Low Power (SOULP), and High Power
+       (SOUHP).
+       HCAT.2.5. Any Single Operator Unlimited entrant who meets the requirements may enter the
+       following Category Overlay:
+       Limited Antennas Overlay – Operation is limited to the use of single-element antennas such as a
+       single vertical, end-fed wire, or a single dipole antenna no more than 50 feet above ground at its
+       highest point. The antenna(s) may cover multiple bands, as in the case of multiband verticals
+       and dipoles with fan or trap constructions.
+HCAT.3. Multioperator
+       HCAT.3.1. Use of spotting assistance is permitted. Spotting information must be derived from
+       sources within the station’s circle or sources open to the general public.
+       HCAT.3.1.1. Entrants are permitted to use social media, video live streaming, and internet chat
+       rooms.
+       HCAT.3.2. Multioperator, Single Transmitter (MS)
+                HCAT.3.2.1. Only one transmitted signal is allowed at any time.
+                HCAT.3.2.2. Stations are limited to a maximum of ten (10) band changes during any
+                clock hour. Violation of this rule will result in the entry category being changed to
+                Multioperator, Multitransmitter.
+                HCAT.3.2.3. Power sub-categories include Low Power (MSLP) and High Power (MSHP).
+       HCAT.3.3. Multioperator, Two Transmitter (M2)
+                HCAT.3.3.1. Only two transmitted signals are allowed at any time and must be on
+                different bands.
+                HCAT.3.3.2. Each transmitter is limited to a maximum of Six (6) band changes in any
+                clock hour. Unused band changes may not be transferred between transmitters.
+                Violation of this rule will result in the entry category being changed to Multioperator,
+                Multitransmitter.
+                HCAT.3.3.3. Both transmitters may contact any station. A station may only be contacted
+                once per band regardless of which transmitter is used.
+                HCAT.3.3.4. The submitted log must indicate which transmitter made each contact.
+
+
+
+ARRL RTTY Roundup Contest Rules               Version 3.0b                                  Page 5 of 10
+
+        HCAT.3.4. Multioperator, Multitransmitter (MM)
+               HCAT.3.4.1. One transmitted signal is allowed per band at any time.
+
+
+Rules for Entry
+Version 1.2 – 15 Jul 2022
+
+Conditions of Entry
+COND.1. By submitting a log, entrants agree to be bound by the contest rules. Violation of the contest
+rules or engaging in prohibited conduct may result in disciplinary action at the discretion of the ARRL
+Awards Committee up to and including disqualification.
+COND.2 Multiple entries
+         COND.2.1 Individuals and stations may submit multiple entries per contest under different call
+         signs from different locations, see OPRG.2 and STTN.1. Using a call sign modifier does NOT make
+         the call sign unique. (Example- W1AW and W1AW/7 are treated as the same call sign.)
+COND.3. Log contents used to determine final score and awards will be available to the public.
+COND.4. Entrants agree to follow the regulations of their operating licenses and station licenses at all
+times.
+COND.5. Entrants agree to be bound by the decisions of the ARRL Awards Committee.
+COND.6. All entries become the property of the ARRL and are not returnable.
+
+Operating and Entry Restrictions
+OPRG.1. Call signs and exchange information must be sent, received, acknowledged, and logged
+correctly for a complete contact.
+OPRG.2. An operator may not use more than one call sign from any given location during the contest
+period.
+OPRG.3. Alternating CQs on two or more frequencies using the same band and mode is prohibited.
+OPRG.4. Each contact must include contemporaneous direct initiation by both operators making a
+contact. Initiation of a contact may be by either local or remote control.
+OPRG.5. Aeronautical and Maritime/Marine Mobile stations
+         OPRG.5.1. In contests in which DX stations may be worked by W/VE stations, contacts with
+         aeronautical mobile and maritime mobile stations outside the US and Canada count for contact
+         credit only.
+OPRG.6. Only one transmitted signal (or data stream) per band is permitted at any time. Multi Streaming
+(eg. using WSJT-X Dxpedition Mode) is prohibited.
+
+Station and Equipment Restrictions
+STTN.1. A transmitter used to contact one or more stations may not be subsequently used under any
+other call sign during the contest period, except
+   a) for family stations where more than one call sign has been issued, and then only if the second
+        call sign is used by a different operator.
+   b) for remote stations used by individual amateurs that have limited or no access to their own
+        stations.
+
+
+
+
+ARRL RTTY Roundup Contest Rules              Version 3.0b                                   Page 6 of 10
+
+This rule does not permit any operator to use multiple call signs at the same station to manufacture
+contacts to another station in the contest.
+STTN.2. All transmitters and receivers must be located within a 500-meter diameter circle, excluding
+antennas.
+STTN.3. Remote receiving installations outside the 500-meter circle are prohibited. Stations remotely
+controlled by radio link may use necessary equipment at the control point. This does not allow using the
+control point as another receiving location.
+STTN.4. While no minimum distance is specified for contacts, equipment should be capable of
+communications at a range of at least 1 km.
+
+Prohibited Conduct
+Examples of prohibited conduct include, but are not limited to:
+PROH.1. Claiming cross-band contacts.
+PROH.2. Use of systems such as repeaters, gateways, or digipeaters to relay on-the-air signals. Satellites
+may be used only if permitted by the contest rules. This does not apply to the remote control of a
+station.
+PROH.3. Arranging and confirmation of any contacts during or after the contest by use of any non-
+amateur radio means. All required elements of a contact must be exchanged via amateur radio.
+PROH.4. Misrepresenting contact times (“rubber clocking”) to meet band change or off time rules.
+PROH.5. Claiming excessive unverifiable contacts or multipliers (“log padding”).
+PROH.6. Transmitting signals with excessive bandwidth (e.g., spurious emissions) or harmonics.
+PROH.6. Failure to identify transmissions in a timely manner (i.e., for longer periods than 1 minute).
+PROH.8. Repeater input or output frequencies may not be used without the permission of the repeater
+owner.
+
+Log Checking Penalties
+Logs are cross-checked using custom software and human judgment.
+LGCK.1. Duplicate contacts are removed with no additional scoring penalty.
+LGCK.2. Contacts with call sign errors ("Busted") or that are not found in the corresponding log ("NIL")
+are removed from the log and an additional scoring penalty of the QSO point value of that contact is
+assessed.
+LGCK.3. Contacts with an incorrectly received exchange are removed with no additional scoring penalty.
+
+Disciplinary Actions
+DSCP.1. Disqualified entries will be listed in the published results, are not eligible for an award, and are
+not eligible to submit an entry in the next running of that contest.
+DSCP.2. Notification of Award Committee actions will be sent by email to the address provided with the
+log submission. The entrant has five days to appeal the decision to the Contest Program Manager. If
+there is no response, after that time the decision is final.
+DSCP.3. The Awards Committee reserves the right to change the category of any entry based on its
+examination of the log or other information.
+
+
+
+
+ARRL RTTY Roundup Contest Rules                 Version 3.0b                                    Page 7 of 10
+
+Log Submission Rules
+Version 1.01 – 30 April 2020
+
+Electronic Log Submission
+ELOG.1. The official ARRL format for electronic logs is the Cabrillo format (wwrof.org/cabrillo).
+        ELOG 1.1. A paper printout of an electronic log file is not an acceptable substitute. A utility for
+        converting log files in non-Cabrillo format to Cabrillo is available at www.b4h.net/cabforms.
+ELOG.2. Electronic logs must be submitted via contest-log-submission.arrl.org with the exception of
+Field Day, Straight Key Night, 10 GHz and Up, ARRL EME, Rookie Roundup, and School Club Roundup.
+ELOG.3. Electronic logs are assumed to be signed as complying with all contest rules and conditions
+when they are submitted.
+ELOG.4. Multioperator logs must include the complete list of operators in the Cabrillo OPERATORS: field.
+ELOG.5. Multioperator, Two Transmitter (M2) category logs must indicate which transmitter makes each
+contact in the log.
+
+Paper Log Submission
+PLOG.1. Entrants must use the most current official contest forms or an acceptable facsimile, as scoring
+rules, ARRL sections, etc., do change periodically. See the ARRL website for downloadable forms.
+PLOG.2 Paper logs may be mailed to ARRL, 225 Main St, Newington CT 06111, USA. Each paper log entry
+must be accompanied by a Summary Sheet listing all scoring information, the category of competition,
+and the entrant’s name.
+PLOG.3. Paper entries with 500 or more contacts must include an official dupe sheet for the contest.
+
+Log Submission Deadline
+LGDL.1. Entries must be sent to the ARRL by the log deadline published in the rules for each contest. For
+electronic submissions, the submission date and time is determined by the app confirmation. For paper
+entries submitted by mail, submission date and time is determined from the postmark.
+LGDL.2. Submitted entries will be listed on the Logs Received page until final results are published.
+LGDL.3. Logs not submitted or postmarked by the contest deadline are not eligible for awards.
+LGDL.4. Entries received at the ARRL after the contest submission deadline may not be included in the
+contest results.
+
+
+
+
+ARRL RTTY Roundup Contest Rules                Version 3.0b                                   Page 8 of 10
+
+Definitions and Glossary
+Version 1.06 – 15 Jul 2022
+
+Automated Multi-Channel Decoder: Device such as CW Skimmer software that provides information
+about the identity and frequency of contest station transmissions while functioning independently of
+the operator’s direct control and participation. Software that displays multiple decoded signals at the
+same time is considered to be a multi-channel decoder.
+
+Band Changes: A band change consists of two consecutive contacts on different bands. For example,
+making a contact on 20 meters then on 40 meters and then on 20 meters counts as two band changes.
+
+Clock Hour: A clock hour is from zero to 59 minutes on the clock, not any 60 consecutive minutes.
+
+Digital (mode): Any mode defined as “data” in the FCC Part 97 rules (§97.3(c)(2)).
+
+Dupe Sheet: An alphanumerically sorted list of all contacts made during the contest, sorted by band and
+mode as appropriate. A list of duplicate contacts does not meet this requirement.
+
+DX Stations: Any non-W/VE station. This includes US possessions and territories in the Caribbean and
+Pacific and St. Paul Island (CY9) and Sable Island (CYØ). Exceptions such as the status of Hawaii (KH6)
+and Alaska (KL7) are stated in the Special Rules for each contest.
+
+DXCC Entities: defined by ARRL DXCC List
+
+Electronic Log or Entry: consists of any log submitted by electronic means.
+
+High Power (HP): 1500 watts PEP output or the maximum allowable power level established by the
+national licensing authority issuing the operator and/or station license, whichever is less.
+
+Low Power (LP):
+Below 30 MHz- 100 watts PEP output or less
+
+Maritime Mobile: For the purposes of ARRL contests, maritime mobile is defined as shipboard
+operation, outside of the territorial waters of the country (defined for these purposes as 12 miles
+offshore).
+
+Maximum Number of Signals: This Maximum Number does not include a signal necessary to provide
+spotting assistance, i.e. 2m packet connection. Other than that exception, it is the maximum number of
+signals that a station may emit at any time.
+
+Multioperator: More than one person performs all transmitting, receiving, and logging functions as well
+as equipment and antenna adjustments.
+
+
+
+
+ARRL RTTY Roundup Contest Rules               Version 3.0b                                    Page 9 of 10
+
+Off Time: A period during which no contacts are logged. Unless otherwise specified, to count as off time,
+there must be at least 30 consecutive minutes in the log without a contact. During off time, operators
+may not listen to contest activity.
+
+QRP: 5 watts PEP output or less
+
+RTTY (mode): Any mode defined as “RTTY” in the FCC Part 97 rules (§97.3(c)(7)).
+
+Single Operator: One person performs all transmitting, receiving, and logging functions as well as
+equipment and antenna adjustments.
+
+Single Operator, One Radio (SO1R): A single radio is used to perform all transmitting and receiving
+functions.
+
+Single Operator, Two Radios (SO2R): More than one radio is used to perform all transmitting and
+receiving functions. A maximum of two radios is allowed.
+
+Spotting/QSO Finding Assistance: Use of any technology that provides call sign or multiplier
+identification of a signal to the operator. This includes PSKReporter, Telnet, DX spotting websites or
+bulletin board systems, automated multi-channel decoders, etc. This also includes operating
+arrangements with other individuals, DX alerting nets, chat rooms, social media, live video streaming,
+etc. Such assistance may NOT be used to convey receipt or non-receipt of any required element of a
+contact or to request a repeat of any required element of a contact. Generating spotting information for
+use by other stations is not considered to be spotting assistance.
+
+W/VE stations: stations operating in the United States and District of Columbia with the exception of
+Alaska and Hawaii, and stations operating within the Canadian provinces and territories with the
+exception of the DXCC entities St Paul Island and Sable Island. (Exception – See the Special Rules for
+Sweepstakes and the 160 Meter Contest regarding US possessions and territories.)
+
+
+
+
+ARRL RTTY Roundup Contest Rules               Version 3.0b                                  Page 10 of 10
+
+==================================================================================================
+[2] https://www.arrl.org/rtty-roundup   (fetched 2026-12-09; content section)
+==================================================================================================
+RTTY Roundup
+About
+Contest Objective: Amateurs worldwide contact and exchange QSO information with other amateurs using only the Radioteletype (RTTY) mode on the 80, 40, 20, 15, and 10 meter bands. Any station may work any other station. Stations may be worked once per band, regardless of mode. Automated operation is not permitted, each claimed contact must include contemporaneous direct initiation by the operator on both sides of the contact.
+Dates: First full weekend of January, but never on January 1. (GO HERE <https://contests.arrl.org/calendar.php> for date {s})
+Contest Period: Begins 1800 UTC Saturday, ends 2359 UTC Sunday,
+NOTE: Only contacts using Radioteletype (RTTY) mode are allowed. The new ARRL International Digital Contest <http://www.arrl.org/arrl-digital-contest> has been created as an event in which participants using digital modes (excluding RTTY) may compete.
+Click Here for the Complete ARRL RTTY Roundup Rules (PDF) <http://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf>
+For contest information contact contests@arrl.org <mailto:contests@arrl.org> or (860) 594-0232
+Log Submission Deadline
+Logs are due within SEVEN (7) days after the event is over. All logs must be submitted Electronically via our web app at contest-log-submission.arrl.org/ <http://contest-log-submission.arrl.org/>
+Online Log Submission Only! - Cabrillo formatted logs must be uploaded via our web app at contest-log-submission.arrl.org <http://contest-log-submission.arrl.org/>. <http://contest-log-submission.arrl.org/> Beginning September 30, 2026, only online submissions will be accepted.
+Logs that have been submitted electronically are listed on the Logs Received <http://contests.arrl.org/logsreceived.php> page. Click the contest name to see a list of submitted logs sorted by call sign and club name.
+If you wish to convert your log into a Cabrillo formatted log for electronic submission, visit www.b4h.net/cabforms/ <http://www.b4h.net/cabforms/> and select the event of interest. You can input your log data which will be converted to a Cabrillo formatted log for you (it will generate a log and return it to you), and then you can in turn submit your Cabrillo log online via the web app at contest-log-submission.arrl.org/ <http://contest-log-submission.arrl.org/>.
+Awards:
+Certificates will be awarded to: Top high power, low power and QRP Single Operator scorers; and top high power and low power Multioperator scorers in each ARRL/RAC Section and DXCC country (other than W/VE). Printable certificates will be downloadable from contests.arrl.org/certificates.php <http://contests.arrl.org/certificates.php>.
+Plaques, if sponsored, will be awarded to the top scoring low and high power entrant in each category overall, each ARRL Division, and Canada. Unsponsored plaques may be purchased from the ARRL. For details on plaque sponsorship, contact the ARRL Contest Program at contests@arrl.org <mailto:contests@arrl.org> or (860) 594-0232.
+Club Competition:
+There are ten ARRL-sponsored contests that are designated as Affiliated Club Competitions (ACC) for ARRL and RAC affiliated clubs:
+- RTTY Roundup
+- January VHF Contest
+- International DX Contest
+- International Digital Contest
+- June VHF Contest
+- 222 MHz and Up Distance Contest
+- September VHF Contest
+- November Sweepstakes
+- 160-Meter Contest
+- 10-Meter Contest
+For full club competition rules, please see the link below:
+Affiliated Club Competition Rules <https://contests.arrl.org/ContestRules/ClubComp-Rules.pdf>
+Additional Information
+Off Time Requirements
+Single Operator stations may operate up to 24 hours out of the 30-hour contest period. Multioperator stations may operate the entire 30 hours. See "Special RTTY Roundup Rules" in the complete rules document.
+Following the first QSO, up to 6 hours of off-time may be taken in one or two breaks before the final QSO is logged. Each off-time must be at least 30 minutes long. The log checking software will count the 2 longest breaks in your log and use those as the 2 off-times. Additional breaks, and breaks shorter than 30 minutes are ignored. The time before your first QSO and the time after your last QSO don't count as these two off-times.
+The log checking process will check your QSOs and calculate your score over the first 24 hours of operating time. You are encouraged to continue operating if you like - there won't be any penalty for doing so and those QSOs will count for the other operators. Don't delete any QSOs after the 24-hour limit so the other stations get credit for your contact.
+The intent of the "two break" rule is to add another element of strategy to the contest. By limiting off-time to no more than two blocks, you can't take a bunch of short breaks. You have to decide based on local propagation, need for sleep, etc. For Single Operator entrants, only 24 hours of the 30 hours count towards your score.
+These examples satisfy the rules:
+- start at 1800 Sat and operate 24 hours straight
+- start an hour late at 1900, take 2 two-hour breaks, end at 2300 one hour early
+- start at 1800, operate 12 hours, sleep 5.5 hours, finish at 2330 one half-hour early
+If you take several 30-minute off-times, even if they total 6 hours or more, only the first two will be counted toward the 6 hours of required off-time.
+Feedback
+Tell us how you did! Send us feedback and photos! Tell us what fun you had, and how you did, what challenges you faced, via our contest Soapbox <https://contests.arrl.org/rttyru/soaps/> page.
+Send us your photos! Please, send us your high-resolution photos – especially youth! Kids (and us adults wanting to regain our youth!) We love to see activity photos – Kids and adults having fun, operating, setting up antennas! For higher resolution, please send your photos as 500kb to 3mb in size. ARRL is always looking for youth activity photos for Write-Ups, Strays and Upfront in QST!
+Please be sure to send a Photo Release <http://www.arrl.org/files/file/Model%20Release%20/ModelReleaseForm.pdf> for each person shown when submitting youth photos - found at www.arrl.org/photo-video-release-form <http://www.arrl.org/photo-video-release-form>.
+Past Results
+Results of previous RTTY Roundups <http://contests.arrl.org/rttyru/articles/>
+Full Contest Rules
+Click Here for the Complete ARRL RTTY Roundup Rules (PDF) <http://contests.arrl.org/ContestRules/RTTY-RU-Rules.pdf>
+
+==================================================================================================
+[3] https://contests.arrl.org/rttyru/   (fetched 2026-12-09; content section)
+==================================================================================================
+Contests - RTTY Roundup
+Rules <http://www.arrl.org/rtty-roundup>
+Club Competition <http://contests.arrl.org/ContestRules/ClubComp-Rules.pdf>
+Calendar <http://contests.arrl.org/rttyru/cal/>
+Logs Received <http://contests.arrl.org/logsreceived.php?cn=rttyru>
+Raw Scores <http://contests.arrl.org/rawscores.php?cn=rttyru>
+Soapbox <http://contests.arrl.org/rttyru/soaps/>
+Articles/Line Scores <http://contests.arrl.org/rttyru/articles/>
+Scores <http://contests.arrl.org/scores.php?cn=rttyru>
+Club Scores <http://contests.arrl.org/clubscores.php?cn=rttyru>
+Records <http://contests.arrl.org/records.php?cn=rttyru>
+LCRs <http://contests.arrl.org/logcheckreports.php>
+Public Logs <http://contests.arrl.org/publiclogs.php?cn=rttyru>
+Other Contests <http://contests.arrl.org/>
+2027: 1800Z, Jan 2 - 2359Z, Jan 3 | Logs due: 2359Z Jan 10 |
+Amateurs worldwide contact and exchange QSO information with other amateurs using the radioteletype mode (Baudot RTTY only) on 80, 40, 20, 15, and 10 meter bands.
+Send comments or questions about this page to ARRL Contest Manager <mailto:contests@arrl.org>.
+Version: 1.5.1, Revised: August 16, 2023
+
+==================================================================================================
+[4] https://contests.arrl.org/calendar.php   (fetched 2026-12-09; header and RTTY RU rows)
+==================================================================================================
+The calendar below shows the dates of ARRL contests for the current and next five years.
+Contest | 2026 | 2027 | 2028 | 2029 | 2030 | 2031 |
+(... rows for other contests omitted ...)
+RTTY RU | Jan 3-4 | Jan 2-3 | Jan 8-9 Jan 6-7 Jan 5-6 Jan 4-5
+Version: 1.5.2, Revised: July 9, 2025
+
+==================================================================================================
+[5] https://contests.arrl.org/contestmultipliers.php   (fetched 2026-12-09)
+==================================================================================================
+--- ?a=usa ---
+These are the names of the United States, along with their standard abbreviations. (Note: District of Columbia may only be considered as a separate multiplier for some contests.)
+United States |
+Alabama | AL |
+Alaska | AK |
+Arizona | AZ |
+Arkansas | AR |
+California | CA |
+Colorado | CO |
+Connecticut | CT |
+District of Columbia | DC |
+Delaware | DE |
+Florida | FL |
+Georgia | GA |
+Hawaii | HI |
+Idaho | ID |
+Illinois | IL |
+Indiana | IN |
+Iowa | IA |
+Kansas | KS |
+Kentucky | KY |
+Louisiana | LA |
+Maine | ME |
+Maryland | MD |
+Massachusetts | MA |
+Michigan | MI |
+Minnesota | MN |
+Mississippi | MS |
+Missouri | MO |
+Montana | MT |
+Nebraska | NE |
+Nevada | NV |
+New Hampshire | NH |
+New Jersey | NJ |
+New Mexico | NM |
+New York | NY |
+North Carolina | NC |
+North Dakota | ND |
+Ohio | OH |
+Oklahoma | OK |
+Oregon | OR |
+Pennsylvania | PA |
+Rhode Island | RI |
+South Carolina | SC |
+South Dakota | SD |
+Tennessee | TN |
+Texas | TX |
+Utah | UT |
+Vermont | VT |
+Virginia | VA |
+Washington | WA |
+West Virginia | WV |
+Wisconsin | WI |
+Wyoming | WY |
+Send comments or questions about this page to ARRL Contest Manager <mailto:contests@arrl.org>.
+Version: 1.2.0, Revised: May 12, 2023
+
+--- ?a=ve ---
+These are the names of the Canadian Provinces and Territories, along with their standard abbreviations. (Note: Labrador may only be considered a separate province for some contests.)
+Canada |
+Alberta (VE6) | AB |
+British Columbia (VE7) | BC |
+Labrador (VO2) | LB |
+Manitoba (VE4) | MB |
+New Brunswick (VE9) | NB |
+Newfoundland and Labrador (VO1/VO2) | NF |
+Nova Scotia (VE1) | NS |
+Northwest Territories (VE8) | NT |
+Nunavut (VY0) | NU |
+Ontario (VE3) | ON |
+Prince Edward Island (VY2) | PE |
+Quebec (VE2) | QC |
+Saskatchewan (VE5) | SK |
+Yukon Territories (VY1) | YT |
+Send comments or questions about this page to ARRL Contest Manager <mailto:contests@arrl.org>.
+Version: 1.2.0, Revised: May 12, 2023
+
+==================================================================================================
+[6] https://contest-log-submission.arrl.org/index.php?eid=6   (fetched 2026-12-09; club list dropped)
+==================================================================================================
+Log Submission - RTTY Roundup
+Use this form to submit your Cabrillo-formatted log to the ARRL for log checking. It will briefly check your log for proper formatting and completeness before uploading to the log-checking database. All fields are required. Click on the Submit Log button after completing the form.
+Submitter's E-mail Address: Call Sign Used During Contest:
+Location During Contest:
+Select ARRL/RAC sections or DX
+Outside US/Canada
+Connecticut
+Eastern Massachusetts
+Maine
+New Hampshire
+Rhode Island
+Vermont
+Western Massachusetts
+Eastern New York
+New York City-Long Island
+Northern New Jersey
+Northern New York
+Southern New Jersey
+Western New York
+Delaware
+Eastern Pennsylvania
+Maryland-DC
+Western Pennsylvania
+Alabama
+Georgia
+Kentucky
+North Carolina
+Northern Florida
+South Carolina
+Southern Florida
+West Central Florida
+Tennessee
+Virginia
+Puerto Rico
+Virgin Islands
+Arkansas
+Louisiana
+Mississippi
+New Mexico
+North Texas
+Oklahoma
+South Texas
+West Texas
+East Bay
+Los Angeles
+Orange
+Santa Barbara
+Santa Clara Valley
+San Diego
+San Francisco
+San Joaquin Valley
+Sacramento Valley
+Pacific
+Arizona
+Eastern Washington
+Idaho
+Montana
+Nevada
+Oregon
+Utah
+Western Washington
+Wyoming
+Alaska
+Michigan
+Ohio
+West Virginia
+Illinois
+Indiana
+Wisconsin
+Colorado
+Iowa
+Kansas
+Minnesota
+Missouri
+Nebraska
+North Dakota
+South Dakota
+Nova Scotia
+New Brunswick
+Prince Edward Island
+Newfoundland/Labrador
+Quebec
+Ontario Golden Horseshoe
+Ontario East
+Ontario North
+Ontario South
+Manitoba
+Saskatchewan
+Alberta
+British Columbia
+Territories (YT,NT,NU)
+(... the ARRL-Affiliated Contest Club list is omitted ...)
+Attention: Maximum power for LP entries is now 100W
+What's the highest output power you used during the contest?
+[radio:QRP] 5W or less [radio:LOW] 100W or less [radio:HIGH] More than 100W
+How many people operated under the call used during the contest?
+[radio:1] Only one [radio:M] More than one
+At any time during the contest, did you use spotting assistance of any kind,
+or software capable of simultaneously decoding multiple call signs?
+[radio:Y] Yes [radio:N] No
+If you are 25 years old or younger, please enter your age:
+Click on any overlay categories that describe your operation:
+[checkbox:1] Limited Antennas (see rules)
+What transmitter category are you entering?
+[radio:1] One [radio:2] Two [radio:U] Unlimited
+Select Log File on Your Computer: OR Paste your Cabrillo-formatted log into the text area below:
+By submitting a log, I certify that I have observed all competition rules, as well as all regulations for Amateur Radio in my country. My report is correct and true to the best of my knowledge. I agree to be bound by the decisions of the ARRL Awards Committee. All contest rules are available at www.arrl.org/contest-rules/ <http://www.arrl.org/contest-rules/>
+Send comments or questions about this page to ARRL Contest Manager <mailto:contests@arrl.org>.
+Version: 3.13.2, Revised: December 1, 2026
+
+==================================================================================================
+[7] Public logs of the 2026 running   (fetched 2026-12-09; excerpts)
+==================================================================================================
+--- https://contests.arrl.org/showpubliclog.php?cn=rttyru&yr=2026&call=K0AD (313 QSO lines; header lines and the QSO lines below only) ---
+START-OF-LOG: 3.0
+CONTEST: ARRL-RTTY
+CALLSIGN: K0AD
+LOCATION: MN
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: NON-ASSISTED
+CATEGORY-POWER: HIGH
+CATEGORY-BAND: ALL
+CATEGORY-MODE: RTTY
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+QSO: 14110 RY 2026-01-03 1812 K0AD 599 MN W5AP 599 CO
+QSO: 14110 RY 2026-01-03 1846 K0AD 599 MN VA3PC 599 ON
+QSO: 14110 RY 2026-01-03 1911 K0AD 599 MN EA8BW 599 0266
+QSO: 21130 RY 2026-01-03 1924 K0AD 599 MN EA8BW 599 0318
+
+--- https://contests.arrl.org/showpubliclog.php?cn=rttyru&yr=2026&call=DL1QW (400 QSO lines; header lines and the QSO lines below only) ---
+START-OF-LOG: 3.0
+CONTEST: ARRL-RTTY
+CALLSIGN: DL1QW
+LOCATION: DX
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: ASSISTED
+CATEGORY-POWER: HIGH
+CATEGORY-BAND: ALL
+CATEGORY-MODE: RTTY
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+QSO: 14095 RY 2026-01-03 2110 DL1QW 599 1 NR4M 599 VA 0
+QSO: 14089 RY 2026-01-03 2115 DL1QW 599 3 P49X 599 650 0
+QSO: 7039 RY 2026-01-03 2118 DL1QW 599 5 HA8WY 599 116 0
+
+--- https://contests.arrl.org/showpubliclog.php?cn=rttyru&yr=2026&call=KL7AC (461 QSO lines; header lines and the QSO lines below only) ---
+START-OF-LOG: 3.0
+CONTEST: ARRL-RTTY
+CALLSIGN: KL7AC
+LOCATION: DX
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: NON-ASSISTED
+CATEGORY-POWER: LOW
+CATEGORY-BAND: ALL
+CATEGORY-MODE: RTTY
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+QSO: 28115 RY 2026-01-03 1928 KL7AC 599 1 KA6BIM 599 OR
+QSO: 28112 RY 2026-01-03 1931 KL7AC 599 2 N6QEK/KL7 599 0002
+
+--- https://contests.arrl.org/showpubliclog.php?cn=rttyru&yr=2026&call=KH6ZM (200 QSO lines; header lines and the QSO lines below only) ---
+START-OF-LOG: 3.0
+CONTEST: ARRL-RTTY
+CALLSIGN: KH6ZM
+LOCATION: DX
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-ASSISTED: NON-ASSISTED
+CATEGORY-POWER: HIGH
+CATEGORY-BAND: ALL
+CATEGORY-MODE: RTTY
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-STATION: FIXED
+QSO: 14083 RY 2026-01-03 1821 KH6ZM 599 1 VE7FI 599 BC
+QSO: 14087 RY 2026-01-03 1823 KH6ZM 599 2 YT3D 599 017

@@ -124,9 +124,9 @@ final class OperatingTimeTests: XCTestCase {
 
     /// Additive (Article 4): no bundled contest sets the key yet, so every
     /// one of them credits every break exactly as before.
-    func testNoBundledContestLimitsItsBreaks() {
+    func testOnlyTheRTTYRoundupLimitsItsBreaks() {
         let limited = ContestCatalog.loadBundled(bundle: .main).filter { $0.operatingTime?.maxOffPeriods != nil }.map(\.id)
-        XCTAssertEqual(limited, [])
+        XCTAssertEqual(limited, ["arrlrtty"])
     }
 
     func testZeroEmptyMinutesNeverMakeAnOffPeriod() {
