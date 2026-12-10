@@ -66,6 +66,7 @@ struct EntrySection: View {
                      callFrameColor: callFrameColor, onTakeCallFrame: onTakeCallFrame,
                      form: flow.contestForm, reading: flow.contestReading,
                      creditNotice: flow.creditNotice, setupNotice: flow.setupNotice,
+                     onLeaveField: operatorLeft,
                      onLog: onLog, focus: $focus)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -131,6 +132,28 @@ struct EntrySection: View {
             }
         }
         .onChange(of: tableHeight, initial: true) { workedBeforeHeight = tableHeight }
+    }
+
+    // MARK: Tabbing through an offered field
+
+    /// The element id behind an entry field, for a heard offer accepted by
+    /// tabbing through it: an element field's own id, the received report's
+    /// and number's by the form. Nil for every other field, and with no form.
+    static func elementID(leaving field: EntryBar.Field, form: ContestEntryForm?) -> String? {
+        guard let form else { return nil }
+        switch field {
+        case .element(let id): return id
+        case .rstRcvd: return form.rst?.id
+        case .serialRcvd: return form.serial?.id
+        default: return nil
+        }
+    }
+
+    /// The hook: a key of the operator's moved the focus out of `field`.
+    /// Reads nothing in `body` — the row re-renders for nothing new.
+    private func operatorLeft(_ field: EntryBar.Field) {
+        guard let id = Self.elementID(leaving: field, form: flow.contestForm) else { return }
+        flow.operatorLeftField(id)
     }
 
     // MARK: The entry row's captions

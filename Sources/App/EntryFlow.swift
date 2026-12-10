@@ -1018,6 +1018,19 @@ final class EntryFlow {
         revalidate(context)
     }
 
+    /// The operator's own key — Tab, ⇧Tab, or Space where the row uses it to
+    /// advance — took the focus out of the field with this element id. An
+    /// untouched heard offer there becomes his entry (design, "Exchange
+    /// offered": it "becomes the entry when the operator logs or tabs
+    /// through it"). Focus the app moves never comes here.
+    func operatorLeftField(_ id: String) {
+        guard let form = contestForm, entry.heardOfferCall != nil,
+              entry.acceptHeardOffer(id, form: form) else { return }
+        // Not "replaced by the operator": it is his by tabbing, not typing.
+        heardFieldsShown.remove(id)
+        RTTYStore.log.notice("offer accepted by tab: \(id, privacy: .public) for \(self.entry.callNormalized, privacy: .public)")
+    }
+
     /// The fields showing a heard offer at the last look — so the moment the
     /// operator types over one is logged.
     @ObservationIgnored private var heardFieldsShown: Set<String> = []

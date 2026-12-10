@@ -460,6 +460,98 @@ final class RTTYCallsHeardTests: XCTestCase {
 
     /// A DX station's number is offered into the number field, and the row
     /// does not count it as typed: tuning may still take the row back.
+    // MARK: Tabbing through an offered field (design, "Exchange offered")
+
+    func testTabbingThroughAnOfferedFieldAcceptsIt() throws {
+        let (flow, _) = try roundup(.run)
+        flow.takeHeardCall("K5ZD", how: .key, rtty())
+        flow.offerHeardExchange(["599", "MA"], rtty())
+        flow.operatorLeftField("location")
+        XCTAssertFalse(flow.entry.elementIsHeard("location"), "accepted: no longer an offer")
+        XCTAssertFalse(flow.entry.elementIsAutoFilled("location"), "drawn as entered, not grey or blue")
+        XCTAssertEqual(flow.entry.elementValue("location"), "MA")
+        flow.offerHeardExchange(["599", "CT", "CT"], rtty())
+        XCTAssertEqual(flow.entry.elementValue("location"), "MA", "a later transmission does not replace it")
+    }
+
+    func testAnOfferedFieldNeverVisitedIsStillReplaced() throws {
+        let (flow, _) = try roundup(.run)
+        flow.takeHeardCall("K5ZD", how: .key, rtty())
+        flow.offerHeardExchange(["599", "MA"], rtty())
+        flow.operatorLeftField("rst")
+        flow.offerHeardExchange(["599", "CT"], rtty())
+        XCTAssertEqual(flow.entry.elementValue("location"), "CT", "the focus never left it: still an offer")
+        XCTAssertTrue(flow.entry.elementIsHeard("location"))
+    }
+
+    /// An accepted report stays, even when it is the mode's default.
+    func testTabbingThroughAnOfferedReportAcceptsIt() throws {
+        let (flow, _) = try roundup(.run)
+        flow.takeHeardCall("K5ZD", how: .key, rtty())
+        flow.offerHeardExchange(["599", "MA"], rtty())
+        XCTAssertTrue(flow.entry.rstRcvdIsHeard)
+        flow.operatorLeftField("rst")
+        XCTAssertFalse(flow.entry.rstRcvdIsHeard, "drawn as entered")
+        flow.offerHeardExchange(["579"], rtty())
+        XCTAssertEqual(flow.entry.rstRcvd, "599", "accepted: a later report does not replace it")
+    }
+
+    func testAcceptedByTabIsLoggedAndANewCallStartsFresh() throws {
+        let (flow, _) = try roundup(.run)
+        flow.takeHeardCall("K5ZD", how: .key, rtty())
+        flow.offerHeardExchange(["599", "MA"], rtty())
+        flow.operatorLeftField("location")
+        guard case .logged(let rows, _) = flow.logContact(rtty(), undoManager: nil) else {
+            return XCTFail("the accepted row logs")
+        }
+        XCTAssertEqual(rows.first?.rcvd["location"], "MA")
+        flow.takeHeardCall("N6RO", how: .key, rtty())
+        flow.offerHeardExchange(["599", "CA"], rtty())
+        XCTAssertTrue(flow.entry.elementIsHeard("location"), "the next station's offer is an offer again")
+    }
+
+    /// Focus the app moves — taking a call, logging, a wipe, a keystroke's
+    /// revalidation — never comes through `operatorLeftField`, and leaves an
+    /// offer an offer.
+    func testFocusTheAppMovesAcceptsNothing() throws {
+        let (flow, _) = try roundup(.run)
+        flow.takeHeardCall("K5ZD", how: .key, rtty())
+        flow.offerHeardExchange(["599", "MA"], rtty())
+        flow.revalidate(rtty())
+        flow.callChanged(rtty())
+        XCTAssertTrue(flow.entry.elementIsHeard("location"))
+        flow.offerHeardExchange(["599", "CT"], rtty())
+        XCTAssertEqual(flow.entry.elementValue("location"), "CT")
+    }
+
+    /// Which field a key left, as an element id: the element fields by their
+    /// own id, the received report and number by the form; nothing else.
+    func testTheFieldLeftMapsToItsElement() throws {
+        let (flow, _) = try roundup(.run)
+        let form = try XCTUnwrap(flow.contestForm)
+        XCTAssertEqual(EntrySection.elementID(leaving: .element("location"), form: form), "location")
+        XCTAssertEqual(EntrySection.elementID(leaving: .rstRcvd, form: form), "rst")
+        XCTAssertEqual(EntrySection.elementID(leaving: .serialRcvd, form: form), "serial")
+        XCTAssertNil(EntrySection.elementID(leaving: .call, form: form))
+        XCTAssertNil(EntrySection.elementID(leaving: .rstSent, form: form))
+        XCTAssertNil(EntrySection.elementID(leaving: .element("location"), form: nil), "a party: nothing")
+    }
+
+    /// Without a heard offer on the row — every row outside RTTY — leaving a
+    /// field changes nothing at all.
+    func testLeavingAFieldWithNoOfferChangesNothing() throws {
+        let (flow, _) = try roundup(.run)
+        flow.entry.callTyped = "K5ZD"
+        flow.callChanged(rtty())
+        flow.entry.setElementValue("MA", for: "location")
+        let before = flow.entry.values(for: try XCTUnwrap(flow.contestForm))
+        let typed = flow.entry.hasOperatorText
+        flow.operatorLeftField("location")
+        flow.operatorLeftField("rst")
+        XCTAssertEqual(flow.entry.values(for: try XCTUnwrap(flow.contestForm)), before)
+        XCTAssertEqual(flow.entry.hasOperatorText, typed)
+    }
+
     func testADXSerialIsOfferedAsHeard() throws {
         let (flow, _) = try roundup(.run)
         flow.takeHeardCall("DL1ABC", how: .key, rtty())

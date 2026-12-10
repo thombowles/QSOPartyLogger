@@ -169,6 +169,8 @@ final class EntryState {
         if heardOfferCall != call { heardOfferCall = call }
         var written: [String] = []
         for (id, value) in values.sorted(by: { $0.key < $1.key }) where !value.isEmpty {
+            // Tabbed through: his entry now, whatever it holds.
+            guard !acceptedHeardFields.contains(id) else { continue }
             if id == form.rst?.id {
                 guard rstRcvd.isEmpty || rstRcvd == defaultRST || rstRcvdIsHeard else { continue }
                 if rstRcvd != value { rstRcvd = value }
@@ -187,9 +189,34 @@ final class EntryState {
         return written
     }
 
+    /// The fields whose heard offer the operator tabbed through: his entry
+    /// now, never written by a later transmission. Cleared with the offers.
+    private(set) var acceptedHeardFields: Set<String> = []
+
+    /// The operator's own key took the focus out of the field `id`: an
+    /// untouched heard offer there becomes his entry — drawn as entered, and
+    /// out of reach of later transmissions. False, and nothing changed, when
+    /// the field holds no heard offer.
+    @discardableResult
+    func acceptHeardOffer(_ id: String, form: ContestEntryForm) -> Bool {
+        if id == form.rst?.id {
+            guard rstRcvdIsHeard else { return false }
+            heardRSTRcvd = nil
+        } else if id == form.serial?.id {
+            guard serialRcvdIsHeard else { return false }
+            heardSerialRcvd = nil
+        } else {
+            guard elementOrigins[id] == .heard else { return false }
+            elementOrigins.removeValue(forKey: id)
+        }
+        acceptedHeardFields.insert(id)
+        return true
+    }
+
     /// Take back every heard offer still showing — its call has left the
     /// field. The report goes back to `defaultRST`.
     func clearHeardOffers(defaultRST: String) {
+        acceptedHeardFields = []
         for (id, origin) in elementOrigins where origin == .heard {
             elementValues.removeValue(forKey: id)
             elementOrigins.removeValue(forKey: id)
@@ -773,6 +800,7 @@ final class EntryState {
         heardOfferCall = nil
         heardSerialRcvd = nil
         heardRSTRcvd = nil
+        acceptedHeardFields = []
         exchange = ""
         exchangeIsAutoFilled = false
         exchangeStatus = .idle

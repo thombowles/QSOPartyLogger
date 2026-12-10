@@ -36,6 +36,9 @@ struct EntryBar: View {
     var creditNotice: String? = nil
     /// What Contest Setup still needs before this row can log.
     var setupNotice: String? = nil
+    /// The operator's own key — Tab, ⇧Tab, or Space advancing — is taking
+    /// the focus out of this field. Focus the app moves never calls it.
+    var onLeaveField: (Field) -> Void = { _ in }
     let onLog: () -> Void
 
     enum Field: Hashable {
@@ -423,8 +426,15 @@ struct EntryBar: View {
                         onTakeCallFrame()
                         return .handled
                     }
+                    onLeaveField(focusTag)
                     focus = spaceTarget(from: focusTag)
                     return .handled
+                }
+                // Tab and ⇧Tab (a backtab character) move the focus natively;
+                // the row only hears that they did, and lets them through.
+                .onKeyPress(keys: [.tab, KeyEquivalent("\u{19}")], phases: .down) { _ in
+                    onLeaveField(focusTag)
+                    return .ignored
                 }
         }
     }
