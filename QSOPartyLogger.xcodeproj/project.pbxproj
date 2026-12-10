@@ -274,6 +274,7 @@
 		5B5CD943CF933BBED18082D7 /* CallbookCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3F57A1883BE447C75C4201 /* CallbookCaption.swift */; };
 		5BB4EA06E9D31340FE8BDBE5 /* MemberExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD2185248112D1AF977D2F2 /* MemberExchange.swift */; };
 		5C03CBD3900B24F4911CA942 /* ContestPrefillRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 996C31C437833C0D22281C3A /* ContestPrefillRowTests.swift */; };
+		5D0A9F11954986891C116B0F /* CQFrequencyMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95CEDC1425A6EC57518C131B /* CQFrequencyMemoryTests.swift */; };
 		5D3E380BD57BE407AC3A5738 /* ContestScalePerfTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14ABCC40BC293F613B9D80C3 /* ContestScalePerfTests.swift */; };
 		5D6E4003CED98C63EE383F7B /* ARRLDXSSBTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1449E406A546C4A21F1FE08D /* ARRLDXSSBTests.swift */; };
 		5D99EF910C46F58428506244 /* MultiplierTermTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2F19912CD8C3334A165D73 /* MultiplierTermTests.swift */; };
@@ -533,6 +534,7 @@
 		C0299D40AE883FF41A58C149 /* PotaSeasonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A07158B42755CE27DB99D0 /* PotaSeasonTests.swift */; };
 		C0F9C6AFC27E447B1992BEA5 /* FlexDAXStreamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FBEB434114457D69D1718C4 /* FlexDAXStreamerTests.swift */; };
 		C29144991141C6C4FBB0C7C3 /* DXCCLabelRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = F89CD7086051EE91DCF3E35F /* DXCCLabelRefresh.swift */; };
+		C2B9862534D59534F130832E /* CQFrequencyMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F5688174CD94110C3DBFCC /* CQFrequencyMemory.swift */; };
 		C332CC3A2AEA410A9D02917D /* ncqp-outside-barred-modes.log in Resources */ = {isa = PBXBuildFile; fileRef = EA522A771AA9F8241C10B1B0 /* ncqp-outside-barred-modes.log */; };
 		C38F4A5775C5F7286CD83A1A /* CallbookClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5355B86FB8F19C93A997AFA0 /* CallbookClient.swift */; };
 		C39B7D6D876ED2CC96DD6EFE /* FlightOfTheBumblebeesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88071FA213332081C725A066 /* FlightOfTheBumblebeesTests.swift */; };
@@ -987,6 +989,7 @@
 		62964F532E8EF7DFEAAF1F91 /* BandMapBoltAttachmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapBoltAttachmentTests.swift; sourceTree = "<group>"; };
 		62C57A5EE8327AC390556B4E /* ElecraftProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElecraftProtocol.swift; sourceTree = "<group>"; };
 		62CD3096B56AD7C6DE79D6B9 /* WorkedStationSpotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkedStationSpotTests.swift; sourceTree = "<group>"; };
+		62F5688174CD94110C3DBFCC /* CQFrequencyMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CQFrequencyMemory.swift; sourceTree = "<group>"; };
 		6303BA9E80467E06D2B64C54 /* BulkEditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkEditTests.swift; sourceTree = "<group>"; };
 		63B4D94D34A16F532ABBF5B3 /* RTTYMultiReceiverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYMultiReceiverTests.swift; sourceTree = "<group>"; };
 		641A71AB35337E61D4E15E15 /* SpotNetworkAvailability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotNetworkAvailability.swift; sourceTree = "<group>"; };
@@ -1113,6 +1116,7 @@
 		946CE99241815D626D18A649 /* ScoreSummaryText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreSummaryText.swift; sourceTree = "<group>"; };
 		948FA6065D5E16C881FCE1EE /* SpaceWeatherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceWeatherTests.swift; sourceTree = "<group>"; };
 		94E8BD36468EB975688EE0AE /* SpecialEventExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialEventExportTests.swift; sourceTree = "<group>"; };
+		95CEDC1425A6EC57518C131B /* CQFrequencyMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CQFrequencyMemoryTests.swift; sourceTree = "<group>"; };
 		95D6B397C7B014ACA6232F8F /* CountyLineExpander.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountyLineExpander.swift; sourceTree = "<group>"; };
 		96C1CC73171B49CEFB01A99E /* MichiganQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MichiganQSOPartyTests.swift; sourceTree = "<group>"; };
 		9750E1850D4F150A6E2742D0 /* paqp-inside-sections.log */ = {isa = PBXFileReference; path = "paqp-inside-sections.log"; sourceTree = "<group>"; };
@@ -1533,6 +1537,7 @@
 				CF3DE095FF10F043BEB52ECF /* BandMapSettingsTabTests.swift */,
 				6836DD803FC0B0E8D2C0E92E /* CenteredDialogTests.swift */,
 				CF967F6F4FA8B5D87F123A2C /* ContestNoticeTests.swift */,
+				95CEDC1425A6EC57518C131B /* CQFrequencyMemoryTests.swift */,
 				4DFBB554A5050EEC235AC9E7 /* DashboardExportRowTests.swift */,
 				B66F2696A258C16403F99824 /* DashboardPotaRowTests.swift */,
 				90271904CB1B7B918B0F0C30 /* DashboardWidgetsTests.swift */,
@@ -1908,6 +1913,7 @@
 				E6A774ECBA23001D909734E9 /* CenteredDialog.swift */,
 				02590141050CF40EEF90B0C1 /* CombinedBreakdownSection.swift */,
 				8D8C43BC0C6C5932ECF83B4B /* ContestNotice.swift */,
+				62F5688174CD94110C3DBFCC /* CQFrequencyMemory.swift */,
 				9CED3BB1A15A81567EB3DFF9 /* DecodeListPanel.swift */,
 				5E1EE0E0318F6991172CBE9F /* DigitalLinkPane.swift */,
 				5F01ACCE3E8BBB30BB6AFFB0 /* EditQSOSheet.swift */,
@@ -2634,6 +2640,7 @@
 				7E095A753F6C058F8D0F402E /* BritishColumbiaQSOPartyTests.swift in Sources */,
 				B56E15627B99B1F7E3CBFEF8 /* BulkEditTests.swift in Sources */,
 				28DED72CCE2AD174F5E6FECF /* BundledOwnExchangeContestTests.swift in Sources */,
+				5D0A9F11954986891C116B0F /* CQFrequencyMemoryTests.swift in Sources */,
 				829A9A5D7A0010D693D79879 /* CTYTableTests.swift in Sources */,
 				F8230055988666CE68A087CF /* CWKeyerTests.swift in Sources */,
 				23644D3117AE176DA2F29CCB /* CWopsTestTests.swift in Sources */,
@@ -2979,6 +2986,7 @@
 				200DB48CEA6C10A34064E6AE /* Baudot.swift in Sources */,
 				F159E9D83D3C5AB7516EE0A7 /* BulkEdit.swift in Sources */,
 				67A80A778F35F15BE390F382 /* BulkEditSheet.swift in Sources */,
+				C2B9862534D59534F130832E /* CQFrequencyMemory.swift in Sources */,
 				294B1429E2C4B63F3E48ADF5 /* CTYTable.swift in Sources */,
 				C6FA714C3CDFA18E1988D2E3 /* CWKeyer.swift in Sources */,
 				E2E7996753FAE85415AB41CE /* CWSender.swift in Sources */,

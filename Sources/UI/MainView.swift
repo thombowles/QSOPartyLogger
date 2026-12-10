@@ -150,8 +150,11 @@ struct MainView: View {
     @State private var spotWarningDismissed = false
     /// Reference frequency for ⌘↑/⌘↓ when no live radio frequency exists.
     @State private var spotCursorKHz: Double?
-    /// Run frequency captured when CQ is sent; ⌘J jumps back to it.
-    @State private var cqFrequencyHz: Int?
+    /// Run frequency captured when CQ is sent; ⌘J jumps back to it. Kept as
+    /// the radio's dial (ruling R17); `cqShownHz` is what is drawn.
+    @State private var cqMemory = CQFrequencyMemory()
+    /// The CQ frequency as the operator sees it — the mark in RTTY.
+    private var cqShownHz: Int? { cqMemory.shownHz(on: radio) }
     /// Which side of the CQ frequency the VFO was on at the last report — on
     /// it, near it, or away — so only a *change* of zone switches the mode
     /// (`TuningPolicy`). Reset to `.onFrequency` when a CQ frequency is
@@ -550,7 +553,7 @@ struct MainView: View {
                 copyNotice: $copyNotice,
                 repeatCQ: $repeatCQ,
                 repeatPaused: repeatPaused,
-                cqFrequencyHz: cqFrequencyHz,
+                cqFrequencyHz: cqShownHz,
                 onLog: returnPressed,
                 onTakeCallFrame: takeCallFrame,
                 onSendMessage: sendMessageAt,
@@ -608,9 +611,11 @@ struct MainView: View {
             // The log changed, so which counties are still multipliers has too.
             bandMapModel?.log = document.log
         }
-        .onChange(of: cqFrequencyHz) {
-            bandMapModel?.cqKHz = cqFrequencyHz.map { Double($0) / 1000 }
-            cqZone = cqFrequencyHz == nil ? nil : .onFrequency
+        // The marker follows the shown number — a change of its meaning
+        // included. The zone is set where the frequency is captured, never
+        // here: a change of meaning is no QSY.
+        .onChange(of: cqShownHz) {
+            bandMapModel?.cqKHz = cqShownHz.map { Double($0) / 1000 }
         }
         .onChange(of: settings.spotMaxAgeMinutes) {
             spotStore.maxAgeMinutes = settings.spotMaxAgeMinutes
@@ -2209,8 +2214,7 @@ struct MainView: View {
     // MARK: CQ frequency memory
 
     private func captureCQFrequency() {
-        if let hz = radio.radioState?.frequencyHz {
-            cqFrequencyHz = hz
+        if cqMemory.capture(from: radio) {
             // Captured at the VFO, so by definition on it — even when the
             // frequency is the same one as before and no `onChange` fires.
             cqZone = .onFrequency
@@ -2218,8 +2222,9 @@ struct MainView: View {
     }
 
     private func jumpToCQFrequency() {
-        guard let hz = cqFrequencyHz else { return }
-        let kHz = Double(hz) / 1000
+        // The shown number for the kept dial, through the one QSY path,
+        // which turns it back into that dial.
+        guard let kHz = cqMemory.recallKHz(on: radio) else { return }
         radio.setFrequency(kHz: kHz)
         spotCursorKHz = kHz
         applyBandPlanMode(kHz: kHz)
@@ -2236,23 +2241,24 @@ struct MainView: View {
             flow.updateCallFrame(nil)
             return
         }
-        followCQFrequency(vfoHz: hz)
+        followCQFrequency()
         followSpots(vfoHz: hz)
     }
 
     /// N1MM: on the CQ frequency you are in Run and QSYing switches to S&P;
     /// tuning back within tolerance switches to Run. `TuningPolicy` decides,
     /// edge-triggered, so ⌘R is never fought.
-    private func followCQFrequency(vfoHz: Int) {
-        guard let cq = cqFrequencyHz else {
+    /// Both measured on the dial (ruling R17), so the RTTY pane coming or
+    /// going — the shown number changing meaning — never changes the zone.
+    private func followCQFrequency() {
+        guard let zone = cqMemory.zone(
+            on: radio,
+            toleranceHz: settings.tuningToleranceHz.hz(for: currentModeClass),
+            leaveHz: settings.leaveRunDistanceHz.hz(for: currentModeClass)
+        ) else {
             cqZone = nil
             return
         }
-        let zone = TuningPolicy.zone(
-            vfoHz: vfoHz, cqHz: cq,
-            toleranceHz: settings.tuningToleranceHz.hz(for: currentModeClass),
-            leaveHz: settings.leaveRunDistanceHz.hz(for: currentModeClass)
-        )
         if let mode = TuningPolicy.modeChange(
             from: cqZone, to: zone, mode: operatingMode.wrappedValue,
             leaveEnabled: settings.autoLeaveRun, returnEnabled: settings.autoReturnToRun

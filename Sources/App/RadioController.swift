@@ -1150,6 +1150,14 @@ extension RadioController {
         return dial
     }
 
+    /// The number shown for a dial the radio reported: the mark while the
+    /// pane shows, else the dial itself. Where a remembered place — a CQ
+    /// frequency, kept as a dial — is drawn or printed.
+    func shownHz(forDialHz hz: Int) -> Int {
+        guard let relation = rttyMarkRelation else { return hz }
+        return Self.markHz(dialHz: hz, relation: relation)
+    }
+
     /// The pane came or went, so the shown number changed meaning without
     /// the radio moving: the last commanded frequency — a nudge's base inside
     /// its window — is rewritten into the new meaning, so the next nudge
