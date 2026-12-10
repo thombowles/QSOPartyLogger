@@ -128,6 +128,19 @@ final class RadioRegistryTests: XCTestCase {
         }
     }
 
+    /// A capability is claimed by a driver, never assumed. Nothing conforms to
+    /// the RTTY capabilities yet; the task that gives one radio its receive
+    /// audio changes this expectation for that radio alone.
+    func testNoRadioClaimsTheRTTYCapabilitiesYet() {
+        for descriptor in RadioRegistry.all {
+            let driver = descriptor.makeDriver()
+            XCTAssertFalse(driver is any ReceiveAudioCapable,
+                           "\(descriptor.id) claims ReceiveAudioCapable")
+            XCTAssertFalse(driver is any RTTYTonesCapable,
+                           "\(descriptor.id) claims RTTYTonesCapable")
+        }
+    }
+
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make
     /// it silently return whichever was listed first.
     func testRadioIDsAreUnique() {

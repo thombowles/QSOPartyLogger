@@ -69,6 +69,69 @@ protocol AudioStreamTransmitCapable: RadioDriver {
     var transmitAudioTranscript: [String] { get }
 }
 
+/// What a receive audio stream reports about itself. Not a transmission, so
+/// there is no keying here and nothing a terminal event has to unkey.
+enum ReceiveAudioEvent: Equatable, Sendable {
+    /// The stream is open and samples are about to arrive.
+    case started
+    /// The stream ended, because it was asked to or the radio went away.
+    case stopped
+    /// It could not be opened, or broke while open. The text is shown to the
+    /// operator.
+    case failed(String)
+}
+
+/// A radio that hands the app its receive audio over its own connection, for
+/// the built-in RTTY modem to decode (Article 11, "RTTY", as amended
+/// 2026-12-09).
+///
+/// A receive stream is not a transmission and keys nothing: opening one sends
+/// no key, no `TX;`, no audio the other way. Nothing starts on connect, and
+/// nothing starts because a pane opened; the app calls `startReceiveAudio()`
+/// when the operator is in RTTY and `stopReceiveAudio()` when the pane goes or
+/// the radio disconnects. Conform in the driver, where the radio can hand over
+/// its receive audio, and nothing in the app layer names the radio
+/// (Article 10).
+protocol ReceiveAudioCapable: RadioDriver {
+    /// The rate of the samples delivered, in Hz. The receiver resamples to
+    /// its own.
+    var receiveSampleRate: Double { get }
+    /// Open the stream. Idempotent: starting a stream that is already open
+    /// changes nothing and reports nothing new. Keys nothing.
+    func startReceiveAudio()
+    /// Close the stream. Stopping one that is not open does nothing.
+    func stopReceiveAudio()
+    /// Mono samples as they arrive, at `receiveSampleRate`. May be called from
+    /// any thread.
+    var onReceiveAudio: (@Sendable ([Float]) -> Void)? { get set }
+    var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)? { get set }
+}
+
+/// What the radio's reported frequency means while it is in the data mode
+/// RTTY uses on it, for tones this app makes.
+enum RTTYDialRelation: Equatable, Sendable {
+    /// The radio shows the mark.
+    case markIsDial
+    /// Lower sideband: the mark is `hz` below the dial.
+    case markBelowDial(hz: Int)
+    /// Upper sideband: the mark is `hz` above the dial.
+    case markAboveDial(hz: Int)
+}
+
+/// A radio in an audio data mode reports its suppressed carrier, not the mark;
+/// the frequency the operator logs, spots and tunes to in RTTY is the mark.
+/// The driver states how the two relate and which tones suit the mode it is in
+/// (Article 11, "RTTY", as amended 2026-12-09). It is a statement about the
+/// radio at that moment, not a per-driver constant, and the conversion itself
+/// lives in one place in the app, which names no radio (Article 10). Declares
+/// facts only: it starts nothing and keys nothing.
+protocol RTTYTonesCapable: RadioDriver {
+    /// nil when the radio is not in the data mode RTTY uses on it.
+    var rttyDialRelation: RTTYDialRelation? { get }
+    /// The tones to make for the radio in that mode.
+    var rttyTones: RTTYTones { get }
+}
+
 /// The sound-card path: plays a clip to an output device and keys the radio
 /// around it. A protocol so `RadioController` is tested against a fake.
 protocol VoicePlaying: AnyObject {
