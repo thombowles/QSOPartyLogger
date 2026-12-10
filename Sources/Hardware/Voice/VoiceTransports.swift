@@ -136,6 +136,16 @@ protocol RTTYTonesCapable: RadioDriver {
     var rttyDialRelation: RTTYDialRelation? { get }
     /// The tones to make for the radio in that mode.
     var rttyTones: RTTYTones { get }
+    /// Why the relation is withheld although the radio is in an RTTY mode —
+    /// a setting on the radio the app's modem cannot work with — in words
+    /// for the operator, saying what to change. nil when the relation is
+    /// stated, or the radio is simply not in an RTTY mode. Additive: the
+    /// default is nil, so a driver that never withholds says nothing.
+    var rttyUnreadyReason: String? { get }
+}
+
+extension RTTYTonesCapable {
+    var rttyUnreadyReason: String? { nil }
 }
 
 /// The sound-card path: plays a clip to an output device and keys the radio

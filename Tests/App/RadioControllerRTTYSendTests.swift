@@ -26,6 +26,7 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         var transmitAudioTranscript: [String] = []
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
+        var rttyUnreadyReason: String?
         var transmitSampleRate = 24_000.0
         var calls: [Call] = []
         var clips: [VoiceAudio] = []
@@ -155,6 +156,31 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY", isTransmitting: false))
         XCTAssertEqual(r.radio.rttyStatus.reason,
                        "The radio is not in the data mode RTTY uses on it — type RTTY to put it there.")
+    }
+
+    /// A radio in an RTTY mode whose driver withholds the relation and says
+    /// why: that is what the F-keys and the pane's log are told, not "type
+    /// RTTY", which would change nothing.
+    func testTheDriversOwnReasonIsShownWhenItWithholdsTheRelation() {
+        let r = rig()
+        let why = "The radio's settings do not suit this app's modem — change them on the radio."
+        r.driver.rttyDialRelation = nil
+        r.driver.rttyUnreadyReason = why
+        r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY", isTransmitting: false))
+        XCTAssertFalse(r.radio.rttyPaneShows)
+        XCTAssertEqual(r.radio.rttyStatus.reason, why)
+        XCTAssertEqual(r.radio.rttyPaneHiddenReason, why)
+        r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
+        XCTAssertTrue(r.driver.calls.isEmpty, "nothing keyed")
+    }
+
+    /// A reason stated alongside a relation is ignored: the path is ready.
+    func testAReasonWithARelationChangesNothing() {
+        let driver = StreamDriver()
+        driver.rttyUnreadyReason = "stale"
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
+        XCTAssertNil(r.radio.rttyPaneHiddenReason)
     }
 
     // MARK: The send sequence

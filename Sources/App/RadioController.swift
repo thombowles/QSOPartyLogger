@@ -1193,8 +1193,18 @@ extension RadioController {
         let mode = digitalRawMode.uppercased()
         guard mode == "RTTY" else { return "the station's digital mode is \(mode)" }
         guard !digitalLinkIsUp else { return "the WSJT-X link is running" }
-        guard rttyDialRelation != nil else { return "the radio is not in the data mode RTTY uses on it" }
+        guard rttyDialRelation != nil else {
+            return rttyDriverUnreadyReason ?? "the radio is not in the data mode RTTY uses on it"
+        }
         return nil
+    }
+
+    /// The driver's own words for withholding the relation, when it gives
+    /// any (`RTTYTonesCapable.rttyUnreadyReason`): a setting on the radio
+    /// to change, where "type RTTY" would change nothing.
+    var rttyDriverUnreadyReason: String? {
+        guard rttyDialRelation == nil else { return nil }
+        return (driver as? any RTTYTonesCapable)?.rttyUnreadyReason
     }
 
     /// The relation the conversion applies — non-nil exactly while the pane
@@ -1301,6 +1311,7 @@ extension RadioController {
             return .notReady(reason: "The WSJT-X link is running and may hold the radio.")
         }
         guard rttyDialRelation != nil, driver is any RTTYTonesCapable else {
+            if let why = rttyDriverUnreadyReason { return .notReady(reason: why) }
             return .notReady(reason: "The radio is not in the data mode RTTY uses on it — type RTTY to put it there.")
         }
         return .ready
