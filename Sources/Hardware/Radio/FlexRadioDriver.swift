@@ -37,7 +37,9 @@ import os
 /// type=dax_rx dax_channel=<n>` (SmartSDR TCP/IP API wiki, TCPIP-stream), on
 /// the active slice's own DAX channel, or on the lowest channel nothing shows
 /// in use, assigned to the slice with `slice set <n> dax=<ch>` and given back
-/// when the stream stops. The packets arrive at the port registered with
+/// when the stream stops — unless the transmit claim has named that channel
+/// meanwhile, which makes it the transmit side's, left set as a transmit
+/// claim's channel always has been. The packets arrive at the port registered with
 /// `client udpport`, as FlexLib 3.2.37 parses them
 /// (`docs/research/flexlib_dax_rx_excerpts.txt`), 24 ksps. A receive stream
 /// keys nothing, and it opens only when the app asks (Article 11, "RTTY", as
@@ -94,6 +96,12 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private var udp: (any UDPReceiving)?
     /// `dax audio set … tx=1` has been sent this session.
     private var daxTXSourceClaimed = false
+    /// The slice and DAX channel that claim named. While it stands, that
+    /// channel is the transmit side's: receive never gives it back.
+    private var daxTXClaimedSlice: (slice: Int, channel: Int)?
+    /// Counts connections; `stop()` moves it on, so work begun under one
+    /// session (a start still opening its socket) cannot land in the next.
+    private var session = 0
     private var daxStreamID: UInt32?
     /// The radio's `tx=1` on our stream — the confirmation that packets we
     /// send are the ones it will modulate. Never key without it.
@@ -210,6 +218,14 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         abandonedReceiveCreates = []
         daxRXStreams = [:]
         daxTXSourceClaimed = false
+        daxTXClaimedSlice = nil
+        // Whatever a start racing this disconnect had reached, the next
+        // session begins from nothing.
+        session += 1
+        receive = .idle
+        receiveAssignedSlice = nil
+        receiveStatsTimer?.cancel()
+        receiveStatsTimer = nil
         pingTimer?.cancel()
         pingTimer = nil
         confirmTimer?.cancel()
@@ -723,7 +739,16 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
                 // to it when it has none — nothing is reassigned when a
                 // channel is already there.
                 let tx = slices.first(where: { $0.value.tx == true })
-                if let tx, let dax = tx.value.daxChannel, dax > 0 { return (dax, nil) }
+                if let tx, let dax = tx.value.daxChannel, dax > 0 {
+                    daxTXClaimedSlice = (tx.key, dax)
+                    return (dax, nil)
+                }
+                if let tx {
+                    // The radio does not echo our own change; the model
+                    // records it, so receive sees the slice's channel.
+                    slices[tx.key]?.daxChannel = 1
+                    daxTXClaimedSlice = (tx.key, 1)
+                }
                 return (1, tx?.key)
             }
             sendVoiceCommand(Self.cmdDAXAudioSetTX(channel: channel, slice: sliceToAssign))
@@ -1025,7 +1050,8 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             return .failure(SocketFailure(text: "This radio was not reached over the network, so it cannot "
                                           + "exchange audio with the Mac."))
         }
-        if let existing = lock.withLock({ udp }) { return .success((existing, host, false)) }
+        let (existing, opening): ((any UDPReceiving)?, Int) = lock.withLock { (udp, session) }
+        if let existing { return .success((existing, host, false)) }
         let socket: any UDPReceiving
         do {
             socket = try makeUDPSocket(host, Self.daxUDPPort)
@@ -1033,11 +1059,20 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             return .failure(SocketFailure(text: error.localizedDescription))
         }
         socket.onDatagram = { [weak self] data in self?.receiveDatagram(data) }
-        let winner: (any UDPReceiving)? = lock.withLock {
-            if let udp { return udp }
+        enum Outcome { case mine, theirs(any UDPReceiving), sessionEnded }
+        let outcome: Outcome = lock.withLock {
+            guard session == opening else { return .sessionEnded }
+            if let udp { return .theirs(udp) }
             udp = socket
-            return nil
+            return .mine
         }
+        // The radio disconnected while the socket was opening: it belongs to
+        // no session, so it is closed rather than left for the next one.
+        if case .sessionEnded = outcome {
+            socket.close()
+            return .failure(SocketFailure(text: "Disconnected from the radio."))
+        }
+        let winner: (any UDPReceiving)? = if case .theirs(let other) = outcome { other } else { nil }
         // Two callers raced and the other one won: keep its socket.
         if let winner {
             socket.close()
@@ -1057,16 +1092,26 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// session only), `slice set <n> dax=<ch>` (only when the slice had 0),
     /// `stream create type=dax_rx dax_channel=<ch>`. Nothing that keys.
     func startReceiveAudio() {
-        let mayStart: Bool = lock.withLock {
-            guard case .idle = receive else { return false }
+        let starting: Int? = lock.withLock {
+            guard case .idle = receive else { return nil }
             receive = .opening
+            return session
+        }
+        guard let starting else { return }
+        /// A disconnect (`stop()`) since this start began: it has already
+        /// reset the receive state, so this start ends here, reported as a
+        /// stream that ended because the radio went away.
+        func sessionEnded() -> Bool {
+            guard lock.withLock({ session != starting }) else { return false }
+            Self.rttyLog.notice("dax_rx: disconnected while starting")
+            onReceiveAudioEvent?(.stopped)
             return true
         }
-        guard mayStart else { return }
 
         let opened: (socket: any UDPReceiving, host: String, isNew: Bool)
         switch openSessionSocket() {
         case .failure(let reason):
+            if sessionEnded() { return }
             lock.withLock { receive = .idle }
             receiveFailed(reason.text)
             return
@@ -1078,8 +1123,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             sendReceiveCommand(Self.cmdClientUDPPort(opened.socket.localPort))
         }
 
-        enum Choice { case noSlice, channel(slice: Int, channel: Int, assign: Bool, why: String) }
+        enum Choice { case sessionEnded, noSlice, channel(slice: Int, channel: Int, assign: Bool, why: String) }
         let choice: Choice = lock.withLock {
+            guard session == starting else { return .sessionEnded }
             guard let active = slices.first(where: { $0.value.active == true }) else { return .noSlice }
             if let own = active.value.daxChannel, own > 0 {
                 return .channel(slice: active.key, channel: own, assign: false,
@@ -1093,6 +1139,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             return .channel(slice: active.key, channel: channel, assign: true,
                             why: "slice \(active.key) had none; lowest free (in use: \(shown.isEmpty ? "none" : shown))")
         }
+        if case .sessionEnded = choice, sessionEnded() { return }
         guard case let .channel(slice, channel, assign, why) = choice else {
             lock.withLock { receive = .idle }
             receiveFailed("The radio has not reported an active slice yet, so there is nothing to listen to.")
@@ -1102,6 +1149,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         if assign {
             sendReceiveCommand(Self.cmdSliceDAX(slice: slice, channel: channel))
             lock.withLock {
+                guard session == starting else { return }
                 receiveAssignedSlice = slice
                 slices[slice]?.daxChannel = channel
             }
@@ -1109,10 +1157,15 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         // Numbered under the lock that records it, so the reply cannot land
         // before the driver knows which command it answers.
         let body = Self.cmdStreamCreateDAXRX(channel: channel)
-        let n: Int = lock.withLock {
+        let n: Int? = lock.withLock {
+            guard session == starting else { return nil }
             seq += 1
             receive = .creating(seq: seq, channel: channel)
             return seq
+        }
+        guard let n else {
+            _ = sessionEnded()
+            return
         }
         currentTransport()?.write("C\(n)|\(body)\n")
         Self.rttyLog.notice("→ C\(n)|\(body, privacy: .public)")
@@ -1144,7 +1197,21 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         onReceiveAudioEvent?(.stopped)
     }
 
+    /// Gives back the channel receive assigned to `slice` — unless the
+    /// transmit claim has since named that slice's channel, which makes it
+    /// the transmit side's. A transmit claim's channel is left set for the
+    /// rest of the session and after it, as it always was before receive
+    /// existed.
     private func giveBackChannel(slice: Int) {
+        let heldBy: Int? = lock.withLock {
+            guard let claim = daxTXClaimedSlice, claim.slice == slice,
+                  claim.channel == slices[slice]?.daxChannel else { return nil }
+            return claim.channel
+        }
+        if let heldBy {
+            Self.rttyLog.notice("dax_rx: slice \(slice) keeps channel \(heldBy) — the transmit claim uses it")
+            return
+        }
         sendReceiveCommand(Self.cmdSliceDAX(slice: slice, channel: 0))
         lock.withLock { slices[slice]?.daxChannel = 0 }
     }

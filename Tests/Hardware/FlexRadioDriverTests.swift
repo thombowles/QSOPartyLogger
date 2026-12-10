@@ -1169,4 +1169,101 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(events.all, [.started])
         driver.stop()
     }
+
+    // MARK: Who owns a DAX channel the driver assigned
+    //
+    // A channel receive assigned stops being receive's to give back once the
+    // transmit claim names it; a channel the transmit claim assigned is the
+    // slice's own as far as receive is concerned.
+
+    func testReceiveDoesNotGiveBackAChannelTheTransmitClaimHolds() {
+        let (driver, transport, _, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        driver.transmitAudio(clip)
+        XCTAssertTrue(transport.commands.contains("dax audio set 1 tx=1"), "\(transport.commands)")
+        driver.stopTransmitAudio()
+        transport.clearWritten()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009"])
+        XCTAssertEqual(events.all, [.started, .stopped])
+        driver.stop()
+        XCTAssertFalse(transport.commands.contains("slice set 0 dax=0"), "\(transport.commands)")
+    }
+
+    func testTheRadioClosingReceiveDoesNotGiveBackAChannelTheTransmitClaimHolds() {
+        let (driver, transport, _, _) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        driver.transmitAudio(clip)
+        driver.stopTransmitAudio()
+        transport.clearWritten()
+        transport.feed("S0|stream 0x04000009 removed\n")
+        XCTAssertFalse(transport.commands.contains("slice set 0 dax=0"), "\(transport.commands)")
+        driver.stop()
+    }
+
+    func testReceiveAfterATransmitClaimAssignedTheChannelUsesItAndGivesNothingBack() {
+        let (driver, transport, _, _) = receiveRig(dax: 0)
+        driver.transmitAudio(clip)
+        XCTAssertEqual(transport.commands,
+                       ["client udpport 51234", "dax audio set 1 slice=0 tx=1", "stream create type=dax_tx"],
+                       "the transmit path alone, as before")
+        driver.stopTransmitAudio()
+        transport.clearWritten()
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, [Self.rxCreate1], "no second assignment")
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.clearWritten()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009"])
+        driver.stop()
+    }
+
+    func testAStartWithNoReplyThenADisconnectLeavesTheNextSessionFree() {
+        let (driver, transport, _, _) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        driver.stop()
+        // A new session opens a socket of its own (the rig's factory allows one).
+        driver.makeUDPSocket = { _, _ in FakeUDP() }
+        driver.start(transport: transport)
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1 tx=1 dax=1\n")
+        transport.clearWritten()
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, ["client udpport 51234", Self.rxCreate1])
+        driver.stop()
+    }
+
+    /// A disconnect that lands while a start is still opening its socket:
+    /// the start does not carry on into the next session, and that session
+    /// opens and registers a socket of its own.
+    func testADisconnectDuringAStartLeavesTheNextSessionFree() {
+        let transport = MockNetworkTransport()
+        let driver = FlexRadioDriver()
+        let first = FakeUDP(), second = FakeUDP()
+        nonisolated(unsafe) var made = 0
+        driver.makeUDPSocket = { _, _ in
+            made += 1
+            if made == 1 { driver.stop(); return first }
+            return second
+        }
+        let events = ReceiveEvents()
+        driver.onReceiveAudioEvent = { events.append($0) }
+        driver.start(transport: transport)
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1 tx=1 dax=1\n")
+        driver.startReceiveAudio()
+        XCTAssertEqual(first.closed, 1, "the socket opened for a session that ended is closed")
+        XCTAssertEqual(events.all, [.stopped])
+
+        driver.start(transport: transport)
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1 tx=1 dax=1\n")
+        transport.clearWritten()
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, ["client udpport 51234", Self.rxCreate1])
+        XCTAssertEqual(made, 2)
+        driver.stop()
+    }
 }

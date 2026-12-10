@@ -129,20 +129,36 @@ All header words are big-endian (`ByteOrder.SwapBytes(BitConverter.ToUInt32(…)
   ExtDataWithStream (3); class id present; OUI 0x1C2D; packet class 0x03E3;
   stream id the one our `stream create type=dax_rx` was given; packet_size × 4
   no longer than the datagram; the payload a whole number of float pairs.
-- The payload is big-endian float32 in interleaved pairs. FlexLib calls the
-  stream "narrow, mono" and, in its own reduced-bandwidth path, writes the
-  one mono sample into both members of each pair; the app therefore makes one
-  mono sample per pair as the mean of the two, which is that sample when the
-  two are the same and names no channel when they are not.
+- The payload is big-endian float32 in interleaved pairs. [Source: §4.]
+  FlexLib calls the stream "narrow, mono" and, in its own reduced-bandwidth
+  path, writes the one mono sample into both members of each pair. [Source:
+  DAXRXAudioStream.cs 3; VitaIFDataPacket.cs 157–163.]
+  APP CHOICE, not from any source: one mono sample per pair is the mean of
+  the two. FlexLib states no stereo-to-mono rule for the narrow class (it
+  hands the pairs on as they are); the mean is that sample when the two are
+  equal and favours neither channel when they are not.
 - Rate: 24 000 samples per second per channel — FlexRadio's staff answer for
   "24ksps VITA-49 data streams" of DAX audio over the native API,
   "stereo IEEE-754 single precision floating point data with 0dBFS at 1.0F"
   (flex_dax_audio_format_staff_answer.txt). That describes the narrow float
   class, so only it is accepted.
-- The stream is asked for on the slice's own DAX channel; FlexLib takes the
-  channel from its caller. Which one to use when the slice has none is this
-  app's rule, not FlexLib's (see FlexRadioDriver): the lowest channel that no
-  `stream … type=dax_rx dax_channel=<n>` status line shows in use.
+- Which DAX channel. [Source: FlexLib takes the channel from its caller
+  (Radio.cs RequestDAXRXAudioStream); a dax_rx status line carries
+  `dax_channel` (DAXRXAudioStream.cs 134); a slice's `dax=` is the channel
+  "to be used by the specified slice receiver" (wiki TCPIP-slice).]
+  APP CHOICE, the rule FlexRadioDriver uses:
+    1. the active slice's own `dax=` when it is not 0;
+    2. otherwise the lowest channel from 1 up that is shown in use neither by
+       a `stream … type=dax_rx dax_channel=<n>` status line (any client's,
+       forgotten when the stream is removed) nor by another slice's `dax=`,
+       assigned with `slice set <n> dax=<ch>`. Excluding other slices'
+       channels is this app's addition, so it never takes a channel from
+       whoever listens to that slice; no source states it.
+    3. A channel receive assigned is given back (`dax=0`) when the stream
+       stops — unless the transmit claim (`dax audio set <ch> … tx=1`) has
+       since named that slice's channel, which makes it the transmit side's.
+  No upper channel number is assumed; the radio's refusal (0x50000065,
+  "Invalid DAX Channel", wiki [5]) is reported.
 
 ------------------------------------------------------------------------
 6. What this file does NOT establish
