@@ -1537,13 +1537,15 @@ extension RadioController {
     /// tones (`RTTYReceiver.offsetHz`). On lower sideband the audio runs down
     /// the band from the dial, so that signal's mark is *below* the shown
     /// one: the target is mark − offset. On upper sideband it is mark +
-    /// offset.
+    /// offset. A radio that shows the mark itself follows the same rule for
+    /// the sideband it says its audio runs on, and has no target when it
+    /// does not say.
     nonisolated static func alignTargetHz(markHz: Int, relation: RTTYDialRelation, offsetHz: Double) -> Int? {
         let offset = Int(offsetHz.rounded())
         switch relation {
-        case .markBelowDial: return markHz - offset
-        case .markAboveDial: return markHz + offset
-        case .markIsDial: return nil
+        case .markBelowDial, .markIsDial(audio: .lower): return markHz - offset
+        case .markAboveDial, .markIsDial(audio: .upper): return markHz + offset
+        case .markIsDial(audio: nil): return nil
         }
     }
 

@@ -604,6 +604,40 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         XCTAssertTrue(r.driver.calls.isEmpty, "nothing keyed")
     }
 
+    /// A radio that shows the mark and says its audio runs on the lower
+    /// sideband: Align moves the shown mark down by the offset, and that
+    /// number is what the radio is sent.
+    func testAlignWhereTheMarkIsTheDialOnTheLowerSense() {
+        let driver = StreamDriver()
+        driver.rttyDialRelation = .markIsDial(audio: .lower)
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.radioState?.frequencyHz, Self.dial, "precondition: the dial is the mark")
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: true, offsetHz: 23.6),
+                       .tuned(fromHz: Self.dial, toHz: Self.dial - 24))
+        XCTAssertEqual(r.driver.frequencies, [Self.dial - 24])
+        XCTAssertTrue(r.driver.calls.isEmpty, "nothing keyed")
+    }
+
+    func testAlignWhereTheMarkIsTheDialOnTheUpperSense() {
+        let driver = StreamDriver()
+        driver.rttyDialRelation = .markIsDial(audio: .upper)
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: true, offsetHz: 23.6),
+                       .tuned(fromHz: Self.dial, toHz: Self.dial + 24))
+        XCTAssertEqual(r.driver.frequencies, [Self.dial + 24])
+    }
+
+    /// Where the radio shows the mark and does not say which way its audio
+    /// runs, Align cannot know which way to move: refused, nothing sent.
+    func testAlignWhereTheMarkIsTheDialWithNoStatedSenseIsRefused() {
+        let driver = StreamDriver()
+        driver.rttyDialRelation = .markIsDial(audio: nil)
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: true, offsetHz: 23.6),
+                       .refused(RadioController.alignUnknownSenseReason))
+        XCTAssertTrue(r.driver.frequencies.isEmpty)
+    }
+
     func testAlignDoesNothingWithTheSquelchShut() {
         let r = rig()
         XCTAssertEqual(r.radio.alignRTTY(squelchOpen: false, offsetHz: 23.6),

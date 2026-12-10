@@ -112,8 +112,12 @@ protocol ReceiveAudioCapable: RadioDriver {
 /// What the radio's reported frequency means while it is in the data mode
 /// RTTY uses on it, for tones this app makes.
 enum RTTYDialRelation: Equatable, Sendable {
-    /// The radio shows the mark.
-    case markIsDial
+    /// The radio shows the mark. `audio` is the sideband the receive audio
+    /// runs on — on `.lower` a signal higher in the audio is lower on the
+    /// band, on `.upper` higher — so Align knows which way to move; nil
+    /// when the driver does not say (a radio with its own modem and no
+    /// audio to the app), and Align is then refused.
+    case markIsDial(audio: DataSideband?)
     /// Lower sideband: the mark is `hz` below the dial.
     case markBelowDial(hz: Int)
     /// Upper sideband: the mark is `hz` above the dial.

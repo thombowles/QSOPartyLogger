@@ -702,7 +702,18 @@ final class RTTYCallsHeardTests: XCTestCase {
                                                      offsetHz: -12.4), 14_083_012)
         XCTAssertEqual(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markAboveDial(hz: 2125),
                                                      offsetHz: 23.6), 14_083_024)
-        XCTAssertNil(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markIsDial, offsetHz: 20))
+        XCTAssertNil(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markIsDial(audio: nil), offsetHz: 20))
+    }
+
+    /// A radio that shows the mark and says which way its audio runs: the
+    /// same rule as the sideband it names.
+    func testTheAlignTargetFollowsTheStatedSenseWhenTheMarkIsTheDial() {
+        XCTAssertEqual(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markIsDial(audio: .lower),
+                                                     offsetHz: 23.6), 14_082_976)
+        XCTAssertEqual(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markIsDial(audio: .lower),
+                                                     offsetHz: -12.4), 14_083_012)
+        XCTAssertEqual(RadioController.alignTargetHz(markHz: 14_083_000, relation: .markIsDial(audio: .upper),
+                                                     offsetHz: 23.6), 14_083_024)
     }
 
     /// An Align moves the dial by at most the decoder's ±60 Hz: inside the

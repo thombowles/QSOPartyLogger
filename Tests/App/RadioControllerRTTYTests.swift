@@ -69,12 +69,29 @@ final class RadioControllerRTTYTests: XCTestCase {
     }
 
     func testARadioThatShowsTheMarkIsLeftAsItIs() {
-        XCTAssertEqual(RadioController.markHz(dialHz: Self.dial, relation: .markIsDial), Self.dial)
-        XCTAssertEqual(RadioController.dialHz(markHz: Self.dial, relation: .markIsDial), Self.dial)
+        for relation: RTTYDialRelation in [.markIsDial(audio: nil), .markIsDial(audio: .lower), .markIsDial(audio: .upper)] {
+            XCTAssertEqual(RadioController.markHz(dialHz: Self.dial, relation: relation), Self.dial)
+            XCTAssertEqual(RadioController.dialHz(markHz: Self.dial, relation: relation), Self.dial)
+        }
+    }
+
+    /// A radio that shows the mark: the number shown is the number it
+    /// reported, and a typed QSY sends the number typed.
+    func testWhenTheRadioShowsTheMarkTheShownNumberIsTheReportedOne() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = .markIsDial(audio: .lower)
+        let radio = connected(to: driver, dialHz: Self.mark)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.mark)
+        XCTAssertEqual(radio.shownHz(forDialHz: Self.mark), Self.mark)
+        radio.setFrequency(kHz: 14_085.0)
+        XCTAssertEqual(driver.frequencies, [Self.mark])
     }
 
     func testEveryRelationRoundTrips() {
-        let relations: [RTTYDialRelation] = [.markIsDial, .markBelowDial(hz: 2125), .markAboveDial(hz: 2125)]
+        let relations: [RTTYDialRelation] = [.markIsDial(audio: nil), .markIsDial(audio: .lower),
+                                             .markBelowDial(hz: 2125), .markAboveDial(hz: 2125)]
         for relation in relations {
             for hz in [1_800_000, 7_085_000, 14_087_125, 28_085_000] {
                 XCTAssertEqual(RadioController.dialHz(markHz: RadioController.markHz(dialHz: hz, relation: relation),
