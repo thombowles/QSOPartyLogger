@@ -273,6 +273,79 @@ final class RTTYCallsHeardTests: XCTestCase {
         }
     }
 
+    // MARK: ⇧⌘Return with nothing selected (ruling R21)
+
+    /// A heard ghost drawn after this station's last transmission, in Run.
+    private func runningWithAHeardGhost() throws -> (EntryFlow, RTTYStore) {
+        let clock = Clock()
+        let (flow, _) = try roundup(.run)
+        let store = store(clock)
+        store.setTransmitting(true)
+        store.setTransmitting(false)
+        clock.now += 2
+        store.receive(burst("K5ZD K5ZD"))
+        refreshGhost(flow, store)
+        XCTAssertEqual(flow.entry.callFrame?.call, "K5ZD", "drawn")
+        XCTAssertEqual(flow.entry.callFrame?.source, .heard)
+        return (flow, store)
+    }
+
+    func testRunningShiftCommandReturnWithNothingSelectedTakesTheHeardGhost() throws {
+        let (flow, store) = try runningWithAHeardGhost()
+        XCTAssertNil(store.selectedCall)
+        XCTAssertEqual(flow.takeHeardKey(selected: store.selectedCall, rtty()), .ghost("K5ZD"))
+        XCTAssertEqual(flow.entry.call, "K5ZD", "in the call field, as Space puts it")
+        XCTAssertFalse(store.isTransmitting, "nothing keyed")
+    }
+
+    func testSearchingShiftCommandReturnWithNothingSelectedTakesTheHeardGhost() throws {
+        let (flow, _) = try roundup(.searchPounce)
+        let store = store(Clock())
+        store.receive(burst("CQ RU K5ZD K5ZD"))
+        refreshGhost(flow, store)
+        XCTAssertEqual(flow.entry.callFrame?.source, .heard)
+        XCTAssertEqual(flow.takeHeardKey(selected: nil, rtty()), .ghost("K5ZD"))
+        XCTAssertEqual(flow.entry.call, "K5ZD")
+        XCTAssertFalse(store.isTransmitting, "nothing keyed")
+    }
+
+    func testASelectedCallWinsOverTheGhost() throws {
+        let (flow, store) = try runningWithAHeardGhost()
+        store.receive(burst("N6RO N6RO"))
+        store.select("K5ZD")
+        refreshGhost(flow, store)
+        let ghost = try XCTUnwrap(flow.entry.callFrame?.call)
+        let other = ghost == "K5ZD" ? "N6RO" : "K5ZD"
+        XCTAssertEqual(flow.takeHeardKey(selected: other, rtty()), .selected(other))
+        XCTAssertEqual(flow.entry.call, other)
+    }
+
+    func testASpotsGhostIsNotTakenWithNothingSelected() throws {
+        let (flow, _) = try roundup(.searchPounce)
+        flow.updateCallFrame(Spot(call: "W1AW", freqKHz: 14_085.2, spotter: "N0AX", comment: "",
+                                  receivedAt: Date(), source: .cluster))
+        XCTAssertEqual(flow.entry.callFrame?.call, "W1AW")
+        XCTAssertEqual(flow.takeHeardKey(selected: nil, rtty()), .nothing)
+        XCTAssertEqual(flow.entry.call, "", "a spot's ghost is Space's alone")
+    }
+
+    func testNoGhostAndNothingSelectedChangesNothing() throws {
+        let (flow, _) = try roundup(.run)
+        XCTAssertNil(flow.entry.callFrame)
+        XCTAssertEqual(flow.takeHeardKey(selected: nil, rtty()), .nothing)
+        XCTAssertEqual(flow.entry.call, "")
+    }
+
+    func testACallInTheFieldAndNothingSelectedChangesNothing() throws {
+        let (flow, _) = try runningWithAHeardGhost()
+        flow.entry.callTyped = "W5XYZ"
+        flow.callChanged(rtty())
+        flow.entry.callFrame = Spot(call: "K5ZD", freqKHz: 0, spotter: "", comment: "",
+                                    receivedAt: Date(), source: .heard)
+        XCTAssertEqual(flow.takeHeardKey(selected: nil, rtty()), .nothing)
+        XCTAssertEqual(flow.entry.call, "W5XYZ", "the call typed stays")
+    }
+
     func testRunningACallHeardBeforeTheLastTransmissionEndedIsNoGhost() throws {
         let clock = Clock()
         let (flow, _) = try roundup(.run)

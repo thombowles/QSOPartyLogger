@@ -1125,6 +1125,31 @@ final class EntryFlow {
 
     // MARK: The calls heard in RTTY
 
+    /// What ⇧⌘Return took, with the RTTY pane showing (ruling R21).
+    enum HeardKeyTake: Equatable {
+        /// The selected call heard.
+        case selected(String)
+        /// Nothing selected: the heard-call ghost, exactly as Space takes it.
+        case ghost(String)
+        /// Nothing selected and no heard ghost drawn — or the call field
+        /// already holds a call. A spot's ghost is never taken here.
+        case nothing
+    }
+
+    /// ⇧⌘Return with the RTTY pane showing (ruling R21): the selected call
+    /// heard if there is one; otherwise the heard-call ghost, in Run and S&P
+    /// alike, by the same function and checks as Space (call field empty);
+    /// otherwise nothing. It keys nothing in any case.
+    func takeHeardKey(selected: String?, _ context: Context) -> HeardKeyTake {
+        if let selected {
+            takeHeardCall(selected, how: .key, context)
+            return .selected(selected.trimmingCharacters(in: .whitespaces).uppercased())
+        }
+        guard let ghost = entry.callFrame, ghost.source == .heard,
+              takeCallFrame(context) else { return .nothing }
+        return .ghost(ghost.call)
+    }
+
     /// ⇧⌘Return on the selected call heard, or a click on a call: the call
     /// goes into the field as a spot click arrives — a deliberate move to a
     /// new station, so what was copied for the last one is kept under his

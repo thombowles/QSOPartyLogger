@@ -2785,8 +2785,15 @@ struct MainView: View {
         case .answerDecode: DigitalLink.shared.answerSelected()
         // The same chords while the RTTY pane shows: its calls heard.
         case .moveHeardSelection(let delta): rttyStore.moveSelection(by: delta)
+        // The selection, else the heard ghost (ruling R21).
         case .takeHeardCall:
-            if let call = rttyStore.selectedCall { takeHeardCall(call, how: .key) }
+            switch flow.takeHeardKey(selected: rttyStore.selectedCall, operatingContext) {
+            case .selected(let call):
+                rttyStore.releaseSelection(because: "\(call) taken")
+                focusedField = .call
+            case .ghost: focusedField = .call
+            case .nothing: break
+            }
         // ⇧⌘T: the signal onto the markers.
         case .alignRTTY:
             radio.alignRTTY(squelchOpen: rttyStore.isSquelchOpen, offsetHz: rttyStore.offsetHz)

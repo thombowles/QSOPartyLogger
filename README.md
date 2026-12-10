@@ -235,7 +235,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘B` | Bolt the band map to the side of its log window — it moves, raises and hides with the window and can't be dragged off — or set it free. Bolting opens the map if it's closed |
 | `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Only the list's position and size are remembered: nothing opens, and WSJT-X is never started, until ⇧⌘F or Connect. After **Help › Disconnect WSJT-X** one ⇧⌘F shows the list and connects again |
 | `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
-| `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
+| `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same; with nothing selected, take the ghost call if it is a call heard (never a spot's), in Run or S&P. Keys nothing. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
 | `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal, while a message is on the air, or outside RTTY |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
@@ -505,7 +505,10 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
 - **Picking a call heard.** **⇧⌘↓ / ⇧⌘↑** move a selection through the row
   (the first press picks the newest; it stops at either end) and
   **⇧⌘Return** puts the selected call in the call field — the decode list's
-  keys, which go to the pane whenever it shows. While a call is selected the
+  keys, which go to the pane whenever it shows. With nothing selected,
+  ⇧⌘Return takes the ghost call when it is a call heard, Running or Searching,
+  as Space does; never a spot's ghost, and never over a call already in the
+  field. It keys nothing. While a call is selected the
   text holds still so it cannot scroll away; decoding carries on underneath,
   and everything held appears, in order, when the selection is let go: by
   taking the call, by `Esc` (which still aborts whatever is on the air first),
@@ -2220,7 +2223,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5010 unit tests**, none of which need hardware, a network or a microphone —
+**5016 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
