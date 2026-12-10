@@ -76,7 +76,29 @@ final class RadioController {
     static let shared = RadioController()
 
     private(set) var isConnected = false
-    private(set) var radioState: RadioState?
+    /// The radio's state as the app shows, logs, spots and tunes it. While
+    /// the RTTY pane shows, `frequencyHz` is the mark, converted from the
+    /// dial the driver reported through the one conversion here
+    /// (`markHz(dialHz:relation:)`); in every other case it is what the
+    /// driver reported.
+    var radioState: RadioState? {
+        guard var state = reportedState else { return nil }
+        if let relation = rttyMarkRelation {
+            state.frequencyHz = Self.markHz(dialHz: state.frequencyHz, relation: relation)
+        }
+        return state
+    }
+    /// The state exactly as the driver last reported it — the dial.
+    private var reportedState: RadioState?
+    /// How the connected driver said its dial relates to the mark, read with
+    /// its last state report; nil when the radio is not in the data mode
+    /// RTTY uses on it, or its driver makes no statement
+    /// (`RTTYTonesCapable`).
+    private(set) var rttyDialRelation: RTTYDialRelation?
+    /// Whether the link to WSJT-X is running (listening, linked, or lost) —
+    /// set by `DigitalLink`. While it runs WSJT-X may hold the radio, so the
+    /// RTTY pane does not show and the frequency stays the dial.
+    var digitalLinkIsUp = false
     private(set) var lastError: ConnectionError?
     /// The station's digital mode — what a contact is logged as while the radio
     /// reports its one data mode ("RTTY" from every driver: a radio cannot know
@@ -468,7 +490,9 @@ final class RadioController {
     /// must not resurrect the frequency display or wipe a loss error.
     func driverDidReportState(_ state: RadioState) {
         guard isConnected else { return }
-        radioState = state
+        let relation = (driver as? any RTTYTonesCapable)?.rttyDialRelation
+        if relation != rttyDialRelation { rttyDialRelation = relation }
+        reportedState = state
         lastError = nil
     }
 
@@ -532,7 +556,8 @@ final class RadioController {
         transport = nil
         connectedDescriptor = nil
         isConnected = false
-        radioState = nil
+        reportedState = nil
+        rttyDialRelation = nil
         // A deliberate disconnect is a clean slate — Cancel on a silent radio
         // must not leave its warning behind. Involuntary drops re-set their
         // error *after* calling this (`transportDidDisconnect`).
@@ -569,7 +594,7 @@ final class RadioController {
         let hz = Int((kHz * 1000).rounded())
         lastCommandedHz = hz
         lastCommandedAt = Date()
-        driver.setFrequency(hz: hz)
+        driver.setFrequency(hz: dialHz(forShownHz: hz))
     }
 
     /// Where the radio is, preferring a frequency this app commanded within
@@ -619,7 +644,7 @@ final class RadioController {
         let target = max(0, base + hz)
         lastCommandedHz = target
         lastCommandedAt = now
-        driver.setFrequency(hz: target)
+        driver.setFrequency(hz: dialHz(forShownHz: target))
         return target
     }
 
@@ -1047,5 +1072,68 @@ final class RadioController {
 
     func updateKeyerConfig(settings: AppSettings) {
         directKeyer?.updateConfig(settings.keyerLineConfig)
+    }
+}
+
+// MARK: RTTY — the dial and the mark
+
+extension RadioController {
+
+    /// Whether the RTTY pane shows: the station's digital mode is RTTY, the
+    /// radio is in the data mode RTTY uses on it (its driver states a
+    /// relation to the mark), and the WSJT-X link is not running. While it
+    /// shows, the frequency shown, logged, spotted and tuned to is the mark.
+    var rttyPaneShows: Bool { rttyMarkRelation != nil }
+
+    /// Why the pane is not showing, in words for the log; nil while it shows.
+    var rttyPaneHiddenReason: String? {
+        guard isConnected else { return "no radio connected" }
+        let mode = digitalRawMode.uppercased()
+        guard mode == "RTTY" else { return "the station's digital mode is \(mode)" }
+        guard !digitalLinkIsUp else { return "the WSJT-X link is running" }
+        guard rttyDialRelation != nil else { return "the radio is not in the data mode RTTY uses on it" }
+        return nil
+    }
+
+    /// The relation the conversion applies — non-nil exactly while the pane
+    /// shows.
+    var rttyMarkRelation: RTTYDialRelation? {
+        guard digitalRawMode.uppercased() == "RTTY", !digitalLinkIsUp else { return nil }
+        return rttyDialRelation
+    }
+
+    /// The connected radio's receive audio, when its driver can hand it over.
+    var receiveAudioSource: (any ReceiveAudioCapable)? {
+        driver as? any ReceiveAudioCapable
+    }
+
+    /// The mark, from the dial the radio reports.
+    nonisolated static func markHz(dialHz: Int, relation: RTTYDialRelation) -> Int {
+        switch relation {
+        case .markIsDial: dialHz
+        case .markBelowDial(let hz): dialHz - hz
+        case .markAboveDial(let hz): dialHz + hz
+        }
+    }
+
+    /// The dial to command, for a mark.
+    nonisolated static func dialHz(markHz: Int, relation: RTTYDialRelation) -> Int {
+        switch relation {
+        case .markIsDial: markHz
+        case .markBelowDial(let hz): markHz + hz
+        case .markAboveDial(let hz): markHz - hz
+        }
+    }
+
+    /// The frequency to command for one the operator asked for: the dial for
+    /// a mark while the pane shows, else as asked. Every QSY — typed, a spot
+    /// or band-map click, ⌘J, a nudge, a linked program — passes here.
+    func dialHz(forShownHz hz: Int) -> Int {
+        guard let relation = rttyMarkRelation else { return hz }
+        let dial = Self.dialHz(markHz: hz, relation: relation)
+        if dial != hz {
+            RTTYStore.log.notice("QSY: mark \(hz, privacy: .public) Hz is dial \(dial, privacy: .public) Hz")
+        }
+        return dial
     }
 }

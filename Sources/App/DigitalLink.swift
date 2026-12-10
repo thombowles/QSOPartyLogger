@@ -111,7 +111,24 @@ final class DigitalLink {
 
     // MARK: What the panel shows
 
-    private(set) var phase: Phase = .off
+    /// The radio is told whether the link runs: while it does, WSJT-X may
+    /// hold the radio, so the RTTY pane stays away and the frequency the
+    /// relay answers with is always the dial.
+    private(set) var phase: Phase = .off {
+        didSet {
+            let isUp = Self.isUp(phase)
+            if radio.digitalLinkIsUp != isUp { radio.digitalLinkIsUp = isUp }
+        }
+    }
+
+    /// Listening for WSJT-X, linked to it, or lost it but still listening.
+    nonisolated static func isUp(_ phase: Phase) -> Bool {
+        switch phase {
+        case .listening, .linked, .lost: true
+        case .off, .failed: false
+        }
+    }
+
     /// Set by the radio side too. Swift's `private(set)` does not reach an
     /// extension in another file, so this and `radioNote` have internal
     /// setters; nothing outside `DigitalLink` and its `+Radio` file sets them.

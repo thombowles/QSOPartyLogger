@@ -1,0 +1,249 @@
+import XCTest
+@testable import QSOPartyLogger
+
+/// In RTTY the frequency shown, logged, spotted and tuned to is the mark
+/// (design 2026-12-09, "The mark frequency"). A radio in an audio data mode
+/// reports its dial; the driver states how the two relate, and the one
+/// conversion in `RadioController` applies both ways — state coming in, and
+/// every QSY going out — only while the RTTY pane shows. Outside it nothing
+/// changes.
+@MainActor
+final class RadioControllerRTTYTests: XCTestCase {
+
+    /// A radio whose relation to the mark the test sets, recording every
+    /// frequency it is told and every receive start and stop.
+    final class RTTYDriver: ReceiveAudioCapable, RTTYTonesCapable, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var onReceiveAudio: (@Sendable ([Float]) -> Void)?
+        var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)?
+        var rttyDialRelation: RTTYDialRelation?
+        var rttyTones: RTTYTones = .lowerSideband
+        var receiveSampleRate = 24_000.0
+        var frequencies: [Int] = []
+        var receiveStarts = 0
+        var receiveStops = 0
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) { frequencies.append(hz) }
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func startReceiveAudio() { receiveStarts += 1 }
+        func stopReceiveAudio() { receiveStops += 1 }
+    }
+
+    static let lower = RTTYDialRelation.markBelowDial(hz: 2125)
+    static let dial = 14_087_125
+    static let mark = 14_085_000
+
+    private func makeSettings() -> AppSettings {
+        let s = AppSettings(defaults: Preferences.store)
+        s.radioID = "elecraft-k3"
+        s.portPath = "/dev/null"
+        return s
+    }
+
+    /// Connected to `driver`, which has reported `dialHz` in `rawMode`.
+    private func connected(to driver: RTTYDriver, dialHz: Int = dial, rawMode: String = "RTTY",
+                           sideband: DataSideband? = .lower) -> RadioController {
+        let radio = RadioController()
+        radio.makeDriver = { _ in driver }
+        radio.connect(settings: makeSettings())
+        XCTAssertTrue(radio.isConnected)
+        radio.driverDidReportState(RadioState(frequencyHz: dialHz, rawMode: rawMode,
+                                              isTransmitting: false, dataSideband: sideband))
+        return radio
+    }
+
+    // MARK: The conversion
+
+    func testTheMarkIsTheDialLessTheToneOnTheLowerSideband() {
+        XCTAssertEqual(RadioController.markHz(dialHz: Self.dial, relation: Self.lower), Self.mark)
+        XCTAssertEqual(RadioController.dialHz(markHz: Self.mark, relation: Self.lower), Self.dial)
+    }
+
+    func testTheMarkIsTheDialPlusTheToneOnTheUpperSideband() {
+        let upper = RTTYDialRelation.markAboveDial(hz: 915)
+        XCTAssertEqual(RadioController.markHz(dialHz: Self.dial, relation: upper), Self.dial + 915)
+        XCTAssertEqual(RadioController.dialHz(markHz: Self.dial + 915, relation: upper), Self.dial)
+    }
+
+    func testARadioThatShowsTheMarkIsLeftAsItIs() {
+        XCTAssertEqual(RadioController.markHz(dialHz: Self.dial, relation: .markIsDial), Self.dial)
+        XCTAssertEqual(RadioController.dialHz(markHz: Self.dial, relation: .markIsDial), Self.dial)
+    }
+
+    func testEveryRelationRoundTrips() {
+        let relations: [RTTYDialRelation] = [.markIsDial, .markBelowDial(hz: 2125), .markAboveDial(hz: 2125)]
+        for relation in relations {
+            for hz in [1_800_000, 7_085_000, 14_087_125, 28_085_000] {
+                XCTAssertEqual(RadioController.dialHz(markHz: RadioController.markHz(dialHz: hz, relation: relation),
+                                                      relation: relation), hz, "\(relation) at \(hz)")
+            }
+        }
+    }
+
+    // MARK: While the pane shows
+
+    /// What the radio bar shows, the log takes (`frequencyKHz`), the spot
+    /// sheet and the band map read: all `radioState`, all the mark.
+    func testTheStateIsTheMarkWhileThePaneShows() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertNil(radio.rttyPaneHiddenReason)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.mark)
+        XCTAssertEqual(radio.radioState?.frequencyKHz, 14_085)
+        XCTAssertEqual(radio.radioState?.band, .m20)
+        XCTAssertEqual(radio.radioState?.rawMode, "RTTY")
+    }
+
+    /// A typed QSY, a spot click, a band-map click and ⌘J all arrive as
+    /// `setFrequency(kHz:)` with the mark: the radio is sent the dial.
+    func testSetFrequencySendsTheDialForAMark() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.setFrequency(kHz: 14_085.0)
+        XCTAssertEqual(driver.frequencies, [Self.mark + 2125])
+    }
+
+    /// ⇧⌘← / ⇧⌘→ move the mark by 100 Hz and send its dial.
+    func testANudgeMovesTheMarkAndSendsTheDial() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.mark + 100)
+        XCTAssertEqual(driver.frequencies, [Self.dial + 100])
+        // A second press inside the window builds on the first mark.
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.mark + 200)
+        XCTAssertEqual(driver.frequencies, [Self.dial + 100, Self.dial + 200])
+    }
+
+    // MARK: Outside it, nothing changes
+
+    /// The upper data mode (FT8's): no relation, so the dial is the frequency
+    /// both ways.
+    func testInTheUpperDataModeNothingChanges() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = nil
+        let radio = connected(to: driver, sideband: .upper)
+        defer { radio.disconnect() }
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.rttyPaneHiddenReason, "the radio is not in the data mode RTTY uses on it")
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+        radio.setFrequency(kHz: 14_074.0)
+        XCTAssertEqual(driver.frequencies, [14_074_000])
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100, now: Date().addingTimeInterval(10)), Self.dial + 100)
+    }
+
+    /// The station's digital mode FT8 with the radio in the lower data mode.
+    func testWithTheDigitalModeFT8NothingChanges() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.digitalRawMode = "FT8"
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.rttyPaneHiddenReason, "the station's digital mode is FT8")
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+        radio.setFrequency(kHz: 14_074.0)
+        XCTAssertEqual(driver.frequencies, [14_074_000])
+    }
+
+    /// The WSJT-X link up: WSJT-X may hold the radio, and the relay must hear
+    /// the dial.
+    func testWithTheLinkUpNothingChanges() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.digitalLinkIsUp = true
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.rttyPaneHiddenReason, "the WSJT-X link is running")
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+        XCTAssertEqual(radio.reckonedFrequencyHz(now: Date()), Self.dial)
+        radio.setFrequency(kHz: 14_080.0)
+        XCTAssertEqual(driver.frequencies, [14_080_000])
+    }
+
+    /// A radio that makes no statement about RTTY (no `RTTYTonesCapable`)
+    /// in its data mode: no pane, the dial as reported.
+    func testARadioWithNoRelationIsUnchanged() {
+        let driver = RadioControllerRelayedTransmitTests.KeyableDriver()
+        let radio = RadioController()
+        radio.makeDriver = { _ in driver }
+        radio.connect(settings: makeSettings())
+        defer { radio.disconnect() }
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY", isTransmitting: false))
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+        radio.setFrequency(kHz: 14_085.0)
+        XCTAssertEqual(driver.frequencies, [14_085_000])
+    }
+
+    /// The relation is read with each state report: the radio leaving the
+    /// lower data mode takes the pane and the conversion away at once.
+    func testLeavingTheDataModeEndsTheConversion() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.mark)
+        driver.rttyDialRelation = nil
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "CW", isTransmitting: false))
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+    }
+
+    func testDisconnectingForgetsTheRelation() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        radio.disconnect()
+        XCTAssertNil(radio.rttyDialRelation)
+        XCTAssertFalse(radio.rttyPaneShows)
+        XCTAssertEqual(radio.rttyPaneHiddenReason, "no radio connected")
+        XCTAssertNil(radio.radioState)
+    }
+
+    /// Connecting, and the pane being able to show, start nothing: the
+    /// controller never opens a receive stream itself (Article 11).
+    func testNothingStartsReceiveAudioButThePane() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(driver.receiveStarts, 0)
+        XCTAssertTrue(radio.receiveAudioSource === driver)
+    }
+
+    // MARK: The link
+
+    /// The link tells the radio while it runs — listening, linked, or lost —
+    /// and not once it is stopped.
+    func testTheLinkRunningIsTheLinkUp() async {
+        let h = DigitalLinkHarness()
+        XCTAssertFalse(h.radio.digitalLinkIsUp)
+        h.link.start(.init())
+        XCTAssertEqual(h.link.phase, .listening)
+        XCTAssertTrue(h.radio.digitalLinkIsUp)
+        await h.datagram(WSJTXWire.heartbeat())
+        XCTAssertEqual(h.link.phase, .linked)
+        XCTAssertTrue(h.radio.digitalLinkIsUp)
+        h.link.stop()
+        XCTAssertEqual(h.link.phase, .off)
+        XCTAssertFalse(h.radio.digitalLinkIsUp)
+    }
+
+    func testALinkThatFailedToListenIsNotUp() {
+        XCTAssertFalse(DigitalLink.isUp(.failed("port taken")))
+        XCTAssertFalse(DigitalLink.isUp(.off))
+        XCTAssertTrue(DigitalLink.isUp(.lost))
+    }
+}

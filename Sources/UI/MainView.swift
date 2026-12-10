@@ -22,12 +22,17 @@ struct MainView: View {
     @State private var liveScore: LiveScore
     @FocusState private var focusedField: EntryBar.Field?
 
-    init(document: LogDocument) {
+    /// The RTTY pane's model — the app's one (`RTTYStore.shared`), since a
+    /// radio hands over one receive stream; a test hands in its own.
+    @State private var rttyStore: RTTYStore
+
+    init(document: LogDocument, rttyStore: RTTYStore? = nil) {
         self.document = document
         // Built once with the document, not per body pass: the flow caches the
         // party lookup and owns the entry row's link to the log's QSO number.
         _flow = State(initialValue: EntryFlow(document: document))
         _liveScore = State(initialValue: LiveScore(document: document))
+        _rttyStore = State(initialValue: rttyStore ?? .shared)
     }
 
     private var entry: EntryState { flow.entry }
@@ -527,6 +532,9 @@ struct MainView: View {
                 }
             Divider()
 
+            // Directly above the entry row, and only in RTTY.
+            rttyPane
+
             // The whole typing cluster in one child view, so a keystroke
             // invalidates it alone — this body reads no EntryState at all,
             // and the log table and sidebar re-render per contact, never per
@@ -553,6 +561,24 @@ struct MainView: View {
 
             logTable
         }
+    }
+
+    /// The RTTY pane and its wiring, behind one opaque seam
+    /// (`RTTYPaneSlot`): `leftPaneContent` is at the type-checker's budget.
+    private var rttyPane: some View {
+        RTTYPaneSlot(
+            store: rttyStore, radio: radio, document: document, flow: flow, spotStore: spotStore,
+            qsyToleranceHz: settings.tuningToleranceHz.hz(for: .digital),
+            status: rttyCallStatus
+        )
+    }
+
+    /// A call heard in RTTY, judged the way the band map judges a spot at
+    /// the frequency the pane is on.
+    private func rttyCallStatus(_ call: String) -> SpotStatus {
+        guard let model = bandMapModel, let hz = radio.radioState?.frequencyHz else { return .unworked }
+        return model.status(for: Spot(call: call, freqKHz: Double(hz) / 1000, spotter: "", comment: "",
+                                      receivedAt: Date(), source: .local))
     }
 
     /// The pane with its band-map and spot wiring — the first half of an

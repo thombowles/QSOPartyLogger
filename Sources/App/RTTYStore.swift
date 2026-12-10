@@ -1,0 +1,485 @@
+import Foundation
+import Observation
+import os
+
+/// One line of the RTTY pane: a transmission heard, or one this station sent.
+struct RTTYLine: Identifiable, Equatable {
+    /// A heard line's id is its burst's, so a burst rewritten while it is
+    /// open replaces its line instead of adding another.
+    let id: UUID
+    var time: Date
+    var characters: [RTTYCharacter]
+    var isOwn: Bool
+
+    var text: String { String(characters.map(\.character)) }
+}
+
+/// What the call finder may consult (design 2026-12-09, "Calls", test 4):
+/// super check partial, the contest's call history, the log, cluster spots —
+/// and this station's call, which is never a call heard, and the contest's
+/// CQ word. Values, so a list is read off the main actor without a copy.
+struct RTTYCallLists: Equatable, Sendable {
+    var myCall = ""
+    var cqWord: String?
+    var superCheck: Set<String> = []
+    var callHistory: Set<String> = []
+    var log: Set<String> = []
+    var spots: Set<String> = []
+
+    /// The longest listed call worth looking for inside garbage.
+    static let longestCall = 12
+
+    func isListed(_ call: String) -> Bool {
+        superCheck.contains(call) || callHistory.contains(call) || log.contains(call) || spots.contains(call)
+    }
+
+    /// The listed calls of four or more characters inside `word`, first
+    /// found first.
+    func listedCalls(in word: String) -> [String] {
+        let characters = Array(word)
+        guard characters.count >= 4 else { return [] }
+        var found: [String] = []
+        for start in characters.indices {
+            let last = min(characters.count, start + Self.longestCall)
+            guard start + 4 <= last else { break }
+            for end in (start + 4)...last {
+                let candidate = String(characters[start..<end])
+                if !found.contains(candidate), isListed(candidate) { found.append(candidate) }
+            }
+        }
+        return found
+    }
+
+    /// The call finder over these lists and the country file. The one place
+    /// the app builds one.
+    func finder() -> RTTYCallFinder {
+        let lists = self
+        var cqWords: Set<String> = ["CQ", "DE", "TEST"]
+        if let cqWord, !cqWord.isEmpty { cqWords.insert(cqWord.uppercased()) }
+        return RTTYCallFinder(
+            myCall: myCall,
+            entity: { CTYTable.shared?.match(callsign: $0) != nil },
+            isListed: { lists.isListed($0) },
+            listedCalls: { lists.listedCalls(in: $0) },
+            cqWords: cqWords
+        )
+    }
+}
+
+/// The RTTY pane's model (design 2026-12-09, "Receive audio"): owns the
+/// receiver, takes the connected radio's receive audio, decodes it off the
+/// main actor, and publishes the lines, the calls heard and the tuning
+/// display a few times a second.
+///
+/// One for the app, like the radio it listens to: a radio hands over one
+/// receive stream, and every log window shows the same pane. Built by the
+/// first log window; tests build their own.
+///
+/// Receive audio starts when the pane shows and stops when it goes or the
+/// radio goes. It is not a transmission and keys nothing (Article 11, "RTTY",
+/// as amended 2026-12-09).
+@MainActor
+@Observable
+final class RTTYStore {
+
+    enum Status: Equatable {
+        /// Not in RTTY: no pane, no stream.
+        case hidden
+        /// Samples are arriving and being decoded.
+        case receiving
+        /// The pane shows, but nothing is being decoded — the reason, for the
+        /// operator.
+        case notReady(String)
+    }
+
+    static let shared = RTTYStore()
+
+    /// `/usr/bin/log show --predicate 'category == "rtty"'`. Notice level,
+    /// so the lines outlast the quick purge of info lines.
+    nonisolated static let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "rtty")
+
+    nonisolated static let lineLimit = 2000
+    nonisolated static let heardLimit = 10
+    /// The tuning display's resolution: bins across four times the shift.
+    nonisolated static let spectrumBins = 48
+    /// Within this of the tones, both peaks sit on the markers.
+    nonisolated static let onTuneHz = 10.0
+    /// How often, in seconds of audio, the decoder's progress reaches the
+    /// main actor — a completed transmission goes at once.
+    nonisolated static let publishInterval: TimeInterval = 0.25
+    /// How many transmissions' calls are remembered, so a burst rewritten
+    /// while open can take back a call it no longer holds.
+    nonisolated static let rememberedBursts = 20
+
+    nonisolated static let waitingReason = "Waiting for the radio's receive audio"
+    nonisolated static let stoppedReason = "The radio stopped sending receive audio"
+    nonisolated static let noReceiveAudioReason = "This radio does not hand its receive audio to the app"
+
+    private(set) var status: Status = .hidden
+    private(set) var lines: [RTTYLine] = []
+    /// One entry per call, newest first, at most `heardLimit`.
+    private(set) var heard: [RTTYHeardCall] = []
+    /// The tuning display: `spectrumBins` levels in dB around the tones.
+    private(set) var spectrum: [Float] = []
+    /// The tuning error, in Hz — meaningful only while `isSquelchOpen`.
+    private(set) var offsetHz: Double = 0
+    private(set) var isSquelchOpen = false
+    /// The tones the decoder listens for, from the radio's driver.
+    private(set) var tones: RTTYTones = .lowerSideband
+    private(set) var isTransmitting = false
+
+    /// Both peaks on the markers, with a signal there to say so.
+    var isOnTune: Bool { isSquelchOpen && abs(offsetHz) <= Self.onTuneHz }
+
+    /// What the call finder consults — set by the log window.
+    @ObservationIgnored var callLists = RTTYCallLists() {
+        didSet { if callLists != oldValue { finder = nil } }
+    }
+    @ObservationIgnored var now: () -> Date = { Date() }
+
+    @ObservationIgnored private var finder: RTTYCallFinder?
+    @ObservationIgnored private var source: (any ReceiveAudioCapable)?
+    @ObservationIgnored private var pipeline: RTTYReceivePipeline?
+    /// Counts the streams started; each one's callbacks carry its number, so
+    /// a late word from a stream let go is recognised and dropped.
+    @ObservationIgnored private var streamCount = 0
+    /// The calls each recent burst contributed, oldest burst first.
+    @ObservationIgnored private var contributions: [(burst: UUID, calls: [String])] = []
+    /// Bursts open when the row was cleared: what they still print adds no
+    /// call.
+    @ObservationIgnored private var spentBursts: Set<UUID> = []
+    /// Where the calls heard were heard, for clearing them on a QSY.
+    @ObservationIgnored private var heardAtHz: Int?
+
+    init() {}
+
+    // MARK: Showing and the stream
+
+    /// Follow the pane. `showing` false stops the stream and empties the
+    /// calls heard; true with a radio that hands over its receive audio
+    /// starts it (once — the same radio again changes nothing); true without
+    /// one shows `reason`. Keys nothing.
+    func update(showing: Bool, radio: (any ReceiveAudioCapable)?, reason: String?) {
+        guard showing else {
+            if status != .hidden {
+                Self.log.notice("pane hidden: \(reason ?? "not in RTTY", privacy: .public)")
+            }
+            detach()
+            status = .hidden
+            clearHeard()
+            heardAtHz = nil
+            return
+        }
+        guard let radio else {
+            detach()
+            let text = reason ?? Self.noReceiveAudioReason
+            if status != .notReady(text) {
+                Self.log.notice("pane shown, not ready: \(text, privacy: .public)")
+                status = .notReady(text)
+            }
+            return
+        }
+        if let source, ObjectIdentifier(source) == ObjectIdentifier(radio), pipeline != nil { return }
+        detach()
+        attach(radio)
+    }
+
+    private func attach(_ radio: any ReceiveAudioCapable) {
+        var radio = radio
+        let tones = (radio as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
+        self.tones = tones
+        let rate = radio.receiveSampleRate
+        let pipeline = RTTYReceivePipeline(sampleRate: rate, tones: tones, bins: Self.spectrumBins,
+                                           publishInterval: Self.publishInterval)
+        streamCount += 1
+        let id = streamCount
+        pipeline.deliver = { [weak self] update in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.apply(update, from: id) }
+            }
+        }
+        radio.onReceiveAudio = { [pipeline] samples in pipeline.feed(samples) }
+        radio.onReceiveAudioEvent = { [weak self] event in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.receiveAudioDidReport(event, from: id) }
+            }
+        }
+        pipeline.setPaused(isTransmitting)
+        source = radio
+        self.pipeline = pipeline
+        status = .notReady(Self.waitingReason)
+        Self.log.notice("pane shown; receive audio starting at \(rate, privacy: .public) Hz, mark \(tones.mark, privacy: .public) Hz, space \(tones.space, privacy: .public) Hz")
+        radio.startReceiveAudio()
+    }
+
+    /// Stop the stream this store started, if any. Its callbacks go first,
+    /// so nothing it says afterwards reaches here.
+    private func detach() {
+        pipeline?.stop()
+        pipeline = nil
+        if var source {
+            source.onReceiveAudio = nil
+            source.onReceiveAudioEvent = nil
+            source.stopReceiveAudio()
+            Self.log.notice("receive audio stopped by the app")
+        }
+        source = nil
+        resetTuning()
+    }
+
+    /// The stream ended or failed on the radio's side. A start cut off by a
+    /// disconnect reports `.stopped` with no `.started` before it.
+    private func receiveAudioDidReport(_ event: ReceiveAudioEvent, from id: Int) {
+        guard pipeline != nil, id == streamCount else { return }
+        switch event {
+        case .started:
+            Self.log.notice("receive audio started")
+        case .stopped:
+            Self.log.notice("receive audio stopped by the radio")
+            release(status: Self.stoppedReason)
+        case .failed(let reason):
+            Self.log.notice("receive audio failed: \(reason, privacy: .public)")
+            release(status: reason)
+        }
+    }
+
+    /// Let go of a stream the radio has already ended: nothing is sent to it.
+    private func release(status reason: String) {
+        pipeline?.stop()
+        pipeline = nil
+        if var source {
+            source.onReceiveAudio = nil
+            source.onReceiveAudioEvent = nil
+        }
+        source = nil
+        resetTuning()
+        clearHeard()
+        status = .notReady(reason)
+    }
+
+    private func resetTuning() {
+        if !spectrum.isEmpty { spectrum = [] }
+        if isSquelchOpen { isSquelchOpen = false }
+        if offsetHz != 0 { offsetHz = 0 }
+    }
+
+    // MARK: Decoded text in
+
+    private func apply(_ update: RTTYReceivePipeline.Update, from id: Int) {
+        guard pipeline != nil, id == streamCount else { return }
+        if status != .receiving {
+            Self.log.notice("receiving")
+            status = .receiving
+        }
+        if spectrum != update.spectrum { spectrum = update.spectrum }
+        if isSquelchOpen != update.isSquelchOpen { isSquelchOpen = update.isSquelchOpen }
+        if update.isSquelchOpen, offsetHz != update.offsetHz { offsetHz = update.offsetHz }
+        guard !isTransmitting else { return }
+        for burst in update.bursts { take(burst) }
+    }
+
+    private func take(_ burst: RTTYBurst) {
+        guard !burst.characters.isEmpty else { return }
+        let at = now()
+        if let i = lines.lastIndex(where: { $0.id == burst.id }) {
+            lines[i].characters = burst.characters
+        } else {
+            append(RTTYLine(id: burst.id, time: at, characters: burst.characters, isOwn: false))
+        }
+        guard !spentBursts.contains(burst.id) else { return }
+        if finder == nil { finder = callLists.finder() }
+        guard let finder else { return }
+        let found = finder.calls(in: burst, at: at)
+        remember(found, from: burst.id)
+        if burst.isComplete {
+            let calls = found.map(\.call).joined(separator: " ")
+            Self.log.notice("burst complete: \(burst.characters.count, privacy: .public) characters; calls: \(calls.isEmpty ? "none" : calls, privacy: .public)")
+        }
+    }
+
+    /// Take the calls a burst now holds: one it held before and no longer
+    /// does leaves the row (unless another burst holds it); one new to it
+    /// goes to the front.
+    private func remember(_ found: [RTTYHeardCall], from burst: UUID) {
+        let calls = found.map(\.call)
+        let previous: [String]
+        if let i = contributions.firstIndex(where: { $0.burst == burst }) {
+            previous = contributions[i].calls
+            contributions[i].calls = calls
+        } else {
+            previous = []
+            contributions.append((burst, calls))
+            if contributions.count > Self.rememberedBursts {
+                contributions.removeFirst(contributions.count - Self.rememberedBursts)
+            }
+        }
+        for gone in previous where !calls.contains(gone)
+            && !contributions.contains(where: { $0.calls.contains(gone) }) {
+            heard.removeAll { $0.call == gone }
+        }
+        for call in found {
+            // Already taken from this burst: it keeps its place — or stays
+            // out, if newer calls have pushed it off the end.
+            if previous.contains(call.call) {
+                if let i = heard.firstIndex(where: { $0.call == call.call }), heard[i].isListed != call.isListed {
+                    heard[i].isListed = call.isListed
+                }
+                continue
+            }
+            heard.removeAll { $0.call == call.call }
+            heard.insert(call, at: 0)
+        }
+        if heard.count > Self.heardLimit { heard.removeLast(heard.count - Self.heardLimit) }
+    }
+
+    private func append(_ line: RTTYLine) {
+        lines.append(line)
+        if lines.count > Self.lineLimit { lines.removeFirst(lines.count - Self.lineLimit) }
+    }
+
+    // MARK: The operator's side
+
+    /// What this station sent, as a line of its own.
+    func noteSent(_ text: String, at date: Date) {
+        let characters = text.map { RTTYCharacter(character: $0, confidence: 1, time: 0) }
+        append(RTTYLine(id: UUID(), time: date, characters: characters, isOwn: true))
+    }
+
+    /// While this station transmits, nothing is decoded and no call is taken.
+    func setTransmitting(_ on: Bool) {
+        guard on != isTransmitting else { return }
+        isTransmitting = on
+        pipeline?.setPaused(on)
+    }
+
+    /// Empty the calls heard — on a QSY beyond the tuning tolerance, and
+    /// when a contact is logged. What the transmissions open now still print
+    /// adds no call.
+    func clearHeard() {
+        spentBursts = Set(contributions.map(\.burst))
+        contributions = []
+        if !heard.isEmpty { heard = [] }
+    }
+
+    /// The frequency the pane is on (the mark). A move beyond `toleranceHz`
+    /// from where the calls were heard empties the row.
+    func tuned(toHz hz: Int?, toleranceHz: Int) {
+        guard let hz, status != .hidden else {
+            heardAtHz = nil
+            return
+        }
+        guard let anchor = heardAtHz else {
+            heardAtHz = hz
+            return
+        }
+        guard abs(hz - anchor) > toleranceHz else { return }
+        heardAtHz = hz
+        if !heard.isEmpty {
+            Self.log.notice("QSY of \(hz - anchor, privacy: .public) Hz: calls heard cleared")
+        }
+        clearHeard()
+    }
+
+    // MARK: Tests
+
+    /// Waits until everything fed so far is decoded and published here.
+    func settle() async {
+        guard let pipeline else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            pipeline.flush {
+                DispatchQueue.main.async { done.resume() }
+            }
+        }
+    }
+}
+
+/// The receiver behind the pane, on its own queue: samples in from the
+/// driver's thread, coalesced updates out. Touches nothing on the main actor.
+final class RTTYReceivePipeline: @unchecked Sendable {
+
+    struct Update: Sendable {
+        /// Each burst changed since the last update, in its latest state,
+        /// oldest first.
+        var bursts: [RTTYBurst]
+        var spectrum: [Float]
+        var offsetHz: Double
+        var isSquelchOpen: Bool
+    }
+
+    /// Set once, before the first sample.
+    var deliver: (@Sendable (Update) -> Void)?
+
+    private let queue = DispatchQueue(label: "org.b5n.QSOPartyLogger.rtty-receive", qos: .userInitiated)
+    private let lock = NSLock()
+    private var paused = false
+    private var stopped = false
+
+    // Touched only on `queue`.
+    private let receiver: RTTYMultiReceiver
+    private let bins: Int
+    private let publishEvery: Int
+    private var pending: [RTTYBurst] = []
+    private var sincePublished = 0
+    private var published = false
+
+    init(sampleRate: Double, tones: RTTYTones, bins: Int, publishInterval: TimeInterval) {
+        receiver = RTTYMultiReceiver(sampleRate: sampleRate, tones: tones)
+        self.bins = bins
+        publishEvery = max(1, Int((publishInterval * sampleRate).rounded()))
+    }
+
+    private var isIdle: Bool { lock.withLock { paused || stopped } }
+
+    /// From any thread.
+    func feed(_ samples: [Float]) {
+        guard !isIdle else { return }
+        queue.async { [self] in
+            guard !isIdle else { return }
+            let changed = receiver.process(samples)
+            for burst in changed {
+                if let i = pending.firstIndex(where: { $0.id == burst.id }) {
+                    pending[i] = burst
+                } else {
+                    pending.append(burst)
+                }
+            }
+            sincePublished += samples.count
+            if !published || sincePublished >= publishEvery || changed.contains(where: \.isComplete) {
+                publish()
+            }
+        }
+    }
+
+    private func publish() {
+        let update = Update(bursts: pending, spectrum: receiver.spectrum(bins: bins),
+                            offsetHz: receiver.offsetHz, isSquelchOpen: receiver.isSquelchOpen)
+        pending = []
+        sincePublished = 0
+        published = true
+        deliver?(update)
+    }
+
+    /// While paused, samples are dropped; pausing forgets the transmission
+    /// open, so this station's own signal starts nothing.
+    func setPaused(_ on: Bool) {
+        lock.withLock { paused = on }
+        if on {
+            queue.async { [self] in
+                receiver.reset()
+                pending = []
+            }
+        }
+    }
+
+    func stop() {
+        lock.withLock { stopped = true }
+    }
+
+    /// Publishes what is pending, then calls `done`, on the queue.
+    func flush(_ done: @escaping @Sendable () -> Void) {
+        queue.async { [self] in
+            if !isIdle, !pending.isEmpty { publish() }
+            done()
+        }
+    }
+}

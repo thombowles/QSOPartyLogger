@@ -1,0 +1,299 @@
+import XCTest
+@testable import QSOPartyLogger
+
+/// The RTTY pane's model (design 2026-12-09, "Receive audio"): it starts the
+/// radio's receive stream when the pane shows and stops it when the pane
+/// goes, decodes off the main actor, and publishes one line per transmission
+/// and the calls heard. Driven here by a fake radio and synthesized RTTY —
+/// no hardware, no audio device.
+@MainActor
+final class RTTYStoreTests: XCTestCase {
+
+    typealias Driver = RadioControllerRTTYTests.RTTYDriver
+
+    private let rate = 24_000.0
+
+    /// A store showing the pane on `driver`, this station KE5CW.
+    private func receiving(_ driver: Driver, lists: RTTYCallLists = RTTYCallLists(myCall: "KE5CW")) -> RTTYStore {
+        let store = RTTYStore()
+        store.callLists = lists
+        store.update(showing: true, radio: driver, reason: nil)
+        return store
+    }
+
+    /// `text` sent as RTTY, then `tail` seconds of noise so the transmission
+    /// completes, fed as a radio would — in packets.
+    private func send(_ text: String, to driver: Driver, tail: Double = 2, seed: UInt64 = 7) {
+        var samples = RTTYSender.clip(for: text, sampleRate: rate).samples
+        if tail > 0 {
+            samples += RTTYBench.noise(VoiceAudio.silence(seconds: tail, sampleRate: rate),
+                                       snrDB: 10, seed: seed).samples
+        }
+        let packet = 1024
+        var n = 0
+        while n < samples.count {
+            driver.onReceiveAudio?(Array(samples[n..<min(samples.count, n + packet)]))
+            n += packet
+        }
+    }
+
+    /// Lets every hop already queued for the main actor run.
+    private func drainMain() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async { done.resume() }
+        }
+    }
+
+    private func words(_ s: String) -> String {
+        s.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    // MARK: The stream
+
+    func testShowingThePaneStartsTheStreamOnceAndWaitsForAudio() {
+        let driver = Driver()
+        let store = receiving(driver)
+        XCTAssertEqual(driver.receiveStarts, 1)
+        XCTAssertNotNil(driver.onReceiveAudio)
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+        // The same radio again: nothing new.
+        store.update(showing: true, radio: driver, reason: nil)
+        XCTAssertEqual(driver.receiveStarts, 1)
+        XCTAssertEqual(driver.receiveStops, 0)
+    }
+
+    func testAHiddenPaneStartsNothing() {
+        let driver = Driver()
+        let store = RTTYStore()
+        store.update(showing: false, radio: driver, reason: "the station's digital mode is FT8")
+        XCTAssertEqual(store.status, .hidden)
+        XCTAssertEqual(driver.receiveStarts, 0)
+        XCTAssertNil(driver.onReceiveAudio)
+    }
+
+    func testThePaneWithoutReceiveAudioSaysWhy() {
+        let store = RTTYStore()
+        store.update(showing: true, radio: nil, reason: nil)
+        XCTAssertEqual(store.status, .notReady(RTTYStore.noReceiveAudioReason))
+    }
+
+    // MARK: Decoding
+
+    func testASynthesizedCQIsOneLineAndItsCallIsHeard() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        XCTAssertEqual(store.status, .receiving)
+        XCTAssertEqual(store.lines.count, 1)
+        XCTAssertEqual(words(store.lines.first?.text ?? ""), "CQ RU K5ZD K5ZD CQ")
+        XCTAssertEqual(store.lines.first?.isOwn, false)
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+    }
+
+    func testNothingIsAddedWhileThisStationTransmits() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        store.setTransmitting(true)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        XCTAssertTrue(store.lines.isEmpty)
+        XCTAssertTrue(store.heard.isEmpty)
+        // And after: decoding resumes.
+        store.setTransmitting(false)
+        send("CQ RU N6RO N6RO CQ", to: driver)
+        await store.settle()
+        XCTAssertEqual(store.heard.map(\.call), ["N6RO"])
+    }
+
+    func testHeardIsOneEntryPerCallNewestFirst() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("K5ZD K5ZD", to: driver, seed: 1)
+        send("N6RO N6RO", to: driver, seed: 2)
+        send("K5ZD K5ZD", to: driver, seed: 3)
+        await store.settle()
+        XCTAssertEqual(store.lines.count, 3)
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD", "N6RO"])
+    }
+
+    func testHeardKeepsTheTenNewest() async {
+        let calls = ["W1AW", "K1AR", "K5ZD", "N6RO", "W0YK", "K9YC", "N2IC", "W7AY", "K3LR", "W2GD", "K4XS"]
+        let driver = Driver()
+        let store = receiving(driver)
+        send(calls.map { "\($0) \($0)" }.joined(separator: " "), to: driver)
+        await store.settle()
+        XCTAssertEqual(store.heard.count, RTTYStore.heardLimit)
+        XCTAssertEqual(store.heard.map(\.call), Array(calls.reversed().prefix(10)))
+    }
+
+    func testThisStationsOwnCallIsNeverHeard() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("K5ZD K5ZD DE KE5CW KE5CW", to: driver)
+        await store.settle()
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+    }
+
+    func testAListedCallIsMarkedSo() async {
+        let driver = Driver()
+        var lists = RTTYCallLists(myCall: "KE5CW")
+        lists.superCheck = ["K5ZD"]
+        let store = receiving(driver, lists: lists)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        send("CQ RU N6RO N6RO CQ", to: driver)
+        await store.settle()
+        XCTAssertEqual(store.heard.first { $0.call == "K5ZD" }?.isListed, true)
+        XCTAssertEqual(store.heard.first { $0.call == "N6RO" }?.isListed, false)
+    }
+
+    /// While a signal is there the offset means something; with the squelch
+    /// shut it does not, and the pane never says "On tune".
+    func testOnTuneOnlyWhileTheSquelchIsOpen() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("CQ RU K5ZD K5ZD CQ", to: driver, tail: 0)
+        await store.settle()
+        XCTAssertTrue(store.isSquelchOpen)
+        XCTAssertLessThanOrEqual(abs(store.offsetHz), RTTYStore.onTuneHz)
+        XCTAssertTrue(store.isOnTune)
+        XCTAssertEqual(store.spectrum.count, RTTYStore.spectrumBins)
+        send("", to: driver, tail: 3)
+        await store.settle()
+        XCTAssertFalse(store.isSquelchOpen)
+        XCTAssertFalse(store.isOnTune)
+    }
+
+    // MARK: Stopping
+
+    func testLeavingRTTYStopsTheStreamAndClearsTheCallsHeard() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        XCTAssertFalse(store.heard.isEmpty)
+        store.update(showing: false, radio: nil, reason: "the station's digital mode is FT8")
+        XCTAssertEqual(driver.receiveStops, 1)
+        XCTAssertNil(driver.onReceiveAudio)
+        XCTAssertNil(driver.onReceiveAudioEvent)
+        XCTAssertEqual(store.status, .hidden)
+        XCTAssertTrue(store.heard.isEmpty)
+        XCTAssertFalse(store.isOnTune)
+    }
+
+    /// The seam's own sequence on a disconnect: the controller forgets the
+    /// relation, the pane follows it away, and the stream is stopped.
+    func testADisconnectStopsTheStreamAndClearsTheCallsHeard() async {
+        let driver = Driver()
+        driver.rttyDialRelation = .markBelowDial(hz: 2125)
+        let radio = RadioController()
+        radio.makeDriver = { _ in driver }
+        let settings = AppSettings(defaults: Preferences.store)
+        settings.radioID = "elecraft-k3"
+        settings.portPath = "/dev/null"
+        radio.connect(settings: settings)
+        radio.driverDidReportState(RadioState(frequencyHz: 14_087_125, rawMode: "RTTY",
+                                              isTransmitting: false, dataSideband: .lower))
+        let store = RTTYStore()
+        store.update(showing: radio.rttyPaneShows, radio: radio.receiveAudioSource, reason: nil)
+        XCTAssertEqual(driver.receiveStarts, 1)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+
+        radio.disconnect()
+        store.update(showing: radio.rttyPaneShows, radio: radio.receiveAudioSource,
+                     reason: radio.rttyPaneHiddenReason)
+        XCTAssertEqual(driver.receiveStops, 1)
+        XCTAssertEqual(store.status, .hidden)
+        XCTAssertTrue(store.heard.isEmpty)
+    }
+
+    func testAFailedStreamIsNotReadyWithTheDriversWords() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        driver.onReceiveAudioEvent?(.started)
+        driver.onReceiveAudioEvent?(.failed("The radio refused the receive stream: no DAX channel free"))
+        await drainMain()
+        XCTAssertEqual(store.status, .notReady("The radio refused the receive stream: no DAX channel free"))
+        XCTAssertNil(driver.onReceiveAudio)
+    }
+
+    /// A start cut off by a disconnect: `.stopped` with no `.started`.
+    func testAStopWithNoStartBeforeItIsAccepted() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        let stopped = driver.onReceiveAudioEvent
+        stopped?(.stopped)
+        await drainMain()
+        XCTAssertEqual(store.status, .notReady(RTTYStore.stoppedReason))
+        // Showing again on the same radio starts it again.
+        store.update(showing: true, radio: driver, reason: nil)
+        XCTAssertEqual(driver.receiveStarts, 2)
+    }
+
+    /// Words from a stream already let go change nothing.
+    func testAnOldStreamsEventsAreIgnored() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        let old = driver.onReceiveAudioEvent
+        store.update(showing: false, radio: nil, reason: "left RTTY")
+        store.update(showing: true, radio: driver, reason: nil)
+        old?(.failed("stale"))
+        await drainMain()
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+    }
+
+    // MARK: QSY
+
+    func testAQSYBeyondTheToleranceEmptiesTheCallsHeard() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        store.tuned(toHz: 14_085_000, toleranceHz: 50)
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        store.tuned(toHz: 14_085_040, toleranceHz: 50)
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"], "within the tolerance")
+        store.tuned(toHz: 14_085_200, toleranceHz: 50)
+        XCTAssertTrue(store.heard.isEmpty)
+    }
+
+    // MARK: Lines
+
+    func testOwnSendsAreLinesOfTheirOwn() {
+        let store = RTTYStore()
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        store.noteSent("K5ZD 599 TX TX", at: at)
+        XCTAssertEqual(store.lines.count, 1)
+        XCTAssertEqual(store.lines[0].text, "K5ZD 599 TX TX")
+        XCTAssertTrue(store.lines[0].isOwn)
+        XCTAssertEqual(store.lines[0].time, at)
+    }
+
+    func testLinesCapAtTwoThousand() {
+        let store = RTTYStore()
+        for i in 0..<2100 { store.noteSent("line \(i)", at: Date()) }
+        XCTAssertEqual(store.lines.count, RTTYStore.lineLimit)
+        XCTAssertEqual(store.lines.first?.text, "line 100")
+        XCTAssertEqual(store.lines.last?.text, "line 2099")
+    }
+
+    // MARK: The lists
+
+    func testAListedCallIsFoundInsideGarbage() {
+        var lists = RTTYCallLists()
+        lists.spots = ["K5ZD"]
+        XCTAssertEqual(lists.listedCalls(in: "XQK5ZDPL"), ["K5ZD"])
+        XCTAssertEqual(lists.listedCalls(in: "XQK"), [])
+        XCTAssertTrue(lists.isListed("K5ZD"))
+        XCTAssertFalse(lists.isListed("N6RO"))
+    }
+
+    func testEachListCounts() {
+        for keyPath in [\RTTYCallLists.superCheck, \.callHistory, \.log, \.spots] {
+            var lists = RTTYCallLists()
+            lists[keyPath: keyPath] = ["N6RO"]
+            XCTAssertTrue(lists.isListed("N6RO"), "\(keyPath)")
+        }
+    }
+}

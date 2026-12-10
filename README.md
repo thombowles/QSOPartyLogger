@@ -464,6 +464,57 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   shows for a radio sitting in any mode the contest does not run, such as USB
   during NAQP CW.
 
+### RTTY with the built-in decoder
+
+With the station's digital mode `RTTY` (the default — type `RTTY` in the call
+field to go back to it) and a radio whose receive audio the app can take, the
+log window grows a pane **directly above the entry row**. Receive only, in this
+build: the F-keys are unchanged, and nothing in the pane transmits.
+
+- **When it shows.** The radio is in the data mode RTTY uses on it (on a Flex,
+  `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not running.
+  Type `FT8`, put the radio in another mode, or start the decode list (⇧⌘F),
+  and the pane goes, the receive stream stops and the calls heard are emptied.
+  An FT8 operator who never types `RTTY` never sees it. The pane has no key of
+  its own.
+- **The frequency is the mark.** While the pane shows, the frequency in the
+  radio bar, on the band map, in every contact logged, in every spot sent and
+  in the CQ memory (⌘J) is the **mark**, not the radio's dial — on a Flex,
+  2125 Hz below it. Every way the app tunes the radio — a typed QSY, a spot or
+  band-map click, ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the dial that
+  puts the mark there. Outside RTTY nothing changes: the frequency is the
+  dial, as before.
+- **The text.** Each transmission heard is a line with its UTC time.
+  Characters the decoder was unsure of are dimmed; calls heard are in the band
+  map's colours. What this station sends will show in its own colour behind a
+  `›` (once sending arrives). The pane keeps the last 2000 lines.
+- **Calls heard.** The last ten calls recognised, newest first, one entry per
+  call, in the band map's colours — red a new multiplier, blue a new station,
+  grey worked. A call on no list (super check partial, the contest's call
+  history file, the log, spots) and recognised only by its shape and where it
+  was sent carries a `?`. Your own call is never listed. Nothing is added while
+  the radio transmits, and the row empties on a QSY of more than the digital
+  tuning tolerance (Setup) from where the calls were heard.
+- **Tuning.** The header shows the mark, a small spectrum of the audio around
+  the two tones with a marker on each, and — while a signal is there — how far
+  it is off them. The badge reads **On tune** within 10 Hz, **Receiving** while
+  audio is arriving, or says in so many words why nothing is being decoded: no
+  receive audio from this radio, still waiting for the radio's audio, or the
+  radio's own reason for refusing the stream (hover for all of it).
+
+**What to set on the radio.** Nothing beyond what the app does itself on a
+Flex: typing `RTTY` selects `DIGL`, and the receive stream needs no DAX program
+(see [Connecting a Flex](#connecting-a-flex)). Leave the slice's receive filter
+wide enough to pass both tones — 2125 and 2295 Hz below the dial — and tune so
+the signal's two peaks sit on the pane's markers. The radio's own `RTTY` mode is
+not used.
+
+What the pane did is in the unified log:
+`/usr/bin/log show --last 30m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
+— the pane shown or hidden and why, the stream started, stopped or failed,
+each completed transmission's length and the calls found in it, and each QSY's
+mark and dial. *Not yet tried against a radio.*
+
 ### FT8 and FT4 with WSJT-X
 
 The app works alongside WSJT-X, the way N1MM Logger+ does. WSJT-X decodes, runs
@@ -1115,13 +1166,12 @@ FlexRadio's *SmartSDR Supported Modes* page,
 
 | You type or WSJT-X asks for | The slice goes to | The frequency shown is |
 | --- | --- | --- |
-| `RTTY` | `DIGL`, digital lower sideband | the radio's dial; the RTTY mark is 2125 Hz below it |
+| `RTTY` | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-decoder) shows; the dial otherwise |
 | `FT8`, `FT4`, `PSK31`, or WSJT-X's Data/Pkt | `DIGU`, digital upper sideband | the radio's dial |
 
 Either data mode is logged as before, as the one data mode `RTTY` (or what
 you typed for FT8, FT4 or PSK31). The radio's own `rtty` mode, "Special DIGU
-mode for ASFK RTTY", is never selected: the app makes its own RTTY tones. The
-radio bar still shows the dial; turning it into the mark is a later step.
+mode for ASFK RTTY", is never selected: the app makes its own RTTY tones.
 *Not yet tried against a radio.*
 
 ### Connecting through AetherSDR (TCI)
@@ -2048,7 +2098,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4848 unit tests**, none of which need hardware, a network or a microphone —
+**4892 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
