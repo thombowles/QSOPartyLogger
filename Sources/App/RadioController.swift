@@ -128,7 +128,11 @@ final class RadioController {
     /// RTTY uses on it, or its driver makes no statement
     /// (`RTTYTonesCapable`).
     private(set) var rttyDialRelation: RTTYDialRelation? {
-        didSet { reanchorCommandedFrequency(); stopRTTYIfThePaneWent() }
+        didSet {
+            reanchorCommandedFrequency()
+            stopRTTYIfThePaneWent()
+            stopRTTYIfTheRelationChangedKind(from: oldValue)
+        }
     }
     /// Whether the link to WSJT-X is running (listening, linked, or lost) —
     /// set by `DigitalLink`. While it runs WSJT-X may hold the radio, so the
@@ -1506,6 +1510,16 @@ extension RadioController {
     fileprivate func stopRTTYIfThePaneWent() {
         guard rttyMarkRelation == nil else { return }
         stopRTTY(because: "left RTTY (\(rttyPaneHiddenReason ?? "the pane went"))")
+    }
+
+    /// The radio changed mode under a message with the pane still showing
+    /// — one relation to the mark for another — so the tones on the air
+    /// were made for a mode the radio has left: they come down too. The
+    /// receive stream carries on; it is the same stream, decoding the same
+    /// tones.
+    fileprivate func stopRTTYIfTheRelationChangedKind(from old: RTTYDialRelation?) {
+        guard let old, let now = rttyDialRelation, old != now else { return }
+        stopRTTY(because: "the radio's RTTY relation changed (\(old) → \(now))")
     }
 
     private func observeTerminationIfNeeded() {

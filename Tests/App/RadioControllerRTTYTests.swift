@@ -257,6 +257,35 @@ final class RadioControllerRTTYTests: XCTestCase {
         XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100])
     }
 
+    /// The radio changing from a mode where the mark is below the dial to
+    /// one that shows the mark, at the same reported number: the pane stays,
+    /// the receive stream is not restarted, the number shown becomes the
+    /// reported one, and the nudge base is re-anchored so a nudge moves the
+    /// radio by the nudge.
+    func testAChangeOfRelationKindKeepsThePaneAndReanchors() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.setFrequency(kHz: 14_085.0)
+        XCTAssertEqual(driver.frequencies, [Self.dial])
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.mark)
+        driver.rttyDialRelation = .markIsDial(audio: .lower)
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY", isTransmitting: false))
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial, "the mark is now the reported number")
+        XCTAssertEqual(driver.receiveStops, 0)
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.dial + 100)
+        XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100])
+        // And back.
+        driver.rttyDialRelation = Self.lower
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial + 100, rawMode: "RTTY", isTransmitting: false))
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial + 100 - 2125)
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.dial + 200 - 2125)
+        XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100, Self.dial + 200])
+    }
+
     /// And the other way: the pane appearing turns the base into the mark.
     func testANudgeAfterThePaneAppearsMovesTheRadioByTheNudge() {
         let driver = RTTYDriver()

@@ -307,6 +307,12 @@ final class RadioControllerRTTYSendTests: XCTestCase {
                 r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "USB",
                                                         isTransmitting: false))
             }),
+            ("the radio changed RTTY mode (the relation changed kind, the pane stays)", { r in
+                r.driver.rttyDialRelation = .markIsDial(audio: .lower)
+                r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                                        isTransmitting: false))
+                XCTAssertTrue(r.radio.rttyPaneShows)
+            }),
             ("a typed QSY", { $0.radio.setFrequency(kHz: 14_090.0) }),
             ("a VFO nudge", { $0.radio.nudgeFrequency(byHz: 100) }),
             ("a typed mode", { $0.radio.setMode(rawMode: "CW") }),
