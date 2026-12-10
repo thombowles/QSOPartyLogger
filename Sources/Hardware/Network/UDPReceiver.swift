@@ -8,6 +8,10 @@ protocol UDPReceiving: UDPSending {
     /// Each datagram from the host the socket was opened to, on the socket's
     /// own read thread. Datagrams from any other address are not delivered.
     var onDatagram: (@Sendable (Data) -> Void)? { get set }
+    /// The socket stopped reading by itself — an error from the kernel, not
+    /// a `close()` — with the reason. Nothing more will be delivered. Called
+    /// once, on the read thread.
+    var onReadFailure: (@Sendable (String) -> Void)? { get set }
 }
 
 /// A BSD UDP socket bound to a port the kernel picks on every interface,
@@ -33,6 +37,7 @@ final class UDPReceiver: UDPReceiving, @unchecked Sendable {
     private var fd: Int32
     private var stopped = false
     private var handler: (@Sendable (Data) -> Void)?
+    private var failureHandler: (@Sendable (String) -> Void)?
     private var failureCount = 0
     private var lastFailure: Int32?
     private let destination: sockaddr_in
@@ -42,6 +47,11 @@ final class UDPReceiver: UDPReceiving, @unchecked Sendable {
     var onDatagram: (@Sendable (Data) -> Void)? {
         get { lock.withLock { handler } }
         set { lock.withLock { handler = newValue } }
+    }
+
+    var onReadFailure: (@Sendable (String) -> Void)? {
+        get { lock.withLock { failureHandler } }
+        set { lock.withLock { failureHandler = newValue } }
     }
 
     var sendFailures: (count: Int, lastErrno: Int32?) {
@@ -128,16 +138,23 @@ final class UDPReceiver: UDPReceiving, @unchecked Sendable {
         let sock: Int32 = lock.withLock { fd }
         let expected = destination.sin_addr.s_addr
         var buffer = [UInt8](repeating: 0, count: 65536)
+        // Why the loop ended by itself, when it did; nil after a `close()`.
+        var failure: String?
         while !lock.withLock({ stopped }) {
             var poller = pollfd(fd: sock, events: Int16(POLLIN), revents: 0)
             // A quarter second bounds how long a close waits for the thread
             // to notice; nothing else depends on it.
             let ready = poll(&poller, 1, 250)
             if ready < 0 {
-                if errno == EINTR { continue }
+                let e = errno
+                if e == EINTR { continue }
+                failure = String(cString: strerror(e))
                 break
             }
-            if poller.revents & Int16(POLLNVAL | POLLERR) != 0 { break }
+            if poller.revents & Int16(POLLNVAL | POLLERR) != 0 {
+                failure = poller.revents & Int16(POLLNVAL) != 0 ? "the socket is no longer valid" : "the socket reported an error"
+                break
+            }
             guard ready > 0 else { continue }
             var from = sockaddr_in()
             var length = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -152,11 +169,16 @@ final class UDPReceiver: UDPReceiving, @unchecked Sendable {
             let deliver: (@Sendable (Data) -> Void)? = lock.withLock { stopped ? nil : handler }
             deliver?(Data(buffer[0..<count]))
         }
-        lock.withLock {
+        // Told only when the socket failed while still wanted: a `close()`
+        // that raced the failure has already let it go.
+        let tell: (@Sendable (String) -> Void)? = lock.withLock {
+            let wanted = !stopped
             stopped = true
             if fd >= 0 { Darwin.close(fd) }
             fd = -1
+            return wanted && failure != nil ? failureHandler : nil
         }
+        if let tell, let failure { tell(failure) }
     }
 
     func send(_ data: Data) {
@@ -183,6 +205,7 @@ final class UDPReceiver: UDPReceiving, @unchecked Sendable {
         lock.withLock {
             stopped = true
             handler = nil
+            failureHandler = nil
         }
     }
 }

@@ -156,8 +156,19 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private var receiveDropped = 0
     private var receiveStatsTimer: (any DispatchSourceTimer)?
 
-    var onReceiveAudio: (@Sendable ([Float]) -> Void)?
-    var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)?
+    private var receiveAudioHandler: (@Sendable ([Float]) -> Void)?
+    private var receiveAudioEventHandler: (@Sendable (ReceiveAudioEvent) -> Void)?
+
+    /// Set and cleared on the main actor, read on the socket's read thread:
+    /// both sides go through the lock. Never read while holding it.
+    var onReceiveAudio: (@Sendable ([Float]) -> Void)? {
+        get { lock.withLock { receiveAudioHandler } }
+        set { lock.withLock { receiveAudioHandler = newValue } }
+    }
+    var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)? {
+        get { lock.withLock { receiveAudioEventHandler } }
+        set { lock.withLock { receiveAudioEventHandler = newValue } }
+    }
 
     /// The receive path's diagnostics, at notice level so they outlast the
     /// half hour info lines last: `log show --predicate 'category == "rtty"'`.
@@ -715,10 +726,13 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
     /// The mark is 2125 Hz below the dial in the lower data mode, and only
     /// there; the upper data mode (FT8, a linked program) and every other
-    /// mode have no RTTY relation.
+    /// mode have no RTTY relation. Derived from the tones the driver states,
+    /// so the relation and the tones cannot disagree.
     var rttyDialRelation: RTTYDialRelation? {
-        lock.withLock { lastPublished?.dataSideband == .lower ? .markBelowDial(hz: 2125) : nil }
+        lock.withLock { lastPublished?.dataSideband == .lower ? .markBelowDial(hz: Self.markBelowDialHz) : nil }
     }
+
+    private static let markBelowDialHz = Int(RTTYTones.lowerSideband.mark)
 
     var rttyTones: RTTYTones { .lowerSideband }
 
@@ -1125,6 +1139,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             return .failure(SocketFailure(text: error.localizedDescription))
         }
         socket.onDatagram = { [weak self] data in self?.receiveDatagram(data) }
+        socket.onReadFailure = { [weak self] reason in self?.sessionSocketFailed(reason) }
         enum Outcome { case mine, theirs(any UDPReceiving), sessionEnded }
         let outcome: Outcome = lock.withLock {
             guard session == opening else { return .sessionEnded }
@@ -1241,6 +1256,15 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// when it does), gives back a channel this driver assigned, reports
     /// `.stopped`. Nothing when no stream is open or being opened.
     func stopReceiveAudio() {
+        guard let stats = endReceiveStream() else { return }
+        Self.rttyLog.notice("dax_rx: stopped (\(stats.0) packets, \(stats.1) samples, \(stats.2) dropped since the last count)")
+        onReceiveAudioEvent?(.stopped)
+    }
+
+    /// Ends the receive stream from this side: removes it (or marks its
+    /// create abandoned), gives back a channel this driver assigned, and
+    /// returns the counts not yet logged. Nil when none was open or opening.
+    private func endReceiveStream() -> (Int, Int, Int)? {
         let stopped: (streamID: UInt32?, giveBack: Int?, stats: (Int, Int, Int))? = lock.withLock {
             let id: UInt32?
             switch receive {
@@ -1255,12 +1279,20 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             defer { receiveAssignedSlice = nil }
             return (id, receiveAssignedSlice, takeReceiveStatsLocked())
         }
-        guard let stopped else { return }
+        guard let stopped else { return nil }
         let (streamID, giveBack, stats) = stopped
         if let streamID { sendReceiveCommand(Self.cmdStreamRemove(streamID)) }
         if let giveBack { giveBackChannel(slice: giveBack) }
-        Self.rttyLog.notice("dax_rx: stopped (\(stats.0) packets, \(stats.1) samples, \(stats.2) dropped since the last count)")
-        onReceiveAudioEvent?(.stopped)
+        return stats
+    }
+
+    /// The session socket stopped reading by itself: receive audio can no
+    /// longer arrive, so a receive stream ends as a failure with the reason
+    /// — the pane says why rather than going quiet.
+    private func sessionSocketFailed(_ reason: String) {
+        Self.rttyLog.notice("udp: the session socket stopped reading — \(reason, privacy: .public)")
+        guard endReceiveStream() != nil else { return }
+        receiveFailed("The Mac's audio socket for the radio stopped working (\(reason)), so receive audio stopped.")
     }
 
     /// Gives back the channel receive assigned to `slice` — unless the
@@ -1415,16 +1447,25 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         return (receivePackets, receiveSamples, receiveDropped)
     }
 
+    /// The once-a-second counts as they stand: packets for our running
+    /// `dax_rx` stream's id, samples delivered from them, and those of them
+    /// the parser refused. What the next count line will say.
+    var receiveCounts: (packets: Int, samples: Int, dropped: Int) {
+        lock.withLock { (receivePackets, receiveSamples, receiveDropped) }
+    }
+
     /// A datagram on the session socket, on its read thread. Delivered when
-    /// it is a packet of our running `dax_rx` stream; anything else is
-    /// counted as dropped while the stream runs, and ignored otherwise.
+    /// it is a packet of our running `dax_rx` stream. A datagram that names
+    /// another stream's id, or none, is not this stream's and is not counted;
+    /// one that names ours and does not parse is counted as dropped — the
+    /// bench's signal that the radio sends a packet class the parser refuses.
     private func receiveDatagram(_ data: Data) {
-        let streamID: UInt32? = lock.withLock {
+        let running: UInt32? = lock.withLock {
             guard case .running(let id, _) = receive else { return nil }
-            receivePackets += 1
             return id
         }
-        guard let streamID else { return }
+        guard let streamID = running, FlexDAXPacketizer.claimedStreamID(of: data) == streamID else { return }
+        lock.withLock { receivePackets += 1 }
         guard let samples = FlexDAXPacketizer.receivedSamples(from: data, streamID: streamID) else {
             lock.withLock { receiveDropped += 1 }
             return

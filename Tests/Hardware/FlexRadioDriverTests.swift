@@ -274,6 +274,21 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
+    /// WSJT-X asking for `RTTY-R` through the Commander relay reaches the
+    /// driver as RTTY, so it selects the lower data mode — the behaviour as
+    /// built; nothing selects the upper one or the radio's own `rtty`.
+    func testWSJTXsRTTYRSelectsTheLowerDataMode() {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") {
+                $0.setMode(rawMode: CommanderMode.radioMode(for: "RTTY-R"))
+            }
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=DIGL"))
+        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
+        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=RTTY"))
+        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: Int(RTTYTones.lowerSideband.mark)))
+        driver.stop()
+    }
+
     func testDIGIStillSelectsTheUpperDataMode() {
         let (_, driver, mock) = stateAfter(
             "S1|slice 0 in_use=1 RF_frequency=14.074000 mode=USB active=1\n") { $0.setMode(rawMode: "DIGI") }
@@ -422,9 +437,16 @@ final class FlexRadioDriverTests: XCTestCase {
             get { lock.withLock { handler } }
             set { lock.withLock { handler = newValue } }
         }
+        private var failureHandler: (@Sendable (String) -> Void)?
+        var onReadFailure: (@Sendable (String) -> Void)? {
+            get { lock.withLock { failureHandler } }
+            set { lock.withLock { failureHandler = newValue } }
+        }
         func send(_ data: Data) { lock.withLock { stored.append(data) } }
         func close() { lock.withLock { closedCount += 1 } }
         func deliver(_ data: Data) { onDatagram?(data) }
+        /// The socket's read failing by itself, as the kernel would make it.
+        func failRead(_ reason: String) { onReadFailure?(reason) }
     }
 
     final class Events: @unchecked Sendable {
@@ -1142,6 +1164,53 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stopReceiveAudio()
         udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.5, 0.5)]))
         XCTAssertEqual(events.samples.count, 1, "nothing after stop")
+        driver.stop()
+    }
+
+    /// The once-a-second line's counts mean what they say: packets are
+    /// datagrams naming our stream's id, and dropped are those of them the
+    /// parser refused. Another stream's packets, and datagrams too short to
+    /// name a stream, are not this stream's and count as neither.
+    func testOnlyOurStreamsRefusedPacketsCountAsDropped() {
+        let (driver, transport, udp, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.5, 0.5), (-0.25, -0.25)]))
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(.nan, 0.5)]))   // ours, refused
+        udp.deliver(Self.rxPacket(streamID: 0x0400000A, pairs: [(0.9, 0.9)]))    // another stream's
+        udp.deliver(Data([1, 2, 3]))                                            // names no stream
+        XCTAssertEqual(events.samples, [[0.5, -0.25]])
+        let counts = driver.receiveCounts
+        XCTAssertEqual(counts.packets, 2)
+        XCTAssertEqual(counts.samples, 2)
+        XCTAssertEqual(counts.dropped, 1)
+        driver.stop()
+    }
+
+    func testTheClaimedStreamIDIsTheSecondWord() {
+        XCTAssertEqual(FlexDAXPacketizer.claimedStreamID(of: Self.rxPacket(streamID: 0x04000009, pairs: [])), 0x04000009)
+        XCTAssertNil(FlexDAXPacketizer.claimedStreamID(of: Data([1, 2, 3, 4, 5, 6, 7])))
+        // A slice that does not start at index 0 reads the same way.
+        XCTAssertEqual(FlexDAXPacketizer.claimedStreamID(of: Data([9, 0, 0, 0, 0, 0xDE, 0xAD, 0xBE, 0xEF]).dropFirst()),
+                       0xDEADBEEF)
+    }
+
+    /// The session socket failing by itself ends a running receive stream as
+    /// a failure that says why — the pane shows it rather than going quiet —
+    /// and the stream and the channel this driver assigned are given back.
+    func testASocketReadFailureEndsReceiveAndSaysWhy() {
+        let (driver, transport, udp, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.clearWritten()
+        udp.failRead("Bad file descriptor")
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009", "slice set 0 dax=0"])
+        XCTAssertEqual(events.all.count, 2)
+        guard case .failed(let reason)? = events.all.last else { return XCTFail("expected .failed, got \(events.all)") }
+        XCTAssertTrue(reason.contains("Bad file descriptor"), reason)
+        // Nothing running: a later failure says nothing more.
+        udp.failRead("again")
+        XCTAssertEqual(events.all.count, 2)
         driver.stop()
     }
 

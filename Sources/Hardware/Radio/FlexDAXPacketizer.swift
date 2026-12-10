@@ -63,6 +63,15 @@ enum FlexDAXPacketizer {
     /// audio goes the other way as type 1.
     static let receivePacketType: UInt8 = 3
 
+    /// The stream id word of a datagram — the second big-endian word, where
+    /// the parser below reads it — or nil when the datagram is too short to
+    /// hold one. Says only whose a datagram claims to be, not that it parses.
+    static func claimedStreamID(of data: Data) -> UInt32? {
+        guard data.count >= 8 else { return nil }
+        let start = data.startIndex
+        return (4..<8).reduce(UInt32(0)) { ($0 << 8) | UInt32(data[start + $1]) }
+    }
+
     /// The mono samples in one DAX receive packet for `streamID`, or nil when
     /// the datagram is not one — too short, another stream's, another class,
     /// malformed, or carrying a value that is not a number. Never traps.

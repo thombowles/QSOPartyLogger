@@ -1282,7 +1282,10 @@ when the stream stops. The phone messages above and this stream share one
 registered UDP port. What happened is in the unified log:
 `log show --last 10m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
 shows the radio's reply to the stream, its status line, the channel chosen and
-why, and once a second the packets received and samples delivered. *Not yet
+why, and once a second the stream's packets received, samples delivered, and
+*dropped* — packets carrying this stream's id that the app could not read
+(other streams' packets are not counted at all). If the Mac's socket for the
+radio stops working, the stream ends and the RTTY pane says why. *Not yet
 tried against a radio.*
 
 **Flex data modes.** Which radio mode each mode word selects (names from
@@ -1291,7 +1294,7 @@ FlexRadio's *SmartSDR Supported Modes* page,
 
 | You type or WSJT-X asks for | The slice goes to | The frequency shown is |
 | --- | --- | --- |
-| `RTTY` | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-decoder) shows; the dial otherwise |
+| `RTTY`, or WSJT-X's RTTY-R | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-decoder) shows; the dial otherwise |
 | `FT8`, `FT4`, `PSK31`, or WSJT-X's Data/Pkt | `DIGU`, digital upper sideband | the radio's dial |
 
 Either data mode is logged as before, as the one data mode `RTTY` (or what
@@ -2223,7 +2226,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5020 unit tests**, none of which need hardware, a network or a microphone —
+**5024 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
