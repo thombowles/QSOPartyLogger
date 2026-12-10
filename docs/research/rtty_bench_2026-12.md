@@ -46,7 +46,8 @@ tone 10 dB down, optimal ATC makes 1.77 % errors at −6.5 dB (round 3:
 there and 11 % 4 dB higher up. Round 3's rise was its checks on a
 character's own start and stop bit tones, which round 4 took out: a
 character in step with the station being copied is now asked only for the
-carrier (its stronger tone) and for a second tone at a tenth of it.
+carrier (its stronger tone) and for a second tone at a tenth of it. Round 5
+moved no number in this section (3.24 %, 0.99 %, 0.161 %; ATC 1.77 %).
 
 ## Fading — per setting and merged
 
@@ -57,8 +58,11 @@ few characters is not failed by one misread one. A cell measured at zero has
 no slack, and the `none` column from 0 dB up is asserted zero outright.
 
 
-Re-measured after fix round 4 (2026-12-09); the percentages are round 4's.
-The floors are still round 2's (`RTTYFadingBenchTests.measured`). No cell
+Re-measured after fix round 5 (2026-12-09). Round 5 moved two entries, both
+down, and no other: moderate +12 dB standard 5 → 3 errors (a shift code
+heard after a carrier fell now stands), and moderate −6 dB flutter 130 → 126
+(36.72 → 35.59 %; a station heard typing out of step). Everything else is
+round 4's. The floors are still round 2's (`RTTYFadingBenchTests.measured`). No cell
 runs as an expected failure any more: a cell over its floor is pinned as a
 hard ceiling at its measured count (`ceilings`, ruling R9) and marked
 **ceiling** here, with what it was traded for below.
@@ -75,10 +79,10 @@ hard ceiling at its measured count (`ceilings`, ruling R9) and marked
 | good | +6 dB | 0.00 | 0.00 | 0.00 | **0.00** | 0, 0 | 1, 1 | 0, 0 |
 | good | +12 dB | 0.00 | 0.00 | 0.00 | **0.00** | 0, 0 | 0, 0 | 0, 0 |
 | good | +18 dB | 0.00 | 0.28 | 0.28 | **0.00** | 0, 0 | 0, 0 | 0, 0 |
-| moderate | −6 dB | 33.90 | 36.72 | 34.46 | **32.20** | 120, 114 | 123, 115 | 125, 119 |
+| moderate | −6 dB | 33.90 | 35.59 | 34.46 | **32.20** | 120, 114 | 123, 115 | 125, 119 |
 | moderate | 0 dB | 11.30 | 6.50 | 7.06 | **6.50** | 40, 23 | 41, 22 | 39, 25 |
 | moderate | +6 dB | 3.95 | 1.41 | 2.26 | **2.26** | 14, 8 **ceiling** (merged) | 13, 5 | 13, 5 |
-| moderate | +12 dB | 1.41 | 0.85 | 0.28 | **0.56** | 5, 2 | 10, 5 | 10, 5 |
+| moderate | +12 dB | 0.85 | 0.85 | 0.28 | **0.56** | 3, 2 (round 4: 5, 2) | 10, 5 | 10, 5 |
 | moderate | +18 dB | 1.13 | 0.85 | 0.28 | **0.28** | 4, 1 | 10, 5 | 13, 3 |
 | poor | −6 dB | 35.59 | 29.38 | 32.77 | **28.81** | 126, 102 | 135, 114 | 137, 100 |
 | poor | 0 dB | 12.99 | 3.95 | 6.78 | **3.95** | 46, 14 | 60, 28 | 56, 32 |
@@ -94,7 +98,7 @@ pinned as hard ceilings, and this is the trade each one is:
   losses (`TV` of `N6TV/7`, the FIGS before a `599`). The flutter setting
   copies the cell with 5 errors, the selective one with 8; the merge shows
   the selective one's over because its confidences sum higher. What was
-  bought: the standard setting on this path from +12 dB (10 → 5, 13 → 4)
+  bought: the standard setting on this path from +12 dB (10 → 3, 13 → 4)
   and the poor path at every SNR (merged 32, 8, 8, 7 → 14, 2, 4, 3), from
   ending a transmission when its carrier falls and deciding the next
   characters on their own tones.
@@ -115,23 +119,30 @@ hand-typed (a seeded random pause of 0–0.3 s of mark after every
 character), through the same fades and noise. Clean, and in plain noise at
 0 and +6 dB, all three are copied exactly by every setting and the merge
 (`RTTYReceiverTests.testOneAndTwoStopBitsAndHandTyped…`). Through fades,
-re-measured after fix round 4 (errors in brackets; the target is own
-sending plus one point, 3.5 characters):
+re-measured after fix round 5 (errors in brackets; the target is own
+sending plus one point, 3.5 characters). The one- and two-stop rows are
+round 4's but for own sending at moderate +12 dB (1.41 → 0.85); the
+hand-typed rows moved, and round 4's are beside them:
 
-| sender | path | SNR | standard | merged | own sending (std, merged) | within 1 pp of own? | round 3 (std, merged) | round 2 (std, merged) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 stop | good | +6 dB | 1.69 (6) | 1.69 (6) | 0.00, 0.00 | **no, no** — ceiling | 1.69, 1.69 | — |
-| 1 stop | good | +12 dB | 0.28 (1) | 0.28 (1) | 0.00, 0.00 | yes, yes | 0.28, 0.28 | — |
-| 1 stop | moderate | +6 dB | 2.54 (9) | 1.41 (5) | 3.95, 2.26 | yes, yes | 2.82, 1.98 | — |
-| 1 stop | moderate | +12 dB | 1.13 (4) | 1.13 (4) | 1.41, 0.56 | yes, yes | 3.11, 1.41 | — |
-| 2 stop | good | +6 dB | 0.85 (3) | 0.85 (3) | 0.00, 0.00 | yes, yes | 0.00, 0.00 | 1.69, 1.69 |
-| 2 stop | good | +12 dB | 0.00 (0) | 0.00 (0) | 0.00, 0.00 | yes, yes | 0.00, 0.00 | 0.28, 1.13 |
-| 2 stop | moderate | +6 dB | 4.52 (16) | 2.26 (8) | 3.95, 2.26 | yes, yes | 4.52, 0.85 | 5.93, 0.85 |
-| 2 stop | moderate | +12 dB | 3.95 (14) | 1.13 (4) | 1.41, 0.56 | **no** — ceiling, yes | 3.67, 0.28 | 5.37, 2.82 |
-| hand | good | +6 dB | 2.26 (8) | 2.26 (8) | 0.00, 0.00 | no, no | 1.98, 1.98 | 1.69, 1.69 |
-| hand | good | +12 dB | 1.41 (5) | 1.41 (5) | 0.00, 0.00 | no, no — ceiling (merged) | 0.85, 0.85 | 0.85, 0.56 |
-| hand | moderate | +6 dB | 14.12 (50) | 9.32 (33) | 3.95, 2.26 | no, no — ceilings | 11.58, 6.50 | 10.73, 5.08 |
-| hand | moderate | +12 dB | 13.28 (47) | 8.47 (30) | 1.41, 0.56 | no, no — ceilings | 10.73, 2.82 | 9.32, 0.56 |
+| sender | path | SNR | standard | merged | own sending (std, merged) | within 1 pp of own? | round 4 (std, merged) | round 3 (std, merged) | round 2 (std, merged) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 stop | good | +6 dB | 1.69 (6) | 1.69 (6) | 0.00, 0.00 | **no, no** — ceiling | 1.69, 1.69 | 1.69, 1.69 | — |
+| 1 stop | good | +12 dB | 0.28 (1) | 0.28 (1) | 0.00, 0.00 | yes, yes | 0.28, 0.28 | 0.28, 0.28 | — |
+| 1 stop | moderate | +6 dB | 2.54 (9) | 1.41 (5) | 3.95, 2.26 | yes, yes | 2.54, 1.41 | 2.82, 1.98 | — |
+| 1 stop | moderate | +12 dB | 1.13 (4) | 1.13 (4) | 0.85, 0.56 | yes, yes | 1.13, 1.13 | 3.11, 1.41 | — |
+| 2 stop | good | +6 dB | 0.85 (3) | 0.85 (3) | 0.00, 0.00 | yes, yes | 0.85, 0.85 | 0.00, 0.00 | 1.69, 1.69 |
+| 2 stop | good | +12 dB | 0.00 (0) | 0.00 (0) | 0.00, 0.00 | yes, yes | 0.00, 0.00 | 0.00, 0.00 | 0.28, 1.13 |
+| 2 stop | moderate | +6 dB | 4.52 (16) | 2.26 (8) | 3.95, 2.26 | yes, yes | 4.52, 2.26 | 4.52, 0.85 | 5.93, 0.85 |
+| 2 stop | moderate | +12 dB | 3.95 (14) | 1.13 (4) | 0.85, 0.56 | **no** — ceiling, yes | 3.95, 1.13 | 3.67, 0.28 | 5.37, 2.82 |
+| hand | good | +6 dB | 2.26 (8) | 2.26 (8) | 0.00, 0.00 | no, no | 2.26, 2.26 | 1.98, 1.98 | 1.69, 1.69 |
+| hand | good | +12 dB | 0.56 (2) | 0.56 (2) | 0.00, 0.00 | yes, yes | 1.41, 1.41 | 0.85, 0.85 | 0.85, 0.56 |
+| hand | moderate | +6 dB | 11.58 (41) | 5.37 (19) | 3.95, 2.26 | no, no | 14.12, 9.32 | 11.58, 6.50 | 10.73, 5.08 |
+| hand | moderate | +12 dB | 10.45 (37) | 3.95 (14) | 0.85, 0.56 | no, no — ceiling (merged) | 13.28, 8.47 | 10.73, 2.82 | 9.32, 0.56 |
+
+Hand-typed, all four settings' counts (standard, flutter, selective,
+merged): good +6 dB 8, 10, 9, 8; good +12 dB 2, 0, 0, 2; moderate +6 dB
+41, 16, 20, 19; moderate +12 dB 37, 15, 20, 14. Round 4: 8, 9, 10, 8;
+5, 2, 2, 5; 50, 33, 34, 33; 47, 31, 34, 30.
 
 The stop length is learnt per station: the spacing between consecutive
 characters' own start bits that sits within ⅛ bit of 7, 7.5 or 8 bits, seen
@@ -152,26 +163,87 @@ preferred the character's own timing (round 4: the noise bench went to
 5.7 % at −8 dB, over its bound) were measured and not kept.
 
 **Two stop bits** meet it in 7 of 8; moderate +12 dB standard is 14 errors
-where round 3 had 13 — own sending fell from 10 to 5 beside it, so the same
-copy is now outside the one point. The cause is the one-stop one: after a
-fade the third character is read on the 7.5 lattice, half a bit early,
-before two spacings have voted for 8. Pinned at 14 (hard ceiling); merged
-is inside the target.
+where round 3 had 13, and own sending beside it fell from 10 to 3, so the
+same copy is outside the one point (the cell would need 6). Pinned at 14
+(hard ceiling); merged is inside the target. Round 4 gave the cause as the
+one-stop one — after a fade the next characters are read on the 7.5
+lattice, half a bit early, before two spacings have voted for 8. Round 5
+measured it, and that is 3 of the 14:
 
-**Hand-typed** text stays outside the target (ruling R7) and round 4 made
-its moderate cells worse (merged 23 → 33 and 10 → 30). This is the trade
-round 4 made on purpose and it is the largest one in this document. A
-station that fades and comes back is told from a new station by its
-character clock; a typist has none. After every fade deep enough to drop
-the carrier for a character and a half, hand-typed text is taken for a new
-station and starts in letters, so figures after the fade print as letters
-until the next FIGS (`599` → `5OO`, `0207` → `02U`), and each character
-after a pause must stand on a start bit's edge at its tone's level, which
-a fading tone does not always give. What was bought: nothing prints after
-an over or between overs, a weak station answering a strong one is exact
-from its first character, and machine-sent text — every contest exchange
-sent from a message key — keeps its shift through a fade. Pinned at the
-measured counts (hard ceilings, five cells).
+| receiver, on two stop bits, moderate +12 dB, standard | this cell | mean of twelve fade realisations | cost elsewhere |
+| --- | --- | --- | --- |
+| as shipped | 14 | 14.3 (own sending, 1.5 stop bits: 8.9; one stop bit: 9.4) | — |
+| told the stop length (the period starts at 8 bits, never learnt) | 11 | 10.1 | not a receiver: the bound on what learning costs |
+| a late or early character takes its own timing outright until the stop length has been seen twice | 11 | 12.0 | own sending's mean 8.9 → 9.7; hand moderate +6 dB flutter 16 → 19, merged 19 → 22 |
+| the same, by a margin of 0 instead of 0.15 | 11 | 12.0 | noise bench −8 dB 3.24 → 3.35 %; poor −6 dB 126, 104, 116, 102 → 127, 109, 114, 107; poor 0 dB standard 46 → 47; poor +18 dB standard 28 → 30 |
+| the same, and only when the spacing is 7 or 8 bits to ⅛ bit | 11 | 12.0 (own sending 8.9 → 9.2) | noise bench −8 dB 3.24 → 3.32 %; poor −6 dB standard 126 → 127 (selective 116 → 114); poor +18 dB standard 28 → 30 |
+| own timing whenever late, learnt or not (round 4's variant) | 13 | — | one stop good +6 dB merged 6 → 10, +12 dB 1 → 4; two stop moderate +6 dB 16, 8 → 18, 10 |
+| the fallen station's stop length needs one vote, not two, after a fall | 14 | 14.2 | none measured |
+
+No variant brings the cell inside the point, and the one told the stop
+length does not either: 3 of the 14 are learning, and the other 8 over
+own sending are where this realisation's fades fall on 8-bit characters.
+Own sending's 3 in this cell is the lowest of the twelve realisations
+(3, 5, 8, 23, 18, 4, 4, 9, 14, 10, 3, 6; two stop bits: 14, 8, 3, 15, 21,
+16, 13, 23, 11, 20, 8, 20). Across the twelve, two stop bits are 5.4
+characters (1.5 points) behind own sending as shipped, 1.2 (0.3 points)
+when told the stop length, and 2.8 (0.8 points) under the variant limited
+to 7- and 8-bit spacings — which also takes two stop good +6 dB from 3, 3 to 1, 1 and
+hand-typed good +6 dB from 8, 8 to 6, 6. It is not kept: it costs
+machine-sent 1.5-stop text on the poor path one and two characters
+(standard, −6 and +18 dB) and 0.08 points at −8 dB in noise, and machine
+sending's cells rank above another sender's (the twelve realisations are
+fade seeds 522 — the bench's — and 700–710, same noise seed).
+
+**Hand-typed** text stays outside the target on the moderate path (ruling
+R7). Round 4 made its moderate cells worse (merged 23 → 33 and 10 → 30)
+and called that the price of starting a station in letters after its
+carrier falls. Round 5 measured it (ruling R11), and that was mostly wrong:
+
+| receiver, on hand-typed text (standard, merged) | good +12 dB | moderate +6 dB | moderate +12 dB | what it broke |
+| --- | --- | --- | --- | --- |
+| round 4 | 5, 5 | 50, 33 | 47, 30 | — |
+| shift kept across a fall when the returning level is within 6 dB of the fallen one's | 5, 5 | 50, 33 | 47, 29 | new-station-in-letters test: 16 of 24 copies print `21AW` |
+| … within 12 dB | 5, 5 | 49, 31 | 46, 27 | the same 16 |
+| … when the AFC's offset is within 3 Hz | 5, 5 | 47, 31 | 45, 27 | the same 16 |
+| … level within 6 dB and offset within 3 Hz | 5, 5 | 50, 33 | 47, 29 | the same 16 |
+| … always, inside the 1 s hold (the most any discriminator could give) | 5, 5 | 47, 31 | 45, 27 | the same 16 |
+| no tone levels asked at the start bit's edge of any out-of-step character of a transmission under way | 2, 2 | 40, 19 | 37, 14 | none −6 dB 2, 4 → 6, 6; good 0 dB 29, 24 → 33, 28; moderate 0 dB merged 23 → 35; one figures-fade copy |
+| … of a station that has had one character accepted out of step | 2, 2 | 40, 19 | 37, 14 | poor −6 dB flutter 104 → 106, merged 102 → 104 |
+| … **two running (kept)** | 2, 2 | 41, 19 | 37, 14 | nothing: no machine-sent cell moved up, every gate below holds |
+| kept, and the shift kept always inside the hold | 2, 2 | 38, 17 | 35, 11 | the same 16 copies |
+
+Keeping the shift is worth at most 3 characters in any cell, with any
+discriminator, and breaks the test it was meant to live beside: in that
+test the two stations are, as on a run frequency, at one level and one
+offset, 0.3 and 0.5 s apart (16 of its 24 copies; the 8 at 1 s are outside
+the hold). It is not adopted. What round 4 cost hand-typed text was the
+start bit's edge: a character out of step must show the mark tone in the
+bit before its start bit and the space tone in it, each at the gate of its
+level, and a typist's every character is out of step, so each one met that
+test with a tone in a selective fade. The mark tone before the start bit
+is the half that matters (asked alone, at the character's own level, it
+leaves 46, 29 and 41, 25; the space tone asked alone leaves 40, 21 and
+37, 14 — and the mark is also what keeps misframes out of machine-sent
+text at −6 and 0 dB: without it none −6 dB is 7, 7 and moderate 0 dB
+merged 32). So the levels are now asked only until
+a station has shown itself a typist: two characters running accepted out
+of step in one transmission (`typistVotes`, the number a stop length
+needs), and again from its next in-step character or carrier fall. That
+gives back all but one character of what taking the test away gives, and
+costs machine-sent text nothing measured. Hand-typed good +12 dB and
+moderate +6 dB are back under round 2's floors (2, 2 against 3, 2; 41, 19
+against 38, 18, floors 45 and 21) and moderate +12 dB standard is (37
+against 33, floor 39). One hard ceiling remains: **moderate +12 dB merged,
+14** (round 2: 2). Seven of the 14 are figures printed as letters after a
+fall (`599` → `5OO` and `TOO`, `0207` → `02U`), which is the trade round 4
+did make on purpose: a station back from a fade is told from a new one by
+its character clock, and a typist has none. Keeping the shift there gives
+11 and is the last row above. What it buys stands: nothing prints after an
+over or between overs, a weak station answering a strong one is exact from
+its first character, a new station starts in letters, and machine-sent
+text — every contest exchange sent from a message key — keeps its shift
+through a fade.
 
 **The start bit's probes** a quarter bit either side of its centre were
 measured against an eighth: no cell moved by more than 3 characters either
@@ -262,6 +334,15 @@ way (poor +6 dB 41 → 38, good +12 dB 0 → 2), so they stay at a quarter.
   stray `L` prints and the two figures after the fade are lost with it
   (`0123456789` → `01234L9`). Round 3 printed, for the same fades,
   `01YUIO`, `01YTYUIO` and `013 YUIO`.
+- **A shift code heard after a carrier fell stands** (round 5). The
+  restore above gave the fallen station's shift back even over a LTRS or
+  FIGS that was itself the first character after the fall. Station one
+  ends in figures; a third of a second later station two keys up, sends
+  LTRS three bits off station one's clock, pauses four and a half bits and
+  sends CR LF and its callsign, so that its second character is on that
+  clock: round 4 printed `21AW W1AW` on every setting, clean and at +6 dB
+  (8 of 8 copies); now `W1AW W1AW` (asserted). The stop length is still
+  restored; the shift is not when the first character was a shift code.
 - **An over's first characters.** A short over after seconds of noise is
   copied exactly with the sender's four idles ahead of it and with one
   (every setting, 0/+3/+6 dB, four seeds). With none, the first character
@@ -290,6 +371,53 @@ way (poor +6 dB 41 → 38, good +12 dB 0 → 2), so they stay at a quarter.
   characters wrong); the table records it so it cannot get worse unseen.
 - Cells are one seed of 354 characters, so a single cell moves by a few
   characters with the seed; the floors pin this seed, not a population.
+  Measured in round 5 for one cell (moderate +12 dB, standard, own
+  sending): 3 to 23 errors over twelve fade realisations, mean 8.9.
+
+### Known limits
+
+- **A new station can inherit the last one's shift and stop length, about
+  one time in thirty.** A station back from a fade is known by its
+  character clock: a first character after a carrier fall whose start bit
+  sits within ⅛ bit of a whole number of the fallen station's character
+  periods, inside the 1 s hold, is taken for that station, in step — its
+  shift and its stop length carry on. A different station that answers
+  within that second has its first start bit anywhere against that clock,
+  so it lands in the window by chance 2 × ⅛ bit in every 7.5-bit period:
+  0.25 / 7.5 = 1 in 30 (1 in 28 after a one-stop station, 1 in 32 after a
+  two-stop one). That is arithmetic from `clockTolerance` and the period,
+  not a measurement; the bench's new-station test places its stations off
+  the clock and does not sample it. There is a second way in: a first
+  character off the clock and a second one on it restores the fallen
+  station's stop length, and its shift unless the first was LTRS or FIGS.
+  A machine sending at the fallen station's stop length cannot take that
+  way (its second character is on the clock only if its first was); a
+  typist, or a station with another stop length, has the same 1 in 30
+  again, so about 1 in 15 in all. What it costs when it happens: if the
+  fallen station ended in figures with no space after them, the new
+  station's first word prints in figures until its first space or LTRS;
+  the stop length is learnt again in two spacings. After 1 s nothing is
+  inherited. The discriminators measured for ruling R11 (the returning
+  level within 6 or 12 dB of the fallen one's, the AFC's offset within
+  3 Hz) were tried only on keeping the shift off the clock, and were not
+  kept; put on this on-clock path they would cut the figure by the share
+  of answering stations outside the tolerance, which nothing here
+  measures, and a level test there works against the case the clock
+  exists for: a station back from a fade comes back at another level.
+  Not built, so the figure stands at 1 in 30.
+- **Hand-typed text through a moderate path** loses the shift after a fade
+  that drops the carrier (moderate +12 dB merged 14 errors, 7 of them
+  figures printed as letters; ceiling, above).
+- **Two stop bits through a moderate path, standard setting,** learn the
+  stop length again after each such fade (1.5 points behind own sending
+  over twelve realisations; the merge 4 errors against 2 in the bench's
+  cell).
+- **A station 40 dB under the one before it, 0.3 s after:** its first
+  character is lost on every setting (round 2).
+- **An over started cold** (no idles, no line break) may print one wrong
+  first character.
+- **CW in noise** can open the squelch for a moment on a keying edge;
+  nothing prints.
 
 ## The settings and the merge
 
@@ -307,14 +435,16 @@ the squelch was open by its stop bit, both tones were being heard where it
 began and are in it, and the transmission's carrier is in it — its
 stronger tone at least 0.3 of the way from the noise floor to the level
 the station was last copied at. A character not in step with the station
-being copied must also stand on a start bit's edge: mark in the bit before
-it and space in it, each at that gate of its own tone's level, and space
-a quarter bit either side of the start bit's centre. A transmission ends
+being copied must also stand on a start bit's edge: space a quarter bit
+either side of the start bit's centre, and mark in the bit before it and
+space in it, each at that gate of its own tone's level — the levels until
+two characters running have been accepted out of step in the transmission
+(a typist; round 5), the decision always. A transmission ends
 when neither tone has stood at the carrier's gate for a character and a
 half: the squelch shuts there and the envelope window starts again.
 
-The fitted constants of that path — nine named, and one span (round 3 had
-twelve named, and more written inline):
+The fitted constants of that path — ten named, and one span (round 4 had
+nine; round 3 twelve, and more written inline):
 
 | constant | value | what it is |
 | --- | --- | --- |
@@ -326,6 +456,7 @@ twelve named, and more written inline):
 | `startBitSpace` | 0.3 | an out-of-step character's start bit, a quarter bit either side: space by this much of the decision's scale |
 | `clockTolerance` | ⅛ bit | how near a whole number of character periods two start bits must sit to be one clock (stop length, and a station back from a fade) |
 | `stopVotes` | 2 | spacings running that make a stop length the period |
+| `typistVotes` | 2 | characters accepted out of step, running, after which the tone levels at a start bit's edge are not asked (round 5; with 1 the poor path at −6 dB loses 2 characters on the flutter setting and the merge, with 2 no machine-sent cell moves) |
 | `retimeLate`, `retimeMargin` | 0.25 bit, 0.15 | when a character is also timed on its own crossing, and by how much that must read cleaner (unchanged from round 3) |
 
 Gone since round 3: the confidence floor for out-of-step characters, the

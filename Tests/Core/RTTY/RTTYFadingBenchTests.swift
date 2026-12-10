@@ -86,7 +86,7 @@ final class RTTYFadingBenchTests: XCTestCase {
         "hand moderate":   [(38, 18), (33, 2)],
     ]
 
-    /// Cells over their floor or bound after fix round 4 (2026-12-09),
+    /// Cells over their floor or bound after fix round 5 (2026-12-09),
     /// pinned as hard ceilings at the measured count (ruling R9): no slack,
     /// one error more fails. What each was traded for is written beside the
     /// tables in `docs/research/rtty_bench_2026-12.md`.
@@ -98,17 +98,19 @@ final class RTTYFadingBenchTests: XCTestCase {
         // short run before the stop length is learnt again (own sending 0).
         "1 stop good 6 standard": 6,
         "1 stop good 6 merged": 6,
-        // Two stop bits: as above; own sending fell from 10 to 5 in this
-        // round, the sender's 13 became 14.
+        // Two stop bits. Three of the 14 are the stop length being learnt
+        // again after a fade (a receiver told the stop length copies 11);
+        // the rest is where this realisation's fades fall: own sending's 3
+        // here is the lowest of twelve realisations (mean 8.9; two stop
+        // bits 14.3, told the stop length 10.1). The variant that takes
+        // this cell to 11 costs the poor path three characters (round 5).
         "2 stop moderate 12 standard": 14,
         // Hand-typed: a typist's characters are on no clock, so after a
         // fade that drops the carrier the receiver cannot know the station
-        // for the same one, and starts it in letters (ruling R7).
-        "hand good 12 merged": 5,
-        "hand moderate 6 standard": 50,
-        "hand moderate 6 merged": 33,
-        "hand moderate 12 standard": 47,
-        "hand moderate 12 merged": 30,
+        // for the same one, and starts it in letters (ruling R7): seven of
+        // the 14 are figures printed as letters. Keeping the shift gives 11
+        // and breaks the new-station-in-letters test (ruling R11).
+        "hand moderate 12 merged": 14,
     ]
 
     /// Cells where the merge is more than half a point behind the standard
@@ -196,7 +198,7 @@ final class RTTYFadingBenchTests: XCTestCase {
     /// more than one percentage point (3.5 characters a cell), alone and
     /// merged, in every cell but the three with a hard ceiling (`ceilings`).
     /// Hand-typed text is pinned to its measured counts (`otherMeasured`,
-    /// and `ceilings` where round 4 is over them): a character after a pause
+    /// and `ceilings` for the one cell over them): a character after a pause
     /// is framed on its own, without the lattice that carries back-to-back
     /// characters through a fade, and that residue is accepted (ruling R7).
     func testOtherSendersThroughFadesBesideTheBenchsOwn() {

@@ -289,6 +289,37 @@ final class RTTYReceiverTests: XCTestCase {
         }
     }
 
+    /// A new station's own shift code stands. Station one ends in figures
+    /// ("599 05"). A third of a second later station two keys up, sends
+    /// LTRS three bits off station one's character clock, pauses four and
+    /// a half bits, and sends CR LF and its callsign — so its second
+    /// character falls on station one's clock, by chance. A second
+    /// character on the fallen
+    /// station's clock is taken for that station back from a fade and
+    /// given its shift back; not over a LTRS or FIGS heard since the
+    /// carrier fell. The callsign prints in letters, clean and at +6 dB,
+    /// for every setting and the merge.
+    func testAShiftCodeHeardAfterACarrierFellIsNotOverriddenByTheFallenStationsShift() {
+        let rate = 24_000.0
+        let bit = 1 / RTTYTiming.baud
+        let one = RTTYBench.clip(for: "\r\nTU 599 05", sampleRate: rate, stopBits: 1.5, framed: false).samples
+        // Station one's last start bit is 7.5 bits before its clip ends.
+        // Station two's LTRS starts 15 bits of silence and 3 bits of mark
+        // later: 18 bits, two periods and three bits. Its CR starts 7.5
+        // + 4.5 bits after that: 30 bits, four periods.
+        let two = RTTYBench.clip(for: "\r\nW1AW W1AW", sampleRate: rate, stopBits: 1.5, leadIdles: 1, framed: false,
+                                 leadMark: 3 * bit, pauses: [0: 4.5 * bit]).samples
+        let samples = [Float](repeating: 0, count: Int(rate)) + one
+            + [Float](repeating: 0, count: Int((15 * bit * rate).rounded()))
+            + two + [Float](repeating: 0, count: Int(2 * rate))
+        let clean = VoiceAudio(sampleRate: rate, samples: samples)
+        for (label, audio) in [("clean", clean), ("+6 dB", RTTYBench.noise(clean, snrDB: 6, seed: 39, signalPower: 0.5))] {
+            for (who, copied) in copies(audio) {
+                XCTAssertEqual(copied, "TU 599 05 W1AW W1AW", "\(label), \(who)")
+            }
+        }
+    }
+
     /// A station in figures that fades in the middle of a run of them —
     /// the mark tone, the space tone or both, 40 dB down for 200, 300 or
     /// 400 ms — and comes back is still that station, in figures: what was

@@ -153,9 +153,18 @@ final class RTTYReceiver {
     private static let clockTolerance = 0.125
     /// Votes a stop length needs, running, to become the period.
     private static let stopVotes = 2
+    /// Characters of one transmission accepted out of step, running, that
+    /// say a hand is on the keys: none of its characters will be in step,
+    /// and the tone levels at a start bit's edge are no longer asked of
+    /// them. As many as a stop length needs. (Measured 2026-12-09, round 5:
+    /// with 1, a machine's poor-path cells at −6 dB lose 2 characters; with
+    /// 2, none moves.)
+    private static let typistVotes = 2
 
     private var voteClass = 0.0
     private var votes = 0
+    /// Characters accepted out of step, running, in this transmission.
+    private var outOfStep = 0
 
     // MARK: State
 
@@ -192,8 +201,9 @@ final class RTTYReceiver {
     private var lastAccepted = false
     /// What the station whose carrier fell had — shift, period, last start
     /// bit — from the first character after the fall, if that was off its
-    /// clock, to the second.
-    private var fallen: (shift: Baudot.Decoder, period: Double, last: Double)?
+    /// clock, to the second; and whether that first character was LTRS or
+    /// FIGS.
+    private var fallen: (shift: Baudot.Decoder, period: Double, last: Double, shifted: Bool)?
 
     private let history: UnsafeMutablePointer<Float>   // doubled ring
     private var historyWrite = 0
@@ -421,6 +431,7 @@ final class RTTYReceiver {
         lastOwn = nil
         fallen = nil
         lastAccepted = false
+        outOfStep = 0
         level = nil
         lastCarrier = 0
         oneToneSince = nil
@@ -984,14 +995,20 @@ final class RTTYReceiver {
             accepted = carrierLevel * max(left.mark, left.space) >= floorLevel
         }
         // It is not in step with the station being copied: it stands on a
-        // start bit's edge — the mark in the bit before it and the space in
-        // it each at the gate of that tone's level (the character's own, or
-        // the window's envelope if that is higher), and space either side
-        // of its centre.
+        // start bit's edge — space either side of the start bit's centre,
+        // and the mark in the bit before it and the space in it each at the
+        // gate of that tone's level (the character's own, or the window's
+        // envelope if that is higher). The tone levels are not asked of a
+        // station already heard typing by hand (`typistVotes`): every one
+        // of its characters comes here, and its tones fade one at a time —
+        // the mark before a start bit deep in a selective fade is still a
+        // typist's pause.
         if accepted, !inStep || afterFall {
-            accepted = Self.interpolate(magMark, mask, at: start - bit) >= carrierGate(max(tones.mark, sums.markOn.mean))
-                && Self.interpolate(magSpace, mask, at: start) >= carrierGate(max(tones.space, sums.spaceOn.mean))
-                && soft(start - bit / 4) <= -Self.startBitSpace && soft(start + bit / 4) <= -Self.startBitSpace
+            accepted = soft(start - bit / 4) <= -Self.startBitSpace && soft(start + bit / 4) <= -Self.startBitSpace
+            if accepted, afterFall || level == nil || outOfStep < Self.typistVotes {
+                accepted = Self.interpolate(magMark, mask, at: start - bit) >= carrierGate(max(tones.mark, sums.markOn.mean))
+                    && Self.interpolate(magSpace, mask, at: start) >= carrierGate(max(tones.space, sums.spaceOn.mean))
+            }
         }
         // It is the first of a transmission: its start bit is not a data
         // bit of the character the carrier came up on.
@@ -1016,13 +1033,15 @@ final class RTTYReceiver {
             }
             return
         }
+        outOfStep = afterFall || level == nil || inStep ? 0 : outOfStep + 1
         huntCursor = Int64((start + 6 * bit).rounded(.down))
         if afterFall {
             // The first character since the carrier fell. Off the old clock
             // it is another station: letters, and 1.5 stop bits — unless the
             // next one is back on that clock (below).
             if !inStep {
-                fallen = lastStart.map { (baudot, period, $0) }
+                let shifts = code == Baudot.letters || code == Baudot.figures
+                fallen = lastStart.map { (baudot, period, $0, shifts) }
                 baudot.reset()
                 resetPeriod()
             }
@@ -1030,10 +1049,12 @@ final class RTTYReceiver {
         } else if let was = fallen {
             // The second. On the fallen station's clock, the first was
             // framed in what a fade left of one of its characters, and this
-            // is that station still: its shift and stop length again.
+            // is that station still: its stop length again, and its shift —
+            // unless the first was itself LTRS or FIGS: a shift code heard
+            // since the fall stands.
             fallen = nil
             if onClock(own, from: was.last, period: was.period) != nil {
-                baudot = was.shift
+                if !was.shifted { baudot = was.shift }
                 period = was.period
                 votes = 0
             }

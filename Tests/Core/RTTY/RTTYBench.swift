@@ -88,11 +88,15 @@ enum RTTYBench {
     /// speed, seeded). Continuous phase, unit peak, like `RTTYSender`.
     /// `leadIdles` idles go first (the sender's four by default); with
     /// `framed` false the text goes as given — no line break before it, no
-    /// space after — so with no idles it starts cold.
+    /// space after — so with no idles it starts cold. `leadMark` seconds of
+    /// steady mark go before everything (a transmitter keyed up before its
+    /// first character), and `pauses` adds mark, in seconds, after the
+    /// characters at those indexes (idles counted).
     static func clip(for text: String, sampleRate: Double, stopBits: Double,
                      gapSeed: UInt64? = nil, maxGap: Double = 0.3,
                      leadIdles: Int = RTTYSender.leadIdles, framed: Bool = true,
-                     tones: RTTYTones = .lowerSideband) -> VoiceAudio {
+                     tones: RTTYTones = .lowerSideband,
+                     leadMark: Double = 0, pauses: [Int: Double] = [:]) -> VoiceAudio {
         let codes = [UInt8](repeating: Baudot.letters, count: leadIdles)
             + Baudot.encode(framed ? RTTYSender.framed(text) : text)
         let bit = 1 / RTTYTiming.baud
@@ -106,7 +110,8 @@ enum RTTYBench {
         }
         // Every tone change, as (mark?, ends at, in seconds).
         var segments: [(mark: Bool, end: Double)] = []
-        var t = 0.0
+        var t = leadMark
+        if leadMark > 0 { segments.append((true, t)) }
         for (i, code) in codes.enumerated() {
             t += bit
             segments.append((false, t))
@@ -116,6 +121,7 @@ enum RTTYBench {
             }
             t += stopBits * bit
             if gapSeed != nil && i < codes.count - 1 { t += uniform() * maxGap }
+            t += pauses[i] ?? 0
             segments.append((true, t))
         }
         let count = Int((t * sampleRate).rounded())
