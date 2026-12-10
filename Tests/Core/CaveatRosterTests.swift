@@ -40,10 +40,13 @@ final class CaveatRosterTests: XCTestCase {
     /// **`cwt` joined 2026-12-07** on one narrow `scoreAffecting` item: one
     /// station logged twice on a band with two different exchanges is two
     /// contacts here and one for the sponsor.
+    ///
+    /// **`wrt` joined 2026-12-10** on the same item, for the same reason: it
+    /// counts once per band, as the CWT does.
     private static let badges: Set<String> = [
         "arqp", "cwt", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
         "moqp", "msqp", "naqpcw", "naqpssb", "neqp",
-        "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp",
+        "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
     ]
 
     func testBadgeRosterIsExactlyAsExpected() {

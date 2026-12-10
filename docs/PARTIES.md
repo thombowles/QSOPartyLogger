@@ -722,6 +722,35 @@ in the history**, because the sponsors take a score per session.
   prints Russia's by call area — type `UA3`, `UA9` or `DX`; and the Academy
   class and the SO2R and Remote check-boxes are 3830 form choices the app
   does not carry. Fully verified.
+- **Weekly RTTY Test (WRT)** (every Friday 0145–0215Z — Thursday evening in
+  North America) — half an hour of **RTTY**, built from the organizers' own
+  page (N3QE and WV4P, radiosport.world), "similar to the highly successful
+  Wednesday CWT". The exchange is **a name and one more element**: "W/VE -
+  Name and State", "DX - Name and Country Prefix" — no report. A Canadian
+  station's "State" is read as its province (the N1MM call history file
+  records 784 of them that way), and a literal `DX` is accepted as well as a
+  prefix: nothing counts this element. **RTTY alone**: the contest is the
+  digital class with FT8, FT4 and PSK31 barred by name, so every mode picker
+  offers RTTY and nothing else, and a contact logged in another mode earns
+  nothing. Every contact is one point ("1 Point per QSO"), and **the
+  multiplier is every different callsign worked, counted once** ("Each
+  unique call (once per session) is a multiplier"). Five bands, 80 to 10 m.
+  The sponsor names no CQ, so F1 is the default `CQ TEST`, and the exchange
+  message is `{NAME} {EXCH}`. **Call history**: the N1MM listing's `WRT`
+  file prefills the name and the place by callsign. **No log is submitted**
+  ("Report your results on 3830scores.com"); the Cabrillo header `WRT` is the
+  WA7BNM registry's (and the organizers' own N1MM module's), and the export
+  is for your own records. **`verified: partial`, on two inferences, each a
+  caveat in the app:** the page names **no dupe rule** — the app counts a
+  station once per band, which the CWT it compares itself to, the NAQP
+  module it suggests and the organizers' own N1MM module (`DupeType =2`) all
+  do; and the VE-province reading above. **Known limitations:** one station
+  logged twice on one band with two *different* exchanges counts as two
+  contacts — correct the first row instead; Contest Setup offers High power,
+  which the contest does not have — choose Low (100 W) or QRP (5 W); and a DX
+  prefix must be in the DXCC list's own form, so `UA`, `R9`, `PY2` and `YV5`
+  are refused — type `UA3`, `PY`, `YV` or `DX` — and a DX entrant types `DX`
+  as their own location in Contest Setup.
 
 ### ARRL contests and Winter Field Day
 

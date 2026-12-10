@@ -35,7 +35,7 @@ enum EquivalenceCorpus {
     /// The off-list pool: the one draw in ten that lands a row on a band the
     /// party may not run. Pinned to the fourteen bands `Band` had when
     /// `engine-golden.json` was recorded. `Band.allCases` here would hand every
-    /// new band a share of every party's corpus and turn all 297 golden
+    /// new band a share of every party's corpus and turn all 300 golden
     /// breakdowns red with no scoring change behind them.
     static let offListBands: [Band] = [
         .m160, .m80, .m60, .m40, .m30, .m20, .m17, .m15, .m12, .m10, .m6, .m2, .cm125, .cm70,
@@ -231,11 +231,11 @@ struct GoldenCase: Codable, Equatable {
 /// serving another contest's sets) but not an independent oracle.
 ///
 /// The independent oracle is `testEveryPartyMatchesTheGoldenBreakdowns`:
-/// `Tests/Fixtures/Equivalence/engine-golden.json` holds 297 whole
+/// `Tests/Fixtures/Equivalence/engine-golden.json` holds 300 whole
 /// `ScoreBreakdown`s — 288 recorded from the pre-switch engine, before it
 /// was deleted, and three each added with the K1USN SST, ICWC's MST and
-/// CWops' CWT (2026-12-07), each of which left every earlier case
-/// byte-identical. That file is what makes a scoring change show up as a diff, and it
+/// CWops' CWT (2026-12-07) and the WRT (2026-12-10), each of which left
+/// every earlier case byte-identical. That file is what makes a scoring change show up as a diff, and it
 /// is re-recorded only for a deliberate, sponsor-backed change to one party —
 /// never to make a red run green.
 final class EngineEquivalenceTests: XCTestCase {

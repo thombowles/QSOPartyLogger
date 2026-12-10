@@ -32,9 +32,9 @@ final class UpcomingContestsTests: XCTestCase {
         // Sorted by next start: FOBB's July running is the very next day,
         // then the K1USN SST's standing Monday 0000Z session (Jul 27),
         // ICWC's MST at 1300Z the same day and CWops' CWT on Wednesday
-        // (Jul 29, 1300Z), NAQP CW on Aug 1 and Maryland-DC on Aug 8 —
-        // bundled non-Challenge contests take their place in the list like
-        // any other.
+        // (Jul 29, 1300Z), the WRT on Thursday night (Fri Jul 31, 0145Z),
+        // NAQP CW on Aug 1 and Maryland-DC on Aug 8 — bundled non-Challenge
+        // contests take their place in the list like any other.
         XCTAssertEqual(list.dropFirst().first?.partyID, "fobb")
         XCTAssertEqual(list.dropFirst().first?.isApproved, false)
         XCTAssertEqual(list.dropFirst().first?.nextWindow.start,
@@ -48,9 +48,12 @@ final class UpcomingContestsTests: XCTestCase {
         XCTAssertEqual(list.dropFirst(4).first?.partyID, "cwt")
         XCTAssertEqual(list.dropFirst(4).first?.nextWindow.start,
                        instant("2026-07-29T13:00:00Z"))
-        XCTAssertEqual(list.dropFirst(5).first?.partyID, "naqpcw")
-        XCTAssertEqual(list.dropFirst(5).first?.isApproved, false)
-        XCTAssertEqual(list.dropFirst(6).first?.partyID, "mdc")
+        XCTAssertEqual(list.dropFirst(5).first?.partyID, "wrt")
+        XCTAssertEqual(list.dropFirst(5).first?.nextWindow.start,
+                       instant("2026-07-31T01:45:00Z"))
+        XCTAssertEqual(list.dropFirst(6).first?.partyID, "naqpcw")
+        XCTAssertEqual(list.dropFirst(6).first?.isApproved, false)
+        XCTAssertEqual(list.dropFirst(7).first?.partyID, "mdc")
     }
 
     func testLiveWindowIsFlaggedAndStaysFirst() {
@@ -166,14 +169,15 @@ final class UpcomingContestsTests: XCTestCase {
     /// With the dated season over, what is left is what never ends: the
     /// standing weekly contests, each with its next session. 2026-12-01 is
     /// a Tuesday; ICWC's MST runs at 0300Z that day, CWops' CWT on
-    /// Wednesday at 1300Z, and the K1USN SST's next session is Friday 2000Z.
+    /// Wednesday at 1300Z, the WRT on Friday at 0145Z (Thursday night in
+    /// the US), and the K1USN SST's next session is Friday 2000Z.
     func testSeasonOverLeavesOnlyTheWeeklyContests() {
         let list = upcoming(now: "2026-12-01T00:00:00Z")
-        XCTAssertEqual(list.map(\.partyID), ["mst", "cwt", "sst"])
+        XCTAssertEqual(list.map(\.partyID), ["mst", "cwt", "wrt", "sst"])
         XCTAssertEqual(list.map(\.nextWindow.start),
                        [instant("2026-12-01T03:00:00Z"), instant("2026-12-02T13:00:00Z"),
-                        instant("2026-12-04T20:00:00Z")])
-        XCTAssertEqual(list.map(\.isApproved), [false, false, false])
+                        instant("2026-12-04T01:45:00Z"), instant("2026-12-04T20:00:00Z")])
+        XCTAssertEqual(list.map(\.isApproved), [false, false, false, false])
     }
 
     /// A user-installed party whose name matches a calendar contest takes

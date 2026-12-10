@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "wrt",
+  "name": "Weekly RTTY Test (WRT)",
+  "cabrilloContest": "WRT",
+  "homeState": "NA",
+  "countyAbbrLength": 2,
+  "validBands": [
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+  ],
+  "points": {
+    "phone": 1,
+    "cw": 1,
+    "digital": 1
+  },
+  "dupeScope": "bandMode",
+  "multipliers": {
+    "inState": {
+      "classes": [
+        "callsign"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "once"
+    },
+    "outState": {
+      "classes": [
+        "callsign"
+      ],
+      "homeStateCountsViaCounty": false,
+      "countScope": "once"
+    }
+  },
+  "bonuses": [],
+  "dxStyle": "prefix",
+  "acceptsDXToken": true,
+  "allowedModes": [
+    "digital"
+  ],
+  "excludedModes": [
+    "FT8",
+    "FT4",
+    "PSK31"
+  ],
+  "maxSimultaneousCounties": 1,
+  "hasHomeRegion": false,
+  "exchangeIncludesRST": false,
+  "exchangeIncludesName": true,
+  "weeklySessions": [
+    {
+      "weekday": "friday",
+      "startUTC": "0145",
+      "minutes": 30
+    }
+  ],
+  "counties": [],
+  "notes": "Rules from the sponsor's own page: 'WRT, the Weekly RTTY Test', radiosport.world/wrt.html (organizers N3QE and WV4P), fetched 2026-12-10 and read verbatim; no revision marker is printed (server Last-Modified 2025-09-04). NOT A STATE QSO PARTY: a half-hour RTTY contest, 'similar to the highly successful Wednesday CWT', absent from the State QSO Party Challenge. A STANDING WEEKLY CONTEST, NO DATES: 'Held every Thursday night, 0145-0215Z (Friday UTC)' - shipped as one weekly session, Friday 0145Z for 30 minutes, and each session is its own entry in the history because the sponsor counts 'per session'. THE EXCHANGE IS A NAME AND ONE MORE ELEMENT - no RST, no serial: 'W/VE - Name and State', 'DX - Name and Country Prefix'. The literal DX is accepted too, although the sponsor asks for a prefix: nothing counts this element, and a log has to take what a station sent. The sponsor prints no table of states; the 50 states and DC are accepted. Every entrant sends the same shape ('Everyone Works Everyone'), so there is no home region. RTTY ONLY: 'we will hold a half-hour RTTY Contest' - FT8, FT4 and PSK31 are refused. ONE POINT PER CONTACT ('1 Point per QSO'). THE MULTIPLIER IS EVERY DIFFERENT CALLSIGN WORKED, COUNTED ONCE: 'Each unique call (once per session) is a multiplier' - and to other loggers, 'manually count unique callsigns per session for the multiplier'. The name, the state and the prefix count for nothing. NO bonus stations, NO final-score multipliers; '100 Watt (Low-Power) and 5 Watt (QRP) Categories' are entry classes. Bands 80/40/20/15/10 m ('10, 15, 20, 40, and 80 Meter bands'); the suggested frequencies are a suggestion. NO LOG IS SUBMITTED: 'Report your results on 3830scores.com'. The Cabrillo CONTEST header WRT is the WA7BNM registry's (Article 1 exception - the rules page prints no token), the same name the sponsor's own N1MM module writes; the export is for your own records. CALL HISTORY: the N1MM listing's WRT file prefills the name and the state, province or prefix by callsign - a helping file; log what you copy. verified: partial - every rule is the sponsor's sentence but two readings, each marked below. Nothing may follow the last marked item below: the caveats pass (gen_caveats.py) copies each item's body from the notes, and a trailing paragraph would ride along into the last caveat's detail. OPEN QUESTION 1: THE RULES PAGE NAMES NO DUPE RULE - READ AS ONCE PER BAND. The page says nothing about working a station twice. Three things point the same way: the page's own 'Rules are similar to the highly successful Wednesday CWT', whose rule is 'work a station once per band only'; its advice to other loggers, 'we suggest using the NAQP contest', whose rule is once per band and mode, one mode here; and the sponsor's own N1MM module, WRT.udc revision 1.0.2, which sets DupeType 2 - 'Each band (stations may be worked once on each band)' in N1MM's documentation. So a station is one point per band, and a second contact on the same band is a dupe. A logger file is not the sponsor's rule (Article 1), so this stays a reading until the page says it. OPEN QUESTION 2: A VE STATION'S 'STATE' IS READ AS ITS PROVINCE. The exchange is 'W/VE - Name and State', and a Canadian station has no state; the thirteen provinces and territories are accepted, for the station worked and for you in Contest Setup. The N1MM call history file agrees - 784 of its 3,460 calls carry a province (WRT-075.txt, 2026-10-29). Nothing counts this element, so the reading costs no score either way. KNOWN LIMITATION 3: A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT EXCHANGES COUNTS AS TWO CONTACTS. This app's dupe check reads the received exchange as part of the contact - it has to, for a county mobile in a QSO party - so W1AW logged on 20 m as CT and logged again on 20 m as MA is two points here and one under a once-per-band rule. The multiplier is not affected: a callsign counts once. If the first copy was wrong, correct that row instead of logging the station again. KNOWN LIMITATION 4: THE APP KNOWS THE STANDING SESSION ONLY - Friday 0145-0215Z, Thursday evening in North America. The page prints no dates and no exceptions; if a week is moved or dropped, the sponsor's announcement is what to follow. The categories are '100 Watt (Low-Power) and 5 Watt (QRP)'; Contest Setup also offers High, which this contest does not have - choose Low or QRP. KNOWN LIMITATION 5: A DX PREFIX MUST BE ONE THE ARRL DXCC LIST PRINTS - OTHERWISE TYPE DX. The list prints Russia's prefixes with their call-area digit, so UA3 validates and a bare UA or R9 does not; it prints Brazil's and Venezuela's without one, so PY and YV validate and PY2 and YV5 do not. Of the nine prefixes in the N1MM call history file (WRT-075.txt), those two are refused, and KP4, YV, VP9, CM, HH, KP2 and VP5 validate. In Contest Setup a DX entrant's own location takes DX but not a country prefix. Nothing counts this element, so typing the list's form, or DX, costs nothing.",
+  "caveats": [
+    {
+      "kind": "ruleInference",
+      "summary": "The rules page names no dupe rule; read as once per band, as the CWT it follows, the NAQP it suggests and the sponsor's own N1MM module all count.",
+      "detail": "THE RULES PAGE NAMES NO DUPE RULE - READ AS ONCE PER BAND. The page says nothing about working a station twice. Three things point the same way: the page's own 'Rules are similar to the highly successful Wednesday CWT', whose rule is 'work a station once per band only'; its advice to other loggers, 'we suggest using the NAQP contest', whose rule is once per band and mode, one mode here; and the sponsor's own N1MM module, WRT.udc revision 1.0.2, which sets DupeType 2 - 'Each band (stations may be worked once on each band)' in N1MM's documentation. So a station is one point per band, and a second contact on the same band is a dupe. A logger file is not the sponsor's rule (Article 1), so this stays a reading until the page says it."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "A VE station's 'State' is read as its province - Canada has no states, and the call history file shows the provinces sent.",
+      "detail": "A VE STATION'S 'STATE' IS READ AS ITS PROVINCE. The exchange is 'W/VE - Name and State', and a Canadian station has no state; the thirteen provinces and territories are accepted, for the station worked and for you in Contest Setup. The N1MM call history file agrees - 784 of its 3,460 calls carry a province (WRT-075.txt, 2026-10-29). Nothing counts this element, so the reading costs no score either way."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead.",
+      "detail": "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT EXCHANGES COUNTS AS TWO CONTACTS. This app's dupe check reads the received exchange as part of the contact - it has to, for a county mobile in a QSO party - so W1AW logged on 20 m as CT and logged again on 20 m as MA is two points here and one under a once-per-band rule. The multiplier is not affected: a callsign counts once. If the first copy was wrong, correct that row instead of logging the station again."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W).",
+      "detail": "THE APP KNOWS THE STANDING SESSION ONLY - Friday 0145-0215Z, Thursday evening in North America. The page prints no dates and no exceptions; if a week is moved or dropped, the sponsor's announcement is what to follow. The categories are '100 Watt (Low-Power) and 5 Watt (QRP)'; Contest Setup also offers High, which this contest does not have - choose Low or QRP."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element.",
+      "detail": "A DX PREFIX MUST BE ONE THE ARRL DXCC LIST PRINTS - OTHERWISE TYPE DX. The list prints Russia's prefixes with their call-area digit, so UA3 validates and a bare UA or R9 does not; it prints Brazil's and Venezuela's without one, so PY and YV validate and PY2 and YV5 do not. Of the nine prefixes in the N1MM call history file (WRT-075.txt), those two are refused, and KP4, YV, VP9, CM, HH, KP2 and VP5 validate. In Contest Setup a DX entrant's own location takes DX but not a country prefix. Nothing counts this element, so typing the list's form, or DX, costs nothing."
+    }
+  ],
+  "callHistory": {
+    "filePrefix": "WRT",
+    "token": "WRT"
+  }
+}

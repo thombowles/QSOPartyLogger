@@ -100,7 +100,7 @@ final class ContestNoticeTests: XCTestCase {
         }
     }
 
-    /// 19 of 53 bundled parties carry both kinds, so the two-group case is not
+    /// 20 of 54 bundled parties carry both kinds, so the two-group case is not
     /// an edge case — it is what most warned-about parties look like. A change
     /// here means a party's caveats were reclassified (the NAQP pair arrived
     /// carrying both kinds; MNQP left when its export blocker closed; NDQP and
@@ -112,10 +112,10 @@ final class ContestNoticeTests: XCTestCase {
     /// named a bonus station it does not ship, making that note a scoring one
     /// beside its advisory band limitation; the K1USN SST joined 2026-12-07
     /// carrying both — one narrow double count and two advisories — and so
-    /// did CWops' CWT, in the same shape).
+    /// did CWops' CWT, in the same shape, and the WRT 2026-12-10).
     func testTheTwoGroupCaseIsCommon() {
         let mixed = parties.filter { ContestNotice(party: $0).groups.count == 2 }.map(\.id)
-        XCTAssertEqual(mixed.count, 19, "got: \(mixed)")
+        XCTAssertEqual(mixed.count, 20, "got: \(mixed)")
     }
 
     /// Delaware is the worked example: three things the app cannot score, two

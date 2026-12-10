@@ -223,6 +223,28 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   to declare `# CWOPS` by `gen_callhistory.py`; the file itself is not
   bundled — the app fetches the current one. Research write-up:
   [`cwt_rules.md`](research/cwt_rules.md).
+- wrt (Weekly RTTY Test): rules from the organizers' own page (N3QE and
+  WV4P), "WRT, the Weekly RTTY Test", radiosport.world/wrt.html (no
+  revision marker; HTTP Last-Modified Thu, 04 Sep 2025 19:53:09 GMT),
+  fetched 2026-12-10 and banked as
+  [`wrt_rules_2026.txt`](research/wrt_rules_2026.txt).
+  [`gen_wrt.py`](research/gen_wrt.py) asserts every rule sentence against
+  it, and asserts the page's silences the notes rely on — no dupe rule, no
+  province, no high power, no 160 m. The schedule is the sponsor's standing
+  formula ("Held every Thursday night, 0145-0215Z (Friday UTC)"), not a list
+  of dates. The organizers' own N1MM module, `WRT.udc` (revision 1.0.2,
+  2024-01-04, linked from the page), is banked as
+  [`wrt_udc_2024.txt`](research/wrt_udc_2024.txt) with the author's e-mail
+  address left out, and N1MM's documentation of its keys as
+  [`n1mm_udc_editor_2026.txt`](research/n1mm_udc_editor_2026.txt) —
+  behaviour reference only, read for the dupe rule the page leaves unsaid
+  (`DupeType =2`, once per band), which the party records as an inference.
+  Cabrillo name `WRT` from the WA7BNM registry, contest 753
+  ([`wrt_wa7bnm_2026.txt`](research/wrt_wa7bnm_2026.txt), fetched
+  2026-12-10) — the sponsor takes no logs. Call history: the N1MM
+  listing's `WRT-075.txt` (listed 2026-10-29), downloaded and verified to
+  declare `# WRT` by `gen_callhistory.py`; not bundled — the app fetches
+  the current one. Research write-up: [`wrt_rules.md`](research/wrt_rules.md).
 - arrl10m (ARRL 10-Meter Contest): rules from ARRL's own document, "ARRL
   10-Meter Contest Rules", Version 2.0 (arrl.org, linked from
   arrl.org/10-meter; HTTP Last-Modified 24 Jul 2026), fetched 2026-12-07 and

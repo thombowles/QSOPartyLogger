@@ -80,10 +80,15 @@ NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB")}
 # so only the Name column is read; the CWOPS file's number-or-place column
 # is ignored. If an ICWC-MST file returns, map `mst` to it here and verify
 # it with --fetch-party.
+#
+# wrt: the WRT-nnn.txt series (WRT-075.txt, listed 2026-10-29), maintained
+# with the organizers' data ("Thanks WV4P/NJ4P for updated data"). Its Exch1
+# column is the state, province or DX prefix the station sends.
 WEEKLY = {
     "cwt": ("CWOPS", "CWOPS"),
     "mst": ("CWOPS", "CWOPS"),
     "sst": ("K1USNSST", "K1USNSST"),
+    "wrt": ("WRT", "WRT"),
 }
 
 # Verified against the full inventory 2026-07-28: no call history file exists

@@ -526,5 +526,16 @@
   "resolvedFile": "QSOP_WI-2026-006.txt",
   "token": "QSOPARTY WI",
   "tokenVerified": true
+ },
+ "wrt": {
+  "bytes": 55842,
+  "filePrefix": "WRT",
+  "listedDate": "2026-10-29",
+  "matchedComment": "# WRT",
+  "orderLine": "!!Order!!,Call,Name,Exch1,UserText,",
+  "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/wrt-075-txt/",
+  "resolvedFile": "WRT-075.txt",
+  "token": "WRT",
+  "tokenVerified": true
  }
 }

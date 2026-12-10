@@ -1,0 +1,8 @@
+N1MM Logger+ documentation excerpt - behaviour reference only, never rule
+authority (constitution Article 1). Fetched 2026-12-10. Read to interpret
+the WRT module's DupeType and IsMultPer keys (wrt_udc_2024.txt).
+
+== https://n1mmwp.hamdocs.com/appendices/udc-editor/ ==
+/DupeType/ = Dupe-checking parameter for QSOs (not multipliers). Defines what combination of band, mode and callsign constitute a duplicate entry. Valid values are 1, 2, 3 , 4 – default is 2 | 1 = All bands (stations may be worked only once in the contest) | 2 = Each band (stations may be worked once on each band – default value) | 3 = Each band & mode (stations may be worked on each band/mode combination, e.g. 40 SSB, 40 CW, 40 RTTY) | 4 = no check (stations may be worked multiple times per band/mode)
+
+/IsMultPer/ = 0(default), 1, 2, 3 or 4 | 0 NoMults | 1 OncePerBand | 2 OncePerMode | 3 OncePerBandAndMode | 4 OncePerContest

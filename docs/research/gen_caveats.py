@@ -262,6 +262,15 @@ KINDS = {
         (1, "cosmetic", "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently."),
         (2, "cosmetic", "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep."),
     ],
+    # Written by gen_wrt.py too, from the same constants - these entries
+    # must match it exactly, so running either leaves the file identical.
+    "wrt": [
+        (0, "ruleInference", "The rules page names no dupe rule; read as once per band, as the CWT it follows, the NAQP it suggests and the sponsor's own N1MM module all count."),
+        (1, "ruleInference", "A VE station's 'State' is read as its province - Canada has no states, and the call history file shows the provinces sent."),
+        (2, "scoreAffecting", "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead."),
+        (3, "cosmetic", "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W)."),
+        (4, "cosmetic", "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element."),
+    ],
     "tnqp": [
         (0, "provenance", "Built from the 2025 rules; the 2026 edition is only partly re-read, and its K4TCG bonus wording differs."),
     ],
@@ -303,7 +312,7 @@ VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance"
 
 def main():
     files = sorted(f for f in os.listdir(PARTIES) if f.endswith(".json"))
-    assert len(files) == 53, f"expected 53 bundled parties, found {len(files)}"
+    assert len(files) == 54, f"expected 54 bundled parties, found {len(files)}"
 
     unclassified = []
     badge_count = 0

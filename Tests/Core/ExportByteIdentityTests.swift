@@ -76,7 +76,7 @@ final class ExportByteIdentityTests: XCTestCase {
             "idqp-outside-barred-modes", "ilqp-outside-barred-modes", "ksqp-outside-barred-modes",
             "moqp-outside-barred-modes", "ncqp-outside-barred-modes", "ndqp-outside-barred-modes",
             "neqp-outside-barred-modes", "okqp-outside-barred-modes", "sevenqp-outside-barred-modes",
-            "wiqp-outside-barred-modes",
+            "wiqp-outside-barred-modes", "wrt-outside-barred-modes",
         ])
     }
 }

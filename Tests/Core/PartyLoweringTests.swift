@@ -9,7 +9,7 @@ final class PartyLoweringTests: XCTestCase {
 
     func testEveryBundledPartyLowersAndValidates() throws {
         let parties = PartyCatalog.loadBundled()
-        XCTAssertEqual(parties.count, 53)
+        XCTAssertEqual(parties.count, 54)
         for p in parties {
             let c = try PartyLowering.lower(p)
             XCTAssertNoThrow(try c.validate(), p.id)
@@ -424,6 +424,7 @@ final class PartyLoweringTests: XCTestCase {
             "sevenqp": ["FT8", "FT4"],  // "WSJT modes do not support the 7QP exchange, so are not allowed."
             "ksqp": ["FT8", "FT4"],  // "Don’t include FT4/8 contacts in your regular KSQP log."
             "ilqp": ["FT8", "FT4"],  // "FT4 and FT8 contacts will receive no contact credit."
+            "wrt": ["FT8", "FT4", "PSK31"],  // "we will hold a half-hour RTTY Contest" - RTTY alone within digital
         ]
         let bundled = PartyCatalog.loadBundled()
         XCTAssertEqual(Set(bundled.map(\.id)).intersection(barring.keys), Set(barring.keys),

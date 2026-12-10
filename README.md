@@ -37,17 +37,18 @@ never costs contacts.
 
 ## Supported parties
 
-All 53 below are bundled, each built from the sponsor's own rules — with the
+All 54 below are bundled, each built from the sponsor's own rules — with the
 official county list wherever the party has one. **Every US state and regional
 QSO party running from 2026-07-24 through 2026-12-31 is included**, and the
 season's earlier parties are in as well; three parties remain to be added, plus
 the Canadian Prairies, which is blocked because its districts are published
 only as images. Two four-hour QRP sprints — the NJQRP Skeeter Hunt and the ARS
 Flight of the Bumblebees — join the two NAQPs as the catalogue's non-state
-contests, and so do three standing weekly ones: the K1USN Slow Speed Test, an
+contests, and so do four standing weekly ones: the K1USN Slow Speed Test, an
 hour of CW at 20 WPM or less, twice a week; the ICWC Medium Speed Test, an
-hour at 20–25 WPM, three times a week; and the CWops Test (CWT), an hour
-with no speed limit, four times a week. A weekly contest has
+hour at 20–25 WPM, three times a week; the CWops Test (CWT), an hour
+with no speed limit, four times a week; and the Weekly RTTY Test (WRT), half
+an hour of RTTY every Thursday evening. A weekly contest has
 no dates to ship — the app carries the sponsor's formula, Contest Setup shows
 the next session, and each session you work is its own entry in the history.
 The MST's exchange is a name and a QSO number with no location at all, so
@@ -55,7 +56,11 @@ its entry row has no exchange field and Contest Setup asks for no location.
 The CWT's is a name and one more element — a CWops member number for a
 member, a state, province or DX country prefix for everyone else — so its
 one exchange field, labelled **Nr or S/P/C**, takes either, and so does
-Contest Setup for your own.
+Contest Setup for your own. The WRT's is a name and a state, province or DX
+country prefix, and it runs RTTY alone: every mode picker offers RTTY and
+nothing else, and an FT8, FT4 or PSK31 contact is logged but earns nothing.
+Its rules page names no dupe rule; the app counts a station once per band,
+as the CWT it follows does, and says so in Contest Setup.
 
 Dates are the UTC start of each running; "12 h each" means two separate
 runnings of that length.
@@ -115,6 +120,7 @@ runnings of that length.
 | K1USN Slow Speed Test (SST) | weekly — Mon 0000Z, Fri 2000Z | 1 h each | states, provinces + DXCC countries, per band |
 | ICWC Medium Speed Test (MST) | weekly — Mon 1300Z + 1900Z, Tue 0300Z | 1 h each | every different callsign, once |
 | CWops Test (CWT) | weekly — Wed 1300Z + 1900Z, Thu 0300Z + 0700Z | 1 h each | every different callsign, once |
+| Weekly RTTY Test (WRT) | weekly — Fri 0145Z (Thu evening in the US) | 30 min | every different callsign, once |
 
 **Two things worth knowing before you enter.** Most parties carry at least one
 rule this app cannot express exactly — a ×1.5 power multiplier, a tiered rare-
@@ -1499,7 +1505,7 @@ width the header folds onto two lines instead of squeezing.
   (toolbar antenna icon), optionally automatically when a contest opens. On top
   of that, the app polls [qsopartyhub.com](http://qsopartyhub.com) for the active
   party — and unlike a cluster spot, a hub spot carries the **county**, which is
-  the multiplier you're actually chasing. 39 of the 53 bundled parties have a hub
+  the multiplier you're actually chasing. 39 of the 54 bundled parties have a hub
   page. A spot seen on both feeds is one entry.
 - **Settings** (funnel button), on three short pages so nothing has to be
   dragged to be read, and it reopens on the page you left. **Spots**: North
@@ -1701,8 +1707,8 @@ name parties.
   exchange parser for your operating role first. Offers rank below your own log
   and above a spot's claim, grey out until you accept them, and the row says
   **log what you copy**. Nothing from these files ever reaches the score.
-- 50 of the 53 bundled parties have a source upstream — 48 on the N1MM
-  listing (the K1USN SST's file and the CWT's among them — the CWT's
+- 51 of the 54 bundled parties have a source upstream — 49 on the N1MM
+  listing (the K1USN SST's file, the WRT's and the CWT's among them — the CWT's
   prefills the member number, or the place, with the name), and two from
   their sponsors'
   own rosters: the NJQRP Skeeter Hunt,
@@ -2314,7 +2320,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5080 unit tests**, none of which need hardware, a network or a microphone —
+**5106 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -2347,7 +2353,7 @@ The general contest model — token sets, sides, exchange elements, multiplier
 classes, point rules, the lowering of every bundled party into it, the cty.csv
 table, the WPX prefix rule and the exchange validator — is covered by its own
 test files under `Tests/Core/`, including a parity oracle against the party
-parser on every party whose exchange has a location (52 of the 53). Since the engine switch, the scoring engine, the
+parser on every party whose exchange has a location (53 of the 54). Since the engine switch, the scoring engine, the
 Cabrillo and ADIF exporters and the saved score snapshots all run on that
 model for every log — a party's rules reach them by being lowered into it —
 and two oracles keep them honest: a golden equivalence corpus (every bundled

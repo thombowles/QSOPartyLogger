@@ -38,7 +38,7 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(without, ["azqp", "mdc", "vtqp"],
                        "no QSOP_AZ, QSOP_MD/MDC or QSOP_VT file exists in the "
                        + "504-file inventory of 2026-07-28")
-        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 50)
+        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 51)
     }
 
     /// The two non-N1MM sources, each a sponsor's own roster: the Skeeter
