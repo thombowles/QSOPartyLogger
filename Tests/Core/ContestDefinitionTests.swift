@@ -157,6 +157,17 @@ final class ContestDefinitionTests: XCTestCase {
             operatingTime["maxMinutes"] = 0
             json["operatingTime"] = operatingTime
         })) { XCTAssertEqual($0 as? ContestValidationError, .badOperatingTime) }
+        // A limit on the breaks credited must credit at least one.
+        XCTAssertThrowsError(try ContestDefinition.decode(try mutated { json in
+            var operatingTime = json["operatingTime"] as! [String: Any]
+            operatingTime["maxOffPeriods"] = 0
+            json["operatingTime"] = operatingTime
+        })) { XCTAssertEqual($0 as? ContestValidationError, .badOperatingTime) }
+        XCTAssertEqual(try ContestDefinition.decode(try mutated { json in
+            var operatingTime = json["operatingTime"] as! [String: Any]
+            operatingTime["maxOffPeriods"] = 2
+            json["operatingTime"] = operatingTime
+        }).operatingTime?.maxOffPeriods, 2)
         // The fixture's own rule (1440 / 60) still decodes.
         XCTAssertEqual(try fixture().operatingTime?.minOffMinutes, 60)
     }

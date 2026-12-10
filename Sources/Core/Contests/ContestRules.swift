@@ -85,11 +85,19 @@ struct OperatingTimeRule: Codable, Equatable, Sendable {
     let minOffMinutes: Int
     /// Category axis → value the rule applies to; nil = every entrant.
     let appliesTo: [String: String]?
+    /// How many breaks are credited as off time: the longest this many, the
+    /// earlier of two equal ones first; every other break is time on the
+    /// air. The ARRL RTTY Roundup: "The log checking software will count the
+    /// 2 longest breaks in your log and use those as the 2 off-times.
+    /// Additional breaks, and breaks shorter than 30 minutes are ignored."
+    /// Nil = every break of `minOffMinutes` or more is off time, as before.
+    let maxOffPeriods: Int?
 
-    init(maxMinutes: Int, minOffMinutes: Int, appliesTo: [String: String]? = nil) {
+    init(maxMinutes: Int, minOffMinutes: Int, appliesTo: [String: String]? = nil, maxOffPeriods: Int? = nil) {
         self.maxMinutes = maxMinutes
         self.minOffMinutes = minOffMinutes
         self.appliesTo = appliesTo
+        self.maxOffPeriods = maxOffPeriods
     }
 
     func applies(to category: [String: String]) -> Bool {

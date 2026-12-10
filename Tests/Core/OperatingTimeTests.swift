@@ -68,6 +68,67 @@ final class OperatingTimeTests: XCTestCase {
     /// 1, but a rule built in code can still say 0: two rows a minute apart
     /// have no empty minute between them, and that must not become an
     /// inverted off period (start after end) — nor any off period at all.
+    /// `maxOffPeriods`: a sponsor that credits only so many breaks. The ARRL
+    /// RTTY Roundup's page: "The log checking software will count the 2
+    /// longest breaks in your log and use those as the 2 off-times.
+    /// Additional breaks, and breaks shorter than 30 minutes are ignored." An
+    /// ignored break is time on the air, like a gap under the minimum.
+    func testOnlyTheLongestBreaksAreOffTimeWhereTheRuleCountsSome() {
+        // Gaps of 39, 59 and 45 empty minutes, every one long enough to be off.
+        // 0001-0039, 0101-0159 and 0201-0245; 19 and 13 empty minutes are no break at all.
+        let rows = [row("0000"), row("0040"), row("0100"), row("0200"), row("0246"), row("0300")]
+        let every = OperatingTime.compute(rows: rows, rule: OperatingTimeRule(maxMinutes: 1440, minOffMinutes: 30))
+        XCTAssertEqual(every.offMinutes, 39 + 59 + 45)
+        XCTAssertEqual(every.offPeriods.count, 3, "with no limit every break is off time")
+        let two = OperatingTimeRule(maxMinutes: 1440, minOffMinutes: 30, maxOffPeriods: 2)
+        let r = OperatingTime.compute(rows: rows, rule: two)
+        XCTAssertEqual(r.offMinutes, 59 + 45, "the two longest; the 39-minute break is ignored")
+        XCTAssertEqual(r.operatedMinutes, 40 + 20 + 14, "0000-0040 is on the air now, beside the short gaps")
+        XCTAssertEqual(r.offPeriods.map(\.start), [rows[2].timestampUTC.addingTimeInterval(60),
+                                                   rows[3].timestampUTC.addingTimeInterval(60)])
+        XCTAssertEqual(r.operatedMinutes + r.offMinutes, 180 - 2, "first row to last, less one boundary minute per break")
+    }
+
+    /// "If you take several 30-minute off-times, even if they total 6 hours or
+    /// more, only the first two will be counted toward the 6 hours of required
+    /// off-time." Breaks of one length are taken in clock order.
+    func testEqualBreaksAreCreditedInClockOrder() {
+        let rows = [row("0000"), row("0031"), row("0102"), row("0133")]
+        let r = OperatingTime.compute(rows: rows, rule: OperatingTimeRule(maxMinutes: 1440, minOffMinutes: 30, maxOffPeriods: 2))
+        XCTAssertEqual(r.offMinutes, 60)
+        XCTAssertEqual(r.offPeriods.count, 2)
+        XCTAssertEqual(r.offPeriods.last?.end, rows[2].timestampUTC.addingTimeInterval(-60), "the third break is ignored")
+        XCTAssertEqual(r.operatedMinutes, 31)
+    }
+
+    /// An ignored break counts toward the limit, so it moves the cutoff.
+    func testAnIgnoredBreakCountsTowardTheLimit() {
+        let rows = [row("0000"), row("0040"), row("0050"), row("0200"), row("0300"), row("0301")]
+        // Breaks: 39 (0001-0039), 69 (0051-0159), 59 (0201-0259). One credited: the 69.
+        let r = OperatingTime.compute(rows: rows, rule: OperatingTimeRule(maxMinutes: 110, minOffMinutes: 30, maxOffPeriods: 1))
+        XCTAssertEqual(r.offMinutes, 69)
+        XCTAssertEqual(r.outOfTimeRowIDs, [rows[5].id], "40 + 10 + 60 = 110 at 0300; 0301 is past it")
+        XCTAssertEqual(r.cutoff, rows[4].timestampUTC)
+    }
+
+    func testMaxOffPeriodsDecodesAndDefaultsToEveryBreak() throws {
+        let decoded = try JSONDecoder().decode(OperatingTimeRule.self, from: Data(
+            #"{"maxMinutes":1440,"minOffMinutes":30,"maxOffPeriods":2}"#.utf8))
+        XCTAssertEqual(decoded, OperatingTimeRule(maxMinutes: 1440, minOffMinutes: 30, maxOffPeriods: 2))
+        let absent = try JSONDecoder().decode(OperatingTimeRule.self, from: Data(#"{"maxMinutes":1440,"minOffMinutes":30}"#.utf8))
+        XCTAssertNil(absent.maxOffPeriods)
+        XCTAssertEqual(absent, OperatingTimeRule(maxMinutes: 1440, minOffMinutes: 30))
+        let encoded = String(decoding: try JSONEncoder().encode(absent), as: UTF8.self)
+        XCTAssertFalse(encoded.contains("maxOffPeriods"), "an absent key stays absent")
+    }
+
+    /// Additive (Article 4): no bundled contest sets the key yet, so every
+    /// one of them credits every break exactly as before.
+    func testNoBundledContestLimitsItsBreaks() {
+        let limited = ContestCatalog.loadBundled(bundle: .main).filter { $0.operatingTime?.maxOffPeriods != nil }.map(\.id)
+        XCTAssertEqual(limited, [])
+    }
+
     func testZeroEmptyMinutesNeverMakeAnOffPeriod() {
         let r = OperatingTime.compute(rows: [row("0100"), row("0101"), row("0102")], rule: OperatingTimeRule(maxMinutes: 60, minOffMinutes: 0))
         XCTAssertEqual(r.offPeriods, [])

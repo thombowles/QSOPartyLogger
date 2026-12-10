@@ -409,7 +409,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         }
         // `OperatingTime.compute` reads both as ≥ 1: a zero minimum would
         // credit every empty minute as off time.
-        if let rule = operatingTime, rule.maxMinutes < 1 || rule.minOffMinutes < 1 {
+        // …and a limit on the breaks credited must credit at least one.
+        if let rule = operatingTime, rule.maxMinutes < 1 || rule.minOffMinutes < 1 || (rule.maxOffPeriods ?? 1) < 1 {
             throw ContestValidationError.badOperatingTime
         }
         for s in sides {
@@ -499,7 +500,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
         case .emptyPairing(let side): "Side '\(side)': pairing row is empty."
         case .badRoster(let id): "Roster '\(id)' is a dynamic set and cannot be listed."
         case .badOperatingTimeAxis(let key): "Unknown operating-time axis '\(key)'."
-        case .badOperatingTime: "An operating-time rule needs maxMinutes ≥ 1 and minOffMinutes ≥ 1."
+        case .badOperatingTime: "An operating-time rule needs maxMinutes ≥ 1, minOffMinutes ≥ 1 and, where set, maxOffPeriods ≥ 1."
         case .bonusNeedsCountyClass: "A county-keyed bonus needs a 'county' multiplier class with a roster."
         case .unknownBonusToken(let t): "Bonus names '\(t)', which is not in the county roster."
         case .activatedNeedsRoster(let id): "Activated multiplier class '\(id)' lists no roster."
