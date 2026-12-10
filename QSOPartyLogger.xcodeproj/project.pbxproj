@@ -92,6 +92,7 @@
 		1759B3C9DB01F1207262A75B /* ArchivedLogExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7486E1CA45DB77F701EB47EA /* ArchivedLogExport.swift */; };
 		178BB230D59AA574DBF19D29 /* OperatorAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067FE6B0EB648263DEECAC66 /* OperatorAlertTests.swift */; };
 		179C27DA5759208E9CC2530D /* ContestDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14CC6B4E7BDDAAC1CFC5962 /* ContestDefinition.swift */; };
+		18237A545061E8B108E8DD83 /* RTTYRepeatLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADCDA997ED85FC5483CE26F /* RTTYRepeatLoop.swift */; };
 		198B4CCE041337F320053AA5 /* ChallengeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA71198926002262F846473 /* ChallengeTests.swift */; };
 		1A483EEB4F78C27DB1D7EC6D /* MorseCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE5CDC2177C8552E1D6426F /* MorseCode.swift */; };
 		1A8FD3F2B88A84E0BEA99DF1 /* PotaParkClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8ACE1B4AD7A5B0F30AF0BF /* PotaParkClient.swift */; };
@@ -1355,6 +1356,7 @@
 		EA6E1E4AB38E4BC7DC3FCF14 /* QRZXML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRZXML.swift; sourceTree = "<group>"; };
 		EA8FAE342F109F10019D3BA4 /* SuperCheckFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuperCheckFlowTests.swift; sourceTree = "<group>"; };
 		EAD2185248112D1AF977D2F2 /* MemberExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberExchange.swift; sourceTree = "<group>"; };
+		EADCDA997ED85FC5483CE26F /* RTTYRepeatLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYRepeatLoop.swift; sourceTree = "<group>"; };
 		EB110B6FCF2FDEECFCDE6E77 /* RTTYMessagesPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYMessagesPane.swift; sourceTree = "<group>"; };
 		EB15F8A287BADDBDB7DC11D3 /* SpotScopeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotScopeTests.swift; sourceTree = "<group>"; };
 		EBD1F2D81475C7AC090117A5 /* SalmonRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalmonRunTests.swift; sourceTree = "<group>"; };
@@ -2413,6 +2415,7 @@
 				29C2D0EBC8E5FC6F24E96A7A /* QSOPartyLoggerApp.swift */,
 				91AE54A60C33CC8614CCB97C /* RadioController.swift */,
 				802E2EC53476E0238BCCDB76 /* RepeatCQPolicy.swift */,
+				EADCDA997ED85FC5483CE26F /* RTTYRepeatLoop.swift */,
 				57681D10610CDEB7C364AFC0 /* RTTYStore.swift */,
 				5FA34D87EC7908A404F08591 /* SCPClient.swift */,
 				BAC96D1A4EDCC926D5935AA7 /* SpaceWeatherClient.swift */,
@@ -3175,6 +3178,7 @@
 				DE18049132C89EE0F15336A3 /* RTTYPane.swift in Sources */,
 				A98312AC685E7DCDD571DCA6 /* RTTYReceiver.swift in Sources */,
 				A378C6A56201C47467A7F594 /* RTTYReceiverSettings.swift in Sources */,
+				18237A545061E8B108E8DD83 /* RTTYRepeatLoop.swift in Sources */,
 				7FFE93992616A3AA43AD76A0 /* RTTYSender.swift in Sources */,
 				5DAFDBABF9798719DB80A727 /* RTTYStore.swift in Sources */,
 				DB2BFAC960A51DA9BA158E89 /* RTTYTones.swift in Sources */,

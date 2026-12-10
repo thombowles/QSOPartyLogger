@@ -65,6 +65,16 @@ enum RTTYPathStatus: Equatable, Sendable {
     }
 }
 
+/// How the RTTY on the air ended, for whoever waited on it
+/// (`RadioController.waitUntilRTTYIdle`).
+enum RTTYSendEnd: Equatable, Sendable {
+    /// The radio's own end of the last message.
+    case finished
+    /// Failed, stopped by the radio or by this side, never started, or the
+    /// wait was cancelled.
+    case notFinished
+}
+
 /// A play generation the network voice path's driver thread can read when it
 /// stamps an event. Top-level, not nested: a type nested in a `@MainActor`
 /// class inherits the isolation, and this must be touched off the actor.
@@ -286,7 +296,7 @@ final class RadioController {
     /// replaces it. Its level is the one in force when it was asked for.
     @ObservationIgnored private var rttyQueued: (text: String, level: Double)?
     /// Callers of `waitUntilRTTYIdle`, resumed when RTTY goes idle.
-    @ObservationIgnored private var rttyWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+    @ObservationIgnored private var rttyWaiters: [UUID: CheckedContinuation<RTTYSendEnd, Never>] = [:]
     @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
 
     private var validationTask: Task<Void, Never>?
@@ -1325,22 +1335,27 @@ extension RadioController {
         if !startRTTY(text, level: level) { endRTTY() }
     }
 
-    /// Wait until no RTTY is on the air or waiting — the radio's real end,
-    /// or a stop. Returns at once when nothing is; returns when the waiting
-    /// task is cancelled.
-    func waitUntilRTTYIdle() async {
-        guard rttyIsSending else { return }
+    /// Wait until no RTTY is on the air or waiting, and say how it ended:
+    /// `.finished` only for the radio's own end of the last message.
+    /// Everything else is `.notFinished` — a failure, the radio's own stop,
+    /// any stop from this side, nothing on the air when asked (a send that
+    /// was refused), or the waiting task cancelled.
+    @discardableResult
+    func waitUntilRTTYIdle() async -> RTTYSendEnd {
+        guard rttyIsSending else { return .notFinished }
         let id = UUID()
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<RTTYSendEnd, Never>) in
                 if !rttyIsSending || Task.isCancelled {
-                    continuation.resume()
+                    continuation.resume(returning: .notFinished)
                 } else {
                     rttyWaiters[id] = continuation
                 }
             }
         } onCancel: {
-            Task { @MainActor [weak self] in self?.rttyWaiters.removeValue(forKey: id)?.resume() }
+            Task { @MainActor [weak self] in
+                self?.rttyWaiters.removeValue(forKey: id)?.resume(returning: .notFinished)
+            }
         }
     }
 
@@ -1396,7 +1411,7 @@ extension RadioController {
         case .finished:
             guard let next = rttyQueued else {
                 RTTYStore.log.notice("finished")
-                endRTTY()
+                endRTTY(.finished)
                 return
             }
             RTTYStore.log.notice("finished; the queued message starts")
@@ -1419,8 +1434,9 @@ extension RadioController {
     }
 
     /// Off the air, nothing waiting: the pane decodes again, the badge goes,
-    /// and whoever waits for the end is told.
-    private func endRTTY() {
+    /// and whoever waits for the end is told how it ended — `.finished` only
+    /// from the radio's own end of the last message.
+    private func endRTTY(_ end: RTTYSendEnd = .notFinished) {
         rttyGeneration = nil
         rttyQueued = nil
         let wasSending = rttyIsSending
@@ -1431,7 +1447,7 @@ extension RadioController {
         }
         let waiters = rttyWaiters.values
         rttyWaiters.removeAll()
-        for waiter in waiters { waiter.resume() }
+        for waiter in waiters { waiter.resume(returning: end) }
     }
 
     /// Take RTTY off the air now: the stream is stopped (the driver unkeys

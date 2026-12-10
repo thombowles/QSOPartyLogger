@@ -380,12 +380,14 @@ final class RadioControllerRTTYSendTests: XCTestCase {
     /// on an estimate.
     func testWaitingForTheEndReturnsOnTheRealFinished() async {
         let r = rig()
-        await r.radio.waitUntilRTTYIdle()   // nothing on the air: at once
+        let idle = await r.radio.waitUntilRTTYIdle()   // nothing on the air: at once
+        XCTAssertEqual(idle, .notFinished, "nothing was sent, so nothing finished")
 
         r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
         var ended = false
+        var end: RTTYSendEnd?
         let waiter = Task { @MainActor in
-            await r.radio.waitUntilRTTYIdle()
+            end = await r.radio.waitUntilRTTYIdle()
             ended = true
         }
         await settle()
@@ -396,24 +398,143 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         r.driver.emit(.finished)
         await settle { ended }
         XCTAssertTrue(ended)
+        XCTAssertEqual(end, .finished)
         await waiter.value
     }
 
     /// A stop ends the wait too, so a loop never hangs on a message that
-    /// will never finish.
+    /// will never finish — and says it did not finish.
     func testAStopEndsTheWait() async {
         let r = rig()
         r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
         var ended = false
+        var end: RTTYSendEnd?
         let waiter = Task { @MainActor in
-            await r.radio.waitUntilRTTYIdle()
+            end = await r.radio.waitUntilRTTYIdle()
             ended = true
         }
         await settle()
         r.radio.abortTransmission(settings: r.settings)
         await settle { ended }
         XCTAssertTrue(ended)
+        XCTAssertEqual(end, .notFinished)
         await waiter.value
+    }
+
+    // MARK: The repeat loop (`RTTYRepeatLoop`)
+
+    /// A loop over the rig: each pass sends the CQ the way the window does;
+    /// the gap is recorded, not slept, and the loop stays armed until a test
+    /// disarms it.
+    @MainActor
+    private final class LoopProbe {
+        var armed = true
+        var pauses: [TimeInterval] = []
+        var ending: RTTYRepeatLoop.Ending?
+    }
+
+    private func startLoop(_ r: Rig, _ probe: LoopProbe, interval: TimeInterval = 0.05) -> Task<Void, Never> {
+        Task { @MainActor in
+            probe.ending = await RTTYRepeatLoop.run(
+                radio: r.radio,
+                send: { r.radio.sendRTTY("CQ KE5CW KE5CW CQ", settings: r.settings) },
+                interval: { interval },
+                armed: { probe.armed },
+                pause: {
+                    probe.pauses.append($0)
+                    // A bound, so a loop that wrongly carries on ends the test
+                    // rather than spinning.
+                    if probe.pauses.count >= 3 { probe.armed = false }
+                })
+        }
+    }
+
+    /// Give the loop a bounded moment to end by itself, then cancel it: a
+    /// loop that wrongly sends again and waits on that CQ fails the test
+    /// instead of hanging it.
+    private func finish(_ loop: Task<Void, Never>, _ probe: LoopProbe) async {
+        await settle { probe.ending != nil }
+        loop.cancel()
+        await loop.value
+    }
+
+    private func transmits(_ r: Rig) -> Int { r.driver.calls.filter { $0 == .transmit }.count }
+
+    /// The radio's own finish: exactly one more CQ, after the interval.
+    func testRepeatSendsTheNextCQOnlyAfterARealFinish() async {
+        let r = rig()
+        let probe = LoopProbe()
+        let loop = startLoop(r, probe)
+        await settle { self.transmits(r) == 1 }
+        XCTAssertEqual(transmits(r), 1)
+        XCTAssertTrue(probe.pauses.isEmpty, "no gap until the CQ ends")
+        r.driver.emit(.finished)
+        await settle { self.transmits(r) == 2 }
+        XCTAssertEqual(transmits(r), 2, "exactly one more CQ")
+        XCTAssertEqual(probe.pauses, [0.05], "after the interval")
+        probe.armed = false
+        r.driver.emit(.finished)
+        await finish(loop, probe)
+        XCTAssertEqual(probe.ending, .disarmed)
+        XCTAssertEqual(transmits(r), 2)
+    }
+
+    /// The stream failing mid-CQ ends the repeat: no second CQ, the reason
+    /// stays in the radio bar.
+    func testRepeatEndsWhenTheCQFails() async {
+        let r = rig()
+        let probe = LoopProbe()
+        let loop = startLoop(r, probe)
+        await settle { self.transmits(r) == 1 }
+        r.driver.emit(.failed("the radio removed the stream"))
+        await finish(loop, probe)
+        XCTAssertEqual(probe.ending, .sendDidNotFinish)
+        XCTAssertEqual(transmits(r), 1, "a broken stream is not re-tried")
+        XCTAssertTrue(probe.pauses.isEmpty)
+        XCTAssertEqual(r.radio.lastError?.summary, "RTTY message not sent", "the reason stays on screen")
+    }
+
+    /// The radio stopping the CQ itself ends the repeat.
+    func testRepeatEndsWhenTheRadioStopsTheCQ() async {
+        let r = rig()
+        let probe = LoopProbe()
+        let loop = startLoop(r, probe)
+        await settle { self.transmits(r) == 1 }
+        r.driver.emit(.stopped)
+        await finish(loop, probe)
+        XCTAssertEqual(probe.ending, .sendDidNotFinish)
+        XCTAssertEqual(transmits(r), 1)
+        XCTAssertTrue(probe.pauses.isEmpty)
+    }
+
+    /// A stop from another source — a QSY command — ends the repeat.
+    func testRepeatEndsWhenAQSYStopsTheCQ() async {
+        let r = rig()
+        let probe = LoopProbe()
+        let loop = startLoop(r, probe)
+        await settle { self.transmits(r) == 1 }
+        r.radio.setFrequency(kHz: 14_090.0)
+        await finish(loop, probe)
+        XCTAssertEqual(probe.ending, .sendDidNotFinish)
+        XCTAssertEqual(r.driver.calls, [.transmit, .stopTransmit])
+        XCTAssertTrue(probe.pauses.isEmpty)
+    }
+
+    /// A pass whose send is refused (the path not ready at that moment) ends
+    /// the repeat at once — no further passes.
+    func testRepeatEndsWhenTheSendIsRefused() async {
+        let r = rig()
+        r.radio.digitalRawMode = "FT8"
+        let probe = LoopProbe()
+        await finish(startLoop(r, probe), probe)
+        XCTAssertEqual(probe.ending, .sendDidNotFinish)
+        XCTAssertTrue(r.driver.calls.isEmpty)
+        XCTAssertTrue(probe.pauses.isEmpty)
+    }
+
+    func testOnlyARealFinishRepeats() {
+        XCTAssertTrue(RTTYRepeatLoop.repeatsAfter(.finished))
+        XCTAssertFalse(RTTYRepeatLoop.repeatsAfter(.notFinished))
     }
 
     // MARK: The test message

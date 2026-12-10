@@ -559,7 +559,10 @@ opened; only a key, ESM's Return, Repeat CQ or the test button sends.
   not sent* with the radio's reason.
 - **Enter (ESM)** sends the RTTY messages in RTTY exactly as it sends CW
   messages on CW. **Repeat CQ** repeats the RTTY CQ, and times its gap from
-  the radio's own end of each CQ, never an estimate.
+  the radio's own end of each CQ, never an estimate. A CQ that does not
+  finish on the air — it failed, the radio or a stop took it off, or the path
+  was not ready to send it — pauses the repeat rather than trying again, and
+  a failure's reason stays in the radio bar; F1 starts it again.
 - **Not ready, nothing is sent** — never CW, never the phone path, never
   anything else. The keys go blank and the line under them says why: no radio,
   a radio that takes no RTTY tones from this Mac (in this build only a radio
@@ -2176,7 +2179,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4949 unit tests**, none of which need hardware, a network or a microphone —
+**4955 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

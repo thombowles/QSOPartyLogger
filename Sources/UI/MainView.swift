@@ -2421,6 +2421,21 @@ struct MainView: View {
             transmit(transmission)
             return
         }
+        // RTTY repeats only after the radio's own finish of each CQ
+        // (`RTTYRepeatLoop`); any other end pauses the repeat as a keystroke
+        // does — armed, F1 starts it again. A task already replaced or
+        // cancelled pauses nothing, so it cannot stop its successor.
+        if case .rtty = transmission {
+            repeatTask = Task {
+                let ending = await RTTYRepeatLoop.run(
+                    radio: radio,
+                    send: { transmit(flow.transmission(at: 0, context: operatingContext)) },
+                    interval: { settings.repeatIntervalSeconds },
+                    armed: { repeatCQ })
+                if ending == .sendDidNotFinish, !Task.isCancelled { pauseRepeat() }
+            }
+            return
+        }
         repeatTask = Task {
             while !Task.isCancelled && repeatCQ {
                 // Re-resolve each pass: the CW macros expand against live entry
@@ -2450,8 +2465,8 @@ struct MainView: View {
         case .voice, .recording:
             await waitForVoicePlaybackToFinish()
         case .rtty:
-            // The radio's own end of the message, or a stop — never an
-            // estimate — so the gap is the interval from the real end.
+            // Not reached by the repeat loop, which runs RTTY through
+            // `RTTYRepeatLoop`; kept so the switch stays exhaustive.
             await radio.waitUntilRTTYIdle()
         case .silent:
             break
