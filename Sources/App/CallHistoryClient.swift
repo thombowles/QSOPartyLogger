@@ -35,9 +35,20 @@ final class CallHistoryClient {
         /// A parsed file is published for this party.
         case ready(partyID: String, revision: String, records: Int)
         case failed(String)
+        /// The listing holds no file under this prefix. Not a fault: the
+        /// maintainers take a season's files down between seasons (on
+        /// 2026-12-10 the listing held 168 files and no `QSOP_*` at all),
+        /// so for most parties this is the ordinary state for most of the
+        /// year. Any cached file stays in service.
+        case notListed(prefix: String)
     }
 
     private(set) var status: Status = .idle
+    /// The contest `status` describes. One client serves a window, while
+    /// Contest Setup shows the line for whichever contest is picked there —
+    /// usually not the log's own — so a status is shown only under the
+    /// contest it belongs to (`statusLine(for:)`).
+    private(set) var statusContestID: String?
     private(set) var lastError: String?
     /// Recent activity, newest last (capped) — the same diagnostic surface
     /// the cluster node window and hub client give.
@@ -73,6 +84,44 @@ final class CallHistoryClient {
         store.loadMeta(partyID: partyID)
     }
 
+    /// The Setup sheet's line for a contest's file, and whether it is a
+    /// problem to show in orange. The client's status speaks only for the
+    /// contest it was set for; any other contest reads its own cache.
+    func statusLine(for id: String) -> (text: String, isError: Bool) {
+        let meta = cachedMeta(partyID: id)
+        if statusContestID == id {
+            switch status {
+            case .checking:
+                return ("Checking the community listing…", false)
+            case .downloading:
+                return ("Downloading…", false)
+            case .ready(_, let revision, let records):
+                return ("\(revision) — \(records) stations", false)
+            case .notListed(let prefix):
+                let absent = "No \(prefix) file is on the N1MM listing at the moment "
+                    + "— files come and go between seasons."
+                if let meta {
+                    return (absent + " Using the cached \(meta.sourceFileName), "
+                            + "updated \(meta.listedDate).", false)
+                }
+                return (absent + " It downloads once one is posted.", false)
+            case .failed(let message):
+                return (message, true)
+            case .idle:
+                break
+            }
+        }
+        if let meta {
+            return ("\(meta.sourceFileName) — updated \(meta.listedDate)", false)
+        }
+        return ("Downloads automatically when this contest starts.", false)
+    }
+
+    private func setStatus(_ new: Status, for id: String) {
+        status = new
+        statusContestID = id
+    }
+
     /// The cached index for a party, published immediately — what a party
     /// selection calls before any network is considered.
     func publishCached(party: PartyDefinition) {
@@ -85,11 +134,11 @@ final class CallHistoryClient {
     func publishCached(id: String, source: CallHistorySource?) {
         guard source != nil else { return }
         guard let cached = store.loadCached(partyID: id) else { return }
-        status = .ready(
+        setStatus(.ready(
             partyID: id,
             revision: cached.meta?.sourceFileName ?? "local file",
             records: cached.parsed.recordCount
-        )
+        ), for: id)
         onIndex?(id, cached.parsed)
     }
 
@@ -130,22 +179,30 @@ final class CallHistoryClient {
         meta: CallHistoryStore.Meta?,
         now: Date
     ) async {
-        status = .checking
+        setStatus(.checking, for: id)
         lastError = nil
         log("*** checking the listing for \(source.filePrefix)")
 
         do {
-            let newest = try await newestListing(source: source)
+            guard let newest = try await newestListing(source: source) else {
+                // Between seasons, not broken: say so plainly, keep the
+                // cached file, and hold to the daily check like a current
+                // file does (a no-op when nothing was ever cached).
+                try? store.touchLastChecked(partyID: id, at: now)
+                setStatus(.notListed(prefix: source.filePrefix), for: id)
+                log("*** no \(source.filePrefix) file on the listing at the moment")
+                return
+            }
             if let meta,
                newest.filename == meta.sourceFileName,
                newest.listedDate == meta.listedDate {
                 try? store.touchLastChecked(partyID: id, at: now)
                 log("*** \(meta.sourceFileName) is still current")
-                if case .ready = status {} else { publishCached(id: id, source: source) }
+                publishCached(id: id, source: source)
                 return
             }
 
-            status = .downloading
+            setStatus(.downloading, for: id)
             log("> downloading \(newest.filename)")
             let parsed = try await download(newest, source: source)
 
@@ -159,17 +216,17 @@ final class CallHistoryClient {
                     lastCheckedAt: now
                 )
             )
-            status = .ready(
+            setStatus(.ready(
                 partyID: id,
                 revision: newest.filename,
                 records: parsed.file.recordCount
-            )
+            ), for: id)
             log("*** installed \(newest.filename) — \(parsed.file.recordCount) stations")
             onIndex?(id, parsed.file)
         } catch let error as RefreshProblem {
-            fail(error.message)
+            fail(id: id, error.message)
         } catch {
-            fail("Couldn't reach the call history listing: "
+            fail(id: id, "Couldn't reach the call history listing: "
                  + "\(error.localizedDescription) The cached file, if any, "
                  + "stays in use.")
         }
@@ -188,11 +245,11 @@ final class CallHistoryClient {
     ) async {
         guard let pageURLString = source.pageURL,
               let pageURL = URL(string: Self.secured(pageURLString)) else {
-            fail("This party's roster source names no page URL — "
+            fail(id: id, "This party's roster source names no page URL — "
                  + "the definition is incomplete.")
             return
         }
-        status = .checking
+        setStatus(.checking, for: id)
         lastError = nil
         log("*** checking the sponsor page for the roster")
 
@@ -216,7 +273,7 @@ final class CallHistoryClient {
                     + "stays in use.")
             }
 
-            status = .downloading
+            setStatus(.downloading, for: id)
             log("> downloading the roster sheet")
             let (bytes, sheetResponse) = try await fetcher.get(sheetURL)
             guard sheetResponse.statusCode == 200, !looksLikeHTML(bytes),
@@ -254,17 +311,17 @@ final class CallHistoryClient {
                     lastCheckedAt: now
                 )
             )
-            status = .ready(
+            setStatus(.ready(
                 partyID: id,
                 revision: revision,
                 records: parsed.recordCount
-            )
+            ), for: id)
             log("*** installed the roster — \(parsed.recordCount) stations")
             onIndex?(id, parsed)
         } catch let error as RefreshProblem {
-            fail(error.message)
+            fail(id: id, error.message)
         } catch {
-            fail("Couldn't reach the sponsor's roster: "
+            fail(id: id, "Couldn't reach the sponsor's roster: "
                  + "\(error.localizedDescription) The cached roster, if any, "
                  + "stays in use.")
         }
@@ -283,11 +340,11 @@ final class CallHistoryClient {
     ) async {
         guard let pageURLString = source.pageURL,
               let pageURL = URL(string: Self.secured(pageURLString)) else {
-            fail("This party's roster source names no page URL — "
+            fail(id: id, "This party's roster source names no page URL — "
                  + "the definition is incomplete.")
             return
         }
-        status = .checking
+        setStatus(.checking, for: id)
         lastError = nil
         log("*** checking the sponsor's roster report")
 
@@ -328,17 +385,17 @@ final class CallHistoryClient {
                     lastCheckedAt: now
                 )
             )
-            status = .ready(
+            setStatus(.ready(
                 partyID: id,
                 revision: revision,
                 records: parsed.recordCount
-            )
+            ), for: id)
             log("*** installed the roster — \(parsed.recordCount) stations")
             onIndex?(id, parsed)
         } catch let error as RefreshProblem {
-            fail(error.message)
+            fail(id: id, error.message)
         } catch {
-            fail("Couldn't reach the sponsor's roster: "
+            fail(id: id, "Couldn't reach the sponsor's roster: "
                  + "\(error.localizedDescription) The cached roster, if any, "
                  + "stays in use.")
         }
@@ -375,7 +432,7 @@ final class CallHistoryClient {
 
     private func newestListing(
         source: CallHistorySource
-    ) async throws -> CallHistoryPageParser.Listing {
+    ) async throws -> CallHistoryPageParser.Listing? {
         var components = URLComponents(string: Self.listingURL)!
         components.queryItems = [
             URLQueryItem(name: "view", value: "list"),
@@ -395,13 +452,9 @@ final class CallHistoryClient {
                 "The call history listing has changed shape — not reading it "
                 + "until the app is updated. The cached file, if any, stays in use.")
         }
-        guard let newest = listings.first(
-            where: { source.claims(fileNamed: $0.filename) }) else {
-            throw RefreshProblem(message:
-                "The listing shows no file matching \(source.filePrefix). "
-                + "The cached file, if any, stays in use.")
-        }
-        return newest
+        // Nil when the listing has no file under this prefix — the ordinary
+        // state between seasons, which the caller reports as such.
+        return listings.first(where: { source.claims(fileNamed: $0.filename) })
     }
 
     private func download(
@@ -459,8 +512,8 @@ final class CallHistoryClient {
         return head.hasPrefix("<!doctype") || head.hasPrefix("<html")
     }
 
-    private func fail(_ message: String) {
-        status = .failed(message)
+    private func fail(id: String, _ message: String) {
+        setStatus(.failed(message), for: id)
         lastError = message
         log("*** \(message)")
     }

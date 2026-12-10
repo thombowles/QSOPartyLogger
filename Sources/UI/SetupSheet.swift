@@ -941,22 +941,7 @@ struct SetupSheet: View {
 
     private func callHistoryStatus(id: String) -> (text: String, isError: Bool) {
         guard let callHistory else { return ("", false) }
-        switch callHistory.status {
-        case .checking:
-            return ("Checking the community listing…", false)
-        case .downloading:
-            return ("Downloading…", false)
-        case .ready(let partyID, let revision, let records) where partyID == id:
-            return ("\(revision) — \(records) stations", false)
-        case .failed(let message):
-            return (message, true)
-        default:
-            break
-        }
-        if let meta = callHistory.cachedMeta(partyID: id) {
-            return ("\(meta.sourceFileName) — updated \(meta.listedDate)", false)
-        }
-        return ("Downloads automatically when this contest starts.", false)
+        return callHistory.statusLine(for: id)
     }
 
     /// A heading or a bullet — never both for one `Row.id`, so the branch a row

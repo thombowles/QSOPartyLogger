@@ -1687,6 +1687,13 @@ name parties.
   contest, so the app searches for the newest matching file rather than using a
   bundled URL, checking at most once a day — or on the **Refresh** button in
   Contest Setup. A toggle turns the feature off.
+- **Between seasons is not an error.** The listing's maintainers take a
+  season's files down after it (on 10 December 2026 it held no state QSO party
+  file at all), so Contest Setup says plainly that no file is listed at the
+  moment, keeps any cached copy in use, and checks again the next day. Only a
+  real problem — the site unreachable, a page that changed shape, a refused or
+  mislabelled download — shows in orange, and only under the contest it
+  happened to.
 - **Verified before installed.** A download that doesn't declare the active
   party, or that comes back empty or as an access-denied page, is discarded and
   the previous copy stays in service.
@@ -2307,7 +2314,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5078 unit tests**, none of which need hardware, a network or a microphone —
+**5080 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

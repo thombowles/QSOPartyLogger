@@ -289,18 +289,71 @@ final class CallHistoryClientTests: XCTestCase {
         assertCacheIntact()
     }
 
-    func testEmptyListingNamesThePrefix() async throws {
+    /// The N1MM listing takes a season's files down between seasons — on
+    /// 2026-12-10 it held 168 files and not one `QSOP_*` — so a party with
+    /// no file listed is the ordinary state for most of the year, not a
+    /// fault. It names the prefix, keeps the cached file in service, and
+    /// holds to the daily check like a current file does.
+    func testAFileGoneFromTheListingIsNotAnError() async throws {
         try preSeedCache()
         fetcher.getResponses = [
             ("CMDsearch", 200, Data(listingHTML([]).utf8)),
         ]
         await client.refreshIfStale(party: try party("ksqp"), now: now)
 
-        guard case .failed(let message) = client.status else {
-            return XCTFail("expected a failure, got \(client.status)")
-        }
-        XCTAssertTrue(message.contains("QSOP_KS"), message)
+        XCTAssertEqual(client.status, .notListed(prefix: "QSOP_KS"))
+        XCTAssertNil(client.lastError)
+        let line = client.statusLine(for: "ksqp")
+        XCTAssertFalse(line.isError, line.text)
+        XCTAssertTrue(line.text.contains("QSOP_KS "), line.text)
+        XCTAssertTrue(line.text.contains("QSOP_KS-2025-001.txt"), line.text)
         assertCacheIntact()
+
+        // Checked today: the next activation does not ask again...
+        let asked = fetcher.requests.count
+        await client.refreshIfStale(party: try party("ksqp"), now: now.addingTimeInterval(3600))
+        XCTAssertEqual(fetcher.requests.count, asked)
+        // ...and Refresh still does.
+        await client.refreshIfStale(
+            party: try party("ksqp"), now: now.addingTimeInterval(3600), force: true)
+        XCTAssertEqual(fetcher.requests.count, asked + 1)
+    }
+
+    func testAFileNeverDownloadedAndNotListedSaysSoPlainly() async throws {
+        fetcher.getResponses = [
+            ("CMDsearch", 200, Data(listingHTML([]).utf8)),
+        ]
+        await client.refreshIfStale(party: try party("ksqp"), now: now)
+
+        XCTAssertEqual(client.status, .notListed(prefix: "QSOP_KS"))
+        let line = client.statusLine(for: "ksqp")
+        XCTAssertFalse(line.isError, line.text)
+        XCTAssertTrue(line.text.contains("QSOP_KS "), line.text)
+        XCTAssertTrue(published.isEmpty)
+    }
+
+    /// One client serves a window, and Contest Setup shows the line for
+    /// whichever contest is picked — usually not the one the window's log
+    /// is on. A new log starts on KSQP, whose file is off the listing, so
+    /// its trouble was shown in orange under every contest picked in Setup,
+    /// CWT and ARRL 10-Meter included, whose files download fine.
+    func testOneContestsTroubleIsNotShownUnderAnother() async throws {
+        try preSeedCache()
+        fetcher.error = URLError(.notConnectedToInternet)
+        await client.refreshIfStale(party: try party("ksqp"), now: now)
+        XCTAssertTrue(client.statusLine(for: "ksqp").isError)
+
+        let elsewhere = client.statusLine(for: "cwt")
+        XCTAssertFalse(elsewhere.isError, elsewhere.text)
+        XCTAssertEqual(elsewhere.text, "Downloads automatically when this contest starts.")
+
+        // Nor is one contest's work in progress shown under another.
+        fetcher.error = nil
+        fetcher.getResponses = [
+            ("CMDsearch", 200, Data(listingHTML([]).utf8)),
+        ]
+        await client.refreshIfStale(party: try party("ksqp"), now: now, force: true)
+        XCTAssertFalse(client.statusLine(for: "cwt").text.contains("QSOP_KS"))
     }
 
     func testNetworkFailureKeepsTheCache() async throws {
