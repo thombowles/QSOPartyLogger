@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -43,6 +44,24 @@ enum VoicePathStatus: Equatable, Sendable {
         case .readyOverNetwork, .readyOverDevice: true
         case .unsupported, .notReady: false
         }
+    }
+}
+
+/// Whether the F-keys can send RTTY right now — its own status, not the phone
+/// path's (design 2026-12-09, "Transmit"): RTTY needs the radio's own audio
+/// stream and the radio in the data mode RTTY uses on it, and never a phone
+/// output device, a recording or a PTT choice. Top-level for the same reason
+/// `VoicePathStatus` is.
+enum RTTYPathStatus: Equatable, Sendable {
+    case ready
+    /// Nothing is sent; the reason is shown to the operator as it stands.
+    case notReady(reason: String)
+
+    var isReady: Bool { self == .ready }
+
+    var reason: String? {
+        if case .notReady(let reason) = self { return reason }
+        return nil
     }
 }
 
@@ -99,13 +118,13 @@ final class RadioController {
     /// RTTY uses on it, or its driver makes no statement
     /// (`RTTYTonesCapable`).
     private(set) var rttyDialRelation: RTTYDialRelation? {
-        didSet { reanchorCommandedFrequency() }
+        didSet { reanchorCommandedFrequency(); stopRTTYIfThePaneWent() }
     }
     /// Whether the link to WSJT-X is running (listening, linked, or lost) —
     /// set by `DigitalLink`. While it runs WSJT-X may hold the radio, so the
     /// RTTY pane does not show and the frequency stays the dial.
     var digitalLinkIsUp = false {
-        didSet { reanchorCommandedFrequency() }
+        didSet { reanchorCommandedFrequency(); stopRTTYIfThePaneWent() }
     }
     /// The relation `lastCommandedHz` was written under — what the shown
     /// number meant when it was kept.
@@ -120,7 +139,7 @@ final class RadioController {
     /// nothing and the radio bar's standing note (`ModeCatalog.notices`).
     /// Not persisted; "RTTY" until the operator types otherwise.
     var digitalRawMode = "RTTY" {
-        didSet { reanchorCommandedFrequency() }
+        didSet { reanchorCommandedFrequency(); stopRTTYIfThePaneWent() }
     }
     /// How long a silent radio gets before `.unresponsive` — app-layer
     /// policy, not a per-radio constant. Tunable so tests need not wait 4 s.
@@ -250,6 +269,26 @@ final class RadioController {
     /// badge discards this, so a stale slot can never be restored over
     /// newer state.
     private var badgeBeforeVoiceClaim: (text: String?, isVoice: Bool)?
+
+    // RTTY on the air — the same stream and the same generation-stamped
+    // events a recording uses (`recordingDidReport`); see the RTTY extension.
+
+    /// True from `sendRTTY` until the message on the air, and any queued
+    /// behind it, has ended — by the radio's own terminal event, or a stop.
+    private(set) var rttyIsSending = false
+    /// The pane the sent lines go to, and whose decoding pauses while this
+    /// station transmits. The log window sets it; nil means the app's one.
+    @ObservationIgnored var rttyStore: RTTYStore?
+    /// The generation of the RTTY message on the air, nil when none: its
+    /// events are the ones `recordingDidReport` hands to RTTY.
+    @ObservationIgnored private var rttyGeneration: Int?
+    /// The one message waiting for the one on the air to end; a newer one
+    /// replaces it. Its level is the one in force when it was asked for.
+    @ObservationIgnored private var rttyQueued: (text: String, level: Double)?
+    /// Callers of `waitUntilRTTYIdle`, resumed when RTTY goes idle.
+    @ObservationIgnored private var rttyWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+    @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
+
     private var validationTask: Task<Void, Never>?
     private(set) var connectedDescriptor: RadioDescriptor?
 
@@ -478,6 +517,9 @@ final class RadioController {
     /// the count negative, or the next real close would leave the port held
     /// with nothing showing it.
     func windowDidClose() {
+        // RTTY comes down with any log window: an F-key in one of them may
+        // have sent it, and nothing keyed may outlive the window it came from.
+        stopRTTY(because: "a log window closed")
         attachedWindows = max(0, attachedWindows - 1)
         if attachedWindows == 0 {
             disconnect()
@@ -540,6 +582,10 @@ final class RadioController {
     func disconnect() {
         validationTask?.cancel()
         validationTask = nil
+        // RTTY on the air comes down first, through the stream that is about
+        // to go, with its queue.
+        let wasSendingRTTY = rttyGeneration != nil
+        stopRTTY(because: "disconnected")
         // A recording still playing comes down before the driver goes: the
         // player unkeys through `transmitControl`, which must still exist.
         stopRecordingPlayback()
@@ -562,7 +608,7 @@ final class RadioController {
         // app quit, with the process. A serial port's close runs behind its
         // queued writes; a network transport's does not, so it is given a
         // moment to hand the unkey over. Only when a key was actually held.
-        if wasRelaying {
+        if wasRelaying || wasSendingRTTY {
             (transport as? any DrainableTransport)?.drain(timeout: Self.unkeyDrainTimeout)
         }
         transport?.close()
@@ -604,6 +650,8 @@ final class RadioController {
 
     func setFrequency(kHz: Double) {
         guard let driver else { return }
+        // A QSY never carries an RTTY message with it.
+        stopRTTY(because: "a QSY")
         let hz = Int((kHz * 1000).rounded())
         lastCommandedHz = hz
         lastCommandedAt = Date()
@@ -654,6 +702,7 @@ final class RadioController {
               let base = Self.nudgeBase(polledHz: radioState?.frequencyHz, lastTargetHz: lastCommandedHz,
                                         lastIssuedAt: lastCommandedAt, now: now)
         else { return nil }
+        stopRTTY(because: "a VFO nudge")
         let target = max(0, base + hz)
         lastCommandedHz = target
         lastCommandedAt = now
@@ -664,6 +713,7 @@ final class RadioController {
     /// "SSB" goes out as the conventional sideband for the frequency the
     /// radio is about to be on; everything else goes out as asked.
     func setMode(rawMode: String) {
+        if driver != nil { stopRTTY(because: "a mode change") }
         driver?.setMode(rawMode: Self.resolvedRawMode(
             rawMode, commandedHz: lastCommandedHz, commandedAt: lastCommandedAt,
             polledHz: radioState?.frequencyHz, now: Date()))
@@ -701,8 +751,10 @@ final class RadioController {
     func sendCW(_ text: String, settings: AppSettings) {
         guard isConnected else { return }
         guard let sender = activeSender(settings) else { return }
-        // The operator's message takes the key from a relayed transmit.
+        // The operator's message takes the key from a relayed transmit, and
+        // from RTTY.
         endRelayedTransmit()
+        stopRTTY(because: "a CW message took the key")
         sender.wpm = settings.wpm
         sender.send(text)
 
@@ -762,6 +814,7 @@ final class RadioController {
         // The operator's message takes the key from a relayed transmit —
         // before the snapshot, so a `.busy` restore cannot bring its badge back.
         endRelayedTransmit()
+        stopRTTY(because: "a voice memory took the key")
         // Local state commits before the driver call, not after: the driver
         // can refuse synchronously (`.busy`), and that refusal's restore
         // must find a snapshot of what came *before* this claim — not rely
@@ -862,8 +915,10 @@ final class RadioController {
     /// the path and owns the badge.
     func playRecording(_ audio: VoiceAudio, caption: String, settings: AppSettings) {
         guard isConnected, voicePathStatus.isReady else { return }
-        // The operator's message takes the key from a relayed transmit.
+        // The operator's message takes the key from a relayed transmit, and
+        // from RTTY.
         endRelayedTransmit()
+        stopRTTY(because: "a recording took the key")
         stopRecordingPlayback()
         recordingGeneration += 1
         let generation = recordingGeneration
@@ -912,6 +967,12 @@ final class RadioController {
     /// replaced is ignored, so it cannot clear the badge the new play owns.
     func recordingDidReport(_ event: TransmitAudioEvent, generation: Int) {
         refreshVoiceLog()
+        // The same stream carries RTTY: an event stamped with the RTTY
+        // message's generation is that message's.
+        if let rtty = rttyGeneration, generation == rtty {
+            rttyDidReport(event)
+            return
+        }
         guard isConnected, recordingIsPlaying, generation == recordingGeneration else { return }
         switch event {
         case .started:
@@ -957,6 +1018,7 @@ final class RadioController {
     /// on top of that would buy nothing.
     func abortTransmission(settings: AppSettings) {
         endRelayedTransmit()
+        stopRTTY(because: "Esc")
         activeSender(settings)?.abort()
         voiceDriver?.stopVoiceMessage()
         let wasPlayingRecording = recordingIsPlaying
@@ -1052,7 +1114,9 @@ final class RadioController {
     /// Bring down what the app's own keys have on the air, and only that: a
     /// path with nothing going out is sent nothing.
     private func stopMessagesOnTheAir() {
-        if recordingIsPlaying || voicePlayer != nil {
+        if rttyGeneration != nil || rttyQueued != nil {
+            stopRTTY(because: "another transmission took the key")
+        } else if recordingIsPlaying || voicePlayer != nil {
             stopRecordingPlayback()
             isVoicePlaying = false
         } else if nowSending != nil, nowSendingIsVoice {
@@ -1173,6 +1237,232 @@ extension RadioController {
         if moved != shown {
             RTTYStore.log.notice("pane \(now == nil ? "gone" : "shown", privacy: .public): last commanded \(shown, privacy: .public) Hz is now \(moved, privacy: .public) Hz")
             lastCommandedHz = moved
+        }
+    }
+}
+
+// MARK: RTTY — sending
+
+/// An RTTY message is tones this app makes (`RTTYSender`), handed to the
+/// radio's own audio stream — the road a recording takes, with the driver's
+/// own lead, key and unkey (design 2026-12-09, "Transmit"; Article 11 as
+/// amended 2026-12-09). Chosen, never fallen back to: when the path is not
+/// ready nothing is sent at all. Nothing here keys on connect or because the
+/// pane opened; only `sendRTTY` puts anything on the air.
+///
+/// The stops: Esc, leaving RTTY (the digital mode, the WSJT-X link, the
+/// radio leaving its data mode — the pane going), a QSY or mode command, a
+/// disconnect, a log window closing, the app quitting, and another message
+/// taking the key. Each stops the clip through the stream, empties the queue
+/// and lets the pane decode again (`stopRTTY`).
+extension RadioController {
+
+    nonisolated static let rttyNoRadioReason = "No radio connected."
+    nonisolated static let rttyNoStreamReason =
+        "This radio takes no RTTY tones from this Mac — in this build they go only over a radio's "
+        + "own network audio stream."
+
+    /// Whether `sendRTTY` would send — the radio's audio stream, the station
+    /// in RTTY with the pane showing — and if not, why.
+    var rttyStatus: RTTYPathStatus {
+        guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
+        guard streamer != nil else { return .notReady(reason: Self.rttyNoStreamReason) }
+        let mode = digitalRawMode.uppercased()
+        guard mode == "RTTY" else {
+            return .notReady(reason: "The station's digital mode is \(mode) — type RTTY to send RTTY.")
+        }
+        guard !digitalLinkIsUp else {
+            return .notReady(reason: "The WSJT-X link is running and may hold the radio.")
+        }
+        guard rttyDialRelation != nil, driver is any RTTYTonesCapable else {
+            return .notReady(reason: "The radio is not in the data mode RTTY uses on it — type RTTY to put it there.")
+        }
+        return .ready
+    }
+
+    /// Whether a message is waiting behind the one on the air.
+    var rttyHasQueued: Bool { rttyQueued != nil }
+
+    /// What the Messages editor's "Send a test" sends.
+    nonisolated static func rttyTestText(myCall: String) -> String {
+        let call = myCall.trimmingCharacters(in: .whitespaces).uppercased()
+        return call.isEmpty ? "RYRYRYRY" : "RYRYRYRY \(call)"
+    }
+
+    /// The line the pane shows for `text`: what goes out — upper case, and
+    /// without what RTTY cannot carry.
+    nonisolated static func rttySentText(_ text: String) -> String {
+        String(text.filter { Baudot.unsendable(in: String($0)).isEmpty }).uppercased()
+    }
+
+    /// Send `text` as RTTY. With a message already on the air it waits, and
+    /// starts on that message's real end; one message waits at most, and a
+    /// newer one replaces it. Not ready, or nothing in `text` RTTY can carry:
+    /// nothing is sent, and the log says why.
+    func sendRTTY(_ text: String, settings: AppSettings) {
+        if case .notReady(let reason) = rttyStatus {
+            RTTYStore.log.notice("send refused: \(reason, privacy: .public)")
+            return
+        }
+        guard RTTYSender.hasSendableText(text) else {
+            RTTYStore.log.notice("send refused: nothing in it RTTY can carry (\(text.count, privacy: .public) characters)")
+            return
+        }
+        let level = AppSettings.boundedRTTYLevel(settings.rttyLevel)
+        observeTerminationIfNeeded()
+        if rttyGeneration != nil {
+            if let waiting = rttyQueued {
+                RTTYStore.log.notice("queued message of \(waiting.text.count, privacy: .public) characters replaced")
+            }
+            rttyQueued = (text, level)
+            RTTYStore.log.notice("queued: \(text.count, privacy: .public) characters, behind the message on the air")
+            return
+        }
+        // The operator's message takes the key from whatever else the app
+        // has on the air.
+        endRelayedTransmit()
+        stopMessagesOnTheAir()
+        if !startRTTY(text, level: level) { endRTTY() }
+    }
+
+    /// Wait until no RTTY is on the air or waiting — the radio's real end,
+    /// or a stop. Returns at once when nothing is; returns when the waiting
+    /// task is cancelled.
+    func waitUntilRTTYIdle() async {
+        guard rttyIsSending else { return }
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if !rttyIsSending || Task.isCancelled {
+                    continuation.resume()
+                } else {
+                    rttyWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.rttyWaiters.removeValue(forKey: id)?.resume() }
+        }
+    }
+
+    /// App quit: the message comes down, and a network transport is given a
+    /// moment to hand the radio its unkey before the process goes.
+    func applicationWillTerminate() {
+        let wasOnAir = rttyGeneration != nil
+        stopRTTY(because: "the app is quitting")
+        if wasOnAir { (transport as? any DrainableTransport)?.drain(timeout: Self.unkeyDrainTimeout) }
+    }
+
+    // MARK: Inside
+
+    /// The store in use: the window's, else the app's one.
+    private var rttyStoreInUse: RTTYStore { rttyStore ?? RTTYStore.shared }
+
+    /// Make the clip and hand it to the stream. The tones are made at the
+    /// stream's own rate (no converter in between) with the radio's tones,
+    /// at `level` of full scale. False when there is no stream to take it.
+    private func startRTTY(_ text: String, level: Double) -> Bool {
+        guard let streamer, let tones = (driver as? any RTTYTonesCapable)?.rttyTones else { return false }
+        let gain = Float(AppSettings.boundedRTTYLevel(level))
+        let clip = RTTYSender.clip(for: text, sampleRate: streamer.transmitSampleRate, tones: tones)
+            .scaled(by: gain)
+        guard !clip.isEmpty else { return false }
+        recordingGeneration += 1
+        let generation = recordingGeneration
+        rttyGeneration = generation
+        rttyIsSending = true
+        let shown = Self.rttySentText(text)
+        sendingClearTask?.cancel()
+        sendingClearTask = nil
+        nowSending = shown
+        nowSendingIsVoice = false
+        badgeBeforeVoiceClaim = nil
+        let store = rttyStoreInUse
+        store.setTransmitting(true)
+        store.noteSent(shown, at: store.now())
+        let seconds = String(format: "%.2f", clip.duration), rate = Int(clip.sampleRate)
+        let levelText = String(format: "%.2f", gain)
+        RTTYStore.log.notice("send: \(text.count, privacy: .public) characters, \(seconds, privacy: .public) s of tones at \(rate, privacy: .public) Hz, level \(levelText, privacy: .public)")
+        networkGeneration.value = generation
+        streamer.transmitAudio(clip)
+        refreshVoiceLog()
+        return true
+    }
+
+    /// One event of the message on the air, from the radio.
+    private func rttyDidReport(_ event: TransmitAudioEvent) {
+        switch event {
+        case .started:
+            RTTYStore.log.notice("started")
+        case .finished:
+            guard let next = rttyQueued else {
+                RTTYStore.log.notice("finished")
+                endRTTY()
+                return
+            }
+            RTTYStore.log.notice("finished; the queued message starts")
+            rttyQueued = nil
+            rttyGeneration = nil
+            if !startRTTY(next.text, level: next.level) { endRTTY() }
+        case .stopped:
+            let dropped = rttyQueued == nil ? "" : "; queued message dropped"
+            RTTYStore.log.notice("aborted: the radio stopped it\(dropped, privacy: .public)")
+            endRTTY()
+        case .failed(let reason):
+            let dropped = rttyQueued == nil ? "" : "; queued message dropped"
+            RTTYStore.log.notice("failed: \(reason, privacy: .public)\(dropped, privacy: .public)")
+            endRTTY()
+            lastError = ConnectionError(
+                summary: "RTTY message not sent",
+                detail: "The RTTY message did not go out, and the radio is unkeyed: \(reason)"
+            )
+        }
+    }
+
+    /// Off the air, nothing waiting: the pane decodes again, the badge goes,
+    /// and whoever waits for the end is told.
+    private func endRTTY() {
+        rttyGeneration = nil
+        rttyQueued = nil
+        let wasSending = rttyIsSending
+        rttyIsSending = false
+        if wasSending {
+            rttyStoreInUse.setTransmitting(false)
+            if relayedTransmitLabel == nil, !nowSendingIsVoice { nowSending = nil }
+        }
+        let waiters = rttyWaiters.values
+        rttyWaiters.removeAll()
+        for waiter in waiters { waiter.resume() }
+    }
+
+    /// Take RTTY off the air now: the stream is stopped (the driver unkeys
+    /// before it reports, and that report is stale by then), the queue is
+    /// emptied and the pane decodes again. Nothing goes to the radio when
+    /// nothing is on the air.
+    private func stopRTTY(because reason: String) {
+        guard rttyGeneration != nil || rttyQueued != nil || rttyIsSending else { return }
+        let wasOnAir = rttyGeneration != nil
+        let dropped = rttyQueued != nil
+        rttyGeneration = nil
+        rttyQueued = nil
+        if wasOnAir { streamer?.stopTransmitAudio() }
+        endRTTY()
+        let droppedText = dropped ? "; queued message dropped" : ""
+        RTTYStore.log.notice("aborted: \(reason, privacy: .public)\(droppedText, privacy: .public)")
+    }
+
+    /// The pane went — the digital mode, the WSJT-X link, the radio's mode —
+    /// so RTTY on the air comes down with it.
+    fileprivate func stopRTTYIfThePaneWent() {
+        guard rttyMarkRelation == nil else { return }
+        stopRTTY(because: "left RTTY (\(rttyPaneHiddenReason ?? "the pane went"))")
+    }
+
+    private func observeTerminationIfNeeded() {
+        guard terminationObserver == nil else { return }
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applicationWillTerminate() }
         }
     }
 }

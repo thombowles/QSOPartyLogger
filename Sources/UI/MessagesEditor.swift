@@ -228,6 +228,12 @@ struct MessagesEditor: View {
                     .keyboardShortcut("r", modifiers: [.command, .shift])
                     .help("Replace all messages with \(party?.name ?? "this party")'s defaults (⇧⌘R)")
                     .shortcutHint("⇧⌘R")
+                if editClass == .digital {
+                    // On this row, not under the fields: the tab keeps the
+                    // CW tab's floor with every field noted.
+                    RTTYSendControls(settings: settings, radio: radio,
+                                     myCall: document.log.station.callsign)
+                }
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)

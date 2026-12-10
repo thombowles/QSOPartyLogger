@@ -11,6 +11,12 @@ enum RTTYSender {
     /// (so the text starts on a fresh line), a space after.
     static func framed(_ text: String) -> String { "\r\n" + text + " " }
 
+    /// Whether `text` has anything to send: a character RTTY can carry other
+    /// than a space or a line break. A message of nothing else keys nothing.
+    static func hasSendableText(_ text: String) -> Bool {
+        text.contains { $0 != " " && !$0.isNewline && Baudot.unsendable(in: String($0)).isEmpty }
+    }
+
     /// The audio for `text`, or an empty clip if nothing in it is sendable.
     ///
     /// Each bit is placed at its exact fractional sample time (a bit is not

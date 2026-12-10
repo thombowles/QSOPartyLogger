@@ -215,11 +215,12 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `Space` in an ARRL contest or Winter Field Day | Walk the required fields the station in the call field sends, in air order — Sweepstakes: Nr → Prec → Check → Section — then back to the call. Reports are stepped over; a field that station does not send is skipped (`Tab` still reaches it) |
 | `Tab` to **P2P park(s)** | During a POTA activation, the other station's park reference(s). Deliberately outside the `Space` cycle — most contacts aren't park-to-park — so `Space` from it returns to the call |
 | `F12` | Wipe the entry fields and start over |
-| `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it |
-| `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
-| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet |
+| `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen); in RTTY, the RTTY set's text as [RTTY tones](#sending-rtty). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it; during an RTTY message it waits for that message to end. In FT8, FT4 and PSK31 the keys send nothing, and the line under them says so |
+| `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone, the RTTY tab in RTTY. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
+| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
+| `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
 | `↑` / `↓` | In the park picker: move through the results; `Return` adds the highlighted park |
@@ -469,8 +470,9 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
 
 With the station's digital mode `RTTY` (the default — type `RTTY` in the call
 field to go back to it) and a radio whose receive audio the app can take, the
-log window grows a pane **directly above the entry row**. Receive only, in this
-build: the F-keys are unchanged, and nothing in the pane transmits.
+log window grows a pane **directly above the entry row**, and the F-keys, ESM's
+Return and Repeat CQ send the RTTY messages as tones the app makes
+([Sending RTTY](#sending-rtty)). Nothing in the pane itself transmits.
 
 - **When it shows.** The radio is in the data mode RTTY uses on it (on a Flex,
   `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not running.
@@ -487,8 +489,9 @@ build: the F-keys are unchanged, and nothing in the pane transmits.
   dial, as before.
 - **The text.** Each transmission heard is a line with its UTC time.
   Characters the decoder was unsure of are dimmed; calls heard are in the band
-  map's colours. What this station sends will show in its own colour behind a
-  `›` (once sending arrives). The pane keeps the last 2000 lines.
+  map's colours. What this station sends shows in its own colour behind a
+  `›`, in upper case and without what RTTY cannot carry, as it goes out. The
+  pane keeps the last 2000 lines.
 - **Calls heard.** The last ten calls recognised, newest first, one entry per
   call, in the band map's colours — red a new multiplier, blue a new station,
   grey worked. A call on no list (super check partial, the contest's call
@@ -505,8 +508,8 @@ build: the F-keys are unchanged, and nothing in the pane transmits.
 
 **RTTY messages.** Messages → **RTTY** (⇧⌘Y) holds a third set of F1–F8
 texts, Run and Search & Pounce, beside the CW and phone sets — stored in the log
-file and remembered per contest the same way. Nothing sends them yet in this
-build. Until you edit them they are the contest's defaults for your side,
+file and remembered per contest the same way; in RTTY the F-keys send them.
+Until you edit them they are the contest's defaults for your side,
 following the practice W0YK teaches (Contest University 2025, banked in
 [`docs/research/rtty_message_practice.md`](docs/research/rtty_message_practice.md)):
 the contest's word, your call twice and `CQ` last (`RU KE5CW KE5CW CQ` in the
@@ -529,11 +532,66 @@ wide enough to pass both tones — 2125 and 2295 Hz below the dial — and tune 
 the signal's two peaks sit on the pane's markers. The radio's own `RTTY` mode is
 not used.
 
+#### Sending RTTY
+
+In RTTY an F-key sends that slot of the RTTY set — macros expanded as for CW,
+lower case as upper case, anything RTTY cannot carry left out — as 45.45-baud,
+170 Hz-shift tones the app makes (mark 2125 Hz, space 2295 Hz in the lower data
+mode). They go to the radio the way a phone recording does: over the radio's
+own network audio stream, which keys the radio, plays the tones with its short
+lead of silence, and unkeys at their end (on a Flex, the DAX transmit stream
+described under [Connecting a Flex](#connecting-a-flex) — the same checks apply
+if it keys and nothing is heard). Nothing keys on connect, or because the pane
+opened; only a key, ESM's Return, Repeat CQ or the test button sends.
+
+- **While a message goes out** the pane stops decoding and adds no call heard,
+  the message appears behind `›`, and the TX badge shows it. Decoding resumes
+  at the radio's own end of the message.
+- **A second key during a message** waits, and goes the moment the first ends.
+  One message waits at most: a third key replaces the one waiting.
+- **What stops it.** `Esc`; leaving RTTY — typing `FT8`, the radio leaving its
+  data mode, the WSJT-X link starting, the pane going; a QSY or mode change
+  (typed, a spot or band-map click, `⌘J`, `⇧⌘←`/`⇧⌘→`); a disconnect; a log
+  window closing; quitting the app; a CW, phone or WSJT-X transmission taking
+  the radio. Each one stops the tones, unkeys, drops a message waiting, and
+  lets the pane decode again. If the stream breaks mid-message the radio is
+  unkeyed, the waiting message is dropped, and the radio bar says *RTTY message
+  not sent* with the radio's reason.
+- **Enter (ESM)** sends the RTTY messages in RTTY exactly as it sends CW
+  messages on CW. **Repeat CQ** repeats the RTTY CQ, and times its gap from
+  the radio's own end of each CQ, never an estimate.
+- **Not ready, nothing is sent** — never CW, never the phone path, never
+  anything else. The keys go blank and the line under them says why: no radio,
+  a radio that takes no RTTY tones from this Mac (in this build only a radio
+  with its own network audio stream does, so not the K3 family or the QMX
+  yet), the digital mode is not RTTY, the WSJT-X link is running, or the radio
+  is not in the data mode RTTY uses on it. Enter is then the plain log key it
+  is in the other digital modes.
+- **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
+  messages), and the line under them says so. Before this build they keyed
+  the CW message.
+
+**The level, and a test.** The RTTY tab of the Messages editor has its own
+**RTTY level** — the tones' peak as a share of full scale, 25 % to start, and
+never more than 50 %, so no setting clips them — and **Send a test** (`⌥⌘T`),
+which sends `RYRYRYRY` and your call through the same path as an F-key. It is
+greyed, with the reason beside it, while RTTY cannot be sent. Set the level
+into a dummy load (or with the power down): raise the app's level, or the
+radio's own transmit audio level, until full power comes out with **no ALC**,
+and stop there. RTTY is a constant-amplitude signal at full duty for the
+whole message, so more drive only adds splatter and heat. Check what goes out
+on a second receiver or decoder before the first contest: it has not yet
+been confirmed that the radio passes these tones through unaltered in its
+lower data mode (the design's open risk 4).
+
 What the pane did is in the unified log:
 `/usr/bin/log show --last 30m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
 — the pane shown or hidden and why, the stream started, stopped or failed,
-each completed transmission's length and the calls found in it, and each QSY's
-mark and dial. *Not yet tried against a radio.*
+each completed transmission's length and the calls found in it, each QSY's
+mark and dial, and each message sent: its length, how many seconds of tones at
+what rate and level, queued, started, finished, aborted (and why) or failed,
+and every refusal with its reason. *Not yet tried against a radio — neither
+receive nor send.*
 
 ### FT8 and FT4 with WSJT-X
 
@@ -2118,7 +2176,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4923 unit tests**, none of which need hardware, a network or a microphone —
+**4949 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

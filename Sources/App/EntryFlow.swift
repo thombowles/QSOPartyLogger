@@ -287,6 +287,10 @@ final class EntryFlow {
         /// spotted county as the exchange" option. Defaulted on, so every
         /// context built before the frame existed means what it did.
         var offersSpotCounty: Bool
+        /// Whether RTTY can be sent (`RadioController.rttyStatus`). Defaulted
+        /// to not ready, so every context built before RTTY could send means
+        /// what it did.
+        var rtty: RTTYPathStatus
 
         init(
             band: Band = .m20,
@@ -298,7 +302,8 @@ final class EntryFlow {
             keying: KeyingSettings = KeyingSettings(),
             voiceMemoryCount: Int = 0,
             phoneSource: PhoneSource = .radioMemories,
-            offersSpotCounty: Bool = true
+            offersSpotCounty: Bool = true,
+            rtty: RTTYPathStatus = .notReady(reason: RadioController.rttyNoRadioReason)
         ) {
             self.band = band
             self.modeClass = modeClass
@@ -310,6 +315,7 @@ final class EntryFlow {
             self.voiceMemoryCount = voiceMemoryCount
             self.phoneSource = phoneSource
             self.offersSpotCounty = offersSpotCounty
+            self.rtty = rtty
         }
     }
 
@@ -340,8 +346,13 @@ final class EntryFlow {
         /// hands exactly this to the radio path — it cannot pick a different
         /// clip than the one the flow decided on.
         case recording(memory: Int, audio: VoiceAudio, caption: String)
+        /// RTTY: the RTTY set's text, expanded, for the app's own tones
+        /// (`RadioController.sendRTTY`).
+        case rtty(text: String)
         /// An empty CW slot, an unassigned phone key, one pointing at a memory
-        /// this radio does not have, or one with nothing recorded in it.
+        /// this radio does not have, or one with nothing recorded in it; in a
+        /// digital mode, every key but a ready RTTY one with something RTTY
+        /// can carry.
         case silent
     }
 
@@ -557,8 +568,56 @@ final class EntryFlow {
                 return .recording(memory: memory, audio: audio, caption: caption)
             }
         }
+        if context.modeClass == .digital {
+            // RTTY sends the RTTY set, and only on a ready path; FT8, FT4 and
+            // PSK31 send nothing from here. Never the CW set, never the keyer
+            // (Article 11: chosen, never fallen back to).
+            guard Self.isRTTY(context), context.rtty.isReady else { return .silent }
+            let set = activeRTTYMessages
+            guard set.indices.contains(index), !set[index].isEmpty else { return .silent }
+            let text = expandMacros(set[index], context: context)
+            return RTTYSender.hasSendableText(text) ? .rtty(text: text) : .silent
+        }
         let text = expandedMessage(at: index, context: context)
         return text.isEmpty ? .silent : .cw(text)
+    }
+
+    // MARK: RTTY
+
+    private static func isRTTY(_ context: Context) -> Bool {
+        context.modeClass == .digital && context.rawMode.uppercased() == "RTTY"
+    }
+
+    @ObservationIgnored private var rttyDefaultsCache: (id: String, side: String, set: MessageSets.RTTYMessages)?
+
+    /// The RTTY set in force for this log's posture: its own, else the
+    /// contest's defaults for its side — worked out once per contest and
+    /// side, since the messages row asks on every render.
+    var activeRTTYMessages: [String] {
+        let sets = document.log.messages
+        if let own = sets.rtty { return own.messages(for: document.log.operatingMode) }
+        let id = document.log.partyID, side = document.log.sideID
+        let defaults: MessageSets.RTTYMessages
+        if let cached = rttyDefaultsCache, cached.id == id, cached.side == side {
+            defaults = cached.set
+        } else {
+            defaults = document.defaultRTTYMessages
+            rttyDefaultsCache = (id, side, defaults)
+        }
+        return defaults.messages(for: document.log.operatingMode)
+    }
+
+    /// Why the F-keys send nothing in a digital mode, or nil when they can —
+    /// the message row's inline notice, from the same gates that silence
+    /// `transmission(at:)`. Nil while disconnected, as the phone notice is.
+    func digitalKeysNotice(context: Context) -> String? {
+        guard context.modeClass == .digital, context.radioConnected else { return nil }
+        guard Self.isRTTY(context) else {
+            return "F-keys send nothing in \(context.rawMode.uppercased()) — of the digital modes this app "
+                + "sends only RTTY; type RTTY to use it."
+        }
+        guard let reason = context.rtty.reason else { return nil }
+        return "RTTY keys send nothing: \(reason)"
     }
 
     // MARK: ESM
@@ -609,7 +668,8 @@ final class EntryFlow {
             case .radioMemories: return context.voiceMemoryCount > 0
             case .recordings(let ready): return ready && !voiceRecordings.isEmpty
             }
-        case .digital: return false
+        // RTTY once its path is ready; the other digital modes never.
+        case .digital: return Self.isRTTY(context) && context.rtty.isReady
         }
     }
 

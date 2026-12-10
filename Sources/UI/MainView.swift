@@ -216,7 +216,8 @@ struct MainView: View {
             keying: settings.keying,
             voiceMemoryCount: radio.voiceStatus.memoryCount,
             phoneSource: phoneSource,
-            offersSpotCounty: settings.prefillExchangeFromSpots
+            offersSpotCounty: settings.prefillExchangeFromSpots,
+            rtty: radio.rttyStatus
         )
     }
 
@@ -1286,6 +1287,9 @@ struct MainView: View {
         // counted like the one that brought it up, and `autoConnect` is a
         // no-op on a live link.
         radio.windowDidOpen()
+        // What this station sends in RTTY shows in this window's pane, whose
+        // decoding pauses while it goes out.
+        radio.rttyStore = rttyStore
         radio.autoConnect(settings: settings)
         registerWithDecodeList()
 
@@ -1767,6 +1771,8 @@ struct MainView: View {
             radio.playVoiceMessage(memory: memory, caption: caption)
         case .recording(_, let audio, let caption):
             radio.playRecording(audio, caption: caption, settings: settings)
+        case .rtty(let text):
+            radio.sendRTTY(text, settings: settings)
         case .silent:
             break
         }
@@ -1810,17 +1816,32 @@ struct MainView: View {
     }
 
     private func sendMessageAt(_ index: Int) {
-        let transmission = flow.transmission(at: index, context: operatingContext)
-        guard transmission != .silent else { return }
+        let context = operatingContext
+        let transmission = flow.transmission(at: index, context: context)
+        guard transmission != .silent else {
+            // A digital key that sends nothing says why in the rtty log.
+            if context.modeClass == .digital {
+                let reason = !context.radioConnected ? "no radio connected"
+                    : flow.digitalKeysNotice(context: context) ?? "the slot has nothing RTTY can send"
+                RTTYStore.log.notice("F\(index + 1, privacy: .public) refused: \(reason, privacy: .public)")
+            }
+            return
+        }
         sent(transmission, fromMessageAt: index)
     }
 
     /// Open the Messages editor on one F-key — from ⌥F1–⌥F8, or from that
     /// button's own right-click menu. The tab follows the mode being operated,
     /// because that is the message the key would actually send: CW text on CW,
-    /// the recording or memory it fires on phone.
+    /// the recording or memory it fires on phone, the RTTY text in RTTY.
     private func editMessageAt(_ index: Int) {
-        messagesEditorClass = currentModeClass == .phone ? .phone : .cw
+        // RTTY opens the RTTY tab; FT8, FT4 and PSK31 send nothing, so the CW
+        // tab stays theirs, as before.
+        messagesEditorClass = switch currentModeClass {
+        case .phone: .phone
+        case .digital where currentRawMode.uppercased() == "RTTY": .digital
+        default: .cw
+        }
         messagesEditorSlot = index
         showMessagesEditor = true
     }
@@ -2380,10 +2401,12 @@ struct MainView: View {
         if !RepeatCQPolicy.staysArmed(through: interruption) { repeatCQ = false }
     }
 
-    /// Whether the loop has a radio and a message path to run on: CW, or
-    /// phone with the voice path ready.
+    /// Whether the loop has a radio and a message path to run on: CW, phone
+    /// with the voice path ready, or RTTY with its own path ready.
     private var canRunRepeatLoop: Bool {
-        radio.isConnected && (currentModeClass == .cw || (currentModeClass == .phone && phoneKeysEnabled))
+        radio.isConnected && (currentModeClass == .cw
+            || (currentModeClass == .phone && phoneKeysEnabled)
+            || (currentModeClass == .digital && currentRawMode.uppercased() == "RTTY" && radio.rttyStatus.isReady))
     }
 
     /// F1 in Run while the mode is armed: the CQ comes off the air and the
@@ -2426,6 +2449,10 @@ struct MainView: View {
             try? await Task.sleep(nanoseconds: UInt64(onAir * 1_000_000_000))
         case .voice, .recording:
             await waitForVoicePlaybackToFinish()
+        case .rtty:
+            // The radio's own end of the message, or a stop — never an
+            // estimate — so the gap is the interval from the real end.
+            await radio.waitUntilRTTYIdle()
         case .silent:
             break
         }

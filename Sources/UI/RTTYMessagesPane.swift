@@ -49,3 +49,52 @@ struct RTTYMessagesPane: View {
         )
     }
 }
+
+/// The RTTY tab's transmit controls, on the editor's bottom row: the level,
+/// and "Send a test" — `RYRYRYRY` and the station's call, through the same
+/// `sendRTTY` an F-key uses, so what it proves is the F-keys' path. Disabled,
+/// with the reason beside it, while that path is not ready; Esc stops it as it
+/// stops an F-key.
+struct RTTYSendControls: View {
+    @Bindable var settings: AppSettings
+    let radio: RadioController
+    let myCall: String
+
+    /// The level as the operator reads it: percent of full scale.
+    nonisolated static func levelText(_ level: Double) -> String {
+        "\(Int((level * 100).rounded())) %"
+    }
+
+    var body: some View {
+        let status = radio.rttyStatus
+        HStack(spacing: 8) {
+            Text("RTTY level")
+                .font(.callout)
+            Slider(value: $settings.rttyLevel, in: AppSettings.rttyLevelRange)
+                .frame(width: 120)
+                .accessibilityLabel("RTTY level")
+                .help("The tones' peak, as a share of full scale, up to half. Set it, and the radio's own "
+                      + "transmit level, for no ALC with full power out")
+            Text(Self.levelText(settings.rttyLevel))
+                .font(.callout.monospacedDigit())
+                .frame(width: 38, alignment: .trailing)
+            Button("Send a test") {
+                radio.sendRTTY(RadioController.rttyTestText(myCall: myCall), settings: settings)
+            }
+            .keyboardShortcut("t", modifiers: [.command, .option])
+            .disabled(!status.isReady)
+            .help("Send \(RadioController.rttyTestText(myCall: myCall)) as RTTY, the way an F-key sends — "
+                  + "into a dummy load or with the power down (⌥⌘T; Esc stops it)")
+            .shortcutHint("⌥⌘T")
+            if let reason = status.reason {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 220, alignment: .leading)
+                    .help(reason)
+            }
+        }
+    }
+}

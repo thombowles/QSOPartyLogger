@@ -107,7 +107,8 @@ struct EntrySection: View {
                 onEdit: onEditMessage,
                 enabled: radio.isConnected
                     && (context.modeClass == .cw
-                        || (context.modeClass == .phone && phoneKeysEnabled(context))),
+                        || (context.modeClass == .phone && phoneKeysEnabled(context))
+                        || (context.modeClass == .digital && flow.digitalKeysNotice(context: context) == nil)),
                 pendingIndex: flow.pendingMessageIndex(context),
                 repeatEnabled: $repeatCQ,
                 repeatPaused: repeatPaused,
@@ -208,7 +209,7 @@ struct EntrySection: View {
     private func messageKeys(_ context: EntryFlow.Context) -> [MessagesRow.MessageKey] {
         (0..<8).map { index in
             switch flow.transmission(at: index, context: context) {
-            case .cw(let text):
+            case .cw(let text), .rtty(let text):
                 MessagesRow.MessageKey(caption: text, isActive: true)
             case .voice(_, let caption), .recording(_, _, let caption):
                 MessagesRow.MessageKey(caption: caption, isActive: true)
@@ -275,6 +276,16 @@ struct EntrySection: View {
         // live state and clears itself the moment the state is fixed.
         if let notice = flow.phoneKeysNotice(context: context, voiceStatus: radio.voiceStatus) {
             Label(notice, systemImage: "speaker.slash.fill")
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 4)
+        }
+        // The same for a digital mode: why RTTY keys are inert, or that FT8,
+        // FT4 and PSK31 send nothing from here — never a fall back to CW.
+        if let notice = flow.digitalKeysNotice(context: context) {
+            Label(notice, systemImage: "keyboard.badge.ellipsis")
                 .font(.caption)
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)

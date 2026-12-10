@@ -849,6 +849,141 @@ final class EntryFlowTests: XCTestCase {
         XCTAssertEqual(outcome, .send(index: 0, transmission: .recording(memory: 1, audio: clip, caption: "M1 CQ")))
     }
 
+    // MARK: RTTY (design 2026-12-09, "Transmit")
+
+    /// The station's digital mode, connected, ESM on — the RTTY path ready
+    /// unless a test says otherwise.
+    private func digitalContext(_ mode: String = "RTTY", rtty: RTTYPathStatus = .ready,
+                                esm: Bool = true, cursor: ESM.Cursor = .call) -> EntryFlow.Context {
+        var keying = KeyingSettings()
+        keying.esmEnabled = esm
+        return EntryFlow.Context(modeClass: .digital, rawMode: mode, radioConnected: true,
+                                 cursor: cursor, keying: keying, rtty: rtty)
+    }
+
+    /// A CQP log in Run with an RTTY set of its own: F4 and F6–F8 empty, F5
+    /// nothing RTTY can carry.
+    private func rttyDocument() -> LogDocument {
+        let document = cqpDocument(mode: .run)
+        var sets = document.log.messages
+        sets.rtty = MessageSets.RTTYMessages(
+            run: ["CQ {MYCALL} {MYCALL} CQ", "{CALL} {RST} {EXCH} {EXCH}", "TU {MYCALL} CQ", "",
+                  "[ ] é", "", "", ""],
+            searchPounce: ["{MYCALL} {MYCALL}", "TU {RST} {EXCH} {EXCH}", "", "", "", "", "", ""])
+        document.updateMessages(sets, undoManager: nil)
+        return document
+    }
+
+    func testAnFKeyInRTTYSendsTheRTTYSetsExpandedText() {
+        let flow = EntryFlow(document: rttyDocument())
+        flow.entry.call = "W6ABC"
+        XCTAssertEqual(flow.transmission(at: 0, context: digitalContext()), .rtty(text: "CQ KE5CW KE5CW CQ"))
+        XCTAssertEqual(flow.transmission(at: 1, context: digitalContext()), .rtty(text: "W6ABC 599 TX TX"))
+        XCTAssertEqual(flow.transmission(at: 2, context: digitalContext()), .rtty(text: "TU KE5CW CQ"))
+    }
+
+    /// A log with no RTTY set of its own sends the contest's RTTY defaults —
+    /// never the CW set.
+    func testTheContestsRTTYDefaultsStandInWhileTheLogHasNone() {
+        let document = cqpDocument(mode: .run)
+        XCTAssertNil(document.log.messages.rtty, "precondition: no RTTY set of its own")
+        let flow = EntryFlow(document: document)
+        let template = document.log.messages.rttyMessages(defaults: document.defaultRTTYMessages)
+            .messages(for: .run)[0]
+        let expected = flow.expandMacros(template, context: digitalContext())
+        XCTAssertFalse(expected.isEmpty)
+        XCTAssertEqual(flow.transmission(at: 0, context: digitalContext()), .rtty(text: expected))
+        XCTAssertNotEqual(flow.transmission(at: 0, context: digitalContext()),
+                          .rtty(text: flow.expandedMessage(at: 0, context: digitalContext())),
+                          "the RTTY set, not the CW one")
+    }
+
+    /// An empty slot, and one holding only characters RTTY cannot carry,
+    /// key nothing.
+    func testAnRTTYKeyWithNothingSendableIsSilent() {
+        let flow = EntryFlow(document: rttyDocument())
+        XCTAssertEqual(flow.transmission(at: 3, context: digitalContext()), .silent)
+        XCTAssertEqual(flow.transmission(at: 4, context: digitalContext()), .silent)
+    }
+
+    /// Not ready: every key is silent, Return does not send, and the row says
+    /// why — never a fall back to CW or to anything else (Article 11).
+    func testRTTYKeysAreSilentWhenThePathIsNotReady() {
+        let flow = EntryFlow(document: rttyDocument())
+        let context = digitalContext(rtty: .notReady(reason: "No radio connected."))
+        for index in 0..<8 {
+            XCTAssertEqual(flow.transmission(at: index, context: context), .silent, "F\(index + 1)")
+        }
+        XCTAssertFalse(flow.esmDrivesReturn(context))
+        XCTAssertEqual(flow.digitalKeysNotice(context: context),
+                       "RTTY keys send nothing: No radio connected.")
+        XCTAssertNil(flow.digitalKeysNotice(context: digitalContext()), "ready: nothing to say")
+    }
+
+    /// FT8, FT4 and PSK31: every key is inert, with the reason. Red before
+    /// 2026-12-10 — an F-key there fell through to `.cw` and the keyer sent
+    /// the CW message.
+    func testFT8FT4AndPSK31KeysAreInert() {
+        let flow = EntryFlow(document: rttyDocument())
+        flow.entry.call = "W6ABC"
+        for mode in ["FT8", "FT4", "PSK31"] {
+            for index in 0..<8 {
+                XCTAssertEqual(flow.transmission(at: index, context: digitalContext(mode)), .silent,
+                               "\(mode) F\(index + 1)")
+            }
+            XCTAssertFalse(flow.esmDrivesReturn(digitalContext(mode)), mode)
+            XCTAssertNotNil(flow.digitalKeysNotice(context: digitalContext(mode)), mode)
+        }
+    }
+
+    /// Nothing in any digital mode, ready or not, ever reaches `sendCW`.
+    func testNoDigitalModeEverResolvesToCW() {
+        for document in [rttyDocument(), cqpDocument(mode: .run), cqpDocument(mode: .searchPounce)] {
+            let flow = EntryFlow(document: document)
+            flow.entry.call = "W6ABC"
+            for mode in ["RTTY", "FT8", "FT4", "PSK31"] {
+                for rtty in [RTTYPathStatus.ready, .notReady(reason: "x")] {
+                    for index in 0..<8 {
+                        if case .cw = flow.transmission(at: index, context: digitalContext(mode, rtty: rtty)) {
+                            XCTFail("\(mode) \(rtty) F\(index + 1) resolved to CW")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testESMDrivesReturnInRTTYOnlyWhenReady() {
+        let flow = EntryFlow(document: rttyDocument())
+        XCTAssertTrue(flow.esmDrivesReturn(digitalContext()))
+        XCTAssertFalse(flow.esmDrivesReturn(digitalContext(rtty: .notReady(reason: "x"))))
+        XCTAssertFalse(flow.esmDrivesReturn(digitalContext(esm: false)), "ESM off")
+    }
+
+    /// Return in Run with the call field empty sends the RTTY CQ.
+    func testReturnInRTTYUnderESMSendsTheRTTYCQ() {
+        let flow = EntryFlow(document: rttyDocument())
+        let outcome = flow.returnPressed(digitalContext(), undoManager: nil)
+        XCTAssertEqual(outcome, .send(index: 0, transmission: .rtty(text: "CQ KE5CW KE5CW CQ")))
+    }
+
+    /// Not ready, Return is the plain log key it is on digital today: a call
+    /// with no exchange logs nothing and sends nothing.
+    func testReturnInRTTYWhenNotReadyNeitherSendsNorLogs() {
+        let document = rttyDocument()
+        let flow = EntryFlow(document: document)
+        flow.entry.call = "W6ABC"
+        let outcome = flow.returnPressed(digitalContext(rtty: .notReady(reason: "x")), undoManager: nil)
+        XCTAssertEqual(outcome, .nothing)
+        XCTAssertTrue(document.log.qsos.isEmpty)
+    }
+
+    /// The default context is not ready, so every context built before RTTY
+    /// could send means what it did.
+    func testTheDefaultContextIsNotReadyForRTTY() {
+        XCTAssertFalse(EntryFlow.Context().rtty.isReady)
+    }
+
     // MARK: Posture
 
     /// Every logged row is stamped from the log's own Run/S&P flag — the same

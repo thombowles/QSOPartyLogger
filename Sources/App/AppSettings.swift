@@ -535,6 +535,28 @@ final class AppSettings {
         didSet { defaults.set(voiceLevel, forKey: "voiceLevel") }
     }
 
+    /// RTTY transmit level, as a fraction of full scale — the tones' peak.
+    /// Its own setting, not the phone level (design 2026-12-09, "Transmit").
+    /// Held inside `rttyLevelRange`, whose top is half of full scale, so no
+    /// setting can clip the tones, and over-driving the radio takes a
+    /// deliberate trip to the top of the slider; the radio's own transmit
+    /// level control is where the drive is set (README: no ALC).
+    var rttyLevel: Double {
+        didSet { defaults.set(rttyLevel, forKey: "rttyLevel") }
+    }
+
+    /// What `rttyLevel` may be: 0 to −6 dBFS. The level control's range, the
+    /// clamp on a stored value, and the bound the sender applies.
+    static let rttyLevelRange: ClosedRange<Double> = 0...0.5
+    static let defaultRTTYLevel = 0.25
+
+    /// `level` held inside `rttyLevelRange`; a value that is not a number is
+    /// the default.
+    static func boundedRTTYLevel(_ level: Double) -> Double {
+        guard level.isFinite else { return defaultRTTYLevel }
+        return min(rttyLevelRange.upperBound, max(rttyLevelRange.lowerBound, level))
+    }
+
     /// How the sound-card path keys the radio.
     var voicePTT: VoicePTTMode {
         didSet { defaults.set(voicePTT.rawValue, forKey: "voicePTT") }
@@ -715,6 +737,7 @@ final class AppSettings {
         voiceInputDeviceUID = defaults.string(forKey: "voiceInputDeviceUID")
         voiceOutputDeviceUID = defaults.string(forKey: "voiceOutputDeviceUID")
         voiceLevel = min(1, max(0, defaults.object(forKey: "voiceLevel") as? Double ?? 0.6))
+        rttyLevel = Self.boundedRTTYLevel(defaults.object(forKey: "rttyLevel") as? Double ?? Self.defaultRTTYLevel)
         voicePTT = VoicePTTMode(rawValue: defaults.string(forKey: "voicePTT") ?? "") ?? .radioCommand
         voicePTTLeadMs = min(500, max(0, defaults.object(forKey: "voicePTTLeadMs") as? Int ?? 120))
         lastStationProfile = defaults.data(forKey: "lastStationProfile")
