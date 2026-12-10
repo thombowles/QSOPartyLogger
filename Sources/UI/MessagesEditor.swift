@@ -226,7 +226,8 @@ struct MessagesEditor: View {
                     // menu and stays active whichever window is key — it would
                     // shadow this button entirely.
                     .keyboardShortcut("r", modifiers: [.command, .shift])
-                    .help("Replace all messages with \(party?.name ?? "this party")'s defaults (⇧⌘R)")
+                    .help("Replace all messages — CW, phone and RTTY, Run and S&P — with "
+                          + "\(party?.name ?? "this party")'s defaults (⇧⌘R)")
                     .shortcutHint("⇧⌘R")
                 if editClass == .digital {
                     // On this row, not under the fields: the tab keeps the

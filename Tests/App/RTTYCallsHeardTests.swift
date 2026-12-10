@@ -201,6 +201,35 @@ final class RTTYCallsHeardTests: XCTestCase {
         XCTAssertFalse(hidden.consumesEvent, "outside RTTY it passes through")
     }
 
+    /// ⌥⌘T is the Messages editor's test send; ⇧⌥⌘T must not also align.
+    func testShiftOptionCommandTDoesNotAlign() {
+        XCTAssertNil(KeyMonitorGate.action(keyCode: 17, command: true, shift: true, option: true))
+        let r = KeyMonitorGate.response(keyCode: 17, command: true, shift: true, option: true, focus: .document,
+                                        repeatRunning: false, rttyPaneLive: true)
+        XCTAssertNil(r.action)
+        XCTAssertFalse(r.consumesEvent)
+    }
+
+    /// Esc in a sheet while RTTY is on the air — the editor's test send —
+    /// stops the message and is consumed, so the editor stays open with its
+    /// edits; with nothing on the air Esc reaches Cancel as it always has.
+    func testEscInASheetThatStopsRTTYLeavesTheSheetOpen() {
+        let sending = KeyMonitorGate.response(keyCode: 53, command: false, focus: .sheet,
+                                              repeatRunning: false, rttyPaneLive: true, rttySending: true)
+        XCTAssertTrue(sending.abortsTransmission)
+        XCTAssertTrue(sending.consumesEvent, "the sheet never sees it")
+        XCTAssertNil(sending.action)
+        XCTAssertFalse(sending.releasesHeardSelection, "a sheet owns the key")
+        let idle = KeyMonitorGate.response(keyCode: 53, command: false, focus: .sheet,
+                                           repeatRunning: false, rttyPaneLive: true, rttySending: false)
+        XCTAssertTrue(idle.abortsTransmission)
+        XCTAssertFalse(idle.consumesEvent, "Esc closes the sheet")
+        // Any other key in a sheet is still the sheet's.
+        let letter = KeyMonitorGate.response(keyCode: 0, command: false, focus: .sheet,
+                                             repeatRunning: false, rttySending: true)
+        XCTAssertFalse(letter.consumesEvent)
+    }
+
     /// ⌘/ lists every new key, and the last-key line names what each did.
     func testTheShortcutHintsNameTheNewKeys() {
         let line = ShortcutLegend.line
@@ -208,7 +237,7 @@ final class RTTYCallsHeardTests: XCTestCase {
             XCTAssertTrue(line.contains(key), "legend lacks \(key): \(line)")
         }
         XCTAssertEqual(KeyDiagnostics.describe(.alignRTTY), "align RTTY")
-        XCTAssertEqual(KeyDiagnostics.describe(.takeHeardCall), "take the selected call heard")
+        XCTAssertEqual(KeyDiagnostics.describe(.takeHeardCall), "take the selected call heard, else the ghost")
         XCTAssertEqual(KeyDiagnostics.describe(.moveHeardSelection(by: -1)), "calls heard up")
     }
 
@@ -531,8 +560,6 @@ final class RTTYCallsHeardTests: XCTestCase {
         XCTAssertFalse(flow.entry.hasHeardOffer)
     }
 
-    /// A DX station's number is offered into the number field, and the row
-    /// does not count it as typed: tuning may still take the row back.
     // MARK: Tabbing through an offered field (design, "Exchange offered")
 
     func testTabbingThroughAnOfferedFieldAcceptsIt() throws {
@@ -625,6 +652,8 @@ final class RTTYCallsHeardTests: XCTestCase {
         XCTAssertEqual(flow.entry.hasOperatorText, typed)
     }
 
+    /// A DX station's number is offered into the number field, and the row
+    /// does not count it as typed: tuning may still take the row back.
     func testADXSerialIsOfferedAsHeard() throws {
         let (flow, _) = try roundup(.run)
         flow.takeHeardCall("DL1ABC", how: .key, rtty())

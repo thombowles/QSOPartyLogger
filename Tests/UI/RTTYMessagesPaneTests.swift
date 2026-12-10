@@ -32,6 +32,20 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNil(RTTYMessagesPane.unsendableNote("TU  {MYCALL}\nCQ"))
     }
 
+    // MARK: The level, typed
+
+    /// The typed percent is the keyboard's way to the level: whole percent,
+    /// held to 0–50 whatever is typed.
+    func testTheTypedLevelIsWholePercentHeldToItsRange() {
+        XCTAssertEqual(RTTYSendControls.percent(0.25), 25)
+        XCTAssertEqual(RTTYSendControls.percent(0.333), 33)
+        XCTAssertEqual(RTTYSendControls.level(percent: 33), 0.33, accuracy: 1e-9)
+        XCTAssertEqual(RTTYSendControls.level(percent: 80), AppSettings.rttyLevelRange.upperBound)
+        XCTAssertEqual(RTTYSendControls.level(percent: -5), AppSettings.rttyLevelRange.lowerBound)
+        XCTAssertEqual(RTTYSendControls.percent(7), 50, "a stored value out of range reads as its bound")
+        for p in 0...50 { XCTAssertEqual(RTTYSendControls.percent(RTTYSendControls.level(percent: p)), p) }
+    }
+
     // MARK: Layout
 
     private func pane(_ draft: MessagesDraft, _ mode: OperatingMode = .run) -> RTTYMessagesPane {

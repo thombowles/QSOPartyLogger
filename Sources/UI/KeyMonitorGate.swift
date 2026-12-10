@@ -30,7 +30,8 @@ enum KeyMonitorGate {
         case document
         /// A sheet this document is presenting has the keyboard. The sheet owns
         /// the key: it is never consumed, so Esc still reaches Cancel and an
-        /// F-key never transmits from a modal editor.
+        /// F-key never transmits from a modal editor — save an Esc that takes
+        /// RTTY off the air, which does only that (`response`).
         case sheet
         /// Another document, the dashboard, or no window at all. Not ours to
         /// handle.
@@ -268,6 +269,10 @@ enum KeyMonitorGate {
     /// the WSJT-X link runs, so the two are never both live, and the pane
     /// wins if they ever were — and ⇧⌘T aligns. Otherwise ⇧⌘T passes
     /// through.
+    ///
+    /// `rttySending` is whether an RTTY message is on the air or waiting.
+    /// Then Esc in a sheet is consumed: it stops the message and nothing
+    /// else, so it never also closes the sheet it was pressed in.
     static func response(
         keyCode: UInt16,
         command: Bool,
@@ -276,7 +281,8 @@ enum KeyMonitorGate {
         focus: Focus,
         repeatRunning: Bool,
         decodeListLive: Bool = false,
-        rttyPaneLive: Bool = false
+        rttyPaneLive: Bool = false,
+        rttySending: Bool = false
     ) -> Response {
         // Another document, the dashboard, or no window at all: not ours to
         // stop, abort, or consume.
@@ -308,8 +314,14 @@ enum KeyMonitorGate {
 
         // A sheet owns the keyboard: the abort above still stands, but the key
         // is never consumed and no action is dispatched, so Esc also closes the
-        // sheet and F1–F8 cannot key a macro that is being edited.
-        guard focus == .document else { return response }
+        // sheet and F1–F8 cannot key a macro that is being edited — with one
+        // exception: an Esc that takes an RTTY message off the air (the
+        // Messages editor's test send, say) does only that, and the sheet
+        // stays open with its unsaved edits; the next Esc closes it.
+        guard focus == .document else {
+            if mapped == .abortTransmission, rttySending { response.consumesEvent = true }
+            return response
+        }
 
         // Esc also lets go of a call picked in the RTTY pane — after the
         // abort, never instead of it.
@@ -370,8 +382,10 @@ enum KeyMonitorGate {
         case 36 where shift, 76 where shift: return .answerDecode
         // ⇧⌘T — RTTY's Align, "T" for tune. Free in the app's table, no
         // system chord, and ⌘T alone (Show Fonts, in apps with a Format
-        // menu — this one has none) is left alone. Inert outside RTTY.
-        case 17 where shift: return .alignRTTY  // 't'
+        // menu — this one has none) is left alone. Inert outside RTTY. Not
+        // with ⌥: ⌥⌘T is the Messages editor's test send, and ⇧⌥⌘T is
+        // neither.
+        case 17 where shift && !option: return .alignRTTY  // 't'
         default: return nil
         }
     }

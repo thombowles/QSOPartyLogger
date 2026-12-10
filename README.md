@@ -217,10 +217,10 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `F12` | Wipe the entry fields and start over |
 | `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen); in RTTY, the RTTY set's text as [RTTY tones](#sending-rtty). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it; during an RTTY message it waits for that message to end. In FT8, FT4 and PSK31 the keys send nothing, and the line under them says so |
 | `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone, the RTTY tab in RTTY. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
-| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet. With the RTTY pane showing it then also lets go of a call picked in the calls heard, and the held text appears |
+| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet (except while an RTTY message is on the air or waiting: then Esc in a sheet stops the message and leaves the sheet open, and the next Esc closes it) — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet. With the RTTY pane showing it then also lets go of a call picked in the calls heard, and the held text appears |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
-| `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it |
+| `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it, and the editor stays open |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
 | `↑` / `↓` | In the park picker: move through the results; `Return` adds the highlighted park |
@@ -236,7 +236,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Only the list's position and size are remembered: nothing opens, and WSJT-X is never started, until ⇧⌘F or Connect. After **Help › Disconnect WSJT-X** one ⇧⌘F shows the list and connects again |
 | `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same; with nothing selected, take the ghost call if it is a call heard (never a spot's), in Run or S&P. Keys nothing. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
-| `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal, while a message is on the air, or outside RTTY |
+| `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal (the reading is cleared while this station transmits, so just after a message Align waits for a fresh one), while a message is on the air, or outside RTTY. Not `⇧⌥⌘T` |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
 | `⇧⌘S` | Spot — yourself in Run, the call field in S&P — to the DX cluster, the QSO Party Hub and POTA, whichever apply, from one sheet |
@@ -622,7 +622,10 @@ opened; only a key, ESM's Return, Repeat CQ or the test button sends.
 **RTTY level** — the tones' peak as a share of full scale, 25 % to start, and
 never more than 50 %, so no setting clips them — and **Send a test** (`⌥⌘T`),
 which sends `RYRYRYRY` and your call through the same path as an F-key. It is
-greyed, with the reason beside it, while RTTY cannot be sent. Set the level
+greyed, with the reason beside it, while RTTY cannot be sent. From the
+keyboard, `Tab` past F8 to the level's percent box and type the level (0 to
+50); the slider beside it follows. `Esc` during the test stops it and leaves
+the editor open with your edits; a second `Esc` closes it. Set the level
 into a dummy load (or with the power down): raise the app's level, or the
 radio's own transmit audio level, until full power comes out with **no ALC**,
 and stop there. RTTY is a constant-amplitude signal at full duty for the
@@ -2226,7 +2229,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5024 unit tests**, none of which need hardware, a network or a microphone —
+**5027 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

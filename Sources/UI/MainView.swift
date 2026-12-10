@@ -2675,7 +2675,8 @@ struct MainView: View {
                 focus: focus,
                 repeatRunning: repeatTask != nil,
                 decodeListLive: decodeListLive(),
-                rttyPaneLive: rttyStore.status != .hidden
+                rttyPaneLive: rttyStore.status != .hidden,
+                rttySending: radio.rttyIsSending
             )
             Self.keyLog.log("\(KeyDiagnostics.traceLine(keyCode: event.keyCode, command: command, shift: shift, option: option, focus: focus, response: response), privacy: .public)")
             if focus == .document {
@@ -2788,9 +2789,7 @@ struct MainView: View {
         // The selection, else the heard ghost (ruling R21).
         case .takeHeardCall:
             switch flow.takeHeardKey(selected: rttyStore.selectedCall, operatingContext) {
-            case .selected(let call):
-                rttyStore.releaseSelection(because: "\(call) taken")
-                focusedField = .call
+            case .selected(let call): heardCallWasTaken(call)
             case .ghost: focusedField = .call
             case .nothing: break
             }
@@ -2805,6 +2804,12 @@ struct MainView: View {
     /// the call field.
     private func takeHeardCall(_ call: String, how: RTTYTakeHow) {
         flow.takeHeardCall(call, how: how, operatingContext)
+        heardCallWasTaken(call)
+    }
+
+    /// After a call heard went into the row: the selection let go, the
+    /// cursor in the call field.
+    private func heardCallWasTaken(_ call: String) {
         rttyStore.releaseSelection(because: "\(call) taken")
         focusedField = .call
     }

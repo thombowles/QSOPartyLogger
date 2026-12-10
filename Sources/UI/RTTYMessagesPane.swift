@@ -60,9 +60,22 @@ struct RTTYSendControls: View {
     let radio: RadioController
     let myCall: String
 
-    /// The level as the operator reads it: percent of full scale.
-    nonisolated static func levelText(_ level: Double) -> String {
-        "\(Int((level * 100).rounded())) %"
+    /// The level as the operator reads and types it: whole percent of full
+    /// scale.
+    nonisolated static func percent(_ level: Double) -> Int {
+        Int((AppSettings.boundedRTTYLevel(level) * 100).rounded())
+    }
+
+    /// A typed percent as the level, held inside `rttyLevelRange` — 0 to 50.
+    nonisolated static func level(percent: Int) -> Double {
+        AppSettings.boundedRTTYLevel(Double(percent) / 100)
+    }
+
+    private var percentBinding: Binding<Int> {
+        Binding(
+            get: { Self.percent(settings.rttyLevel) },
+            set: { settings.rttyLevel = Self.level(percent: $0) }
+        )
     }
 
     var body: some View {
@@ -75,16 +88,25 @@ struct RTTYSendControls: View {
                 .accessibilityLabel("RTTY level")
                 .help("The tones' peak, as a share of full scale, up to half. Set it, and the radio's own "
                       + "transmit level, for no ALC with full power out")
-            Text(Self.levelText(settings.rttyLevel))
-                .font(.callout.monospacedDigit())
-                .frame(width: 38, alignment: .trailing)
+            // The keyboard's way to the level: Tab reaches this field from the
+            // F-key fields, with or without Full Keyboard Access.
+            HStack(spacing: 2) {
+                TextField("", value: percentBinding, format: .number)
+                    .font(.callout.monospacedDigit())
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 34)
+                    .accessibilityLabel("RTTY level in percent")
+                    .help("The level in percent, 0 to 50 — Tab here, type it, and Tab on")
+                Text("%")
+                    .font(.callout)
+            }
             Button("Send a test") {
                 radio.sendRTTY(RadioController.rttyTestText(myCall: myCall), settings: settings)
             }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(!status.isReady)
             .help("Send \(RadioController.rttyTestText(myCall: myCall)) as RTTY, the way an F-key sends — "
-                  + "into a dummy load or with the power down (⌥⌘T; Esc stops it)")
+                  + "into a dummy load or with the power down (⌥⌘T; Esc stops it and leaves this editor open)")
             .shortcutHint("⌥⌘T")
             if let reason = status.reason {
                 Text(reason)

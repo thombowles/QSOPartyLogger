@@ -216,7 +216,7 @@ enum KeyDiagnostics {
         case .moveDecodeSelection(let delta): return delta < 0 ? "decode list up" : "decode list down"
         case .answerDecode: return "answer the selected decode"
         case .moveHeardSelection(let delta): return delta < 0 ? "calls heard up" : "calls heard down"
-        case .takeHeardCall: return "take the selected call heard"
+        case .takeHeardCall: return "take the selected call heard, else the ghost"
         case .alignRTTY: return "align RTTY"
         }
     }
