@@ -148,6 +148,16 @@ enum KeyMonitorGate {
         case moveDecodeSelection(by: Int)
         /// ⇧⌘Return: answer the selected CQ (WSJT-X `Reply`).
         case answerDecode
+        /// ⇧⌘↑ / ⇧⌘↓ while the RTTY pane shows: the selection in its row of
+        /// calls heard, newest first — the decode list's keys, which go to
+        /// the pane whenever it shows (design 2026-12-09, "Keys").
+        case moveHeardSelection(by: Int)
+        /// ⇧⌘Return while the RTTY pane shows: the selected call heard into
+        /// the call field.
+        case takeHeardCall
+        /// ⇧⌘T while the RTTY pane shows: tune so the signal sits on the
+        /// markers ("Align").
+        case alignRTTY
     }
 
     /// One press of ⇧⌘← / ⇧⌘→, in hertz.
@@ -230,6 +240,10 @@ enum KeyMonitorGate {
         var action: Action?
         /// Swallow the event so it never reaches the focused control.
         var consumesEvent = false
+        /// Let go of the selection in the RTTY pane's calls heard, so the
+        /// held text appears — Esc's, added to what Esc already does
+        /// (ruling R20).
+        var releasesHeardSelection = false
     }
 
     /// While a repeat-CQ loop is running, every key that is not a shortcut
@@ -248,6 +262,12 @@ enum KeyMonitorGate {
     /// its panel is on screen. ⇧⌘↑, ⇧⌘↓ and ⇧⌘Return drive that list only
     /// then: a selection the operator cannot see is never answered, and the
     /// key passes through untouched as if the gate did not know it.
+    ///
+    /// `rttyPaneLive` is whether the RTTY pane shows. Then the same three
+    /// chords drive its calls heard instead — the pane is hidden whenever
+    /// the WSJT-X link runs, so the two are never both live, and the pane
+    /// wins if they ever were — and ⇧⌘T aligns. Otherwise ⇧⌘T passes
+    /// through.
     static func response(
         keyCode: UInt16,
         command: Bool,
@@ -255,7 +275,8 @@ enum KeyMonitorGate {
         option: Bool = false,
         focus: Focus,
         repeatRunning: Bool,
-        decodeListLive: Bool = false
+        decodeListLive: Bool = false,
+        rttyPaneLive: Bool = false
     ) -> Response {
         // Another document, the dashboard, or no window at all: not ours to
         // stop, abort, or consume.
@@ -272,8 +293,14 @@ enum KeyMonitorGate {
         // The list's chords drive only a list on screen in this window; with
         // none, the key passes through to whatever has focus.
         switch mapped {
+        case .moveDecodeSelection(let delta) where rttyPaneLive:
+            mapped = .moveHeardSelection(by: delta)
+        case .answerDecode where rttyPaneLive:
+            mapped = .takeHeardCall
         case .moveDecodeSelection, .answerDecode:
             if !decodeListLive { mapped = nil }
+        case .alignRTTY:
+            if !rttyPaneLive { mapped = nil }
         default:
             break
         }
@@ -283,6 +310,10 @@ enum KeyMonitorGate {
         // is never consumed and no action is dispatched, so Esc also closes the
         // sheet and F1–F8 cannot key a macro that is being edited.
         guard focus == .document else { return response }
+
+        // Esc also lets go of a call picked in the RTTY pane — after the
+        // abort, never instead of it.
+        if mapped == .abortTransmission, rttyPaneLive { response.releasesHeardSelection = true }
 
         if let mapped, mapped != .abortTransmission { response.action = mapped }
         response.consumesEvent = mapped != nil
@@ -337,6 +368,10 @@ enum KeyMonitorGate {
         // ⇧⌘Return, main or keypad — answer the selected CQ. Return and
         // ⌘Return stay with the entry row.
         case 36 where shift, 76 where shift: return .answerDecode
+        // ⇧⌘T — RTTY's Align, "T" for tune. Free in the app's table, no
+        // system chord, and ⌘T alone (Show Fonts, in apps with a Format
+        // menu — this one has none) is left alone. Inert outside RTTY.
+        case 17 where shift: return .alignRTTY  // 't'
         default: return nil
         }
     }

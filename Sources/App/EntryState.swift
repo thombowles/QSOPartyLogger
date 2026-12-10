@@ -45,7 +45,7 @@ final class EntryState {
         if !exchange.isEmpty, !exchangeIsAutoFilled { return true }
         if !nameRcvd.isEmpty, !nameIsAutoFilled { return true }
         if !memberRcvd.isEmpty, !memberIsAutoFilled { return true }
-        if !serialRcvd.trimmingCharacters(in: .whitespaces).isEmpty { return true }
+        if !serialRcvd.trimmingCharacters(in: .whitespaces).isEmpty, !serialRcvdIsHeard { return true }
         if !theirParkTyped.trimmingCharacters(in: .whitespaces).isEmpty { return true }
         if !stateRcvd.trimmingCharacters(in: .whitespaces).isEmpty, !stateIsAutoFilled { return true }
         if !notesTyped.trimmingCharacters(in: .whitespaces).isEmpty { return true }
@@ -53,7 +53,7 @@ final class EntryState {
         if hasSerialOverride { return true }
         let defaults = Set(ModeClass.allCases.map(\.defaultRST))
         if !rstSent.isEmpty, !defaults.contains(rstSent) { return true }
-        if !rstRcvd.isEmpty, !defaults.contains(rstRcvd) { return true }
+        if !rstRcvd.isEmpty, !defaults.contains(rstRcvd), !rstRcvdIsHeard { return true }
         return false
     }
 
@@ -121,17 +121,84 @@ final class EntryState {
     /// field the operator typed in is never touched; a field the app owns
     /// takes the new offer, or empties where there no longer is one. Writes
     /// only what moved: the row observes these on every call keystroke.
+    ///
+    /// What was heard off the air (`offerHeard`) outranks these offers: a
+    /// field holding it is left alone here, as a typed one is.
     func offerElements(_ offers: [String: ContestPrefill.Offer]) {
-        for id in Array(elementOrigins.keys) where offers[id] == nil {
+        for id in Array(elementOrigins.keys) where offers[id] == nil && elementOrigins[id] != .heard {
             elementValues.removeValue(forKey: id)
             elementOrigins.removeValue(forKey: id)
         }
         for (id, offer) in offers where !offer.value.isEmpty {
+            guard elementOrigins[id] != .heard else { continue }
             guard elementOrigins[id] != nil || elementValues[id] == nil else { continue }
             let origin: ExchangeOrigin = offer.source == .callHistory ? .callHistory : .ownLog
             if elementValues[id] != offer.value { elementValues[id] = offer.value }
             if elementOrigins[id] != origin { elementOrigins[id] = origin }
         }
+    }
+
+    // MARK: The exchange heard off the air (design 2026-12-09, "Exchange offered")
+
+    /// The call the heard offers on the row were read for; nil with none.
+    private(set) var heardOfferCall: String?
+    /// The received number and report as last offered from the air; the
+    /// field is still the offer while it holds exactly that. Those two
+    /// fields bind straight to their text, so the value is the ownership.
+    private(set) var heardSerialRcvd: String?
+    private(set) var heardRSTRcvd: String?
+
+    var serialRcvdIsHeard: Bool { heardSerialRcvd.map { !$0.isEmpty && $0 == serialRcvd } ?? false }
+    var rstRcvdIsHeard: Bool { heardRSTRcvd.map { !$0.isEmpty && $0 == rstRcvd } ?? false }
+    func elementIsHeard(_ id: String) -> Bool { elementOrigins[id] == .heard }
+
+    /// Whether any field on the row shows what was heard.
+    var hasHeardOffer: Bool {
+        serialRcvdIsHeard || rstRcvdIsHeard || elementOrigins.values.contains(.heard)
+    }
+
+    /// Offer what was heard for `call`, by element id (`RTTYExchangeReader`),
+    /// into `form`'s fields. Ranks above every prefill and below the
+    /// operator: a field he typed in is never touched; an empty field, one
+    /// holding a prefill offer, or one holding an earlier heard offer takes
+    /// it. The report goes only over the mode's default or an earlier heard
+    /// report. Returns the ids written.
+    @discardableResult
+    func offerHeard(_ values: [String: String], call: String, form: ContestEntryForm,
+                    defaultRST: String) -> [String] {
+        if heardOfferCall != call { heardOfferCall = call }
+        var written: [String] = []
+        for (id, value) in values.sorted(by: { $0.key < $1.key }) where !value.isEmpty {
+            if id == form.rst?.id {
+                guard rstRcvd.isEmpty || rstRcvd == defaultRST || rstRcvdIsHeard else { continue }
+                if rstRcvd != value { rstRcvd = value }
+                heardRSTRcvd = value
+            } else if id == form.serial?.id {
+                guard serialRcvd.isEmpty || serialRcvdIsHeard else { continue }
+                if serialRcvd != value { serialRcvd = value }
+                heardSerialRcvd = value
+            } else {
+                guard elementOrigins[id] != nil || elementValues[id] == nil else { continue }
+                if elementValues[id] != value { elementValues[id] = value }
+                if elementOrigins[id] != .heard { elementOrigins[id] = .heard }
+            }
+            written.append(id)
+        }
+        return written
+    }
+
+    /// Take back every heard offer still showing — its call has left the
+    /// field. The report goes back to `defaultRST`.
+    func clearHeardOffers(defaultRST: String) {
+        for (id, origin) in elementOrigins where origin == .heard {
+            elementValues.removeValue(forKey: id)
+            elementOrigins.removeValue(forKey: id)
+        }
+        if serialRcvdIsHeard { serialRcvd = "" }
+        if rstRcvdIsHeard { rstRcvd = defaultRST }
+        heardSerialRcvd = nil
+        heardRSTRcvd = nil
+        heardOfferCall = nil
     }
 
     private var hasElementText: Bool {
@@ -167,6 +234,9 @@ final class EntryState {
         case ownLog
         case callHistory
         case spot
+        /// Read off the air from what the station in the call field sent,
+        /// by the RTTY decoder (design 2026-12-09, "Exchange offered").
+        case heard
     }
 
     private(set) var exchangeOrigin: ExchangeOrigin = .ownLog
@@ -700,6 +770,9 @@ final class EntryState {
         notesTyped = ""
         elementValues = [:]
         elementOrigins = [:]
+        heardOfferCall = nil
+        heardSerialRcvd = nil
+        heardRSTRcvd = nil
         exchange = ""
         exchangeIsAutoFilled = false
         exchangeStatus = .idle

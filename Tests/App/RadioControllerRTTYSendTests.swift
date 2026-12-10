@@ -543,4 +543,53 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         XCTAssertEqual(RadioController.rttyTestText(myCall: "ke5cw"), "RYRYRYRY KE5CW")
         XCTAssertEqual(RadioController.rttyTestText(myCall: "  "), "RYRYRYRY")
     }
+
+    // MARK: Align (⇧⌘T; design "Tuning")
+
+    /// With the squelch open, the shown mark moves by the offset rounded to
+    /// 1 Hz — on lower sideband down the band for a signal higher in the
+    /// audio — and the dial commanded is that mark's.
+    func testAlignTunesTheSignalOntoTheMarkers() {
+        let r = rig()
+        let mark = Self.dial - 2125
+        XCTAssertEqual(r.radio.radioState?.frequencyHz, mark, "precondition: the mark is shown")
+        let outcome = r.radio.alignRTTY(squelchOpen: true, offsetHz: 23.6)
+        XCTAssertEqual(outcome, .tuned(fromHz: mark, toHz: mark - 24))
+        XCTAssertEqual(r.driver.frequencies, [Self.dial - 24], "the dial for that mark")
+        XCTAssertTrue(r.driver.calls.isEmpty, "nothing keyed")
+    }
+
+    func testAlignDoesNothingWithTheSquelchShut() {
+        let r = rig()
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: false, offsetHz: 23.6),
+                       .refused(RadioController.alignNoSignalReason))
+        XCTAssertTrue(r.driver.frequencies.isEmpty)
+    }
+
+    func testAlignDoesNothingOnTune() {
+        let r = rig()
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: true, offsetHz: 0.4),
+                       .refused(RadioController.alignOnTuneReason))
+        XCTAssertTrue(r.driver.frequencies.isEmpty)
+    }
+
+    /// Every QSY stops a message on the air, so Align mid-message is refused
+    /// and the message goes on, keyed, untouched.
+    func testAlignMidMessageLeavesTheMessageAlone() {
+        let r = rig()
+        r.radio.sendRTTY("CQ RU KE5CW KE5CW", settings: r.settings)
+        XCTAssertTrue(r.radio.rttyIsSending)
+        XCTAssertEqual(r.radio.alignRTTY(squelchOpen: true, offsetHz: 23.6),
+                       .refused(RadioController.alignSendingReason))
+        XCTAssertTrue(r.driver.frequencies.isEmpty, "no QSY")
+        XCTAssertEqual(r.driver.calls, [.transmit], "the message is not stopped")
+        XCTAssertTrue(r.driver.keyed)
+        XCTAssertTrue(r.radio.rttyIsSending)
+    }
+
+    func testAlignOutsideRTTYIsRefused() {
+        let radio = RadioController()
+        XCTAssertEqual(radio.alignRTTY(squelchOpen: true, offsetHz: 23.6),
+                       .refused(RadioController.alignNotRTTYReason))
+    }
 }

@@ -723,7 +723,9 @@ final class EntryFlow {
         // the call field — it never logs, so filling it here is always safe;
         // from the exchange field ESM reads the cursor as "I have him", and a
         // row filled with a county could log on the same keystroke.
-        if context.cursor == .call, entry.callNormalized.isEmpty {
+        // A call heard while running is not taken: Return there is the CQ,
+        // ghost or no ghost (ruling R19). Space still takes it.
+        if context.cursor == .call, entry.callNormalized.isEmpty, !ghostIsHeardWhileRunning {
             takeCallFrame(context)
         }
 
@@ -931,9 +933,15 @@ final class EntryFlow {
             callbook: stamp,
             notes: note.isEmpty ? nil : note
         )
+        // What was heard becomes the entry by being logged.
+        if let form, entry.hasHeardOffer {
+            let ids = heardFields(form).sorted().joined(separator: " ")
+            RTTYStore.log.notice("offer accepted: \(row.call, privacy: .public) logged with \(ids, privacy: .public) as heard")
+        }
         document.append(qsos: [row], undoManager: undoManager)
         entry.pendingExchanges.removeValue(forKey: entry.callNormalized)
         entry.clearForNextContact(modeClass: context.modeClass)
+        heardFieldsShown = []
         refreshSCPMatches()
         return .logged(rows: [row], transmission: .silent)
     }
@@ -943,6 +951,7 @@ final class EntryFlow {
     func revalidate(_ context: Context) {
         var reading: ContestEntryForm.Reading?
         if let form = contestForm {
+            noteHeardOffersTypedOver(form)
             reading = entry.revalidate(
                 form: form,
                 log: document.log,
@@ -1009,6 +1018,26 @@ final class EntryFlow {
         revalidate(context)
     }
 
+    /// The fields showing a heard offer at the last look — so the moment the
+    /// operator types over one is logged.
+    @ObservationIgnored private var heardFieldsShown: Set<String> = []
+
+    private func heardFields(_ form: ContestEntryForm) -> Set<String> {
+        var ids = Set(form.all.map(\.id).filter { entry.elementIsHeard($0) })
+        if let rst = form.rst, entry.rstRcvdIsHeard { ids.insert(rst.id) }
+        if let serial = form.serial, entry.serialRcvdIsHeard { ids.insert(serial.id) }
+        return ids
+    }
+
+    private func noteHeardOffersTypedOver(_ form: ContestEntryForm) {
+        let now = heardFields(form)
+        let gone = heardFieldsShown.subtracting(now)
+        if !gone.isEmpty, entry.heardOfferCall != nil {
+            RTTYStore.log.notice("offer replaced by the operator: \(gone.sorted().joined(separator: " "), privacy: .public)")
+        }
+        heardFieldsShown = now
+    }
+
     /// The station left the row without a contact — the VFO moved on. The
     /// same bookkeeping as arriving at a new one, with nobody arriving.
     func stationLeft(_ context: Context) {
@@ -1024,7 +1053,34 @@ final class EntryFlow {
     /// The spot under the VFO, or nil. Written by the view on every VFO
     /// change while searching; never touches the call field.
     func updateCallFrame(_ spot: Spot?) {
-        if entry.callFrame != spot { entry.callFrame = spot }
+        spotFrame = spot
+        chooseCallFrame()
+    }
+
+    /// The best call the RTTY decoder heard (`RTTYGhost.best`), or nil —
+    /// written by the RTTY pane's wiring as the calls heard, the mode, the
+    /// transmitter and the clock move. Never touches the call field.
+    func updateHeardFrame(_ heard: RTTYHeardCall?, atKHz kHz: Double?) {
+        let frame = heard.map {
+            (spot: Spot(call: $0.call, freqKHz: kHz ?? 0, spotter: "", comment: "",
+                        receivedAt: $0.heardAt, source: .heard), heardAt: $0.heardAt)
+        }
+        if frame?.spot != heardFrame?.spot || frame?.heardAt != heardFrame?.heardAt { heardFrame = frame }
+        chooseCallFrame()
+    }
+
+    /// The spot under the VFO, as the view last said.
+    @ObservationIgnored private var spotFrame: Spot?
+    /// The call heard on offer as the ghost, and when it was heard.
+    @ObservationIgnored private var heardFrame: (spot: Spot, heardAt: Date)?
+    /// The clock the ghost's 30 seconds are measured on; tests turn it.
+    @ObservationIgnored var now: () -> Date = { Date() }
+
+    /// The ghost the empty call field shows, of the two (`RTTYGhost.frame`).
+    private func chooseCallFrame() {
+        let chosen = RTTYGhost.frame(spot: spotFrame, heard: heardFrame?.spot, heardAt: heardFrame?.heardAt,
+                                     running: document.log.operatingMode == .run, now: now())
+        if entry.callFrame != chosen { entry.callFrame = chosen }
     }
 
     /// Space, or Return under ESM, in an empty call field: the frame's call
@@ -1037,9 +1093,61 @@ final class EntryFlow {
         stationChanged(
             to: spot.call, context,
             spotCounty: context.offersSpotCounty ? spot.county : nil,
-            atKHz: spot.freqKHz
+            // A call heard with no frequency known carries none: the erase
+            // rule has nothing to measure from.
+            atKHz: spot.source == .heard && spot.freqKHz <= 0 ? nil : spot.freqKHz
         )
+        if spot.source == .heard {
+            RTTYStore.log.notice("call taken: \(spot.call, privacy: .public) (\(RTTYTakeHow.ghost.rawValue, privacy: .public))")
+        }
         return true
+    }
+
+    /// Whether the ghost showing is a call heard while running — the one
+    /// ghost Return never takes (ruling R19): in Run, Return on an empty
+    /// call field is the CQ, as it is with no ghost.
+    private var ghostIsHeardWhileRunning: Bool {
+        document.log.operatingMode == .run && entry.callFrame?.source == .heard
+    }
+
+    // MARK: The calls heard in RTTY
+
+    /// ⇧⌘Return on the selected call heard, or a click on a call: the call
+    /// goes into the field as a spot click arrives — a deliberate move to a
+    /// new station, so what was copied for the last one is kept under his
+    /// call. No frequency travels with it: tuning never erases it.
+    func takeHeardCall(_ call: String, how: RTTYTakeHow, _ context: Context) {
+        let call = call.trimmingCharacters(in: .whitespaces).uppercased()
+        guard !call.isEmpty else { return }
+        stationChanged(to: call, context)
+        RTTYStore.log.notice("call taken: \(call, privacy: .public) (\(how.rawValue, privacy: .public))")
+    }
+
+    /// Words heard for the station in the call field — the transmission's
+    /// (`RTTYOfferWords`) or one clicked — matched against the contest's
+    /// exchange (`RTTYExchangeReader`) and offered in its fields
+    /// (`EntryState.offerHeard`). Only for a contest that is its own exchange
+    /// spec, and only with a call in the field. A word that fits no field
+    /// does nothing.
+    func offerHeardExchange(_ words: [String], clicked: Bool = false, _ context: Context) {
+        let call = entry.callNormalized
+        guard let form = contestForm, !call.isEmpty, !words.isEmpty else { return }
+        let side = contestReading?.workedSide
+            ?? form.read(call: call, values: entry.values(for: form)).workedSide
+        let values = RTTYExchangeReader.read(words: words, form: form, workedSide: side)
+        guard !values.isEmpty else { return }
+        let before = entry.values(for: form)
+        let written = entry.offerHeard(values, call: call, form: form, defaultRST: context.modeClass.defaultRST)
+        let changed = written.filter { before[$0] != values[$0] }
+        if !changed.isEmpty {
+            let text = changed.map { "\($0)=\(values[$0] ?? "")" }.joined(separator: " ")
+            RTTYStore.log.notice("offer made for \(call, privacy: .public)\(clicked ? " (click)" : "", privacy: .public): \(text, privacy: .public)")
+        }
+        let refused = values.keys.filter { !written.contains($0) }.sorted()
+        if !refused.isEmpty {
+            RTTYStore.log.notice("offer not made for \(call, privacy: .public): \(refused.joined(separator: " "), privacy: .public) already the operator's")
+        }
+        revalidate(context)
     }
 
     /// N1MM: "If you tune the VFO outside that range, any call-sign captured
@@ -1068,7 +1176,7 @@ final class EntryFlow {
         // "something he copied".
         let pending = EntryState.Pending(
             exchange: entry.exchangeIsAutoFilled ? "" : entry.exchange,
-            serialRcvd: entry.serialRcvd,
+            serialRcvd: entry.serialRcvdIsHeard ? "" : entry.serialRcvd,
             nameRcvd: entry.nameIsAutoFilled ? "" : entry.nameRcvd,
             memberRcvd: entry.memberIsAutoFilled ? "" : entry.memberRcvd,
             elements: entry.typedElementValues
@@ -1128,6 +1236,11 @@ final class EntryFlow {
         // into a field the operator has not typed in, and leaves with the
         // call it was for.
         if let form = contestForm {
+            // What was heard belongs to the call it was heard for: a new
+            // call in the field takes it back, before anything is offered.
+            if let heardFor = entry.heardOfferCall, heardFor != call {
+                entry.clearHeardOffers(defaultRST: context.modeClass.defaultRST)
+            }
             if !call.isEmpty, entry.typedElementValues.isEmpty, entry.serialRcvd.isEmpty,
                let pending = entry.pendingExchanges[call] {
                 entry.restorePending(pending)

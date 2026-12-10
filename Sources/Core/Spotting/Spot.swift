@@ -15,6 +15,10 @@ enum SpotSource: String, Codable, Sendable {
     /// POTA's activator board — the spot carries the activator's park, which
     /// is what a hunter pounces for (spec 2026-08-25 decision 3).
     case pota
+    /// A call the RTTY decoder heard, drawn as the ghost call (design
+    /// 2026-12-09, "Ghost call"). Never in the spot store: it lives only in
+    /// the entry row's call frame.
+    case heard
 }
 
 /// One spot. Identity is call + band, so a re-spot of the same station

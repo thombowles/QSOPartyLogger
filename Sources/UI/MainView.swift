@@ -573,7 +573,9 @@ struct MainView: View {
         RTTYPaneSlot(
             store: rttyStore, radio: radio, document: document, flow: flow, spotStore: spotStore,
             qsyToleranceHz: settings.tuningToleranceHz.hz(for: .digital),
-            status: rttyCallStatus
+            status: rttyCallStatus,
+            context: { operatingContext },
+            onTakeCall: { takeHeardCall($0, how: .click) }
         )
     }
 
@@ -2672,7 +2674,8 @@ struct MainView: View {
                 option: option,
                 focus: focus,
                 repeatRunning: repeatTask != nil,
-                decodeListLive: decodeListLive()
+                decodeListLive: decodeListLive(),
+                rttyPaneLive: rttyStore.status != .hidden
             )
             Self.keyLog.log("\(KeyDiagnostics.traceLine(keyCode: event.keyCode, command: command, shift: shift, option: option, focus: focus, response: response), privacy: .public)")
             if focus == .document {
@@ -2689,6 +2692,9 @@ struct MainView: View {
                 // holds it for WSJT-X — only while the link is up.
                 DecodeListOwnership.shared.haltTransmitIfLinked()
             }
+            // Esc, after the abort: a call picked in the RTTY pane is let go
+            // and its held text appears (ruling R20).
+            if response.releasesHeardSelection { rttyStore.releaseSelection(because: "Esc") }
             if let action = response.action { perform(action) }
             return response.consumesEvent ? nil : event
         }
@@ -2777,7 +2783,23 @@ struct MainView: View {
         // holds the list and it is on screen (`decodeListLive`).
         case .moveDecodeSelection(let delta): DigitalLink.shared.moveSelection(by: delta)
         case .answerDecode: DigitalLink.shared.answerSelected()
+        // The same chords while the RTTY pane shows: its calls heard.
+        case .moveHeardSelection(let delta): rttyStore.moveSelection(by: delta)
+        case .takeHeardCall:
+            if let call = rttyStore.selectedCall { takeHeardCall(call, how: .key) }
+        // ⇧⌘T: the signal onto the markers.
+        case .alignRTTY:
+            radio.alignRTTY(squelchOpen: rttyStore.isSquelchOpen, offsetHz: rttyStore.offsetHz)
         }
+    }
+
+    /// A call heard taken — ⇧⌘Return on the selection, or a click on a call
+    /// in the pane: into the call field, the selection let go, the cursor in
+    /// the call field.
+    private func takeHeardCall(_ call: String, how: RTTYTakeHow) {
+        flow.takeHeardCall(call, how: how, operatingContext)
+        rttyStore.releaseSelection(because: "\(call) taken")
+        focusedField = .call
     }
 
     /// Whether this window holds the decode list and its panel is on screen —

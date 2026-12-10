@@ -128,6 +128,28 @@ final class RTTYStore {
     private(set) var tones: RTTYTones = .lowerSideband
     private(set) var isTransmitting = false
 
+    // MARK: The calls heard, picked (design "Keys"; ruling R20)
+
+    /// The call ⇧⌘↑ / ⇧⌘↓ have selected in the row, nil when none. While
+    /// one is selected the text holds still (`shownLines`).
+    private(set) var selectedCall: String?
+    /// The lines as they stood when the selection began — decoding goes on
+    /// in `lines` underneath; nil while nothing is selected.
+    private(set) var heldLines: [RTTYLine]?
+    /// What the pane's text shows: held while a call is selected, so the
+    /// selection does not scroll away; every line since appears, in order,
+    /// on release (bounded by `lineLimit`, as `lines` is).
+    var shownLines: [RTTYLine] { heldLines ?? lines }
+    /// When this station's last transmission ended — in Run the ghost is a
+    /// call heard since then (ruling R19). Nil before the first.
+    private(set) var transmissionEndedAt: Date?
+    /// The newest state of the latest transmission heard — what the offered
+    /// exchange reads as it arrives.
+    private(set) var latestHeardLine: RTTYLine?
+    /// Turns once a second while there are calls heard, so the ghost is
+    /// chosen again as a heard call ages past `RTTYGhost.outranksSpotSeconds`.
+    private(set) var clockTick = 0
+
     /// Both peaks on the markers, with a signal there to say so.
     var isOnTune: Bool { isSquelchOpen && abs(offsetHz) <= Self.onTuneHz }
 
@@ -282,17 +304,22 @@ final class RTTYStore {
         if spectrum != update.spectrum { spectrum = update.spectrum }
         if isSquelchOpen != update.isSquelchOpen { isSquelchOpen = update.isSquelchOpen }
         if update.isSquelchOpen, offsetHz != update.offsetHz { offsetHz = update.offsetHz }
-        guard !isTransmitting else { return }
-        for burst in update.bursts { take(burst) }
+        for burst in update.bursts { receive(burst) }
     }
 
-    private func take(_ burst: RTTYBurst) {
-        guard !burst.characters.isEmpty else { return }
+    /// One transmission heard, new or rewritten — the pipeline's path in;
+    /// tests hand bursts here directly. Nothing is taken while this station
+    /// transmits.
+    func receive(_ burst: RTTYBurst) {
+        guard !isTransmitting, !burst.characters.isEmpty else { return }
         let at = now()
         if let i = lines.lastIndex(where: { $0.id == burst.id }) {
             lines[i].characters = burst.characters
+            latestHeardLine = lines[i]
         } else {
-            append(RTTYLine(id: burst.id, time: at, characters: burst.characters, isOwn: false))
+            let line = RTTYLine(id: burst.id, time: at, characters: burst.characters, isOwn: false)
+            append(line)
+            latestHeardLine = line
         }
         guard !spentBursts.contains(burst.id) else { return }
         if finder == nil { finder = callLists.finder() }
@@ -338,6 +365,7 @@ final class RTTYStore {
             heard.insert(call, at: 0)
         }
         if heard.count > Self.heardLimit { heard.removeLast(heard.count - Self.heardLimit) }
+        releaseIfTheSelectionLeft()
     }
 
     private func append(_ line: RTTYLine) {
@@ -357,6 +385,7 @@ final class RTTYStore {
     func setTransmitting(_ on: Bool) {
         guard on != isTransmitting else { return }
         isTransmitting = on
+        if !on { transmissionEndedAt = now() }
         pipeline?.setPaused(on)
         // The quiet the stall check measures starts again when the pause ends.
         if !on, let pipeline {
@@ -379,6 +408,66 @@ final class RTTYStore {
         }
         contributions = []
         if !heard.isEmpty { heard = [] }
+        releaseIfTheSelectionLeft()
+    }
+
+    // MARK: Picking a call heard (design "Keys"; ruling R20)
+
+    /// ⇧⌘↓ / ⇧⌘↑, as the decode list moves: the first press selects the
+    /// newest call; after that the selection moves and clamps at either end
+    /// of the row (`DecodeList.moveSelection`). Selecting holds the text.
+    func moveSelection(by delta: Int) {
+        guard !heard.isEmpty else { return }
+        let target: String
+        if let selectedCall, let current = heard.firstIndex(where: { $0.call == selectedCall }) {
+            let (sum, overflow) = current.addingReportingOverflow(delta)
+            let index = overflow ? (delta < 0 ? 0 : heard.count - 1) : sum
+            target = heard[min(max(index, 0), heard.count - 1)].call
+        } else {
+            target = heard[0].call
+        }
+        select(target)
+    }
+
+    /// Select `call`, which must be in the row; the text holds from now.
+    func select(_ call: String) {
+        guard heard.contains(where: { $0.call == call }), selectedCall != call else { return }
+        if heldLines == nil { heldLines = lines }
+        selectedCall = call
+    }
+
+    /// Let go of the selection, if there is one: the lines decoded while it
+    /// was held appear, in order. `why` is for the log.
+    func releaseSelection(because why: String) {
+        guard selectedCall != nil || heldLines != nil else { return }
+        let held = lines.count - (heldLines?.count ?? lines.count)
+        Self.log.notice("calls heard: selection \(self.selectedCall ?? "-", privacy: .public) released (\(why, privacy: .public)); \(max(0, held), privacy: .public) held lines shown")
+        selectedCall = nil
+        heldLines = nil
+    }
+
+    /// A contact was logged: its call leaves the row — that one call, not
+    /// the row (design: "A call leaves the row when it is logged") — and a
+    /// selection is let go.
+    func contactLogged(_ call: String) {
+        let call = call.trimmingCharacters(in: .whitespaces).uppercased()
+        if heard.contains(where: { $0.call == call }) {
+            heard.removeAll { $0.call == call }
+            Self.log.notice("calls heard: \(call, privacy: .public) logged, out of the row")
+        }
+        releaseSelection(because: "a contact logged")
+    }
+
+    private func releaseIfTheSelectionLeft() {
+        guard let selectedCall, !heard.contains(where: { $0.call == selectedCall }) else { return }
+        releaseSelection(because: "\(selectedCall) left the row")
+    }
+
+    /// The ghost from the calls heard (`RTTYGhost.best`), judged by
+    /// `status` — the band map's verdict — in Run or not.
+    func ghost(status: (String) -> SpotStatus, running: Bool) -> RTTYHeardCall? {
+        RTTYGhost.best(in: heard, status: status, myCall: callLists.myCall, running: running,
+                       transmissionEndedAt: transmissionEndedAt, isTransmitting: isTransmitting)
     }
 
     /// The radio's dial as it reports it — never the shown mark, which jumps
@@ -441,7 +530,10 @@ final class RTTYStore {
     private func startStallTimer() {
         stallTimer?.invalidate()
         let timer = Timer(timeInterval: Self.stallCheckInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkForStall() }
+            MainActor.assumeIsolated {
+                self?.checkForStall()
+                if let self, !self.heard.isEmpty { self.clockTick &+= 1 }
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         stallTimer = timer

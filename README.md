@@ -209,15 +209,15 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 
 | Keys | Action |
 | --- | --- |
-| `Enter` | Log the QSO (or send the next ESM message, or run a typed QSY command). In the empty call field under ESM with a ghost call showing, take it — call and county — and call him |
-| `Space` | In an empty call field showing a ghost call: take it (call and county) and stay put. Otherwise cycle Call → Exchange → Call — via QSO number and Name ahead of the exchange, and the member number/power (Skeeter #, BB #) after it, where the party uses them. Signal reports are stepped over |
+| `Enter` | Log the QSO (or send the next ESM message, or run a typed QSY command). In the empty call field under ESM with a ghost call showing, take it — call and county — and call him; in RTTY while running, a call heard as the ghost is not taken and Return sends the CQ |
+| `Space` | In an empty call field showing a ghost call — a spot under the VFO, or in RTTY a call heard: take it (call and county) and stay put. Otherwise cycle Call → Exchange → Call — via QSO number and Name ahead of the exchange, and the member number/power (Skeeter #, BB #) after it, where the party uses them. Signal reports are stepped over |
 | `Tab` | Walk every field, reports included — landing in one selects the S digit, so 599 → 579 is one keystroke |
 | `Space` in an ARRL contest or Winter Field Day | Walk the required fields the station in the call field sends, in air order — Sweepstakes: Nr → Prec → Check → Section — then back to the call. Reports are stepped over; a field that station does not send is skipped (`Tab` still reaches it) |
 | `Tab` to **P2P park(s)** | During a POTA activation, the other station's park reference(s). Deliberately outside the `Space` cycle — most contacts aren't park-to-park — so `Space` from it returns to the call |
 | `F12` | Wipe the entry fields and start over |
 | `F1`–`F8` | Send the message in that slot (Run or S&P set) — CW text on CW; on phone, the voice memory recorded on this Mac (or the radio's own, if that source is chosen); in RTTY, the RTTY set's text as [RTTY tones](#sending-rtty). The button shows what it will send: the expanded text, or `M4 AGN?`. A second key during a recording replaces it; during an RTTY message it waits for that message to end. In FT8, FT4 and PSK31 the keys send nothing, and the line under them says so |
 | `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone, the RTTY tab in RTTY. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
-| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet |
+| `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet. With the RTTY pane showing it then also lets go of a call picked in the calls heard, and the held text appears |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
 | `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it |
@@ -234,8 +234,9 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘B` | Toggle the band map window — remembered: a log opened next time brings the map back if it was up, where it was |
 | `⇧⌘B` | Bolt the band map to the side of its log window — it moves, raises and hides with the window and can't be dragged off — or set it free. Bolting opens the map if it's closed |
 | `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Only the list's position and size are remembered: nothing opens, and WSJT-X is never started, until ⇧⌘F or Connect. After **Help › Disconnect WSJT-X** one ⇧⌘F shows the list and connects again |
-| `⇧⌘↑` / `⇧⌘↓` | Move the selection through the decode list, from the log window — the list never takes the keyboard |
-| `⇧⌘Return` | Answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
+| `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
+| `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
+| `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal, while a message is on the air, or outside RTTY |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
 | `⇧⌘S` | Spot — yourself in Run, the call field in S&P — to the DX cluster, the QSO Party Hub and POTA, whichever apply, from one sheet |
@@ -478,8 +479,9 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not running.
   Type `FT8`, put the radio in another mode, or start the decode list (⇧⌘F),
   and the pane goes, the receive stream stops and the calls heard are emptied.
-  An FT8 operator who never types `RTTY` never sees it. The pane has no key of
-  its own.
+  An FT8 operator who never types `RTTY` never sees it. There is no key to show
+  or hide it; while it shows, the decode list's three keys work its calls
+  heard, and ⇧⌘T aligns (below). The keyboard never leaves the entry row.
 - **The frequency is the mark.** While the pane shows, the frequency in the
   radio bar, on the band map, in every contact logged, in every spot sent and
   in the CQ memory (⌘J) is the **mark**, not the radio's dial — on a Flex,
@@ -498,13 +500,50 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   history file, the log, spots) and recognised only by its shape and where it
   was sent carries a `?`. Your own call is never listed. Nothing is added while
   the radio transmits, and the row empties on a QSY of more than the digital
-  tuning tolerance (Setup) from where the calls were heard.
+  tuning tolerance (Setup) from where the calls were heard. A call leaves the
+  row when you log it — that call only.
+- **Picking a call heard.** **⇧⌘↓ / ⇧⌘↑** move a selection through the row
+  (the first press picks the newest; it stops at either end) and
+  **⇧⌘Return** puts the selected call in the call field — the decode list's
+  keys, which go to the pane whenever it shows. While a call is selected the
+  text holds still so it cannot scroll away; decoding carries on underneath,
+  and everything held appears, in order, when the selection is let go: by
+  taking the call, by `Esc` (which still aborts whatever is on the air first),
+  by logging a contact, or by the call leaving the row.
+- **The ghost call.** With the call field empty, the best call heard is drawn
+  in it as a ghost — a new multiplier first, then a new station, newest first;
+  never a dupe, never your own call. It is only a suggestion: nothing is put in
+  the call field until you take it. Searching, it behaves exactly as a spot
+  under the VFO does — **Space** takes it, and so does Return under ESM — and a
+  call heard in the last 30 seconds is shown ahead of the spot under the VFO.
+  **Running, the ghost is a call heard since your last transmission ended,
+  Space takes it, and Return in an empty call field still sends your CQ.** It
+  is not tied to the band map's ghost-call option, which is for spots.
+- **Click.** A click on a call heard — in the text or in the row — does what
+  ⇧⌘Return does. A click on any other word offers it to the exchange field it
+  fits (a state in State/Province, a number in Nr); a word that fits no field
+  does nothing. A click never takes the keyboard from the entry row.
+- **Exchange offered.** With a call in the field, what that station sends next
+  is read against the contest's exchange and put in the fields **in blue** —
+  `TOO` read as `599`, a number sent in letters as its figures. Typing in a field
+  makes it yours, and no later transmission writes over it; logging takes what
+  is there. Heard off the air ranks above what the app already knew of the
+  station (grey: this log, earlier logs, the call history file) and below
+  anything you typed. A new call in the field takes the offer back. This is for
+  contests that are their own exchange spec, the Roundup among them.
 - **Tuning.** The header shows the mark, a small spectrum of the audio around
   the two tones with a marker on each, and — while a signal is there — how far
   it is off them. The badge reads **On tune** within 10 Hz, **Receiving** while
   audio is arriving, or says in so many words why nothing is being decoded: no
   receive audio from this radio, still waiting for the radio's audio, or the
-  radio's own reason for refusing the stream (hover for all of it).
+  radio's own reason for refusing the stream (hover for all of it). The
+  decoder follows a signal up to 60 Hz off; your transmit frequency never moves
+  by itself. **⇧⌘T (Align)** retunes the radio so the signal sits on the
+  markers — the mark moved by the offset shown, to the hertz. It does nothing
+  with no signal, while a message is on the air (any QSY would stop it), or
+  already on tune; each press and each refusal is in the log (category
+  `rtty`). An Align moves at most 60 Hz, inside the default digital tuning
+  tolerance (300 Hz), so Run stays Run.
 
 **RTTY messages.** Messages → **RTTY** (⇧⌘Y) holds a third set of F1–F8
 texts, Run and Search & Pounce, beside the CW and phone sets — stored in the log
@@ -2179,7 +2218,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4955 unit tests**, none of which need hardware, a network or a microphone —
+**5003 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

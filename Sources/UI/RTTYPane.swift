@@ -21,11 +21,15 @@ struct RTTYPaneSlot: View {
     let qsyToleranceHz: Int
     /// The band map's verdict on a call, at the frequency the pane is on.
     let status: (String) -> SpotStatus
+    /// The entry row's context, for an offer made from what was heard.
+    var context: () -> EntryFlow.Context = { EntryFlow.Context() }
+    /// A call clicked, in the text or the row: what ⇧⌘Return does.
+    var onTakeCall: (String) -> Void = { _ in }
 
     private var isShown: Bool { store.status != .hidden }
 
     var body: some View {
-        radioWired
+        entryWired
             .onChange(of: superCheckKey) { if isShown { store.callLists.superCheck = superCheckCalls } }
             .onChange(of: callHistoryKey) { if isShown { store.callLists.callHistory = callHistoryCalls } }
             .onChange(of: logKey) { if isShown { store.callLists.log = logCalls } }
@@ -34,12 +38,89 @@ struct RTTYPaneSlot: View {
             .onChange(of: document.log.partyID) { refreshAllLists() }
     }
 
+    /// The pane's reach into the entry row: the ghost call, the offered
+    /// exchange, and a logged call leaving the row. Never writes the call
+    /// field — only a key or a click does (design, anti-goals).
+    private var entryWired: some View {
+        radioWired
+            .onChange(of: ghostKey) { refreshGhost() }
+            .onChange(of: store.latestHeardLine) { offerFromTheAir() }
+            // A contact logged — not the pane appearing, which moves the key
+            // from -1 to the log's count.
+            .onChange(of: logKey) { old, new in
+                if isShown, old >= 0, new > old, let call = document.log.qsos.last?.call {
+                    store.contactLogged(call)
+                }
+            }
+    }
+
+    /// Everything the ghost depends on, as one value to watch: the calls
+    /// heard and their verdicts, the mode, the transmitter, the clock.
+    private struct GhostKey: Equatable {
+        var shown: Bool
+        var heard: [RTTYHeardCall]
+        var verdicts: [SpotStatus]
+        var running: Bool
+        var transmitting: Bool
+        var endedAt: Date?
+        var tick: Int
+        var kHz: Int?
+    }
+
+    private var ghostKey: GhostKey {
+        GhostKey(shown: isShown, heard: store.heard, verdicts: isShown ? store.heard.map { status($0.call) } : [],
+                 running: document.log.operatingMode == .run, transmitting: store.isTransmitting,
+                 endedAt: store.transmissionEndedAt, tick: store.clockTick,
+                 kHz: radio.radioState?.frequencyHz)
+    }
+
+    private func refreshGhost() {
+        guard isShown else {
+            flow.updateHeardFrame(nil, atKHz: nil)
+            return
+        }
+        let best = store.ghost(status: status, running: document.log.operatingMode == .run)
+        flow.updateHeardFrame(best, atKHz: radio.radioState.map { Double($0.frequencyHz) / 1000 })
+    }
+
+    /// The newest transmission heard, read for the station in the call
+    /// field and offered in its exchange fields.
+    private func offerFromTheAir() {
+        guard isShown, let line = store.latestHeardLine, !line.isOwn else { return }
+        guard let words = RTTYOfferWords.words(in: line.text, call: flow.entry.callNormalized,
+                                               otherCalls: Set(store.heard.map(\.call))) else { return }
+        flow.offerHeardExchange(words, context())
+    }
+
+    /// A word clicked in the text: a call heard is taken, as ⇧⌘Return takes
+    /// it; any other word is offered to the exchange field it fits.
+    private func wordClicked(_ word: String) {
+        switch Self.click(on: word, heard: store.heard.map(\.call)) {
+        case .take(let call): onTakeCall(call)
+        case .offer(let word): flow.offerHeardExchange([word], clicked: true, context())
+        }
+    }
+
+    enum Click: Equatable {
+        case take(String)
+        case offer(String)
+    }
+
+    /// What a click on `word` does: a call in the row of calls heard is
+    /// taken; anything else is offered (and does nothing where it fits no
+    /// field).
+    static func click(on word: String, heard: [String]) -> Click {
+        let word = word.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return heard.contains(word) ? .take(word) : .offer(word)
+    }
+
     /// The pane, following the radio — split from the lists' wiring for the
     /// type-checker's budget.
     private var radioWired: some View {
         VStack(spacing: 0) {
             if isShown {
-                RTTYPane(store: store, radio: radio, status: status)
+                RTTYPane(store: store, radio: radio, status: status,
+                         onWord: wordClicked, onCall: onTakeCall)
                 Divider()
             }
         }
@@ -117,11 +198,17 @@ struct RTTYPaneSlot: View {
 }
 
 /// The pane itself: the tuning header, the text, and the calls heard. No
-/// control of its own — the keys on the calls heard come with them.
+/// control that takes the keyboard: the keys on the calls heard are the log
+/// window's (⇧⌘↑ ⇧⌘↓ ⇧⌘Return), and a click on a word or a call acts
+/// without moving the focus from the entry row.
 struct RTTYPane: View {
     let store: RTTYStore
     let radio: RadioController
     let status: (String) -> SpotStatus
+    /// A word clicked in the text.
+    var onWord: (String) -> Void = { _ in }
+    /// A call clicked in the row of calls heard.
+    var onCall: (String) -> Void = { _ in }
 
     /// Characters decoded with less confidence than this are dimmed.
     static let dimBelow: Float = 0.5
@@ -132,9 +219,9 @@ struct RTTYPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             RTTYPaneHeader(store: store, radio: radio)
-            RTTYTextView(store: store, status: status)
+            RTTYTextView(store: store, status: status, onWord: onWord)
                 .frame(minHeight: 0, idealHeight: Self.textHeight, maxHeight: Self.textHeight)
-            RTTYHeardRow(store: store, status: status)
+            RTTYHeardRow(store: store, status: status, onCall: onCall)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
@@ -248,6 +335,8 @@ struct RTTYTuningView: View {
 struct RTTYTextView: View {
     let store: RTTYStore
     let status: (String) -> SpotStatus
+    /// A word of a line heard, clicked.
+    var onWord: (String) -> Void = { _ in }
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -257,36 +346,93 @@ struct RTTYTextView: View {
         return f
     }()
 
+    /// The lines shown — held while a call heard is selected
+    /// (`RTTYStore.shownLines`), so nothing scrolls under the selection.
     var body: some View {
         let colours = Dictionary(store.heard.map { ($0.call, status($0.call)) },
                                  uniquingKeysWith: { first, _ in first })
+        let lines = store.shownLines
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(store.lines) { line in
-                        Text(Self.attributed(line, calls: colours,
-                                             time: Self.timeFormatter.string(from: line.time)))
+                    ForEach(lines) { line in
+                        lineView(line, colours: colours)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id(line.id)
                     }
                 }
             }
             .font(.system(.body, design: .monospaced))
-            .onChange(of: store.lines.last?.characters.count) {
-                if let last = store.lines.last?.id { proxy.scrollTo(last, anchor: .bottom) }
+            .onChange(of: lines.last?.characters.count) {
+                if let last = lines.last?.id { proxy.scrollTo(last, anchor: .bottom) }
             }
-            .onChange(of: store.lines.last?.id) {
-                if let last = store.lines.last?.id { proxy.scrollTo(last, anchor: .bottom) }
+            .onChange(of: lines.last?.id) {
+                if let last = lines.last?.id { proxy.scrollTo(last, anchor: .bottom) }
             }
         }
+    }
+
+    /// This station's own line as one text; a line heard as its words, each
+    /// clickable, flowing as the text would.
+    @ViewBuilder
+    private func lineView(_ line: RTTYLine, colours: [String: SpotStatus]) -> some View {
+        let time = Self.timeFormatter.string(from: line.time)
+        if line.isOwn {
+            Text(Self.attributed(line, calls: colours, time: time))
+        } else {
+            FlowLayout(horizontalSpacing: 0, verticalSpacing: 0) {
+                Text(Self.timePrefix(time))
+                ForEach(Self.words(line, calls: colours), id: \.index) { word in
+                    Text(word.text)
+                        .contentShape(Rectangle())
+                        .onTapGesture { onWord(word.word) }
+                }
+            }
+        }
+    }
+
+    /// One word of a line heard, as drawn — with the space after it — and
+    /// as a click hands it on.
+    struct Word: Equatable {
+        let index: Int
+        let word: String
+        let text: AttributedString
+    }
+
+    /// The words of a line heard, drawn exactly as `attributed` draws the
+    /// line after its time: put back together they are that text.
+    static func words(_ line: RTTYLine, calls: [String: SpotStatus]) -> [Word] {
+        let body = attributed(line, calls: calls, time: "")
+        let prefix = timePrefix("").characters.count
+        let characters = Array(body.characters)
+        var words: [Word] = []
+        var start = prefix
+        while start < characters.count {
+            var end = start
+            while end < characters.count, !characters[end].isWhitespace { end += 1 }
+            var next = end
+            while next < characters.count, characters[next].isWhitespace { next += 1 }
+            let from = body.index(body.startIndex, offsetByCharacters: start)
+            let to = body.index(body.startIndex, offsetByCharacters: next)
+            words.append(Word(index: words.count, word: String(characters[start..<end]),
+                              text: AttributedString(body[from..<to])))
+            start = next
+        }
+        return words
+    }
+
+    /// The time in front of a line, in its colour.
+    static func timePrefix(_ time: String) -> AttributedString {
+        var result = AttributedString(time + "  ")
+        result.foregroundColor = .secondary
+        return result
     }
 
     /// One line as drawn: the time, then the text — line breaks inside a
     /// transmission shown as spaces — with dimmed characters and coloured
     /// calls.
     static func attributed(_ line: RTTYLine, calls: [String: SpotStatus], time: String) -> AttributedString {
-        var result = AttributedString(time + "  ")
-        result.foregroundColor = .secondary
+        var result = timePrefix(time)
         if line.isOwn {
             var own = AttributedString("› " + Self.flattened(line.text))
             own.foregroundColor = .accentColor
@@ -345,9 +491,13 @@ struct RTTYTextView: View {
 struct RTTYHeardRow: View {
     let store: RTTYStore
     let status: (String) -> SpotStatus
+    /// A call clicked: what ⇧⌘Return does.
+    var onCall: (String) -> Void = { _ in }
 
     /// Drawn after a call that only its shape and context recognised.
     static let unlistedMark = "?"
+    /// The keys, at the row's end.
+    static let keysHint = "⇧⌘↑ ⇧⌘↓ move · ⇧⌘Return take"
 
     var body: some View {
         HStack(spacing: 8) {
@@ -359,16 +509,35 @@ struct RTTYHeardRow: View {
                         Text("none yet").foregroundStyle(.tertiary)
                     }
                     ForEach(store.heard, id: \.call) { heard in
-                        Text(heard.isListed ? heard.call : heard.call + Self.unlistedMark)
-                            .monospaced()
-                            .foregroundStyle(status(heard.call).color)
-                            .help(heard.isListed
-                                  ? "On a list: super check partial, call history, the log or spots"
-                                  : "On no list — recognised by its shape and where it was sent")
+                        call(heard)
                     }
                 }
             }
+            Text(Self.keysHint)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .layoutPriority(-1)
         }
         .font(.callout)
+    }
+
+    /// One call: its band-map colour, framed while selected; a click takes it.
+    private func call(_ heard: RTTYHeardCall) -> some View {
+        let selected = store.selectedCall == heard.call
+        return Text(heard.isListed ? heard.call : heard.call + Self.unlistedMark)
+            .monospaced()
+            .foregroundStyle(status(heard.call).color)
+            .padding(.horizontal, 3)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 3).strokeBorder(Color.accentColor, lineWidth: 1.5)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { onCall(heard.call) }
+            .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+            .help(heard.isListed
+                  ? "On a list: super check partial, call history, the log or spots — click or ⇧⌘Return to take it"
+                  : "On no list — recognised by its shape and where it was sent — click or ⇧⌘Return to take it")
     }
 }

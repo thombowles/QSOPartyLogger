@@ -177,6 +177,7 @@ enum KeyDiagnostics {
         let fate = response.consumesEvent ? "consumed" : "passed on"
         let extras = (response.stopsRepeat ? " stops repeat" : "")
             + (response.abortsTransmission ? " aborts TX" : "")
+            + (response.releasesHeardSelection ? " releases the call heard" : "")
         return "\(chordName(keyCode: keyCode, command: command, shift: shift, option: option)) "
             + "(\(keyCode)) focus=\(focus) → \(action) \(fate)\(extras)"
     }
@@ -214,6 +215,9 @@ enum KeyDiagnostics {
         case .showDigitalProgram: return "WSJT-X window"
         case .moveDecodeSelection(let delta): return delta < 0 ? "decode list up" : "decode list down"
         case .answerDecode: return "answer the selected decode"
+        case .moveHeardSelection(let delta): return delta < 0 ? "calls heard up" : "calls heard down"
+        case .takeHeardCall: return "take the selected call heard"
+        case .alignRTTY: return "align RTTY"
         }
     }
 }

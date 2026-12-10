@@ -182,11 +182,12 @@ struct EntryBar: View {
     private var fields: some View {
         field("Call", text: $entry.callTyped, width: 140, focusTag: .call,
               ghost: entry.call.isEmpty
-                  ? entry.callFrame.map { (text: $0.call, color: callFrameColor) }
+                  ? entry.callFrame.map { (text: $0.call, color: callFrameColor, heard: $0.source == .heard) }
                   : nil)
         if layout.showsRST {
             field("RST S", text: $entry.rstSent, width: 60, focusTag: .rstSent)
-            field("RST R", text: $entry.rstRcvd, width: 60, focusTag: .rstRcvd)
+            field("RST R", text: $entry.rstRcvd, width: 60, focusTag: .rstRcvd,
+                  offered: entry.rstRcvdIsHeard)
         }
         if layout.showsSerial {
             field("Ser S", text: $entry.serialSent, width: 60, focusTag: .serialSent)
@@ -293,9 +294,11 @@ struct EntryBar: View {
     ) -> some View {
         let failure = reading?.failure(for: element.id)
         let asked = form?.applies(element, workedSide: reading?.workedSide) ?? true
+        let heard = element.id == form?.serial?.id ? entry.serialRcvdIsHeard : entry.elementIsHeard(element.id)
         return field(label, text: text, width: EntryLayout.fieldWidth(columns: element.columns),
                      focusTag: .element(element.id),
-                     provisional: entry.elementIsAutoFilled(element.id))
+                     provisional: entry.elementIsAutoFilled(element.id) && !heard,
+                     offered: heard)
             .overlay {
                 if failure != nil {
                     RoundedRectangle(cornerRadius: 5)
@@ -366,7 +369,8 @@ struct EntryBar: View {
         width: CGFloat,
         focusTag: Field,
         provisional: Bool = false,
-        ghost: (text: String, color: Color)? = nil,
+        offered: Bool = false,
+        ghost: (text: String, color: Color, heard: Bool)? = nil,
         uppercases: Bool = true
     ) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -384,7 +388,12 @@ struct EntryBar: View {
             }
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
-                .foregroundStyle(provisional ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                // Grey: what the app knows of the station. Blue: what it
+                // was heard sending in RTTY just now (design 2026-12-09,
+                // "← offered, in blue"). The first keystroke makes either
+                // the operator's.
+                .foregroundStyle(offered ? AnyShapeStyle(.blue)
+                                 : provisional ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 .frame(width: width)
                 // N1MM's call frame, drawn inside the field: the spot the VFO
                 // is on, in the map's colour for it, while the field is empty.
@@ -396,7 +405,8 @@ struct EntryBar: View {
                             .foregroundStyle(ghost.color)
                             .padding(.leading, 5)
                             .allowsHitTesting(false)
-                            .accessibilityLabel("Spot under the VFO: \(ghost.text)")
+                            .accessibilityLabel(ghost.heard ? "Call heard in RTTY: \(ghost.text)"
+                                                : "Spot under the VFO: \(ghost.text)")
                     }
                 }
                 .focused($focus, equals: focusTag)

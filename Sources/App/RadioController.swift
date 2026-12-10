@@ -1482,3 +1482,73 @@ extension RadioController {
         }
     }
 }
+
+// MARK: RTTY — Align
+
+/// What one press of Align did.
+enum RTTYAlignOutcome: Equatable {
+    /// The radio was asked to move the shown mark from one frequency to the
+    /// other, in Hz.
+    case tuned(fromHz: Int, toHz: Int)
+    /// Nothing was sent to the radio, and why.
+    case refused(String)
+}
+
+/// Align (design 2026-12-09, "Tuning"): the one key that retunes the radio so
+/// the signal heard sits on the markers. The transmit frequency never moves
+/// by itself; this is the operator moving it, by a key.
+extension RadioController {
+
+    nonisolated static let alignNoSignalReason = "no signal: the squelch is shut"
+    nonisolated static let alignSendingReason = "a message is on the air — a QSY would stop it"
+    nonisolated static let alignNotRTTYReason = "the RTTY pane is not showing"
+    nonisolated static let alignUnknownSenseReason = "the radio shows the mark itself, and which way its tones run is not known"
+    nonisolated static let alignOnTuneReason = "already on the markers"
+
+    /// The shown mark that puts a signal `offsetHz` off the receiver's tones
+    /// on them, rounded to 1 Hz; nil where the relation does not say which
+    /// way the audio runs.
+    ///
+    /// `offsetHz` is positive when the signal is higher in the audio than the
+    /// tones (`RTTYReceiver.offsetHz`). On lower sideband the audio runs down
+    /// the band from the dial, so that signal's mark is *below* the shown
+    /// one: the target is mark − offset. On upper sideband it is mark +
+    /// offset.
+    nonisolated static func alignTargetHz(markHz: Int, relation: RTTYDialRelation, offsetHz: Double) -> Int? {
+        let offset = Int(offsetHz.rounded())
+        switch relation {
+        case .markBelowDial: return markHz - offset
+        case .markAboveDial: return markHz + offset
+        case .markIsDial: return nil
+        }
+    }
+
+    /// Align, with the pane's tuning as it stands: only with the squelch
+    /// open, never while a message is on the air (every QSY stops one), and
+    /// only in RTTY. Each press, and each refusal with its reason, is logged.
+    @discardableResult
+    func alignRTTY(squelchOpen: Bool, offsetHz: Double) -> RTTYAlignOutcome {
+        let outcome = alignOutcome(squelchOpen: squelchOpen, offsetHz: offsetHz)
+        switch outcome {
+        case .tuned(let from, let to):
+            RTTYStore.log.notice("align: mark \(from, privacy: .public) Hz → \(to, privacy: .public) Hz (offset \(offsetHz, format: .fixed(precision: 1), privacy: .public) Hz)")
+            setFrequency(kHz: Double(to) / 1000)
+        case .refused(let reason):
+            RTTYStore.log.notice("align refused: \(reason, privacy: .public)")
+        }
+        return outcome
+    }
+
+    private func alignOutcome(squelchOpen: Bool, offsetHz: Double) -> RTTYAlignOutcome {
+        guard isConnected, let relation = rttyMarkRelation, let mark = radioState?.frequencyHz else {
+            return .refused(Self.alignNotRTTYReason)
+        }
+        guard !rttyIsSending else { return .refused(Self.alignSendingReason) }
+        guard squelchOpen else { return .refused(Self.alignNoSignalReason) }
+        guard let target = Self.alignTargetHz(markHz: mark, relation: relation, offsetHz: offsetHz) else {
+            return .refused(Self.alignUnknownSenseReason)
+        }
+        guard target != mark else { return .refused(Self.alignOnTuneReason) }
+        return .tuned(fromHz: mark, toHz: target)
+    }
+}

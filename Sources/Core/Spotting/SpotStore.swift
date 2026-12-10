@@ -24,7 +24,9 @@ final class SpotStore {
         // and a station worked twenty minutes ago has very likely moved.
         // POTA board spots are `replace`d wholesale per poll while the feed
         // runs; this age only fades them once polling stops.
-        case .cluster, .local, .pota: maxAge
+        // A heard call never enters the store; were one added, it would age
+        // like the cluster's.
+        case .cluster, .local, .pota, .heard: maxAge
         case .hub: Double(max(1, hubMaxAgeMinutes)) * 60
         }
     }
