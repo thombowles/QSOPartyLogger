@@ -1021,7 +1021,10 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
-    func testDAXAlreadyOnIsLeftOn() {
+    /// Fix round 4 (bench, 2026-12-10: a play keyed silence on a cached
+    /// "on"): DAX reported on is selected again before keying — a report is
+    /// from the past — and, as before, not put back after.
+    func testDAXReportedOnIsSelectedAgainAndLeftOn() {
         let (driver, transport, _) = connectedDriver()
         transport.feed("S0|transmit dax=1\n")
         let events = Events()
@@ -1029,9 +1032,151 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.transmitAudio(clip)
         confirmStream(transport)
         waitForTerminal(events)
-        XCTAssertFalse(transport.commands.contains("transmit set dax=1"))
-        XCTAssertFalse(transport.commands.contains("transmit set dax=0"))
-        XCTAssertEqual(Array(transport.commands.suffix(2)), ["xmit 1", "xmit 0"])
+        let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+        XCTAssertEqual(keying, ["transmit set dax=1", "xmit 1", "xmit 0"])
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("transmit source dax reported on; selected again before keying"), transcript)
+        driver.stop()
+    }
+
+    /// DAX reported off: selected before keying, put back after.
+    func testDAXReportedOffIsSelectedAndPutBack() {
+        let (driver, transport, _) = connectedDriver()
+        let events = Events()
+        driver.onTransmitAudioEvent = { events.append($0) }
+        driver.transmitAudio(clip)
+        confirmStream(transport)
+        waitForTerminal(events)
+        let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+        XCTAssertEqual(keying, ["transmit set dax=1", "xmit 1", "xmit 0", "transmit set dax=0"])
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("transmit source dax reported off; selected before keying"), transcript)
+        driver.stop()
+    }
+
+    /// DAX never reported: as reported off.
+    func testDAXNeverReportedIsSelectedAndPutBack() {
+        let transport = MockNetworkTransport()
+        let driver = FlexRadioDriver()
+        driver.makeUDPSocket = { _, _ in FakeUDP() }
+        driver.start(transport: transport)
+        transport.feed("V1.4.0.0\n")
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.250000 mode=USB active=1 tx=1 dax=0\n")
+        transport.clearWritten()
+        let events = Events()
+        driver.onTransmitAudioEvent = { events.append($0) }
+        driver.transmitAudio(clip)
+        confirmStream(transport)
+        waitForTerminal(events)
+        let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+        XCTAssertEqual(keying, ["transmit set dax=1", "xmit 1", "xmit 0", "transmit set dax=0"])
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("transmit source dax not reported; selected before keying"), transcript)
+        driver.stop()
+    }
+
+    /// A stop mid-play with DAX reported on: selected before, not put back.
+    func testStopMidClipWithDAXReportedOnLeavesItOn() {
+        let (driver, transport, _) = connectedDriver()
+        transport.feed("S0|transmit dax=1\n")
+        let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
+        let events = Events()
+        let started = expectation(description: "started")
+        driver.onTransmitAudioEvent = { events.append($0); if $0 == .started { started.fulfill() } }
+        driver.transmitAudio(longClip)
+        confirmStream(transport)
+        wait(for: [started], timeout: 3)
+        driver.stopTransmitAudio()
+        let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+        XCTAssertEqual(keying, ["transmit set dax=1", "xmit 1", "xmit 0"])
+        XCTAssertEqual(events.all, [.started, .stopped])
+        driver.stop()
+    }
+
+    /// Every `transmit`, `interlock` and `profile` status line, and a
+    /// slice's line carrying its mode, filter, DAX channel or an `rtty` key,
+    /// is noted verbatim — once per change, not once per repeat.
+    func testStatusLinesAreNotedVerbatimOncePerChange() {
+        let (driver, transport, _) = connectedDriver()
+        transport.feed("S0|transmit dax=0 rfpower=50\n")
+        transport.feed("S0|transmit dax=1 rfpower=50 lo=100 hi=2900\n")
+        transport.feed("S0|interlock state=READY reason= source= tx_allowed=1\n")
+        transport.feed("S0|interlock state=READY reason= source= tx_allowed=1\n")
+        transport.feed("S0|interlock state=NOT_READY reason=OUT_OF_BAND source=SW tx_allowed=0\n")
+        transport.feed("S0|profile tx current=RTTY\n")
+        transport.feed("S0|slice 0 rttymark=915 rtty_shift=170\n")
+        transport.feed("S0|slice 0 filter_lo=1900 filter_hi=2500\n")
+        transport.feed("S0|slice 0 RF_frequency=14.080000\n")
+        let transcript = driver.transmitAudioTranscript
+        func count(_ line: String) -> Int { transcript.filter { $0.hasSuffix("← \(line)") }.count }
+        XCTAssertEqual(count("transmit dax=0 rfpower=50"), 1, "at connect; the repeat is not noted: \(transcript)")
+        XCTAssertEqual(count("transmit dax=1 rfpower=50 lo=100 hi=2900"), 1)
+        XCTAssertEqual(count("interlock state=READY reason= source= tx_allowed=1"), 1)
+        XCTAssertEqual(count("interlock state=NOT_READY reason=OUT_OF_BAND source=SW tx_allowed=0"), 1)
+        XCTAssertEqual(count("profile tx current=RTTY"), 1)
+        XCTAssertEqual(count("slice 0 rttymark=915 rtty_shift=170"), 1, "any key with rtty in it")
+        XCTAssertEqual(count("slice 0 filter_lo=1900 filter_hi=2500"), 1)
+        XCTAssertEqual(count("slice 0 RF_frequency=14.080000"), 0, "a frequency alone is not noted")
+        driver.stop()
+    }
+
+    /// Each play states the transmit slice as the driver knows it.
+    func testAPlayStatesTheTransmitSlice() {
+        let (driver, transport, _) = connectedDriver()
+        transport.feed("S0|slice 0 mode=RTTY dax=1 rtty_mark=2125 rtty_shift=170\n")
+        let events = Events()
+        driver.onTransmitAudioEvent = { events.append($0) }
+        driver.transmitAudio(clip)
+        confirmStream(transport)
+        waitForTerminal(events)
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains(
+            "transmit slice 0 tx=1, mode reported RTTY, 14.250000 MHz, DAX channel 1, RTTY mark 2125 Hz, shift 170 Hz"),
+            transcript)
+        driver.stop()
+    }
+
+    /// The radio's replies to the play's own `xmit 1` and `xmit 0` are noted.
+    func testThePlaysKeyRepliesAreNoted() {
+        let (driver, transport, _) = connectedDriver()
+        let events = Events()
+        driver.onTransmitAudioEvent = { events.append($0) }
+        driver.transmitAudio(clip)
+        confirmStream(transport)
+        waitForTerminal(events)
+        transport.reply(to: "xmit 1", code: "00000000", message: "")
+        transport.reply(to: "xmit 0", code: "00000000", message: "")
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("|00000000|  (xmit 1)"), transcript)
+        XCTAssertTrue(transcript.contains("|00000000|  (xmit 0)"), transcript)
+        XCTAssertEqual(events.all, [.started, .finished])
+        driver.stop()
+    }
+
+    /// A refused key-down ends the play: the clip stops, DAX is put back
+    /// where the play turned it on, the play fails with the radio's reason,
+    /// and nothing further is keyed or reported.
+    func testARefusedKeyDownFailsThePlay() {
+        let (driver, transport, udp) = connectedDriver()
+        let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
+        let events = Events()
+        let started = expectation(description: "started")
+        driver.onTransmitAudioEvent = { events.append($0); if $0 == .started { started.fulfill() } }
+        driver.transmitAudio(longClip)
+        confirmStream(transport)
+        wait(for: [started], timeout: 3)
+        transport.reply(to: "xmit 1", code: "50000042", message: "")
+        let reason = "The radio refused to transmit (0x50000042 — not ready to transmit)."
+        XCTAssertEqual(events.all, [.started, .failed(reason)])
+        let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
+        XCTAssertEqual(keying, ["transmit set dax=1", "xmit 1", "transmit set dax=0"], "nothing left keyed")
+        let sentAtRefusal = udp.sent.count
+        usleep(200_000)
+        XCTAssertEqual(udp.sent.count, sentAtRefusal, "the clip stopped")
+        XCTAssertEqual(events.all, [.started, .failed(reason)], "no .finished after")
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("|50000042|  (xmit 1) — not ready to transmit"), transcript)
         driver.stop()
     }
 
@@ -1109,7 +1254,7 @@ final class FlexRadioDriverTests: XCTestCase {
             // On the wire: the stop's own unkey, the late key-down, and the
             // key taken back down (with DAX put back where it was off).
             XCTAssertEqual(keying, daxAlreadyOn
-                           ? ["xmit 0", "xmit 1", "xmit 0"]
+                           ? ["transmit set dax=1", "xmit 0", "xmit 1", "xmit 0"]
                            : ["transmit set dax=1", "xmit 0", "transmit set dax=0", "xmit 1", "xmit 0", "transmit set dax=0"],
                            what)
             if !daxAlreadyOn {

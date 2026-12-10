@@ -131,6 +131,13 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private var streamer: FlexDAXStreamer?
     private var isStreaming = false
     private var restoreDAXOffAfterPlay = false
+    /// The sequence numbers of the play's own `xmit 1` and `xmit 0`, so the
+    /// radio's replies are noted, and a refused key-down ends the play.
+    private var playKeySeq: Int?
+    private var playUnkeySeq: Int?
+    /// The last verbatim status line noted per kind (`transmit`, `interlock`,
+    /// `profile …`, `slice <n>`): each is noted once per change.
+    private var lastVerbatim: [String: String] = [:]
     private var packetSequence = 0
     private var confirmTimer: (any DispatchSourceTimer)?
     /// Injected in tests; the app opens a real socket to the transport's host.
@@ -177,6 +184,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// The receive path's diagnostics, at notice level so they outlast the
     /// half hour info lines last: `log show --predicate 'category == "rtty"'`.
     private static let rttyLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "rtty")
+    /// Every transcript line, so a trial is read with `log show … category
+    /// == "voice"`. The lines are commands, replies, stream ids, the client
+    /// handle and local addresses — nothing secret — so they are public.
+    private static let voiceLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "voice")
     /// How long the first play waits for the radio to confirm the stream and
     /// mark it the transmit source before refusing.
     var streamConfirmTimeout: TimeInterval = 2
@@ -309,6 +320,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         udp = nil
         clientHandle = nil
         transmitDAXOn = nil
+        playKeySeq = nil
+        playUnkeySeq = nil
+        lastVerbatim = [:]
         packetSequence = 0
         lock.unlock()
         if let streamID { sendCommand(Self.cmdStreamRemove(streamID)) }
@@ -329,9 +343,12 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// Writes `C<seq>|<body>` and returns the sequence number, so a reply can
     /// be matched to the command that provoked it.
     @discardableResult
-    private func sendCommand(_ body: String) -> Int {
+    private func sendCommand(_ body: String, registering register: ((Int) -> Void)? = nil) -> Int {
         let n: Int = lock.withLock {
             seq += 1
+            // Under the lock and before the write, so a reply cannot arrive
+            // before the driver knows which command it answers.
+            register?(seq)
             return seq
         }
         currentTransport()?.write("C\(n)|\(body)\n")
@@ -765,6 +782,72 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         }
     }
 
+    /// The kind of status line noted verbatim for a trial, or nil: every
+    /// `transmit` and `interlock` line, every `profile` line that arrives
+    /// (none is subscribed to here), and a slice's line when it carries its
+    /// mode, filter, DAX channel or any key with `rtty` in it — the radio's
+    /// names for its Mark and Shift are not confirmed.
+    static func verbatimKind(_ status: String) -> String? {
+        let tokens = status.split(separator: " ")
+        guard let first = tokens.first else { return nil }
+        switch first {
+        case "transmit": return "transmit"
+        case "interlock": return "interlock"
+        case "profile": return tokens.count > 1 ? "profile \(tokens[1])" : "profile"
+        case "slice":
+            guard tokens.count > 1 else { return nil }
+            let keys = tokens.dropFirst(2).map { $0.split(separator: "=", maxSplits: 1).first ?? "" }
+            let wanted = keys.contains { key in
+                ["mode", "filter_lo", "filter_hi", "dax"].contains(String(key)) || key.contains("rtty")
+            }
+            return wanted ? "slice \(tokens[1])" : nil
+        default: return nil
+        }
+    }
+
+    private func noteVerbatimIfChanged(_ status: String) {
+        guard let kind = Self.verbatimKind(status) else { return }
+        let changed: Bool = lock.withLock {
+            guard lastVerbatim[kind] != status else { return false }
+            lastVerbatim[kind] = status
+            return true
+        }
+        if changed { note("← \(status)") }
+    }
+
+    /// The slice's mode as the radio's own word for it.
+    private static func radioModeName(_ facts: ModeFacts?) -> String {
+        guard let facts else { return "not reported" }
+        if facts.isRTTYMode { return "RTTY" }
+        switch facts.dataSideband {
+        case .lower: return "DIGL"
+        case .upper: return "DIGU"
+        case nil: return facts.rawMode ?? "not reported"
+        }
+    }
+
+    /// One line, at each play: the transmit slice as the driver knows it.
+    private func transmitSliceSummary() -> String {
+        lock.withLock {
+            guard let (index, slice) = slices.first(where: { $0.value.tx == true })
+                    ?? slices.first(where: { $0.value.active == true }) else {
+                return "transmit slice: none reported"
+            }
+            let tx = slice.tx.map { $0 ? "1" : "0" } ?? "?"
+            var line = "transmit slice \(index) tx=\(tx), mode reported \(Self.radioModeName(slice.confirmed))"
+            if let latest = slice.pending.keys.max() {
+                line += " (commanded \(Self.radioModeName(slice.pending[latest])), unanswered)"
+            }
+            if let hz = slice.frequencyHz { line += String(format: ", %.6f MHz", Double(hz) / 1_000_000) }
+            line += ", DAX channel \(slice.daxChannel.map(String.init) ?? "not reported")"
+            if slice.isRTTYMode {
+                line += ", RTTY mark \(slice.rttyMarkHz.map { "\($0) Hz" } ?? "not reported")"
+                line += ", shift \(slice.rttyShiftHz.map { "\($0) Hz" } ?? "not reported")"
+            }
+            return line
+        }
+    }
+
     private func handle(line: String) {
         // The prologue's handle and the replies matter to the transmit-audio
         // path; V and M lines do not.
@@ -778,6 +861,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         }
         guard line.hasPrefix("S"), let bar = line.firstIndex(of: "|") else { return }
         let status = String(line[line.index(after: bar)...])
+        noteVerbatimIfChanged(status)
 
         if let update = Self.parseSlice(status) {
             apply(update: update)
@@ -795,11 +879,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             lock.unlock()
             if changed { onKeyerSpeedChange?(wpm) }
         } else if let dax = Self.parseTransmitDAX(status) {
-            let changed: Bool = lock.withLock {
-                defer { transmitDAXOn = dax }
-                return transmitDAXOn != dax
-            }
-            if changed { note("← transmit dax=\(dax ? 1 : 0)") }
+            lock.withLock { transmitDAXOn = dax }
         } else if let stream = Self.parseStreamStatus(status) {
             handleReceiveStreamStatus(stream)
             handleStreamStatus(stream)
@@ -963,6 +1043,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// One line in the path's own log — timestamped, capped, readable from the
     /// Phone tab. Called with the lock *not* held.
     private func note(_ line: String) {
+        Self.voiceLog.notice("\(line, privacy: .public)")
         let stamp = Self.transcriptClock.string(from: Date())
         lock.withLock {
             transcript.append("\(stamp)  \(line)")
@@ -978,10 +1059,20 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
     /// A command on the voice path: sent and noted.
     @discardableResult
-    private func sendVoiceCommand(_ body: String) -> Int {
-        let seq = sendCommand(body)
+    private func sendVoiceCommand(_ body: String, registering register: ((Int) -> Void)? = nil) -> Int {
+        let seq = sendCommand(body, registering: register)
         note("→ C\(seq)|\(body)")
         return seq
+    }
+
+    /// The play's own key-down: its reply is watched.
+    private func sendPlayKey() {
+        sendVoiceCommand(Self.cmdXmit(true), registering: { self.playKeySeq = $0 })
+    }
+
+    /// The play's own key-up: its reply is noted.
+    private func sendPlayUnkey() {
+        sendVoiceCommand(Self.cmdXmit(false), registering: { self.playUnkeySeq = $0 })
     }
 
     /// Key the radio, stream `audio`, unkey. The first play of a session
@@ -1062,7 +1153,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         running?.stop()
         guard wasStreaming || hadPending else { return }
         if wasStreaming {
-            sendVoiceCommand(Self.cmdXmit(false))
+            sendPlayUnkey()
             if restore { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
         }
         note("stopped by the operator")
@@ -1131,7 +1222,45 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
     // MARK: Setup replies and confirmations
 
+    /// The radio's reply to the play's own `xmit 1` or `xmit 0`: noted, with
+    /// its meaning when not zero. A refused key-down ends the play: nothing
+    /// was keyed, so the clip stops, DAX is put back where the play turned it
+    /// on, and the play fails with the radio's reason. True when it was one.
+    private func handlePlayKeyReply(_ reply: (seq: Int, code: UInt32, message: String)) -> Bool {
+        enum Which { case key, unkey }
+        let which: Which? = lock.withLock {
+            if reply.seq == playKeySeq { playKeySeq = nil; return .key }
+            if reply.seq == playUnkeySeq { playUnkeySeq = nil; return .unkey }
+            return nil
+        }
+        guard let which else { return false }
+        let meaning = reply.code == 0 ? "" : Self.replyMeaning(reply.code).map { " — \($0)" } ?? ""
+        note(String(format: "← R%d|%08X|%@  (%@)%@", reply.seq, reply.code, reply.message,
+                    which == .key ? "xmit 1" : "xmit 0", meaning))
+        guard which == .key, reply.code != 0 else { return true }
+        struct Ended { let running: FlexDAXStreamer?; let restore: Bool }
+        let ended: Ended? = lock.withLock {
+            guard isStreaming else { return nil }
+            defer {
+                isStreaming = false
+                pendingClip = nil
+                streamer = nil
+                restoreDAXOffAfterPlay = false
+            }
+            return Ended(running: streamer, restore: restoreDAXOffAfterPlay)
+        }
+        // The play already ended (finished or stopped): nothing to stop.
+        guard let ended else { return true }
+        ended.running?.stop()
+        if ended.restore { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
+        let text = Self.programKeyRefusedText(code: reply.code)
+        note("failed: \(text)")
+        onTransmitAudioEvent?(.failed(text))
+        return true
+    }
+
     private func handleReply(_ reply: (seq: Int, code: UInt32, message: String)) {
+        if handlePlayKeyReply(reply) { return }
         // The reply to a linked program's `xmit 1`. Refused: nothing was
         // keyed, so nothing is withdrawn — the key is forgotten and reported.
         let refusedKey: Bool = lock.withLock {
@@ -1250,7 +1379,8 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         confirmTimer?.cancel()
         confirmTimer = nil
         isStreaming = true
-        let daxWasOn = transmitDAXOn == true
+        let daxReported = transmitDAXOn
+        let daxWasOn = daxReported == true
         restoreDAXOffAfterPlay = !daxWasOn
         let start = packetSequence
         // Registered under the lock, so a stop that lands before the first
@@ -1266,11 +1396,20 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let packets = FlexDAXPacketizer.packets(for: VoiceAudio(sampleRate: rate, samples: samples),
                                                 streamID: streamID, startingSequence: start)
         lock.withLock { packetSequence = FlexDAXPacketizer.nextSequence(after: start, packetCount: packets.count) }
-        note(String(format: "stream %@ confirmed tx=1; %d packets to send (peak %.2f), transmit source dax was %@",
-                    Self.hexID(streamID), packets.count, clip.peak, daxWasOn ? "on" : "off"))
+        note(String(format: "stream %@ confirmed tx=1; %d packets to send (peak %.2f)",
+                    Self.hexID(streamID), packets.count, clip.peak))
+        note(transmitSliceSummary())
+        note(daxReported == nil
+             ? "transmit source dax not reported; selected before keying"
+             : daxWasOn ? "transmit source dax reported on; selected again before keying"
+                        : "transmit source dax reported off; selected before keying")
 
-        if !daxWasOn { sendVoiceCommand(Self.cmdTransmitDAX(true)) }
-        sendVoiceCommand(Self.cmdXmit(true))
+        // Every play selects DAX, whatever was reported: the command is
+        // idempotent and a report is from the past. It is put back after only
+        // where the radio last reported it off (or never reported it) — so if
+        // the radio had turned DAX off without saying so, it is left on.
+        sendVoiceCommand(Self.cmdTransmitDAX(true))
+        sendPlayKey()
         // A stop from another thread since the lock was let go has already
         // written its `xmit 0` — possibly before the `xmit 1` above reached
         // the wire — and stopped this streamer, which will now send nothing
@@ -1285,7 +1424,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         case .stream:
             break
         case .unkey:
-            sendVoiceCommand(Self.cmdXmit(false))
+            sendPlayUnkey()
             if !daxWasOn { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
             note("stopped before the key-down landed; unkeyed again")
             return
@@ -1318,7 +1457,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
                     let reason = failures.lastErrno.map { String(cString: strerror($0)) } ?? "?"
                     self.note("\(failures.count) of \(packets.count) sends failed — last error: \(reason)")
                 }
-                self.sendVoiceCommand(Self.cmdXmit(false))
+                self.sendPlayUnkey()
                 if restore { self.sendVoiceCommand(Self.cmdTransmitDAX(false)) }
                 self.onTransmitAudioEvent?(.finished)
             }

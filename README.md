@@ -1290,11 +1290,15 @@ registers itself with the radio, opens a DAX transmit stream and **claims
 transmit on it** (`stream set … tx=1` — the radio modulates only the one DAX
 TX stream that has claimed, and drops packets from every other); nothing is
 keyed until the radio reports the stream is the app's and `tx=1`. For each
-message it then switches the radio's transmit audio source to DAX (the DAX
-button in SmartSDR's TX panel lights while a message plays), keys, streams the
-clip with a short lead and tail of silence, unkeys, and puts the source back so
-your microphone works between messages. Whichever slice is the transmitter is
-what goes on the air.
+message it then selects DAX as the radio's transmit audio source — on every
+message, whatever the radio last reported (the DAX button in SmartSDR's TX
+panel lights while a message plays) — keys, streams the clip with a short lead
+and tail of silence, unkeys, and puts the source back so your microphone works
+between messages. It puts the source back only when the radio last reported
+DAX off (or never reported it): if the radio had turned DAX off without saying
+so, DAX is left on after the message. If the radio refuses the key-down, the
+message stops, the source is put back, and the radio's reason is shown.
+Whichever slice is the transmitter is what goes on the air.
 
 Three things to check if the radio keys but nothing is heard:
 
@@ -1305,11 +1309,19 @@ Three things to check if the radio keys but nothing is heard:
   while you use recordings here; you can turn it back on for digital modes
   afterwards.
 - MIC level and RF power on the radio must be non-zero, as for a microphone.
+- **In RTTY mode, the transmit filter must pass 2125–2295 Hz**, the app's
+  mark and space tones.
 - Open **Details — what the radio said** at the bottom of the Phone tab: it
   lists every command the app sent for the stream, the radio's replies and
   status lines, and the packet count, and it has a Copy button. If the radio
   refuses the stream, the reason — with the radio's own response code — also
-  appears in the radio bar, and nothing is transmitted.
+  appears in the radio bar, and nothing is transmitted. The same lines go to
+  the unified log —
+  `/usr/bin/log show --last 30m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "voice"'`
+  — with the radio's `transmit`, `interlock` and `profile` status lines and
+  the transmit slice's mode, filter, DAX and RTTY lines verbatim once per
+  change, the radio's reply to each key-down and key-up, and a line per
+  message stating the transmit slice.
 
 The Level slider is the only level there is on this path (the radio's speech
 processor still applies, as it does to a mic).
@@ -2276,7 +2288,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5069 unit tests**, none of which need hardware, a network or a microphone —
+**5076 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

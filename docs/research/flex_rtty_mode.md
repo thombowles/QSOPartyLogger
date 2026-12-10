@@ -72,6 +72,83 @@ because they bear on the open question below.
 - Craig_KØCF, February 2019 (rtty-low-tones), describing MMTTY with the Flex
   RTTY mode: "set Mark to 2125 Hz and the shift to 170 Hz."
 
+## Transmit: silence on the air (bench, 2026-12-10) — cause open
+
+### Bench evidence
+
+The operator's Flex, build 4458c0f, 2026-12-10. The driver's own transmit
+transcript, verbatim (three more plays the same):
+
+```
+08:24:54.611  ← transmit dax=1
+08:29:04.759  play requested: 4.62 s of audio at 24000 Hz
+08:29:04.759  → C258|dax audio set 1 tx=1
+08:29:04.759  → C259|stream create type=dax_tx
+08:29:04.826  ← stream 0x84000002 type=dax_tx client_handle=0x86FD68B tx=1  (ours)
+08:29:04.826  → C260|stream set 0x84000002 tx=1
+08:29:04.843  stream 0x84000002 confirmed tx=1; 908 packets to send (peak 0.25), transmit source dax was on
+08:29:04.843  → C261|xmit 1
+08:29:04.844  ← R259|00000000|84000002
+08:29:04.844  first packet sent
+08:29:09.686  all 908 packets handed to the kernel from 192.168.20.99:64527, no send errors
+08:29:09.687  → C263|xmit 0
+```
+
+The radio reported `transmit dax=1` once, at connect. The slice's mode changed
+twice after that (08:25:41, 08:27:14) with no further `transmit` report noted,
+so every play believed DAX was the transmit source and sent no
+`transmit set dax=1`. The operator: "no audio seems to be making it to the
+radio on rtty transmit". The transcript did not record the radio's reply to
+`xmit 1`.
+
+### Community sources (fetched 2026-12-10 by the controller; quoted exactly)
+
+- Tim - W4TME (**FlexRadio Employee / Administrator**), October 2015,
+  <https://community.flexradio.com/discussion/6806322/no-apparent-output-on-rttty>:
+  "Is the DAX button in the phone control panel clicked?" — "You have to set
+  DAX as the audio input to the radio." — "And is your transmit filter wide
+  enough for the transmitted tones?"
+- Andrew O'Brien (**member**; the thread's own answer), September 2022,
+  <https://community.flexradio.com/discussion/8027122/getting-mmtty-to-tx-in-rtty-mode-in-smartsdr>:
+  "the fact that DAX turns off when I got to RTTY mode." (sic)
+- KD0RC (**member**, moderator), same thread: "In SmartSDR, make sure that you
+  have DAX on."
+
+### Hypothesis — not supported by the operator's next report
+
+The hypothesis was that the radio turns DAX off when the slice goes to RTTY
+mode without a `transmit` status line this driver noted, so the cached "on"
+was stale. **The operator's next report is evidence against it:** "Dax is lit
+and dax channel is one. still when I test the rtty message I get 0w out of
+the radio." Stale DAX is therefore **not** the cause, and selecting it on every
+play is **not** the fix. **The cause of 0 W is open.** Candidates the sources
+name and the bench has not ruled out: the transmit filter (W4TME's third
+question) and whatever the radio answered to `xmit 1`, which was not recorded.
+
+### What the app does now, and what the next trial logs
+
+- Every play sends `transmit set dax=1` before `xmit 1`, whatever the radio
+  last reported — idempotent, and it rules stale DAX out of the next trial.
+  After the play `transmit set dax=0` goes out only when the radio last
+  reported DAX off, or never reported it; if the radio had turned DAX off
+  without saying so, it is left on after the message.
+- Every transcript line also goes to the unified log, category `voice`, notice
+  level, public. The lines carry commands, stream ids, slice facts and local
+  addresses — no credential or secret.
+- Noted verbatim, once per change: every `transmit`, `interlock` and `profile`
+  status line, and every slice line carrying `mode`, `filter_lo`, `filter_hi`,
+  `dax` or any key containing `rtty`. No subscription was added.
+- The radio's reply to the play's own `xmit 1` and `xmit 0`, with its meaning.
+  A non-zero reply to `xmit 1` fails the play: the clip stops, DAX is put back
+  where the play turned it on, and the failure carries the radio's reason.
+- One line per play states the transmit slice: index, `tx`, mode reported (and
+  commanded, if a command is unanswered), frequency, DAX channel, and in RTTY
+  mode its `rtty_mark` / `rtty_shift`. The tones are not in it: the driver is
+  not told them.
+
+Read a trial with
+`/usr/bin/log show --last 30m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "voice"'`.
+
 ## What this app takes from it
 
 Adopted 2026-12-10 on the operator's instruction ("Make it tune the radio to
