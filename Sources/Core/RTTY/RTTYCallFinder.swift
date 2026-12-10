@@ -83,8 +83,10 @@ struct RTTYCallFinder {
             guard inContext || isListed(call), !isOwnCall(call), !found.contains(call) else { continue }
             found.append(call)
         }
-        // Test 4: a listed call inside garbage.
-        for word in words where !found.contains(word) {
+        // Test 4: a listed call inside garbage. A word built like a call is
+        // not garbage — a listed call inside it (K5ZD in KK5ZD) is another
+        // station.
+        for (i, word) in words.enumerated() where !shaped[i] && !found.contains(word) {
             for call in listedCalls(word) where call.count >= 4 && !isOwnCall(call) && !found.contains(call) {
                 found.append(call)
             }

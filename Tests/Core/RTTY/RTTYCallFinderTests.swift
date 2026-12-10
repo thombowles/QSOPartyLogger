@@ -61,6 +61,13 @@ final class RTTYCallFinderTests: XCTestCase {
         XCTAssertEqual(calls("XQK5ZDPL", listed: ["K5ZD"]), ["K5ZD"])
     }
 
+    /// A call heard once is not garbage: a listed call inside it is another
+    /// station, not the one sent.
+    func testAListedCallIsNotFoundInsideAWellFormedCall() {
+        XCTAssertEqual(calls("KK5ZD", listed: ["K5ZD"]), [])
+        XCTAssertEqual(calls("AK5ZD", listed: ["K5ZD"]), [])
+    }
+
     func testOwnCallIsNeverReturned() {
         XCTAssertEqual(calls("CQ KE5CW KE5CW", listed: ["KE5CW"]), [])
         XCTAssertEqual(calls("W1AW 599 CT KE5CW KE5CW"), ["W1AW"])
