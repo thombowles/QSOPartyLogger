@@ -470,7 +470,9 @@ provenance (Article 6).
 7. Capability protocol for receive audio — no radio.
 8. Flex: receive audio (FlexLib excerpts banked first).
 9. TCI: receive audio.
-10. Flex: `RTTY` is the lower data mode; mark relation.
+10. Flex: `RTTY` is the lower data mode; mark relation. *(Amended
+    2026-12-10: on the operator's instruction `RTTY` is now the radio's own
+    `RTTY` mode, where the slice shows the mark — see "The mark frequency".)*
 11. TCI: the same.
 12. `RTTYStore`, the mark conversion, and the pane — receive only.
     **First build for the operator to try on the air.**
@@ -535,7 +537,10 @@ By test, build and log (Article 8); the operator looks at the screen himself.
 4. **Flex in the lower data mode**: that DAX transmit audio in that mode is
    plain up-conversion, as the staff answer says of the upper one, must be
    confirmed on the radio — an inverted or processed signal would be
-   unreadable at the far end.
+   unreadable at the far end. *(2026-12-10: typing `RTTY` now selects the
+   radio's own `RTTY` mode, so the same check applies to that mode, whose
+   tone sense is itself unconfirmed — `docs/research/flex_rtty_mode.md`;
+   `DIGL` picked by hand still carries this risk as written.)*
 5. **TCI through AetherSDR**: its own documentation says transmit audio
    "passes through the mic chain". Compression or equalisation there would
    distort the tones; the bench check is a second receiver decoding this
@@ -543,7 +548,9 @@ By test, build and log (Article 8); the operator looks at the screen himself.
 6. **The mode word `RTTY` moving to the lower data mode** changes what an
    operator gets who left the digital mode at its default and uses another
    program's upper-sideband mode directly. The WSJT-X link sets its own mode;
-   the builder confirms nothing else relied on the old mapping.
+   the builder confirms nothing else relied on the old mapping. *(2026-12-10:
+   on the Flex the mode word now moves to the radio's own `RTTY` mode
+   instead — the same question, with WSJT-X's RTTY-R going there too.)*
 7. **The Roundup's multiplier rule** may need a schema key (counted once
    across bands).
 8. **The US-TTY table** has no primary source banked yet.
@@ -576,7 +583,9 @@ By test, build and log (Article 8); the operator looks at the screen himself.
    key.
 7. The sender frames every message; the operator's text holds only the words.
 8. Flex and TCI use the lower data mode with 2125/2295 Hz, not the Flex's
-   `rtty` mode.
+   `rtty` mode. *(Overturned for the Flex by the operator 2026-12-10:
+   `RTTY` selects the radio's `RTTY` mode, mark 2125 / shift 170, the
+   slice showing the mark; TCI unchanged.)*
 9. On the Elecraft radios the radio's modem is the default and the app's
    decoder the option.
 10. RTTY has its own transmit level.

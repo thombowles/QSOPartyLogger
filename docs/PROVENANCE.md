@@ -1420,31 +1420,6 @@ Two working third-party clients (nDAX, FT8CN) were read as **hints only** for
 the order in which the wiki's commands are issued; no byte comes from either,
 and `voice_transports.md` says where they were consulted.
 
-## Radio protocols — Flex RTTY mode
-
-Typing `RTTY` selects the radio's own RTTY mode (`slice set <n> mode=RTTY`,
-since 2026-12-10, on the operator's instruction; before, the lower data mode
-`DIGL`, which still works when picked by hand). All fetched 2026-12-10 and
-quoted in [`flex_rtty_mode.md`](research/flex_rtty_mode.md), **verified:
-partial**:
-
-- **SmartSDR TCP/IP API wiki, `TCPIP-slice`** —
-  <https://github.com/flexradio/smartsdr-api-docs/wiki/TCPIP-slice>: the
-  `rtty_mark` (0-4000 Hz) and `rtty_shift` (0-2000 Hz) set parameters, read as
-  status keys under the same names if the radio sends them (the page lists no
-  RTTY status keys — open question 2). The app never sets them.
-- **SmartSDR-Supported-Modes** — `rtty`, "Special DIGU mode for ASFK RTTY"
-  ([`flex_smartsdr_supported_modes.txt`](research/flex_smartsdr_supported_modes.txt)).
-- **FlexRadio Community, Mike-VA3MW (FlexRadio Employee / Administrator),
-  February 2019 and September 2021, and Tim W4TME (FlexRadio Employee /
-  Administrator), October 2015**: the slice's indicated frequency is the mark;
-  mark and shift default to 2125 and 170 Hz; transmit audio comes over DAX;
-  `DIGL` is the alternative. Authority for `RTTYDialRelation.markIsDial` and
-  the 2125 / 170 defaults in `FlexRadioDriver`.
-
-Open: the tone sense (the app takes lower sideband, to be confirmed on a live
-signal), the status key names, and the mode token's case.
-
 - **WSJT-X UDP message protocol** (FT8/FT4 link): `Network/NetworkMessage.hpp`
   from the WSJT-X source repository (sourceforge.net/p/wsjt/wsjtx, master,
   fetched 2026-12-06), banked unchanged as
@@ -1490,6 +1465,32 @@ signal), the status key names, and the mode token's case.
   being or last transmitted, `TUNE` while tuning; and the shapes of the
   standard messages `DigitalProgress` names (grid, report, `R` + report,
   `RR73`/`RRR`, `73`). A message of any other shape is shown unnamed.
+
+## Radio protocols — Flex RTTY mode
+
+Typing `RTTY` selects the radio's own RTTY mode (`slice set <n> mode=RTTY`,
+since 2026-12-10, on the operator's instruction; before, the lower data mode
+`DIGL`, which still works when picked by hand). All fetched 2026-12-10 and
+quoted in [`flex_rtty_mode.md`](research/flex_rtty_mode.md), **verified:
+partial**:
+
+- **SmartSDR TCP/IP API wiki, `TCPIP-slice`** —
+  <https://github.com/flexradio/smartsdr-api-docs/wiki/TCPIP-slice>: the
+  `rtty_mark` (0-4000 Hz) and `rtty_shift` (0-2000 Hz) set parameters, read as
+  status keys under the same names if the radio sends them (the page lists no
+  RTTY status keys — open question 2). The app never sets them.
+- **SmartSDR-Supported-Modes** — `rtty`, "Special DIGU mode for ASFK RTTY"
+  ([`flex_smartsdr_supported_modes.txt`](research/flex_smartsdr_supported_modes.txt)).
+- **FlexRadio Community, Mike-VA3MW (FlexRadio Employee / Administrator),
+  February 2019 and September 2021, and Tim W4TME (FlexRadio Employee /
+  Administrator), October 2015**: the slice's indicated frequency is the mark;
+  mark and shift default to 2125 and 170 Hz; transmit audio comes over DAX;
+  `DIGL` is the alternative. Authority for `RTTYDialRelation.markIsDial` and
+  the 2125 / 170 defaults in `FlexRadioDriver`.
+
+Open: where the mark sits in the audio and the tone sense (the app takes the
+mark at 2125 Hz, lower sideband — confirmed only when a tuned signal decodes),
+the status key names, and the mode token's case.
 
 ## Message defaults — RTTY
 

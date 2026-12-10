@@ -73,6 +73,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private var transport: (any SerialTransport)?
     private var rxBuffer = ""
     private var seq = 0
+    /// The last mode command not yet answered, with the slice's mode as it
+    /// was before it: a refusal puts that back.
+    private var pendingMode: PendingMode?
     private var slices: [Int: SliceState] = [:]
     private var transmitting = false
     private var lastPublished: RadioState?
@@ -194,6 +197,14 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         var daxChannel: Int?
     }
 
+    private struct PendingMode {
+        var seq: Int
+        var index: Int
+        var rawMode: String?
+        var dataSideband: DataSideband?
+        var isRTTYMode: Bool
+    }
+
     /// Parsed fields of one slice status delta (nil = key absent, keep old).
     struct SliceUpdate: Equatable {
         var index: Int
@@ -290,6 +301,8 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         lastPublished = nil
         publishedRelation = nil
         publishedTones = .lowerSideband
+        publishedUnreadyReason = nil
+        pendingMode = nil
         lastWPM = nil
         lock.unlock()
     }
@@ -325,12 +338,54 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let freq: Int = lock.withLock { lastPublished?.frequencyHz ?? 14_000_000 }
         guard let flexMode = Self.flexMode(forAppMode: rawMode, frequencyHz: freq) else { return }
         let idx = activeSliceIndexOrDefault()
-        sendCommand(Self.cmdSetMode(sliceIndex: idx, flexMode: flexMode))
-        applyLocal(index: idx) {
-            $0.rawMode = Self.appRawMode(flexMode: flexMode)
-            $0.dataSideband = Self.dataSideband(flexMode: flexMode)
-            $0.isRTTYMode = Self.isRTTYMode(flexMode: flexMode)
+        // Applied at once, as every command is (the radio does not echo its
+        // own client's changes), but remembered with the slice's mode before
+        // it: the mode word's spelling is not confirmed for every mode, and a
+        // refusal must not leave the app believing the radio moved.
+        lock.lock()
+        let prior = slices[idx] ?? SliceState()
+        seq += 1
+        let n = seq
+        pendingMode = PendingMode(seq: n, index: idx, rawMode: prior.rawMode,
+                                  dataSideband: prior.dataSideband, isRTTYMode: prior.isRTTYMode)
+        var slice = prior
+        slice.rawMode = Self.appRawMode(flexMode: flexMode)
+        slice.dataSideband = Self.dataSideband(flexMode: flexMode)
+        slice.isRTTYMode = Self.isRTTYMode(flexMode: flexMode)
+        slices[idx] = slice
+        let state = publishableStateLocked()
+        let transport = self.transport
+        lock.unlock()
+        transport?.write("C\(n)|\(Self.cmdSetMode(sliceIndex: idx, flexMode: flexMode))\n")
+        if let state { onStateChange?(state) }
+    }
+
+    /// The reply to the pending mode command. Accepted: the record goes.
+    /// Refused: the slice's mode before it is put back and published, so the
+    /// RTTY relation goes with it, and the refusal is logged. True when the
+    /// reply was that command's.
+    private func handleModeReply(_ reply: (seq: Int, code: UInt32, message: String)) -> Bool {
+        lock.lock()
+        guard let pending = pendingMode, pending.seq == reply.seq else {
+            lock.unlock()
+            return false
         }
+        pendingMode = nil
+        guard reply.code != 0 else {
+            lock.unlock()
+            return true
+        }
+        var slice = slices[pending.index] ?? SliceState()
+        slice.rawMode = pending.rawMode
+        slice.dataSideband = pending.dataSideband
+        slice.isRTTYMode = pending.isRTTYMode
+        slices[pending.index] = slice
+        let state = publishableStateLocked()
+        lock.unlock()
+        let restored = pending.rawMode ?? "none"
+        Self.rttyLog.notice("mode command refused (R\(reply.seq, privacy: .public)|\(String(format: "%08X", reply.code), privacy: .public)|\(reply.message, privacy: .public)); slice \(pending.index, privacy: .public) back to \(restored, privacy: .public)")
+        if let state { onStateChange?(state) }
+        return true
     }
 
     /// Apply a self-commanded change to the local slice model and publish —
@@ -730,6 +785,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             slice.rawMode = m
             slice.dataSideband = update.dataSideband
             slice.isRTTYMode = update.isRTTYMode
+            // The radio's own word on the slice's mode wins over a command
+            // not yet answered: a late refusal then puts nothing back.
+            if pendingMode?.index == update.index { pendingMode = nil }
         }
         if let mark = update.rttyMarkHz { slice.rttyMarkHz = mark }
         if let shift = update.rttyShiftHz { slice.rttyShiftHz = shift }
@@ -741,10 +799,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let state = publishableStateLocked()
         let changed = state != nil && (before.0 != publishedRelation || before.1 != publishedTones
                                        || before.2 != lastPublished?.rawMode)
-        let refused = changed ? refusedTonesLocked() : nil
+        let refused = changed ? publishedUnreadyReason : nil
         lock.unlock()
         if let refused {
-            Self.rttyLog.notice("RTTY mode with mark \(Int(refused.mark), privacy: .public) Hz, shift \(Int(refused.space - refused.mark), privacy: .public) Hz: the app makes mark \(Int(RTTYTones.lowerSideband.mark), privacy: .public) Hz, shift \(Int(RTTYTones.lowerSideband.space - RTTYTones.lowerSideband.mark), privacy: .public) Hz only — no RTTY relation stated")
+            Self.rttyLog.notice("no RTTY relation stated: \(refused, privacy: .public)")
         }
         if let state { onStateChange?(state) }
     }
@@ -768,16 +826,8 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         lastPublished = state
         publishedRelation = relation
         publishedTones = tones
+        publishedUnreadyReason = active.isRTTYMode && relation == nil ? Self.unreadyReason(tones: tones) : nil
         return state
-    }
-
-    /// The tones the active slice is set for, when the radio is in its RTTY
-    /// mode and they are not the ones the app makes; nil otherwise. Caller
-    /// must hold the lock.
-    private func refusedTonesLocked() -> RTTYTones? {
-        guard let active = slices.values.first(where: { $0.active == true }), active.isRTTYMode,
-              Self.relation(for: active) == nil else { return nil }
-        return Self.tones(for: active)
     }
 
     // MARK: RTTY tones (RTTYTonesCapable)
@@ -786,6 +836,20 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// app reads with a state report matches that report.
     private var publishedRelation: RTTYDialRelation?
     private var publishedTones: RTTYTones = .lowerSideband
+    private var publishedUnreadyReason: String?
+
+    /// In the radio's RTTY mode with a mark or shift the app's modem does not
+    /// make, what to set on the radio, from the values it reported.
+    var rttyUnreadyReason: String? {
+        lock.withLock { publishedUnreadyReason }
+    }
+
+    static func unreadyReason(tones: RTTYTones) -> String {
+        let mark = Int(tones.mark), shift = Int(tones.space - tones.mark)
+        let needMark = Int(RTTYTones.lowerSideband.mark)
+        let needShift = Int(RTTYTones.lowerSideband.space - RTTYTones.lowerSideband.mark)
+        return "The radio's RTTY Mark is \(mark) Hz and Shift \(shift) Hz; this app's modem needs Mark \(needMark) and Shift \(needShift) — set them on the radio."
+    }
 
     /// In the radio's RTTY mode the slice shows the mark ("The RTTY Mark is
     /// an IF shift of the Slice Receiver indicated frequency", FlexRadio
@@ -1024,6 +1088,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             onProgramTransmitLost?(Self.programKeyRefusedText(code: reply.code))
             return
         }
+        if handleModeReply(reply) { return }
         if handleReceiveReply(reply) { return }
         let isStreamCreate: Bool = lock.withLock { reply.seq == pendingStreamCreateSeq }
         guard isStreamCreate else { return }

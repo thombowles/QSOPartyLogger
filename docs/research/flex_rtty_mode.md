@@ -81,9 +81,10 @@ mode=RTTY`).
 - In the radio's RTTY mode the slice's indicated frequency **is the mark**
   (VA3MW 2019). The app shows, logs, spots and tunes to the slice's frequency
   with no arithmetic (`RTTYDialRelation.markIsDial`).
-- The mark is at `rtty_mark` Hz in the audio and the shift is `rtty_shift`
-  Hz; defaults 2125 and 170 (TCPIP-slice; VA3MW 2019). These are the tones
-  the app already makes (mark 2125 Hz, space 2295 Hz).
+- The radio has a mark setting `rtty_mark` (0-4000 Hz) and a shift
+  `rtty_shift` (0-2000 Hz) (TCPIP-slice, which gives the ranges only); they
+  default to 2125 and 170 Hz (VA3MW 2019 alone). The app reads them from
+  slice status if they come (open question 2).
 - Transmit audio comes in over DAX (VA3MW 2021) — the path the app already
   uses. Nothing about keying, the DAX claim, the receive stream or channels
   changed.
@@ -94,14 +95,19 @@ mode=RTTY`).
 
 ## verified: partial — open questions
 
-1. **Tone sense.** No FlexRadio statement read gives it. The wiki says
-   "Special DIGU"; a user says LSB, and another needs a decoder's default
-   (lower-sideband) tones. The app takes the **lower-sideband sense**: mark
-   the lower audio tone, space = mark + shift, a signal higher in the audio
-   lower on the band (`markIsDial(audio: .lower)`; Align moves the mark down
-   by a positive offset). **To be confirmed by the operator on a live
-   signal — if copy is inverted, this is the line to change**
-   (`FlexRadioDriver.relation(for:)` and `tones(for:)`).
+1. **Where the mark sits in the audio, and the tone sense.** That the mark
+   is at `rtty_mark` Hz in the DAX audio (2125 Hz by default, so the tones
+   the app already makes, mark 2125 Hz and space 2295 Hz, fit) is **this
+   app's inference** from "IF shift" and the parameter's name, not a
+   FlexRadio statement. The tone sense: no FlexRadio statement read gives
+   it. The wiki says "Special DIGU"; a user says LSB, and another needs a
+   decoder's default (lower-sideband) tones. The app takes the
+   **lower-sideband sense**: mark the lower audio tone, space = mark +
+   shift, a signal higher in the audio lower on the band
+   (`markIsDial(audio: .lower)`; Align moves the mark down by a positive
+   offset). Both are **confirmed only when a tuned signal decodes**, by the
+   operator on a live signal — **if copy is inverted, this is the line to
+   change** (`FlexRadioDriver.relation(for:)` and `tones(for:)`).
 2. **Status key names.** The names under which the radio reports its mark
    and shift are on no page read. The app parses `rtty_mark=` and
    `rtty_shift=` in slice status (the set table's names) if the radio sends
@@ -112,4 +118,11 @@ mode=RTTY`).
 The receive pipeline takes its tones when the RTTY pane opens and does not
 follow a change while it shows, so the app states no RTTY relation (the pane
 does not show, nothing is sent) while the radio reports a mark other than
-2125 Hz or a shift other than 170 Hz, and says so in the `rtty` log.
+2125 Hz or a shift other than 170 Hz. The F-keys and **Send a test** are told,
+and the `rtty` log says, "The radio's RTTY Mark is <m> Hz and Shift <s> Hz;
+this app's modem needs Mark 2125 and Shift 170 — set them on the radio."
+
+A refused `slice set <n> mode=…` (any mode, not only `RTTY`) puts the
+slice's mode as it was before the command back in the app, with its RTTY
+relation, and logs the refusal (category `rtty`); the radio's own status line
+for the slice wins over a command not yet answered.

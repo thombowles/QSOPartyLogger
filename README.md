@@ -491,8 +491,8 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   Every way the app tunes the radio — a typed QSY, a spot or band-map click,
   ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the frequency that puts the mark
   there. Outside RTTY nothing changes: the frequency is the dial, as before.
-  In the radio's `RTTY` mode the number shown does not jump when the pane
-  comes. In `DIGL` it does: the pane coming changes the number shown by
+  Coming from a phone or CW mode into the radio's `RTTY` mode the number
+  shown does not jump: the radio's number is the mark. In `DIGL` it does: the pane coming changes the number shown by
   2125 Hz with the radio unmoved — so a frequency you typed before it came was
   a dial and is now shown 2.125 kHz away as the mark; type the QSY with the
   pane showing to land the mark on it.
@@ -594,10 +594,18 @@ mode the frequency SmartSDR shows and the frequency the app shows are the same
 — the mark. **Leave the radio's RTTY Mark at 2125 and Shift at 170** (its
 defaults, and the tones the app makes): the app never changes them, and while
 the radio reports any other mark or shift the pane does not show and nothing
-is sent (the reason is in the log, category `rtty`). Tune so the signal's two
-peaks sit on the pane's markers. `DIGL` picked by hand still works — there the
-mark is 2125 Hz below the dial, and the slice's filter must pass both tones,
-2125 and 2295 Hz below it. *Not yet confirmed on the air:* which way the
+is sent — an F-key, ESM or **Send a test** is refused with, for example, *The
+radio's RTTY Mark is 915 Hz and Shift 170 Hz; this app's modem needs Mark 2125
+and Shift 170 — set them on the radio.* (the same words are in the log,
+category `rtty`). If the radio refuses the mode command itself, the app puts
+the mode it had back, so the pane never shows for a mode the radio did not
+take, and logs the refusal there too. Tune so the signal's two peaks sit on
+the pane's markers. `DIGL` picked by hand still works — there the mark is
+2125 Hz below the dial, and the slice's filter must pass both tones, 2125 and
+2295 Hz below it. Typing `RTTY` while the radio is in `DIGL` moves it into
+its `RTTY` mode; whether the radio keeps the slice's number across that
+switch — and so whether the signal you were on is still tuned — is not yet
+confirmed. *Not yet confirmed on the air:* which way the
 radio's `RTTY` mode runs its tones is the open question
 ([`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md)) — the
 app takes lower sideband; if nothing decodes on a clean signal, or Align moves
@@ -659,7 +667,8 @@ and stop there. RTTY is a constant-amplitude signal at full duty for the
 whole message, so more drive only adds splatter and heat. Check what goes out
 on a second receiver or decoder before the first contest: it has not yet
 been confirmed that the radio passes these tones through unaltered in its
-lower data mode (the design's open risk 4).
+lower data mode (the design's open risk 4) — nor, since 2026-12-10, in the
+radio's own `RTTY` mode, which typing `RTTY` now selects on a Flex.
 
 What the pane did is in the unified log:
 `/usr/bin/log show --last 30m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
@@ -2264,7 +2273,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5049 unit tests**, none of which need hardware, a network or a microphone —
+**5055 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

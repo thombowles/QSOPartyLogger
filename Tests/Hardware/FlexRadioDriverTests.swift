@@ -412,6 +412,100 @@ final class FlexRadioDriverTests: XCTestCase {
         }
     }
 
+    /// With the radio's mark or shift not the app's, the driver says what
+    /// to change, from the values the radio reported; with them right, or
+    /// outside the RTTY mode, it says nothing.
+    func testANonDefaultMarkStatesWhatToSetOnTheRadio() {
+        let (_, driver, _) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY rtty_mark=915 rtty_shift=170 active=1\n")
+        XCTAssertEqual(driver.rttyUnreadyReason,
+                       "The radio's RTTY Mark is 915 Hz and Shift 170 Hz; this app's modem needs Mark 2125 and Shift 170 — set them on the radio.")
+        driver.stop()
+        let (_, right, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY active=1\n")
+        XCTAssertNil(right.rttyUnreadyReason)
+        right.stop()
+        let (_, digl, _) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL rtty_mark=915 active=1\n")
+        XCTAssertNil(digl.rttyUnreadyReason, "DIGL makes its own tones whatever the radio's RTTY mark")
+        digl.stop()
+    }
+
+    // MARK: A refused mode command
+
+    /// Every state the driver publishes, in order.
+    private final class StateLog: @unchecked Sendable {
+        private let lock = NSLock()
+        private var states: [RadioState] = []
+        func append(_ state: RadioState) { lock.withLock { states.append(state) } }
+        var all: [RadioState] { lock.withLock { states } }
+    }
+
+    private func connectedLogging() -> (FlexRadioDriver, MockNetworkTransport, StateLog) {
+        let (driver, transport, _) = connectedDriver()
+        let log = StateLog()
+        driver.onStateChange = { log.append($0) }
+        return (driver, transport, log)
+    }
+
+    /// The radio refuses `mode=RTTY`: the slice is put back as it was (USB),
+    /// the relation goes with it, nothing is keyed and nothing more is sent.
+    func testARefusedRTTYModeCommandPutsTheModeBack() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower), "precondition: applied at once")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
+        XCTAssertNil(log.all.last?.dataSideband)
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertEqual(transport.commands, ["slice set 0 mode=RTTY"], "nothing keyed, nothing further sent")
+    }
+
+    /// From the lower data mode: a refusal puts DIGL and its relation back.
+    func testARefusedModeCommandFromDIGLPutsDIGLBack() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        transport.feed("S0|slice 0 mode=DIGL\n")
+        driver.setMode(rawMode: "RTTY")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.dataSideband, .lower)
+        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: 2125))
+    }
+
+    /// Any mode, not only RTTY: a refused `mode=CW` puts USB back.
+    func testARefusedModeCommandOfAnyModePutsTheModeBack() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "CW")
+        transport.reply(to: "slice set 0 mode=CW", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
+    }
+
+    func testAnAcceptedModeCommandStays() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "00000000", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// The radio's own status for the slice wins over the command, and a
+    /// late refusal after it changes nothing.
+    func testTheSlicesStatusWinsOverTheCommandedMode() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        transport.feed("S0|slice 0 mode=USB\n")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
+        XCTAssertNil(driver.rttyDialRelation)
+        let count = log.all.count
+        transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
+        XCTAssertEqual(log.all.count, count, "the record was cleared by the status: nothing put back")
+        XCTAssertEqual(driver.rttyDialRelation, nil)
+    }
+
     /// The driver never writes the operator's mark or shift.
     func testTheDriverNeverWritesTheMarkOrShift() {
         let (_, driver, mock) = stateAfter(
