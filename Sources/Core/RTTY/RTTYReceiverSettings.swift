@@ -43,13 +43,14 @@ struct RTTYReceiverSettings: Equatable, Sendable {
     /// (0…1; two channels of noise alone average about 0.3).
     var squelchOpen: Double = 0.5
     var squelchClose: Double = 0.38
-    /// A character prints only if, over its start-to-stop span, the louder
-    /// tone's mean level is at least this fraction of the way from the noise
-    /// floor up to the signal's level — the envelope, or the level it had
-    /// lately if that is higher (0…1) — and over its start bit at least half
-    /// of it: noise framed as a character after a transmission ends (while
-    /// the squelch is still open), or just before one begins, does not print.
-    var characterLevel: Double = 0.3
+    /// A transmission's carrier is there where a tone stands at least this
+    /// fraction of the way from the noise floor up to the level its last
+    /// character was copied at (0…1; 0.3 is 10 dB down, the depth of fade
+    /// the threshold correction still copies through on the bench). A
+    /// character whose stronger tone is not there does not print, and a
+    /// character and a half with neither tone there ends the transmission:
+    /// the next station is decided on its own tones and starts in letters.
+    var carrierLevel: Double = 0.3
 
     static let standard = RTTYReceiverSettings()
     /// Fast trackers for flutter: the envelopes and noise floors follow a

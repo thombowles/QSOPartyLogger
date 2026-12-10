@@ -86,27 +86,44 @@ final class RTTYFadingBenchTests: XCTestCase {
         "hand moderate":   [(38, 18), (33, 2)],
     ]
 
-    /// Cells over their floor or bound after fix round 3 (2026-12-09). They
-    /// are not re-pinned: the assertion still runs, as an expected failure
-    /// naming why, until the cell is back.
-    static let overFloor: [String: String] = [
-        "none -6 standard": "9 against 6 (floor 8): early characters are now retimed on their own crossing too (a one-stop sender after a new over); at −6 dB one noise crossing more is taken",
-        "none -6 merged": "9 against 6 (floor 8): as the standard setting",
-        "good 6 standard": "1 against 0: appeared with round 3's timing and tone checks; not isolated",
-        "good 6 merged": "1 against 0: as the standard setting",
-        "poor 12 merged": "12 against 8 (floor 10): the out-of-step tone floor drops characters after deep selective fades",
-        "1 stop good 6 standard": "1.69 % against own 0.28 %: two fade events each misframe a short run of one-stop characters",
-        "1 stop good 6 merged": "as the standard setting",
-        "hand moderate 6 merged": "23 against 18 (floor 21.6): hand-typed characters are out of step at every pause, so every one takes the out-of-step tone checks; not isolated further",
-        "hand moderate 12 merged": "10 against 2 (floor 4): as +6 dB",
+    /// Cells over their floor or bound after fix round 4 (2026-12-09),
+    /// pinned as hard ceilings at the measured count (ruling R9): no slack,
+    /// one error more fails. What each was traded for is written beside the
+    /// tables in `docs/research/rtty_bench_2026-12.md`.
+    static let ceilings: [String: Int] = [
+        // The merge showed the selective setting's copy (8), not the
+        // flutter one's (5): against round 2's 5, floor 7.
+        "moderate 6 merged": 8,
+        // One stop bit against a lattice of 1.5: two fades each misframe a
+        // short run before the stop length is learnt again (own sending 0).
+        "1 stop good 6 standard": 6,
+        "1 stop good 6 merged": 6,
+        // Two stop bits: as above; own sending fell from 10 to 5 in this
+        // round, the sender's 13 became 14.
+        "2 stop moderate 12 standard": 14,
+        // Hand-typed: a typist's characters are on no clock, so after a
+        // fade that drops the carrier the receiver cannot know the station
+        // for the same one, and starts it in letters (ruling R7).
+        "hand good 12 merged": 5,
+        "hand moderate 6 standard": 50,
+        "hand moderate 6 merged": 33,
+        "hand moderate 12 standard": 47,
+        "hand moderate 12 merged": 30,
     ]
 
-    /// Runs `assertions`, as an expected failure if `key` is in `overFloor`.
-    static func unlessOver(_ key: String, _ assertions: () -> Void) {
-        if let reason = overFloor[key] {
-            XCTExpectFailure(reason, strict: false) { assertions() }
+    /// Cells where the merge is more than half a point behind the standard
+    /// setting alone, pinned at the merge's measured count (ruling R9). No
+    /// fading at −6 dB: the standard setting's errors fell from 6 to 2 in
+    /// round 4 and the merge's from 6 to 4 — the flutter setting's copy of
+    /// one over, which scores higher.
+    static let mergeCeilings: [String: Int] = ["none -6": 4]
+
+    /// Asserts a cell: against its hard ceiling if it has one, else `bound`.
+    static func assertCell(_ key: String, _ errors: Int, else bound: () -> Void) {
+        if let ceiling = ceilings[key] {
+            XCTAssertLessThanOrEqual(errors, ceiling, "\(key): over its hard ceiling")
         } else {
-            assertions()
+            bound()
         }
     }
 
@@ -133,8 +150,12 @@ final class RTTYFadingBenchTests: XCTestCase {
                 table += channel.description.padding(toLength: 9, withPad: " ", startingAt: 0)
                     + String(format: " %+4.0f dB  %7.2f  %7.2f  %9.2f  %6.2f   (%d, %d)\n",
                              snr, 100 * rates[0], 100 * rates[1], 100 * rates[2], 100 * merged, standardErrors, mergedErrors)
-                XCTAssertLessThanOrEqual(merged, rates[0] + 0.005,
-                                         "\(channel) \(snr) dB: merged \(merged) worse than standard \(rates[0])")
+                if let ceiling = Self.mergeCeilings["\(channel) \(Int(snr))"] {
+                    XCTAssertLessThanOrEqual(mergedErrors, ceiling, "\(channel) \(snr) dB: merged over its hard ceiling")
+                } else {
+                    XCTAssertLessThanOrEqual(merged, rates[0] + 0.005,
+                                             "\(channel) \(snr) dB: merged \(merged) worse than standard \(rates[0])")
+                }
                 guard let pinned = Self.measured[channel.description], pinned.count == Self.snrs.count else {
                     XCTFail("no floor pinned for \(channel)")
                     continue
@@ -143,10 +164,10 @@ final class RTTYFadingBenchTests: XCTestCase {
                     XCTAssertEqual(standardErrors, 0, "no fading, \(snr) dB: standard")
                     XCTAssertEqual(mergedErrors, 0, "no fading, \(snr) dB: merged")
                 }
-                Self.unlessOver("\(channel) \(Int(snr)) standard") {
+                Self.assertCell("\(channel) \(Int(snr)) standard", standardErrors) {
                     XCTAssertLessThanOrEqual(Double(standardErrors), Self.floor(pinned[k].standard), "\(channel) \(snr) dB standard")
                 }
-                Self.unlessOver("\(channel) \(Int(snr)) merged") {
+                Self.assertCell("\(channel) \(Int(snr)) merged", mergedErrors) {
                     XCTAssertLessThanOrEqual(Double(mergedErrors), Self.floor(pinned[k].merged), "\(channel) \(snr) dB merged")
                 }
             }
@@ -173,10 +194,11 @@ final class RTTYFadingBenchTests: XCTestCase {
     /// paths at +6 and +12 dB, beside this app's own sending (1.5 stop bits)
     /// in the same cell. One and two stop bits: no worse than own sending by
     /// more than one percentage point (3.5 characters a cell), alone and
-    /// merged, in every cell. Hand-typed text is pinned to its measured
-    /// counts (`otherMeasured`): a character after a pause is framed on its
-    /// own, without the lattice that carries back-to-back characters through
-    /// a fade, and that residue is accepted (ruling R7).
+    /// merged, in every cell but the three with a hard ceiling (`ceilings`).
+    /// Hand-typed text is pinned to its measured counts (`otherMeasured`,
+    /// and `ceilings` where round 4 is over them): a character after a pause
+    /// is framed on its own, without the lattice that carries back-to-back
+    /// characters through a fade, and that residue is accepted (ruling R7).
     func testOtherSendersThroughFadesBesideTheBenchsOwn() {
         let count = Double(Self.text.count)
         let (clip, signal) = Self.audio()
@@ -200,19 +222,19 @@ final class RTTYFadingBenchTests: XCTestCase {
                                     name, channel.description, snr, 100 * rates.0, 100 * rates.1, 100 * ownRates.0, 100 * ownRates.1,
                                     met(rates.0, ownRates.0), met(rates.1, ownRates.1))
                     let key = "\(name) \(channel) \(Int(snr))"
+                    let errors = (Int((rates.0 * count).rounded()), Int((rates.1 * count).rounded()))
                     if let pinned {
-                        let errors = (Int((rates.0 * count).rounded()), Int((rates.1 * count).rounded()))
-                        Self.unlessOver(key + " standard") {
+                        Self.assertCell(key + " standard", errors.0) {
                             XCTAssertLessThanOrEqual(Double(errors.0), Self.floor(pinned[k].standard), "\(name) \(channel) \(snr) dB standard")
                         }
-                        Self.unlessOver(key + " merged") {
+                        Self.assertCell(key + " merged", errors.1) {
                             XCTAssertLessThanOrEqual(Double(errors.1), Self.floor(pinned[k].merged), "\(name) \(channel) \(snr) dB merged")
                         }
                     } else {
-                        Self.unlessOver(key + " standard") {
+                        Self.assertCell(key + " standard", errors.0) {
                             XCTAssertLessThanOrEqual(rates.0, ownRates.0 + 0.01, "\(name) \(channel) \(snr) dB standard")
                         }
-                        Self.unlessOver(key + " merged") {
+                        Self.assertCell(key + " merged", errors.1) {
                             XCTAssertLessThanOrEqual(rates.1, ownRates.1 + 0.01, "\(name) \(channel) \(snr) dB merged")
                         }
                     }

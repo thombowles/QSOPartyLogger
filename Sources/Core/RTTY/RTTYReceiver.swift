@@ -37,24 +37,33 @@ struct RTTYCharacter: Equatable, Sendable {
 ///    timing moves to the mean of all its transitions' zero crossings (on the
 ///    unclipped, linearly corrected discriminator), then leans on where the
 ///    characters before it say it should be — unless it reads cleaner timed
-///    on its own (a second stop bit, a typist's pause). The start bit must be
-///    space and the stop bit mark, and the tones must have been there through
-///    the character (`characterLevel`), or nothing is printed — so noise does
-///    not print in the time the squelch takes to shut after a transmission.
-///    A character out of step with the one before must also clear a
-///    confidence floor and read as space a quarter bit either side of its
-///    start bit's centre, so a misframe among the idles does not print.
-/// 5. Tuning error: while the squelch is shut a bank of mark/space pairs every
-///    10 Hz across the tracking range finds the signal; once open, each good
-///    character's phase turn across same-tone bit pairs corrects the offset.
-/// 6. The squelch opens on contrast — how much of the two channels' level is
-///    one tone or the other rather than both — needs both tones present, and
-///    needs the tones to be a real part of the input, so noise, a carrier or
-///    a tone elsewhere in the passband print nothing. Once open it holds
-///    through one steady tone (mark held between typed characters) for at
-///    most a second, then shuts; a closure returns the shift to letters, as
-///    a space or a line break does.
-/// 7. Each character's confidence is its weakest bit's soft value.
+///    on its own (a second stop bit, a typist's pause). The stop length (1,
+///    1.5 or 2 bits) is learnt per station from the spacing of its start
+///    bits.
+/// 5. Tuning error: until a transmission's first character prints, a bank
+///    of mark/space pairs every 10 Hz across the tracking range finds the
+///    signal (not while the squelch is open on a station back from a fade);
+///    from then on each good character's phase turn across same-tone bit
+///    pairs corrects the offset.
+/// 6. What prints. The squelch opens on contrast — how much of the two
+///    channels' level is one tone or the other rather than both — needs both
+///    tones in its window, and needs the tones to be a real part of the
+///    input, so noise, a carrier or a tone elsewhere in the passband open
+///    nothing. A character prints when it is framed on a start and a stop
+///    bit, the squelch was open by its stop bit, both tones were being heard
+///    where it began and are in it, and the transmission's carrier is in it
+///    (`carrierLevel`). One that is not in step with the station being
+///    copied must also stand on a start bit's edge: mark before it, space in
+///    it, each at its tone's level.
+/// 7. A transmission ends when neither tone has stood at its carrier's
+///    level for a character and a half (`watch`, `endTransmission`), or has
+///    been one tone for a second (a typist's pause is mark; a carrier or CW
+///    is not a pause). From its end the squelch is shut and the envelope
+///    window starts again, so nothing prints in the noise after it and a
+///    weak station answering a strong one is decided on its own tones. The
+///    next station starts in letters with 1.5 stop bits, unless it is the
+///    same station back from a fade — on the same character clock.
+/// 8. Each character's confidence is its weakest bit's soft value.
 ///
 /// Deterministic and independent of how the samples are chunked; nothing is
 /// allocated per sample. Non-finite samples are taken as silence.
@@ -92,72 +101,99 @@ final class RTTYReceiver {
     private let range: Double
     private let timingGain: Double
     private let trackingGain: Double
-    private let characterLevel: Double
-    private let riseHoldBlocks: Double
-    /// Time constant of the remembered signal level (`tonesPresent`).
-    private static let riseHoldSeconds = 0.5
-    /// The weakest-bit confidence a character must have to print when it is
-    /// not in step with the one before it — the over's first character, the
-    /// first after a fade, or every character typed by hand. Noise framed as
-    /// a character just before an over begins or just after it ends sits near
-    /// zero (measured 0.01–0.03); a character in step prints whatever its
-    /// confidence.
-    private static let unframedConfidence = 0.1
-    /// A character not in step must also be framed on a start bit: the
-    /// threshold-corrected decision a quarter bit either side of the start
-    /// bit's centre is space by at least this much of its scale. A misframe
-    /// inside the lead idles has a "start bit" that is half mark — measured:
-    /// the stray "M" before an over at 0 dB had confidence 0.21, enough for
-    /// the floor above, and fails this. The decision, not the raw tones, so
-    /// a start bit whose space tone is deep in a selective fade still counts.
+    private let carrierLevel: Double
+    private let characterBlocks: Int      // one character at 1.5 stop bits
+    private let halfCharacterBlocks: Int
+    private let holdBlocks: Double
+    private let frameWait: Double         // blocks from a crossing to its framing
+
+    // The fitted constants of the path from "framed" to "printed" — these,
+    // and the settings' `carrierLevel`. Each is one number with one meaning;
+    // none undoes another.
+
+    /// The squelch opens when the weaker tone holds at least this share of
+    /// what the window has of one tone over the other. Idle characters —
+    /// space for one bit in seven and a half — give 0.15, less in a fade;
+    /// a carrier, or CW, and its keying's splatter give under 0.02.
+    private static let toneBalance = 0.05
+    /// One tone is heard beside the other when it stands at a tenth of it
+    /// (20 dB) or more: over the last character's worth of audio (`watch`),
+    /// and in a character's own bits. The number is a tone's own leakage
+    /// into the other channel at a keying edge — 1/(π·170 Hz·22 ms) = 0.085
+    /// of its level — rounded up: under that, a tone cannot be told from
+    /// the other one's splatter, so a carrier or CW on one tone is one tone.
+    private static let oneToneLevel = 0.1
+    /// How long a transmission may go on as one tone (a typist's pause is
+    /// steady mark) before the squelch shuts on it as a carrier, and how
+    /// long a station's clock is remembered after its carrier falls
+    /// (`onClock`), in seconds. A typist's pause on the bench is at most
+    /// 0.3 s; a carrier or CW left on the frequency after an over shuts the
+    /// squelch this long after its first character without a second tone.
+    static let oneToneHoldSeconds = 1.0
+    /// A character not in step with the station being copied must be framed
+    /// on a start bit: the threshold-corrected decision a quarter bit
+    /// either side of the start bit's centre is space by at least this much
+    /// of its scale. A misframe among idles or inside a character has a
+    /// "start bit" that is half mark (measured 2026-12-09: the stray "M"
+    /// ahead of an over at 0 dB). The decision, not the raw tones, so a
+    /// start bit whose space tone is deep in a selective fade still counts.
     private static let startBitSpace = 0.3
-    /// A character this much of a bit or more late against the lattice is
-    /// also timed from its own crossing, and the framing that reads cleaner
-    /// by `retimeMargin` (mean soft value, 0…1) is kept: two stop bits, or a
-    /// typist's pause shorter than half a bit.
+    /// A character this much of a bit or more off the lattice, either way,
+    /// is also timed from its own crossing, and the framing that reads
+    /// cleaner by `retimeMargin` (mean soft value, 0…1) is kept: one stop
+    /// bit or two against a lattice of 1.5, or a typist's short pause.
     private static let retimeLate = 0.25
     private static let retimeMargin = 0.15
-    /// Once open, the squelch holds through a window of one steady tone for
-    /// at most this long (seconds), then shuts. A typist's pause is mark,
-    /// and the bench's hand-typed pauses are at most 0.3 s; the flutter
-    /// setting's whole window is 0.22 s, so a 0.3 s pause fills it with one
-    /// tone. One second covers every pause the bench sends with margin, and
-    /// shuts the squelch on a carrier or keyed CW left on the frequency after
-    /// an over (measured 2026-12-09: shut 1.45–1.84 s after the tone began,
-    /// the bound plus the window the over takes to leave).
-    static let oneToneHoldSeconds = 1.0
-    /// A character's own tones, beside the decision: the start bit's mark is
-    /// no more than this times its space, and the stop bit's space no more
-    /// than this times its mark. A carrier on the mark tone after an over
-    /// makes a "start bit" that is all mark.
-    private static let toneRatio = 2.0
-    /// A character framed on its own (out of step), or in step after one that
-    /// printed nothing, also needs its start bit's space and its stop bit's
-    /// mark at least this far (of the held signal level) above the noise
-    /// floor: CW keyed on either tone after an over has key-up gaps of
-    /// silence that the decision reads as a start or stop bit. Not asked of
-    /// characters running in step — measured 2026-12-09, asking it of every
-    /// character lost 13–24 characters a cell on the moderate and poor paths.
-    private static let toneFloor = 0.05
-    /// A character framed on its start bit at this confidence or better,
-    /// whose tones pass against the window's own level but not the held
-    /// level, prints and releases the hold: a weak station answering a
-    /// strong one with one lead idle, or only its CR LF.
-    private static let releaseConfidence = 0.3
-    /// Characters further apart than this (seconds) start a new over: the
-    /// stop length is learnt afresh.
-    private static let newOverSeconds = 1.0
+    /// How near (bits) two start bits must sit to a whole number of
+    /// character periods to be on one clock: the spacings of 7, 7.5 and 8
+    /// bits that tell the stop length (`learnStop`), and a character after
+    /// a carrier fell against the station before it (`onClock`). An eighth
+    /// is half the distance between two stop lengths' spacings, less the
+    /// timing's own error.
+    private static let clockTolerance = 0.125
     /// Votes a stop length needs, running, to become the period.
     private static let stopVotes = 2
-    private var lostRun = 0
-    private var oneToneSince: Double?
+
     private var voteClass = 0.0
     private var votes = 0
 
     // MARK: State
 
-    private var heldRise = 0.0
-    private var heldRiseAt = 0.0
+    /// Per block, beside the rings below.
+    private static let wasOpen: UInt8 = 1     // the squelch, when the block was decided
+    private static let oneTone: UInt8 = 2     // no second tone in the character before it
+    private var flags: [UInt8] = []
+    /// The last character's worth of audio, newest block last: whether
+    /// both tones are in it.
+    private var recent = WindowSums()
+    /// The oldest block still in the envelope window (`sums`).
+    private var windowStart: Int64 = 0
+    /// The level the transmission being heard was last copied at (its
+    /// stronger tone's, in the last character accepted); nil when no
+    /// transmission is. And the last block either channel reached its gate.
+    private var level: Double?
+    private var lastCarrier: Int64 = 0
+    /// Where the one-tone stretch being heard began; nil when both tones
+    /// are. And where the first such stretch since a character last
+    /// printed began: what the squelch's hold is counted from.
+    private var oneToneSince: Int64?
+    private var heldSince: Int64?
+    private var bothSince: Int64 = 0
+    /// Whether the acquisition bank is running (set at each block's end).
+    private var listening = true
+    /// Where the last transmission's carrier fell (block), until the next
+    /// character printed says whether it is the same station.
+    private var fellAt: Double?
+    /// The window's cut, waiting for the decisions to reach the end (`at`).
+    private var cut: (at: Int64, to: Int64)?
+    /// The last accepted character's start bit, timed on its own, and
+    /// whether the character slot before this one was accepted.
+    private var lastOwn: Double?
+    private var lastAccepted = false
+    /// What the station whose carrier fell had — shift, period, last start
+    /// bit — from the first character after the fall, if that was off its
+    /// clock, to the second.
+    private var fallen: (shift: Baudot.Decoder, period: Double, last: Double)?
 
     private let history: UnsafeMutablePointer<Float>   // doubled ring
     private var historyWrite = 0
@@ -298,9 +334,17 @@ final class RTTYReceiver {
         let ahead = blocks(settings.envelopeLookAheadBits, 12)
         lookAhead = ahead
         window = ahead + blocks(settings.envelopeLookBehindBits, 24) + 1
+        characterBlocks = Int((RTTYTiming.bitsPerCharacter * bit).rounded())
+        halfCharacterBlocks = characterBlocks / 2
+        holdBlocks = Self.oneToneHoldSeconds * Self.blockRate
+        // A character is framed once its stop bit has been decided — and not
+        // before the audio a character and a half past its start has been
+        // looked at (`watch`), which a short look-ahead does not yet cover:
+        // by then a carrier that fell before it has been found fallen. (Not
+        // longer: the envelope window the character is judged in moves on.)
+        frameWait = max(8 * bit + 2, Double(characterBlocks + halfCharacterBlocks) + 2 * bit - Double(ahead))
         var c = 64
-        riseHoldBlocks = Self.riseHoldSeconds * Self.blockRate
-        while c < window + Int(12 * bit) + 64 { c <<= 1 }
+        while c < max(window, Int(frameWait) + ahead) + Int(12 * bit) + 64 { c <<= 1 }
         capacity = c
         mask = c - 1
 
@@ -315,7 +359,7 @@ final class RTTYReceiver {
         func unit(_ x: Double, _ fallback: Double) -> Double { x.isFinite ? max(0, min(1, x)) : fallback }
         timingGain = unit(settings.characterTimingGain, 0.25)
         trackingGain = unit(settings.trackingGain, 0.3)
-        characterLevel = unit(settings.characterLevel, 0.3)
+        carrierLevel = unit(settings.carrierLevel, 0.3)
         reset()
     }
 
@@ -364,17 +408,27 @@ final class RTTYReceiver {
         zSpace = zMark
         magMark = [Double](repeating: 0, count: capacity)
         magSpace = magMark; offsetAt = magMark; decision = magMark; linear = magMark; scale = magMark
+        flags = [UInt8](repeating: 0, count: capacity)
         sums = WindowSums()
+        recent = WindowSums()
+        windowStart = 0
         squelchOpen = false
         baudot = Baudot.Decoder()
         huntCursor = 0
         armed = false
         pendingCrossing = nil
         lastStart = nil
-        heldRise = 0
-        heldRiseAt = 0
+        lastOwn = nil
+        fallen = nil
+        lastAccepted = false
+        level = nil
+        lastCarrier = 0
         oneToneSince = nil
-        lostRun = 0
+        heldSince = nil
+        bothSince = 0
+        listening = true
+        fellAt = nil
+        cut = nil
         resetPeriod()
         output = []
     }
@@ -450,7 +504,7 @@ final class RTTYReceiver {
         if !rcTaps.isEmpty {
             sumMark.re += mr; sumMark.im += mi; sumSpace.re += sr; sumSpace.im += si
         }
-        if !squelchOpen {
+        if listening {
             sumNominalMark.re += y * nominalMarkPhasor.re; sumNominalMark.im += y * nominalMarkPhasor.im
             sumNominalSpace.re += y * nominalSpacePhasor.re; sumNominalSpace.im += y * nominalSpacePhasor.im
         }
@@ -499,7 +553,7 @@ final class RTTYReceiver {
         let b = blockCount
         blockCount += 1
 
-        if !squelchOpen { listen() }
+        if listening { listen() }
 
         let fm: (re: Double, im: Double), fs: (re: Double, im: Double)
         if rcTaps.isEmpty {
@@ -517,19 +571,36 @@ final class RTTYReceiver {
         magSpace[r] = (fs.re * fs.re + fs.im * fs.im).squareRoot()
         offsetAt[r] = offset
 
+        flags[r] = 0
+
         sums.add(magMark[r], magSpace[r])
         let leaving = b - Int64(window)
-        if leaving >= 0 {
+        if leaving >= windowStart {
             let l = Int(leaving & Int64(mask))
             sums.remove(magMark[l], magSpace[l])
+            windowStart = leaving + 1
+        }
+        recent.add(magMark[r], magSpace[r])
+        let past = b - Int64(characterBlocks)
+        if past >= 0 {
+            let l = Int(past & Int64(mask))
+            recent.remove(magMark[l], magSpace[l])
         }
         if b & 4095 == 4095 { recomputeSums(through: b) }
 
+        watch(at: b)
         if b >= Int64(lookAhead) { decide(at: b - Int64(lookAhead)) }
-        if !squelchOpen && b & 15 == 0 { acquire() }
+        // (Measured 2026-12-09: a strong station's onset opened the squelch
+        // on the tuning the noise before it had left, and its first
+        // character was lost with nothing to correct it. Not after a fall:
+        // a station back from a fade is where it was.)
+        listening = !squelchOpen || (level == nil && fellAt == nil)
+        if listening && b & 15 == 0 { acquire() }
     }
 
-    /// The acquisition bank, fed while the squelch is shut: each nominal pair
+    /// The acquisition bank, fed while the squelch is shut, and while it is
+    /// open with no transmission being copied and none just fallen: each
+    /// nominal pair
     /// shifted by its grid offset, a one-pole low-pass of about 25 Hz, and its
     /// energy over about 0.1 s.
     private func listen() {
@@ -576,17 +647,139 @@ final class RTTYReceiver {
 
     private func recomputeSums(through b: Int64) {
         sums = WindowSums()
-        let first = max(0, b - Int64(window) + 1)
-        for i in first...b {
+        for i in windowStart...b {
             let r = Int(i & Int64(mask))
             sums.add(magMark[r], magSpace[r])
         }
+        recent = WindowSums()
+        for i in max(0, b - Int64(characterBlocks) + 1)...b {
+            let r = Int(i & Int64(mask))
+            recent.add(magMark[r], magSpace[r])
+        }
     }
 
-    // MARK: 2–3, 6. Envelopes, threshold correction, squelch
+    // MARK: 7. The transmission: its carrier, its tones, its end
+
+    /// The envelope window's noise floor: the mean of each channel where it
+    /// is not the louder, averaged over the two.
+    private var floorLevel: Double { (sums.markOff.mean + sums.spaceOff.mean) / 2 }
+
+    /// The level `share` of the way from the noise floor up to `level`.
+    private func gate(_ share: Double, of level: Double) -> Double {
+        let floor = floorLevel
+        return floor + share * (level - floor)
+    }
+
+    /// What a channel must reach for a tone of `level` to be there:
+    /// `carrierLevel` of the way up to it from the noise floor.
+    private func carrierGate(_ level: Double) -> Double { gate(carrierLevel, of: level) }
+
+    /// Looks at the newest block (ahead of the decisions by the look-ahead,
+    /// so what it finds is known before the characters there are framed).
+    ///
+    /// Carrier: every character has a start bit and a stop bit, so a
+    /// transmission shows each of its tones at full level at least once a
+    /// character, whatever it is sending and whichever tone a fade has
+    /// taken. When neither channel has reached the transmission's gate for
+    /// a character and a half, its carrier has fallen (`endTransmission`):
+    /// a fade that takes one character is ridden through in step, a longer
+    /// one is an end until the station's clock says otherwise. (The
+    /// framing waits as long, `frameWait`, so no character is framed
+    /// before a fall in it is known.)
+    ///
+    /// Tones: when only one of them has been heard over the last character
+    /// — the other under `oneToneLevel` of it — a one-tone stretch begins,
+    /// from where that character began: a typist's pause, a carrier, CW. It
+    /// lasts until both are heard again with the carrier there (the gaps in
+    /// CW are not a second tone). Every block of it is marked, and no
+    /// character that starts in it prints. The squelch's hold
+    /// (`oneToneHoldSeconds`) is counted from the first stretch since a
+    /// character last printed — CW's stretches, one after another, are one
+    /// hold — and let go once both tones have been heard for a whole
+    /// character after it.
+    private func watch(at b: Int64) {
+        guard b >= Int64(characterBlocks) else { return }
+        if let level {
+            let r = Int(b & Int64(mask))
+            if max(magMark[r], magSpace[r]) >= carrierGate(level) {
+                lastCarrier = b
+            } else if b - lastCarrier >= Int64(characterBlocks + halfCharacterBlocks) {
+                endTransmission(at: b)
+            }
+        } else {
+            lastCarrier = b
+        }
+
+        let mark = recent.markOn.mean, space = recent.spaceOn.mean
+        let both = min(mark, space) >= Self.oneToneLevel * max(mark, space)
+        if oneToneSince == nil {
+            if both {
+                // Both tones for a whole character since: nothing is held.
+                if heldSince != nil, max(mark, space) > 0, b - bothSince >= Int64(characterBlocks) { heldSince = nil }
+                return
+            }
+            let since = b - Int64(characterBlocks)
+            oneToneSince = since
+            if heldSince == nil { heldSince = since }
+            for i in since..<b { flags[Int(i & Int64(mask))] |= Self.oneTone }
+        } else if both, b - lastCarrier < Int64(characterBlocks) {
+            oneToneSince = nil
+            bothSince = b
+            return
+        }
+        flags[Int(b & Int64(mask))] |= Self.oneTone
+    }
+
+    /// The carrier fell. Where: a tone that stops leaves the filter over
+    /// one bit, so the last block at the gate — `carrierLevel` of the way
+    /// up — is that share of a bit short of the tone's last sample, and
+    /// (edges being counted where they are half way) `0.5 − carrierLevel`
+    /// bits past its edge.
+    ///
+    /// From there the receiver starts again. The envelope window forgets
+    /// everything up to a bit and a half past the end (the filter's own
+    /// length, and half a bit), so the next station's threshold is not set
+    /// by this one's level — a weak station answering a strong one is
+    /// decided on its own tones. The squelch is shut from the end: a
+    /// character whose stop bit had not come by then does not print, nor
+    /// anything framed in the noise after it. The shift and the stop length
+    /// are kept until the next character shows whether it is the same
+    /// station (`onClock`).
+    private func endTransmission(at b: Int64) {
+        let end = Double(lastCarrier) - (0.5 - carrierLevel) * bit
+        // The decisions up to the end are still the old transmission's, and
+        // made on its window: the window is cut, and the squelch shut, when
+        // they reach the end. Those already past it are taken back.
+        let at = Int64(end.rounded(.up))
+        cut = (at: at, to: min(b, Int64((end + 1.5 * bit).rounded(.up))))
+        let decided = b - Int64(lookAhead)
+        if at < decided {
+            for i in at..<decided { flags[Int(i & Int64(mask))] &= ~Self.wasOpen }
+        }
+        level = nil
+        heldSince = oneToneSince
+        fellAt = end
+    }
+
+    /// Drops everything before block `first` from the envelope window.
+    private func forget(before first: Int64) {
+        guard first > windowStart else { return }
+        for i in windowStart..<first {
+            let r = Int(i & Int64(mask))
+            sums.remove(magMark[r], magSpace[r])
+        }
+        windowStart = first
+    }
+
+    // MARK: 2–3, 6–7. Envelopes, threshold correction, squelch
 
     private func decide(at t: Int64) {
         let r = Int(t & Int64(mask))
+        if let ended = cut, t >= ended.at {
+            forget(before: ended.to)
+            cut = nil
+            squelchOpen = false
+        }
         let me = sums.markOn.mean, mf = sums.markOff.mean
         let se = sums.spaceOn.mean, sf = sums.spaceOff.mean
         let nf = (mf + sf) / 2
@@ -613,35 +806,30 @@ final class RTTYReceiver {
 
         let tonal = sums.markExcess + sums.spaceExcess
         let contrast = sums.total > 0 ? tonal / sums.total : 0
-        let balance = tonal > 0 ? min(sums.markExcess, sums.spaceExcess) / tonal : 0
-        let level = max(me, se)
-        let inBand = inputPower > 0 && level * level >= Self.inBandFloor * inputPower
-        let wasOpen = squelchOpen
+        let loudest = max(me, se)
+        let inBand = inputPower > 0 && loudest * loudest >= Self.inBandFloor * inputPower
         if squelchOpen {
-            // Once open, a window of one steady tone holds it open — a
-            // typist's pause is mark — but only for `oneToneHoldSeconds`: a
-            // carrier or keyed CW left on the frequency shuts it.
-            let markRise = sums.markOn.mean - sums.markOff.mean
-            let spaceRise = sums.spaceOn.mean - sums.spaceOff.mean
-            let oneTone = min(markRise, spaceRise) < 0.1 * max(markRise, spaceRise)
-            if !oneTone { oneToneSince = nil } else if oneToneSince == nil { oneToneSince = Double(t) }
-            let held = oneToneSince.map { Double(t) - $0 < Self.oneToneHoldSeconds * Self.blockRate } ?? true
+            // Once open it holds through one steady tone — a typist's pause
+            // is mark — but only for `oneToneHoldSeconds`: a carrier or CW
+            // left on the frequency shuts it, and ends the transmission.
+            let held = heldSince.map { Double(t + Int64(lookAhead) - $0) < holdBlocks } ?? true
             squelchOpen = inBand && contrast >= settings.squelchClose && held
+            if !held {
+                level = nil
+                fellAt = heldSince.map(Double.init)
+                heldSince = oneToneSince
+            }
         } else {
-            squelchOpen = inBand && contrast >= settings.squelchOpen && balance >= 0.05
-            oneToneSince = nil
+            // To open, both tones must be in the window.
+            squelchOpen = inBand && contrast >= settings.squelchOpen
+                && sums.hasBothTones(Self.toneBalance)
         }
-        // A closure ends the shift: whoever comes next starts in letters.
-        // (The stop length is not reset here but on a new over — see
-        // `newOverSeconds`: measured 2026-12-09, resetting it on every
-        // closure, which a fade also makes, cost two-stop text 4 more errors
-        // on the moderate path at +12 dB.)
-        if wasOpen && !squelchOpen { baudot.reset() }
+        if squelchOpen { flags[r] |= Self.wasOpen }
 
         frame(through: t)
     }
 
-    // MARK: 4–5, 7. Characters, tuning, confidence
+    // MARK: 4–6, 8. Characters, tuning, confidence
 
     private static func interpolate(_ ring: [Double], _ mask: Int, at x: Double) -> Double {
         guard x >= 0 else { return 0 }
@@ -679,7 +867,7 @@ final class RTTYReceiver {
             if let crossing = pendingCrossing {
                 // Room for the timing to move the start up to about a bit
                 // later and for the transition search past the stop.
-                guard Double(t) >= crossing + 8 * bit + 2 else { return }
+                guard Double(t) >= crossing + frameWait else { return }
                 pendingCrossing = nil
                 character(after: crossing)
                 continue
@@ -721,18 +909,29 @@ final class RTTYReceiver {
         // this start bit falls within half a bit of where the last character
         // says it should, the character is in step, its own transitions are
         // looked for close to that, and they move it only part of the way.
-        // Otherwise it is timed from its crossing and its own transitions.
+        // So is one that missed that slot — a character lost to noise, or to
+        // a fade that took the carrier — but sits on the station's clock
+        // (`onClock`). Otherwise it is timed from its crossing and its own
+        // transitions.
+        let afterFall = fellAt.map { crossing > $0 } ?? false
         var start = crossing + bit / 2
         var inStep = false
         let own = ownTiming(crossing)
-        let previous = lastStart
-        // A new over learns its stop length afresh (`learnStop`).
-        if let last = previous, own - last > Self.newOverSeconds * Self.blockRate { resetPeriod() }
-        if let last = lastStart, abs(start - (last + period)) <= bit / 2 {
-            let predicted = last + period
+        var predicted: Double?
+        var next = false
+        if let last = lastStart {
+            if !afterFall, abs(start - (last + period)) <= bit / 2 {
+                predicted = last + period
+                next = true
+            } else {
+                predicted = onClock(own, from: last, period: period)
+            }
+        }
+        if let predicted {
             let error = max(-bit / 4, min(bit / 4, refined(predicted, reach: bit / 3) - predicted))
             start = predicted + timingGain * error
-            period = max(7 * bit, min(9 * bit, period + 0.2 * timingGain * error))
+            // (Only the next slot says anything about the period.)
+            if next { period = max(7 * bit, min(9 * bit, period + 0.2 * timingGain * error)) }
             inStep = true
             if abs(crossing + bit / 2 - predicted) > Self.retimeLate * bit {
                 // Late against the lattice — a second stop bit, or a short
@@ -757,38 +956,99 @@ final class RTTYReceiver {
             }
         }
         armed = false
-        guard !bits[0], bits[6] else {
-            if inStep {
-                // A character where one was due, its start or stop bit lost:
-                // print nothing, but keep step rather than hunt inside it.
+
+        // What prints. A character framed on a start and a stop bit, with
+        // the squelch open by its stop bit, both tones being heard where it
+        // began (`watch`), and both tones in its own bits.
+        let flag = flags[Int(Int64(start.rounded()) & Int64(mask))] & Self.oneTone
+            | flags[Int(Int64((start + 6 * bit).rounded()) & Int64(mask))] & Self.wasOpen
+        let tones = toneLevels(from: start, bits: bits)
+        let carrier = max(tones.mark, tones.space)
+        var accepted = !bits[0] && bits[6] && flag == Self.wasOpen
+            && min(tones.mark, tones.space) >= Self.oneToneLevel * carrier
+        // The carrier is in it: its stronger tone stands at the gate of the
+        // level the transmission was last copied at — or, no level being
+        // known, as far clear of the noise floor as that gate is of a
+        // carrier's (the floor under `carrierLevel` of it).
+        if accepted {
+            if !afterFall, let level {
+                accepted = carrier >= carrierGate(level)
+            } else {
+                accepted = carrierLevel * carrier >= floorLevel
+            }
+        }
+        // The carrier fell in it: what there is of it after the fall is
+        // that clear of the noise too, or it was cut short.
+        if accepted, !afterFall, let fell = fellAt, start + 6 * bit > fell {
+            let left = toneLevels(from: start, bits: bits, after: fell)
+            accepted = carrierLevel * max(left.mark, left.space) >= floorLevel
+        }
+        // It is not in step with the station being copied: it stands on a
+        // start bit's edge — the mark in the bit before it and the space in
+        // it each at the gate of that tone's level (the character's own, or
+        // the window's envelope if that is higher), and space either side
+        // of its centre.
+        if accepted, !inStep || afterFall {
+            accepted = Self.interpolate(magMark, mask, at: start - bit) >= carrierGate(max(tones.mark, sums.markOn.mean))
+                && Self.interpolate(magSpace, mask, at: start) >= carrierGate(max(tones.space, sums.spaceOn.mean))
+                && soft(start - bit / 4) <= -Self.startBitSpace && soft(start + bit / 4) <= -Self.startBitSpace
+        }
+        // It is the first of a transmission: its start bit is not a data
+        // bit of the character the carrier came up on.
+        if accepted, afterFall || level == nil {
+            accepted = !isInsideFirstCharacter(start, carrier: carrier, space: tones.space)
+        }
+        guard accepted else {
+            lastAccepted = false
+            if inStep, !afterFall, fallen == nil {
+                // A character where one was due, lost: print nothing, but
+                // keep step rather than hunt inside it. (Not in step with a
+                // lone character off the clock of the station before it: one
+                // character is not yet a clock.)
                 huntCursor = Int64((start + 6 * bit).rounded(.down))
-                lostRun += 1
                 lastStart = start
             } else {
-                // Not a character: hunt again just past this crossing.
+                // Not a character: hunt again just past this crossing. It
+                // sets no clock — a misframe just ahead of a station's first
+                // start bit would otherwise put the lattice inside its
+                // characters.
                 huntCursor = Int64(crossing.rounded(.down)) + 1
             }
             return
         }
         huntCursor = Int64((start + 6 * bit).rounded(.down))
-        lastStart = start
-        if let last = previous { learnStop((own - last) / bit) }
-        // In step, a character prints if the tones are there. Out of step it
-        // must also be framed on a real start bit, and not be noise: see
-        // `unframedConfidence` and `startBitSpace`. A character in step after
-        // one that printed nothing is held to the out-of-step tone floor
-        // (`toneFloor`): a run of misframes in step with the first.
-        let framedOnStart = confidence >= Self.unframedConfidence
-            && soft(start - bit / 4) <= -Self.startBitSpace
-            && soft(start + bit / 4) <= -Self.startBitSpace
-        let trusted = inStep && lostRun == 0
-        guard squelchOpen,
-              tonesPresent(from: start, confidence: confidence, framedOnStart: framedOnStart, trusted: trusted),
-              inStep || framedOnStart else {
-            lostRun += 1
-            return
+        if afterFall {
+            // The first character since the carrier fell. Off the old clock
+            // it is another station: letters, and 1.5 stop bits — unless the
+            // next one is back on that clock (below).
+            if !inStep {
+                fallen = lastStart.map { (baudot, period, $0) }
+                baudot.reset()
+                resetPeriod()
+            }
+            fellAt = nil
+        } else if let was = fallen {
+            // The second. On the fallen station's clock, the first was
+            // framed in what a fade left of one of its characters, and this
+            // is that station still: its shift and stop length again.
+            fallen = nil
+            if onClock(own, from: was.last, period: was.period) != nil {
+                baudot = was.shift
+                period = was.period
+                votes = 0
+            }
+        } else if lastAccepted, let last = lastOwn {
+            learnStop((own - last) / bit)
         }
-        lostRun = 0
+        if fellAt == nil {
+            // (A character of a transmission already found ended sets
+            // nothing for the next one.)
+            level = carrier
+        }
+        heldSince = oneToneSince
+        lastStart = start
+        lastOwn = own
+        lastAccepted = true
         track(start: start, bits: bits)
         if let printed = baudot.decode(code) {
             let edge = start * Double(Self.blockLength) - edgeLag
@@ -797,12 +1057,62 @@ final class RTTYReceiver {
         }
     }
 
+    /// Where the station's clock puts a start bit timed at `own` — if it is
+    /// on that clock: a whole number of character periods from the
+    /// station's last start bit at `last`, to `clockTolerance`, and within
+    /// `oneToneHoldSeconds` of it. A station back from a fade is; another
+    /// station is by chance one time in thirty (twice the tolerance in a
+    /// period of 7.5 bits).
+    private func onClock(_ own: Double, from last: Double, period: Double) -> Double? {
+        guard own - last < holdBlocks else { return nil }
+        let slot = last + ((own - last) / period).rounded() * period
+        return slot > last && abs(own - slot) <= Self.clockTolerance * bit ? slot : nil
+    }
+
+    /// Whether the start bit at `start` is a data bit of a character that
+    /// began where the carrier came up. A character's last fall from mark
+    /// to space is five bits in and the next start bit at least seven, so
+    /// a start bit less than six bits after the carrier came up, with
+    /// space sent in between, is inside the character the carrier came up
+    /// on: a station that starts without a lead, or comes back from a fade
+    /// in mid-character. (A lead of mark alone is not.)
+    private func isInsideFirstCharacter(_ start: Double, carrier: Double, space: Double) -> Bool {
+        let edge = Int64((start - bit / 2).rounded())
+        let there = gate(Self.oneToneLevel, of: carrier), spaceThere = carrierGate(space)
+        var sawSpace = false
+        var i = edge - Int64(bit)
+        while i >= 0, i > edge - Int64(6 * bit) {
+            let r = Int(i & Int64(mask))
+            if max(magMark[r], magSpace[r]) < there { return sawSpace }
+            if magSpace[r] >= spaceThere, magSpace[r] > magMark[r] { sawSpace = true }
+            i -= 1
+        }
+        return false
+    }
+
+    /// Each tone's level in a character: its channel's mean over the bits
+    /// that were decided as that tone (the start bit is always space, the
+    /// stop bit always mark).
+    private func toneLevels(from start: Double, bits: Bits, after: Double = -.infinity) -> (mark: Double, space: Double) {
+        var mark = 0.0, space = 0.0, marks = 0.0, spaces = 0.0
+        for j in 0...6 {
+            let x = start + Double(j) * bit
+            guard x > after else { continue }
+            if bits[j] {
+                mark += Self.interpolate(magMark, mask, at: x); marks += 1
+            } else {
+                space += Self.interpolate(magSpace, mask, at: x); spaces += 1
+            }
+        }
+        return (marks > 0 ? mark / marks : 0, spaces > 0 ? space / spaces : 0)
+    }
+
     /// The stop length, learnt per station: a spacing of 7, 7.5 or 8 bits
-    /// between consecutive characters' own start bits (1, 1.5 or 2 stop
-    /// bits), seen `stopVotes` times running and not the period's, becomes the
-    /// period.
+    /// between the start bits of two characters accepted one after the
+    /// other, each timed on its own (1, 1.5 or 2 stop bits), seen
+    /// `stopVotes` times running and not the period's, becomes the period.
     private func learnStop(_ spacing: Double) {
-        guard let c = [7.0, 7.5, 8.0].first(where: { abs(spacing - $0) <= 0.125 }) else { return }
+        guard let c = [7.0, 7.5, 8.0].first(where: { abs(spacing - $0) <= Self.clockTolerance }) else { return }
         if abs(c * bit - period) < bit / 4 { votes = 0; return }
         if c == voteClass { votes += 1 } else { voteClass = c; votes = 1 }
         if votes >= Self.stopVotes { period = c * bit; votes = 0 }
@@ -842,77 +1152,6 @@ final class RTTYReceiver {
     }
 
 
-    /// Whether the tones were there through the character starting at
-    /// `start`: over its whole start-to-stop span the louder channel's mean
-    /// is at least `characterLevel` of the way from the noise floor up to the
-    /// signal's level, and over its start bit at least half that. Noise
-    /// framed as a character after an over ends, while the squelch is still
-    /// open, fails the span; noise framed as a start bit just before an over
-    /// begins fails the start bit. (Half, for one bit: a whole-level test on
-    /// a single bit drops real characters in deep noise.)
-    ///
-    /// The signal's level is the envelope window's, or — when that is lower —
-    /// the level the signal last had, fading with a time constant of
-    /// `riseHoldSeconds`: a few tenths of a second after an over ends the
-    /// window holds mostly noise, whose own "envelope" the noise would pass.
-    /// Half a second is short beside the bench's fades (measured: no faded
-    /// cell got worse by more than one character). It is also why a station
-    /// answering right after a much stronger one can lose its first
-    /// character: measured 2026-12-09, a 0 dB station 0.3 s or 1 s after one
-    /// 20 or 30 dB stronger copies exactly (the sender's four lead idles
-    /// cover the hold); 40 dB stronger and 0.3 s after, its first character
-    /// is lost on every setting. A 0.25 s hold keeps that character but lets
-    /// noise after a strong over print again ("V", "F" at 20–40 dB), so the
-    /// hold stays at 0.5 s — and a character framed on its start bit with
-    /// `releaseConfidence` that passes against the window's own level
-    /// releases it (measured 2026-12-09: with one lead idle or only CR LF,
-    /// 30 dB weaker and 0.3 s after, the first letter was lost on 17 of 48
-    /// copies without the release, on none with it).
-    ///
-    /// The tones are also checked one at a time (`toneRatio`, and for a
-    /// character not `trusted` — out of step, or after one that printed
-    /// nothing — `toneFloor`): a carrier or keyed CW after an over.
-    private func tonesPresent(from start: Double, confidence: Double, framedOnStart: Bool, trusted: Bool) -> Bool {
-        let nf = (sums.markOff.mean + sums.spaceOff.mean) / 2
-        let rise = max(0, (sums.markOn.mean + sums.spaceOn.mean) / 2 - nf)
-        let elapsed = max(0, start - heldRiseAt)
-        heldRise = max(rise, heldRise * exp(-elapsed / riseHoldBlocks))
-        heldRiseAt = max(heldRiseAt, start)
-        let startTones = toneMeans(from: start - bit / 4, to: start + bit / 4)
-        let stopTones = toneMeans(from: start + 5.75 * bit, to: start + 6.25 * bit)
-        func passes(_ reference: Double) -> Bool {
-            let floor = nf + characterLevel / 2 * reference
-            guard startTones.mark <= Self.toneRatio * startTones.space,
-                  stopTones.space <= Self.toneRatio * stopTones.mark else { return false }
-            if !trusted {
-                let toneFloor = nf + Self.toneFloor * min(reference, rise)
-                guard startTones.space >= toneFloor, stopTones.mark >= toneFloor else { return false }
-            }
-            return meanLevel(from: start, to: start + 6 * bit) >= nf + characterLevel * reference
-                && meanLevel(from: start - bit / 2, to: start + bit / 2) >= floor
-        }
-        if passes(heldRise) { return true }
-        if framedOnStart, confidence >= Self.releaseConfidence, rise >= nf, passes(rise) {
-            heldRise = rise
-            return true
-        }
-        return false
-    }
-
-    /// The mark and space channels' means from block `a` to `b`.
-    private func toneMeans(from a: Double, to b: Double) -> (mark: Double, space: Double) {
-        let first = Int64(a.rounded()), last = Int64(b.rounded())
-        guard last >= first else { return (0, 0) }
-        var mark = 0.0, space = 0.0
-        for i in first...last {
-            let r = Int(i & Int64(mask))
-            mark += magMark[r]
-            space += magSpace[r]
-        }
-        let n = Double(last - first + 1)
-        return (mark / n, space / n)
-    }
-
     /// How cleanly a character framed from `start` reads: the mean, over its
     /// seven bits, of each bit's soft value against the scale (0…1).
     private func clarity(_ start: Double) -> Double {
@@ -923,18 +1162,6 @@ final class RTTYReceiver {
             total += unit > 0 ? min(1, abs(value(at: x)) / unit) : 0
         }
         return total / 7
-    }
-
-    /// The louder channel's mean from block `a` to block `b`.
-    private func meanLevel(from a: Double, to b: Double) -> Double {
-        let first = Int64(a.rounded()), last = Int64(b.rounded())
-        guard last >= first else { return 0 }
-        var total = 0.0
-        for i in first...last {
-            let r = Int(i & Int64(mask))
-            total += max(magMark[r], magSpace[r])
-        }
-        return total / Double(last - first + 1)
     }
 
     /// Tuning from a good character: the phase turned across each pair of
@@ -997,6 +1224,15 @@ private struct WindowSums {
 
     var markOn = Mean(), markOff = Mean(), spaceOn = Mean(), spaceOff = Mean()
     var markExcess = 0.0, spaceExcess = 0.0, total = 0.0
+
+    /// Whether each tone holds at least `share` of the level that is one
+    /// tone over the other. (Silence, where there is none, has no tone
+    /// missing.)
+    func hasBothTones(_ share: Double) -> Bool {
+        let tonal = markExcess + spaceExcess
+        // (The running sums' rounding is not a tone.)
+        return tonal < 1e-9 || min(markExcess, spaceExcess) >= share * tonal
+    }
 
     mutating func add(_ m: Double, _ s: Double) { apply(m, s, 1) }
     mutating func remove(_ m: Double, _ s: Double) { apply(m, s, -1) }

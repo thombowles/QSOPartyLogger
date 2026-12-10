@@ -182,19 +182,8 @@ final class RTTYReceiverTests: XCTestCase {
                         if lead == "cold" {
                             XCTAssertTrue(text.hasPrefix(strongText + " "), label)
                             let rest = text.dropFirst(strongText.count + 1)
-                            // Not met after fix round 3 (2026-12-09): started
-                            // cold, the first two codes (W, FIGS) are lost or
-                            // misread on 23 of 48 copies — the squelch and the
-                            // held level take about two characters to
-                            // acquire, which a sender's CR LF normally covers.
-                            XCTExpectFailure("cold start loses its first two codes", strict: false) {
-                                XCTAssertTrue(rest == weakText[...] || rest.dropFirst() == weakText.dropFirst()
-                                              || rest == weakText.dropFirst(), label)
-                            }
-                        } else if let reason = Self.weakGaps["\(who)|\(lead)|\(db)|\(gap)|\(seed)"] {
-                            XCTExpectFailure(reason, strict: false) {
-                                XCTAssertEqual(text, strongText + " " + weakText, label)
-                            }
+                            XCTAssertTrue(rest == weakText[...] || rest.dropFirst() == weakText.dropFirst()
+                                          || rest == weakText.dropFirst(), label)
                         } else {
                             XCTAssertEqual(text, strongText + " " + weakText, label)
                         }
@@ -203,14 +192,6 @@ final class RTTYReceiverTests: XCTestCase {
             }
         }
     }
-
-    /// Weak-after-strong copies not exact after fix round 3 (2026-12-09),
-    /// kept as expected failures naming why rather than dropped.
-    static let weakGaps: [String: String] = [
-        "setting 1|4 idles|30.0|1.0|79": "a stray V from the noise between the overs — new in round 3 (with the held-level release)",
-        "setting 0|CR LF only|20.0|0.3|79": "the first characters misframed: HPQAW",
-        "merged|CR LF only|20.0|0.3|79": "as setting 0",
-    ]
 
     /// Other senders: one stop bit, two, and hand-typed text with a random
     /// pause of up to 0.3 s after each character. Clean and at 0 and +6 dB,
@@ -258,20 +239,126 @@ final class RTTYReceiverTests: XCTestCase {
         }
     }
 
+    /// The stop length one station taught does not reach the next through
+    /// the noise between them: a station with two stop bits, 1 s of noise,
+    /// then one with one stop bit or 1.5, sent with one lead idle or only
+    /// its CR LF, all at +6 dB and at 0 dB. The second station is exact
+    /// from its first word (and the first station too), for every setting
+    /// and the merge.
+    func testALearntStopLengthDoesNotReachTheNextStationThroughNoise() {
+        let rate = 24_000.0
+        let first = RTTYBench.lines[0..<3].joined(separator: " "), second = "K0RF 599 0012 KE5CW"
+        let one = RTTYBench.clip(for: first, sampleRate: rate, stopBits: 2).samples
+        let pause = [Float](repeating: 0, count: Int(rate))
+        for stop in [1.0, 1.5] {
+            for idles in [1, 0] {
+                let two = RTTYBench.clip(for: second, sampleRate: rate, stopBits: stop, leadIdles: idles).samples
+                let clean = VoiceAudio(sampleRate: rate, samples: pause + one + pause + two + pause + pause)
+                for snr in [6.0, 0] {
+                    for seed: UInt64 in [140, 141, 142, 143] {
+                        let audio = RTTYBench.noise(clean, snrDB: snr, seed: seed, signalPower: 0.5)
+                        for (who, text) in copies(audio) {
+                            XCTAssertEqual(text, first + " " + second,
+                                           "2 then \(stop) stop bits, \(idles) idle, \(snr) dB, seed \(seed), \(who)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// A station that ends in figures with no space after ("599 05", CR
-    /// LF), and 0.3 s later one that sends CR LF and its callsign with no
-    /// letters shift and no idles: the callsign prints in letters, clean
-    /// and at +6 dB, for every setting and the merge.
+    /// LF), and 0.3 s, 0.5 s or 1 s after its carrier drops one that sends
+    /// CR LF and its callsign with no letters shift and no idles: the
+    /// callsign prints in letters, clean and at +6 dB, for every setting
+    /// and the merge.
     func testANewStationAfterOneEndingInFiguresPrintsInLetters() {
         let rate = 24_000.0
         let one = RTTYBench.clip(for: "\r\nTU 599 05\r\n", sampleRate: rate, stopBits: 1.5, framed: false).samples
         let two = RTTYBench.clip(for: "\r\nW1AW W1AW", sampleRate: rate, stopBits: 1.5, leadIdles: 0, framed: false).samples
         XCTAssertFalse(Baudot.encode("\r\nW1AW W1AW").first == Baudot.letters, "the second station sends no LTRS first")
-        let samples = [Float](repeating: 0, count: Int(rate)) + one + [Float](repeating: 0, count: Int(0.3 * rate))
-            + two + [Float](repeating: 0, count: Int(2 * rate))
-        let clean = VoiceAudio(sampleRate: rate, samples: samples)
-        for (label, audio) in [("clean", clean), ("+6 dB", RTTYBench.noise(clean, snrDB: 6, seed: 36, signalPower: 0.5))] {
-            for (who, copied) in copies(audio) { XCTAssertEqual(copied, "TU 599 05 W1AW W1AW", "\(label), \(who)") }
+        for gap in [0.3, 0.5, 1.0] {
+            let samples = [Float](repeating: 0, count: Int(rate)) + one + [Float](repeating: 0, count: Int(gap * rate))
+                + two + [Float](repeating: 0, count: Int(2 * rate))
+            let clean = VoiceAudio(sampleRate: rate, samples: samples)
+            for (label, audio) in [("clean", clean), ("+6 dB", RTTYBench.noise(clean, snrDB: 6, seed: 36, signalPower: 0.5))] {
+                for (who, copied) in copies(audio) {
+                    XCTAssertEqual(copied, "TU 599 05 W1AW W1AW", "\(gap) s after, \(label), \(who)")
+                }
+            }
+        }
+    }
+
+    /// A station in figures that fades in the middle of a run of them —
+    /// the mark tone, the space tone or both, 40 dB down for 200, 300 or
+    /// 400 ms — and comes back is still that station, in figures: what was
+    /// sent before the fade is exact, what prints of the run from the fade
+    /// on is in figures (the fade costs characters, and misreads some; it
+    /// does not cost the shift), and the rest of the over is exact. One
+    /// character may be framed in what the fade left of one and print as
+    /// a letter; no more. At +12 and +6 dB, for every setting and the
+    /// merge.
+    func testAStationInFiguresComesBackFromAFadeInFigures() {
+        let rate = 24_000.0
+        let run = "0123456789"
+        let line = "KE5CW 599 \(run) \(run) TU"
+        let clip = RTTYSender.clip(for: line, sampleRate: rate)
+        let character = RTTYTiming.bitsPerCharacter / RTTYTiming.baud
+        // The code that is the first run's "0": after the lead idles, CR LF
+        // and "KE5CW 599 " with its shifts.
+        let zero = RTTYSender.leadIdles + Baudot.encode("\r\nKE5CW 599 0").count - 1
+        for tone in ["mark", "space", "both"] {
+            for ms in [200.0, 300, 400] {
+                for digit in [2, 5] {
+                    var samples = clip.samples
+                    let from = Int((Double(zero + digit) + 0.3) * character * rate), n = Int(ms / 1000 * rate)
+                    let cut = VoiceAudio(sampleRate: rate, samples: Array(samples[from..<(from + n)]))
+                    let faded = tone == "both" ? cut.scaled(by: 0.01)
+                        : RTTYBench.attenuate(cut, tone: tone == "mark" ? RTTYTones.lowerSideband.mark : RTTYTones.lowerSideband.space, byDB: 40)
+                    for i in 0..<n { samples[from + i] = faded.samples[i] }
+                    let clean = VoiceAudio(sampleRate: rate, samples: [Float](repeating: 0, count: Int(rate)) + samples
+                                           + [Float](repeating: 0, count: Int(2 * rate)))
+                    for (snr, seed) in [(12.0, UInt64(37)), (6, 38)] {
+                        let audio = RTTYBench.noise(clean, snrDB: snr, seed: seed, signalPower: 0.5)
+                        for (who, text) in copies(audio) {
+                            let label = "\(tone) \(ms) ms in the \(digit), \(snr) dB, \(who): \(text)"
+                            let head = "KE5CW 599 " + run.prefix(digit), tail = " \(run) TU"
+                            guard text.hasPrefix(head), text.hasSuffix(tail), text.count >= head.count + tail.count else {
+                                XCTFail(label)
+                                continue
+                            }
+                            // What printed of the run from the faded digit on.
+                            let back = text.dropFirst(head.count).dropLast(tail.count)
+                            XCTAssertLessThanOrEqual(back.filter(\.isLetter).count, 1, label)
+                            XCTAssertLessThanOrEqual(back.count, run.count - digit, label)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// CW keyed on the mark or the space tone at 20 or 30 wpm, and a
+    /// carrier on the mark tone, each in noise 10 dB under it for 30 s:
+    /// nothing prints, from any setting or the merge. (The squelch may
+    /// open for a moment on a keying edge in the noise; no character
+    /// passes.)
+    func testCWAndACarrierOnATonePrintNothingInNoise() {
+        let rate = 24_000.0
+        let count = Int(30 * rate)
+        var inputs: [(String, VoiceAudio)] = []
+        for hz in [RTTYTones.lowerSideband.mark, RTTYTones.lowerSideband.space] {
+            for wpm in [20.0, 30] {
+                let key = Self.morseKeying(wpm: wpm, seconds: 30, rate: rate)
+                let cw = key.enumerated().map { $0.element * Float(sin(2 * Double.pi * hz * Double($0.offset) / rate)) }
+                inputs.append(("CW \(Int(hz)) Hz \(Int(wpm)) wpm", RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: cw),
+                                                                                  snrDB: 10, seed: 9, signalPower: 0.5)))
+            }
+        }
+        let carrier = (0..<count).map { Float(sin(2 * Double.pi * RTTYTones.lowerSideband.mark * Double($0) / rate)) }
+        inputs.append(("carrier", RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: carrier), snrDB: 10, seed: 10, signalPower: 0.5)))
+        for (name, audio) in inputs {
+            for (who, text) in copies(audio) { XCTAssertEqual(text, "", "\(name) in noise, \(who)") }
         }
     }
 

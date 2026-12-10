@@ -37,13 +37,17 @@ final class BaudotTests: XCTestCase {
         }
     }
 
-    /// A line break unshifts like a space: the sender re-sends FIGS after
-    /// one, and a receiver left in figures by "05" CR LF reads the next
-    /// station's W1AW (no LTRS) in letters.
-    func testALineBreakUnshiftsLikeASpace() {
+    /// Only a space unshifts the decoder. The sender re-sends FIGS after a
+    /// line break all the same (a receiver that does unshift there reads
+    /// it right); the decoder stays in figures across one, so figures sent
+    /// by a station that does not re-send FIGS still read as figures.
+    func testOnlyASpaceUnshiftsTheDecoderAndTheSenderReSendsFiguresAfterALineBreak() {
         XCTAssertEqual(Baudot.encode("5\r\n5"), [0x1B, 0x10, 0x08, 0x02, 0x1B, 0x10])
-        XCTAssertEqual(decode(Baudot.encode("599 05\r\n") + Baudot.encode("W1AW")), "599 05\r\nW1AW")
         XCTAssertEqual(decode(Baudot.encode("05\r\n12 34")), "05\r\n12 34")
+        // FIGS 5 CR LF and the same code again, with no FIGS: still a 5.
+        XCTAssertEqual(decode([0x1B, 0x10, 0x08, 0x02, 0x10]), "5\r\n5")
+        // The same after a space is the letter.
+        XCTAssertEqual(decode([0x1B, 0x10, 0x04, 0x10]), "5 T")
     }
 
     func testDecoderWithoutUnshiftStaysInFigures() {
