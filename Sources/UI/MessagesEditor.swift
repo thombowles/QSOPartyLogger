@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Editor for the document's F-key messages — separate Run and S&P sets, on
-/// both CW (text the app keys) and phone (eight voice memories: recordings
-/// made here on the Mac, or the radio's own) — stored in the log file so
+/// CW (text the app keys), phone (eight voice memories: recordings made here
+/// on the Mac, or the radio's own) and RTTY (text) — stored in the log file so
 /// every contest keeps its own macros. The recordings themselves live per
 /// party on disk (`VoiceStore`), and save as they are made.
 struct MessagesEditor: View {
@@ -51,7 +51,7 @@ struct MessagesEditor: View {
     init(document: LogDocument, settings: AppSettings, voiceStatus: VoiceKeyerStatus, voiceBank: Int?,
          voiceStore: VoiceStore, radio: RadioController, undoManager: UndoManager?,
          onPlayToRadio: @escaping (Int) -> Void,
-         initialClass: ModeClass = .cw, initialSlot: Int? = nil) {
+         initialClass: ModeClass = .cw, initialSlot: Int? = nil, measuring draft: MessagesDraft? = nil) {
         self.document = document
         self.settings = settings
         self.voiceStatus = voiceStatus
@@ -62,6 +62,12 @@ struct MessagesEditor: View {
         self.onPlayToRadio = onPlayToRadio
         self.initialSlot = initialSlot
         _editClass = State(initialValue: initialClass)
+        // A test's draft, for measuring the sheet with given text in it
+        // (`RTTYMessagesPaneTests`): `onAppear` never runs under
+        // `sizeThatFits`. Never `document.log` here — an init runs inside the
+        // presenter's body, and reading the log there would tie the whole log
+        // window's body to every change in it.
+        if let draft { _draft = State(initialValue: draft) }
     }
 
     /// The caption under the title — the one place an operator can discover
@@ -74,6 +80,13 @@ struct MessagesEditor: View {
         "Stored in this log file, and remembered for this party in your iCloud folder — a new "
         + "log for it, on any of your Macs, starts from the set you saved last. "
         + "Macros: \(MacroToken.helpList) — prosigns: ( KN + AR = BT * SK"
+
+    /// The RTTY tab's caption. The same macros as CW; no prosigns, which
+    /// RTTY has no way to send.
+    static let rttyHelp =
+        "Stored in this log file, and remembered for this contest like the CW set. Until you edit them "
+        + "these are the contest's defaults for your side. Lower case goes out as upper case. "
+        + "Macros: \(MacroToken.helpList)"
 
     /// The cut-number toggle's tooltip. A `String` constant rather than an
     /// interpolated literal at the call site so it resolves to `help`'s
@@ -124,15 +137,20 @@ struct MessagesEditor: View {
                 Text(Self.macroHelp)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } else if editClass == .digital {
+                Text(Self.rttyHelp)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Picker("", selection: $editClass) {
                 Text("CW").tag(ModeClass.cw)
                 Text("Phone").tag(ModeClass.phone)
+                Text("RTTY").tag(ModeClass.digital)
             }
             .pickerStyle(.segmented)
             .help("CW messages are text the app keys. Phone messages are recordings made here, "
-                  + "or the radio's own voice memories.")
+                  + "or the radio's own voice memories. RTTY messages are text (⇧⌘V opens Phone, ⇧⌘Y RTTY).")
 
             Picker("", selection: $editMode) {
                 ForEach(OperatingMode.allCases, id: \.self) { mode in
@@ -155,6 +173,8 @@ struct MessagesEditor: View {
                         }
                     }
                 }
+            } else if editClass == .digital {
+                RTTYMessagesPane(draft: $draft, editMode: editMode)
             } else {
                 // The recorder rows, the source and device controls, and the
                 // F-key mapping — one place for everything about phone keys.
@@ -229,7 +249,7 @@ struct MessagesEditor: View {
         .frame(minWidth: 900, minHeight: 560, alignment: .topLeading)
         .onAppear {
             party = document.party
-            draft = MessagesDraft(document.log.messages)
+            draft = MessagesDraft(document.log.messages, rttyDefaults: document.defaultRTTYMessages)
             // Opened for one key: put the caret in it. Only on the CW side —
             // on the Phone tab a slot is a picker, and stealing focus into a
             // picker would swallow the ⌘1–⌘8 the recorder rows use.

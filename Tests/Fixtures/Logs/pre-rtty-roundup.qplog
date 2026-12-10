@@ -1,0 +1,128 @@
+{
+  "entryClassID" : "",
+  "messages" : {
+    "phoneRun" : [
+      1,
+      2,
+      3,
+      null,
+      4,
+      null,
+      null,
+      5
+    ],
+    "phoneSearchPounce" : [
+      null,
+      2,
+      3,
+      null,
+      4,
+      null,
+      null,
+      null
+    ],
+    "run" : [
+      "CQ RU {MYCALL} {MYCALL}",
+      "{CALL} {RST} {EXCH}",
+      "TU {MYCALL}",
+      "{MYCALL}",
+      "AGN?",
+      "?",
+      "B4",
+      "73 TU {MYCALL}"
+    ],
+    "searchPounce" : [
+      "{MYCALL}",
+      "{RST} {EXCH}",
+      "TU",
+      "{MYCALL}",
+      "AGN?",
+      "?",
+      "R {RST} {EXCH}",
+      "73"
+    ],
+    "voiceMemoryNames" : [
+      "CQ",
+      "Exch",
+      "TU",
+      "AGN?",
+      "QRZ",
+      "",
+      "",
+      ""
+    ]
+  },
+  "myPotaRefs" : [
+
+  ],
+  "operatingMode" : "S&P",
+  "partyID" : "arrlrtty",
+  "qsos" : [
+    {
+      "band" : "20m",
+      "call" : "AA5AU",
+      "freqKHz" : 14085,
+      "groupID" : "415D44C5-1F6C-47C1-B24B-ADBCE51AD0BE",
+      "id" : "CBAC2949-DE1A-4657-B9DE-DDD4097BD6B8",
+      "modeClass" : "digital",
+      "rawMode" : "RTTY",
+      "rcvd" : {
+        "location" : "LA",
+        "rst" : "599"
+      },
+      "sent" : {
+        "location" : "TX",
+        "rst" : "599"
+      },
+      "timestampUTC" : "2027-01-02T18:01:00Z"
+    },
+    {
+      "band" : "40m",
+      "call" : "DL1QW",
+      "freqKHz" : 7045,
+      "groupID" : "EBE156D4-4927-469E-8A2D-3522D33A0442",
+      "id" : "2884657A-DEE1-45D3-9A31-DF43E7FD7977",
+      "modeClass" : "digital",
+      "rawMode" : "RTTY",
+      "rcvd" : {
+        "rst" : "599",
+        "serial" : "12"
+      },
+      "sent" : {
+        "location" : "TX",
+        "rst" : "599"
+      },
+      "timestampUTC" : "2027-01-02T18:02:00Z"
+    }
+  ],
+  "schemaVersion" : 2,
+  "sentExchange" : {
+    "location" : [
+      "TX"
+    ],
+    "rst" : [
+      "599"
+    ]
+  },
+  "setupCompleted" : true,
+  "sideID" : "wve",
+  "station" : {
+    "address" : "",
+    "callsign" : "KE5CW",
+    "categoryAssisted" : "NON-ASSISTED",
+    "categoryOperator" : "SINGLE-OP",
+    "categoryPower" : "LOW",
+    "categoryStation" : "FIXED",
+    "categoryTransmitter" : "ONE",
+    "city" : "",
+    "club" : "",
+    "country" : "USA",
+    "email" : "",
+    "gridLocator" : "",
+    "name" : "",
+    "operators" : "",
+    "postalCode" : "",
+    "stateProvince" : ""
+  },
+  "usedSpots" : false
+}

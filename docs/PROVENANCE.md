@@ -1465,3 +1465,20 @@ and `voice_transports.md` says where they were consulted.
   being or last transmitted, `TUNE` while tuning; and the shapes of the
   standard messages `DigitalProgress` names (grid, report, `R` + report,
   `RR73`/`RRR`, `73`). A message of any other shape is shown unnamed.
+
+## Message defaults — RTTY
+
+- **The RTTY message set's defaults** (`MessageSets.rttyDefaults`, the
+  Messages editor's RTTY tab): Ed Muns W0YK's "Tips to Improve Your RTTY
+  Contest Performance" (Contest University, 15 May 2025,
+  contestuniversity.com), slides 20, 22–24, 26 and 27, read on the page
+  2026-12-10 — the basic sequence (`RU NW6P NW6P CQ`, `AA5AU AA5AU`, `AA5AU
+  599 CA CA`, `[NW6P] TU 599 LA LA`, `[AA5AU] TU NW6P CQ`), his own Roundup
+  keys, and "599, not 5NN", "Serial number twice", "Space (not hyphen)",
+  "Omit 'DE'", "'CQ' at end of CQ message". rttycontesting.com's WriteLog
+  and Roundup message pages, read through a summarising fetcher the same day,
+  agree and are corroboration only. Banked, with every message quoted and the
+  slide each default comes from, in
+  [`rtty_message_practice.md`](research/rtty_message_practice.md). No party
+  or contest file carries the defaults: they reach a log through a fallback
+  worked out from the contest's CQ word and the exchange its side sends.

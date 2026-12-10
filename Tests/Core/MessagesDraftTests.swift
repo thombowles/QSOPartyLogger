@@ -111,6 +111,47 @@ final class MessagesDraftTests: XCTestCase {
         XCTAssertEqual(draft.edited.searchPounce[3], "{MYCALL}")
     }
 
+    // MARK: The RTTY set
+
+    private var roundupWVE: MessageSets.RTTYMessages {
+        LogDocument.defaultRTTYMessages(contestID: "arrlrtty", sideID: "wve")
+    }
+
+    /// A log with no RTTY set of its own shows its contest's defaults, and
+    /// saving them unchanged keeps it that way: nil, so the fallback — and a
+    /// later side change — still decides.
+    func testAnUntouchedRTTYSetSavesAsTheFallback() {
+        let draft = MessagesDraft(.standard, rttyDefaults: roundupWVE)
+        XCTAssertEqual(draft[rtty: .run, 0], "RU {MYCALL} {MYCALL} CQ")
+        XCTAssertEqual(draft[rtty: .searchPounce, 0], "{MYCALL} {MYCALL}")
+        XCTAssertNil(draft.edited.rtty)
+        XCTAssertEqual(draft.edited, .standard)
+    }
+
+    /// An edit is saved as the log's own set, trimmed like CW (the framing is
+    /// the sender's), and leaves the CW and phone sets alone.
+    func testAnEditedRTTYSetIsSavedWhole() {
+        var draft = MessagesDraft(.standard, rttyDefaults: roundupWVE)
+        draft[rtty: .run, 0] = "  CQ RU {MYCALL} {MYCALL} CQ "
+        let saved = draft.edited
+        XCTAssertEqual(saved.rtty?.run[0], "CQ RU {MYCALL} {MYCALL} CQ")
+        XCTAssertEqual(saved.rtty?.run[1], "{CALL} {RST} {EXCH} {EXCH}")
+        XCTAssertEqual(saved.rtty?.searchPounce, roundupWVE.searchPounce)
+        XCTAssertEqual(saved.run, MessageSets.standard.run)
+        XCTAssertEqual(saved.phoneRun, MessageSets.standard.phoneRun)
+        XCTAssertEqual(MessagesDraft(saved, rttyDefaults: roundupWVE)[rtty: .run, 0],
+                       "CQ RU {MYCALL} {MYCALL} CQ", "reopened, the edit is what shows")
+    }
+
+    /// Restore Defaults covers the RTTY set too: back to the contest's.
+    func testRestoreDefaultsRestoresTheRTTYSet() {
+        var draft = MessagesDraft(.standard, rttyDefaults: roundupWVE)
+        draft[rtty: .searchPounce, 2] = "TX TX TX"
+        draft.restoreDefaults(for: nil)
+        XCTAssertEqual(draft[rtty: .searchPounce, 2], "{EXCH} {EXCH}")
+        XCTAssertNil(draft.edited.rtty)
+    }
+
     /// Out-of-range writes are dropped rather than trapping. The editor cannot
     /// produce one today, but a crash mid-contest is the worst outcome here.
     func testAnOutOfRangeSlotIsIgnored() {

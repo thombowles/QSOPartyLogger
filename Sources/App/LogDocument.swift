@@ -152,6 +152,26 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         return MessageSets.defaults(for: ContestCatalog.contest(id: contestID))
     }
 
+    /// The RTTY defaults for a log of `contestID` whose entrant is on
+    /// `sideID` — the fallback a log's RTTY set takes while it has none of
+    /// its own (`MessageSets.rtty`), found the way `defaultMessages` finds
+    /// the CW set. No party or contest file carries them.
+    nonisolated static func defaultRTTYMessages(
+        contestID: String, sideID: String,
+        standalone: (String) -> ContestDefinition? = LogDocument.catalogStandaloneContest
+    ) -> MessageSets.RTTYMessages {
+        if let contest = standalone(contestID) {
+            return MessageSets.rttyDefaults(for: contest, sideID: sideID)
+        }
+        return MessageSets.rttyDefaults(for: ContestCatalog.contest(id: contestID))
+    }
+
+    /// This log's RTTY defaults, for the side it is on now. Re-reads the
+    /// catalog: call it once, not from a view body.
+    var defaultRTTYMessages: MessageSets.RTTYMessages {
+        Self.defaultRTTYMessages(contestID: log.partyID, sideID: log.sideID, standalone: standaloneContest)
+    }
+
     func snapshot(contentType: UTType) throws -> SaveSnapshot {
         SaveSnapshot(log: log, score: scoreSnapshotProvider.flatMap { $0() })
     }

@@ -926,10 +926,11 @@ struct MainView: View {
             } label: {
                 Label("Messages", systemImage: "keyboard")
             }
-            .help("F-key messages — CW text, and phone recordings made here (⇧⌘V opens the Phone tab)")
-            .shortcutHint("⇧⌘V phone")
-            // Article 7 — the Phone tab's keyboard path. An invisible button
-            // carries the shortcut, the pattern the Run/S&P toggle uses.
+            .help("F-key messages — CW text, phone recordings made here, and RTTY text "
+                  + "(⇧⌘V opens the Phone tab, ⇧⌘Y the RTTY tab)")
+            .shortcutHint("⇧⌘V phone · ⇧⌘Y RTTY")
+            // Article 7 — the Phone and RTTY tabs' keyboard paths. Invisible
+            // buttons carry the shortcuts, the pattern the Run/S&P toggle uses.
             .background {
                 Button("Voice Messages") {
                     messagesEditorClass = .phone
@@ -937,6 +938,16 @@ struct MainView: View {
                     showMessagesEditor = true
                 }
                 .keyboardShortcut("v", modifiers: [.command, .shift])
+                .opacity(0)
+                .accessibilityHidden(true)
+            }
+            .background {
+                Button("RTTY Messages") {
+                    messagesEditorClass = .digital
+                    messagesEditorSlot = nil
+                    showMessagesEditor = true
+                }
+                .keyboardShortcut("y", modifiers: [.command, .shift])
                 .opacity(0)
                 .accessibilityHidden(true)
             }

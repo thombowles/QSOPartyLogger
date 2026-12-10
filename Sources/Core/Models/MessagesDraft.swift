@@ -28,13 +28,26 @@ struct MessagesDraft: Equatable {
     private(set) var phoneRun: [Int?]
     private(set) var phoneSearchPounce: [Int?]
     private(set) var voiceMemoryNames: [String]
+    /// The RTTY set as edited — the log's own, or its contest's defaults
+    /// while it has none.
+    private(set) var rttyRun: [String]
+    private(set) var rttySearchPounce: [String]
+    /// The contest's RTTY defaults for this log's side: what Restore Defaults
+    /// puts back, and what an unedited RTTY set is saved as — nil, not a
+    /// copy, so the fallback keeps deciding (`MessageSets.rtty`).
+    private let rttyDefaults: MessageSets.RTTYMessages
 
-    init(_ sets: MessageSets = .standard) {
+    init(_ sets: MessageSets = .standard,
+         rttyDefaults: MessageSets.RTTYMessages = MessageSets.rttyDefaults(for: nil as ContestDefinition?)) {
         run = Self.padded(sets.run)
         searchPounce = Self.padded(sets.searchPounce)
         phoneRun = Self.paddedMemories(sets.phoneRun)
         phoneSearchPounce = Self.paddedMemories(sets.phoneSearchPounce)
         voiceMemoryNames = Self.paddedNames(sets.voiceMemoryNames)
+        self.rttyDefaults = rttyDefaults
+        let rtty = sets.rttyMessages(defaults: rttyDefaults)
+        rttyRun = Self.padded(rtty.run)
+        rttySearchPounce = Self.padded(rtty.searchPounce)
     }
 
     /// What is currently in the fields, not what is saved — so the warning
@@ -44,6 +57,10 @@ struct MessagesDraft: Equatable {
         sets.phoneRun = phoneRun
         sets.phoneSearchPounce = phoneSearchPounce
         sets.voiceMemoryNames = voiceMemoryNames.map { $0.trimmingCharacters(in: .whitespaces) }
+        let rtty = MessageSets.RTTYMessages(run: normalized(rttyRun), searchPounce: normalized(rttySearchPounce))
+        let defaults = MessageSets.RTTYMessages(run: normalized(rttyDefaults.run),
+                                                searchPounce: normalized(rttyDefaults.searchPounce))
+        sets.rtty = rtty == defaults ? nil : rtty
         return sets
     }
 
@@ -58,6 +75,23 @@ struct MessagesDraft: Equatable {
                 run[index] = newValue
             } else {
                 searchPounce[index] = newValue
+            }
+        }
+    }
+
+    /// The RTTY text of F<index+1> in `mode`. Labelled `rtty:` beside the
+    /// CW subscript, like `voice:`.
+    subscript(rtty mode: OperatingMode, index: Int) -> String {
+        get {
+            let set = mode == .run ? rttyRun : rttySearchPounce
+            return set.indices.contains(index) ? set[index] : ""
+        }
+        set {
+            guard (0..<Self.slotCount).contains(index) else { return }
+            if mode == .run {
+                rttyRun[index] = newValue
+            } else {
+                rttySearchPounce[index] = newValue
             }
         }
     }
@@ -100,9 +134,12 @@ struct MessagesDraft: Equatable {
         return sets.voiceMemoryCaption(memory)
     }
 
-    /// Replace all 16 messages with the party's defaults. Whole-set on purpose:
-    /// a half-restored set is a set that disagrees with itself.
+    /// Replace all 16 messages with the party's defaults, and the RTTY set
+    /// with the contest's. Whole-set on purpose: a half-restored set is a set
+    /// that disagrees with itself.
     mutating func restoreDefaults(for party: PartyDefinition?) {
+        rttyRun = Self.padded(rttyDefaults.run)
+        rttySearchPounce = Self.padded(rttyDefaults.searchPounce)
         let defaults = MessageSets.defaults(for: party)
         run = Self.padded(defaults.run)
         searchPounce = Self.padded(defaults.searchPounce)

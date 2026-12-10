@@ -66,6 +66,27 @@ final class MessageMemoryTests: XCTestCase {
         XCTAssertEqual(memory.messages(for: "skeeter"), custom)
     }
 
+    /// The RTTY set is remembered per contest like the other two: an edited
+    /// set comes back whole for its own contest only, and a set that never
+    /// touched RTTY comes back without one — so a new log for that contest
+    /// still takes the contest's RTTY defaults.
+    func testTheRTTYSetIsRememberedPerContest() throws {
+        let folder = try scratchFolder()
+        var roundup = MessageSets.standard
+        roundup.rtty = MessageSets.RTTYMessages(
+            run: ["RU {MYCALL} {MYCALL} {MYCALL} CQ", "{CALL} {RST} {EXCH} {EXCH}"],
+            searchPounce: ["{MYCALL} {MYCALL}"])
+        try MessageMemory(folder: folder).remember(roundup, for: "arrlrtty")
+        try MessageMemory(folder: folder).remember(custom, for: "skeeter")
+
+        let memory = MessageMemory(folder: folder)
+        XCTAssertEqual(memory.messages(for: "arrlrtty"), roundup)
+        XCTAssertEqual(memory.messages(for: "arrlrtty")?.rtty, roundup.rtty)
+        XCTAssertNil(memory.messages(for: "skeeter")?.rtty)
+        let file = try String(contentsOf: memory.fileURL(partyID: "skeeter"), encoding: .utf8)
+        XCTAssertFalse(file.contains("rtty"), "a set with no RTTY edits writes no RTTY key")
+    }
+
     func testForgetting() throws {
         let memory = MessageMemory(folder: try scratchFolder())
         try memory.remember(custom, for: "skeeter")

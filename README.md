@@ -219,6 +219,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌥F1`–`⌥F8` | Open the Messages editor on that key, ready to edit — the CW text on CW, the phone tab on phone. Right-clicking the button opens it at once — no menu between. Works on an empty slot, which is the one you most want to fill |
 | `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), or a voice memory — stop repeat-CQ, close an open sheet — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
+| `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
 | `↑` / `↓` | In the park picker: move through the results; `Return` adds the highlighted park |
@@ -238,7 +239,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
 | `⇧⌘S` | Spot — yourself in Run, the call field in S&P — to the DX cluster, the QSO Party Hub and POTA, whichever apply, from one sheet |
 | `⌘1` / `⌘2` / `⌘3` | In the spot sheet: tick or untick the cluster / the hub / POTA; `Return` posts to every ticked network at once |
-| `⇧⌘R` | Restore the party's default CW messages (Messages editor) |
+| `⇧⌘R` | Restore the default messages (Messages editor) — the party's CW set, the phone mapping, and the contest's RTTY set for your side |
 | `⌘E` / `⇧⌘E` | Export ADIF / Cabrillo |
 | `⌥⌘E` | Export for POTA — one submission file per park, named `CALL@PARK-YYYYMMDD.adi` (shown when the log has your park set) |
 | `⇧⌘L` | Send the whole log to RUMlogNG again — every row, oldest first, paced (the RUMlog toolbar popover turns the live feed on and says what has left this Mac); pressing it while a send runs stops it |
@@ -501,6 +502,25 @@ build: the F-keys are unchanged, and nothing in the pane transmits.
   audio is arriving, or says in so many words why nothing is being decoded: no
   receive audio from this radio, still waiting for the radio's audio, or the
   radio's own reason for refusing the stream (hover for all of it).
+
+**RTTY messages.** Messages → **RTTY** (⇧⌘Y) holds a third set of F1–F8
+texts, Run and Search & Pounce, beside the CW and phone sets — stored in the log
+file and remembered per contest the same way. Nothing sends them yet in this
+build. Until you edit them they are the contest's defaults for your side,
+following the practice W0YK teaches (Contest University 2025, banked in
+[`docs/research/rtty_message_practice.md`](docs/research/rtty_message_practice.md)):
+the contest's word, your call twice and `CQ` last (`RU KE5CW KE5CW CQ` in the
+Roundup, `CQ KE5CW KE5CW CQ` where a contest has no word); the report once and
+the exchange twice (`AA5AU 599 TX TX` from a W/VE station, `AA5AU 599 12 12`
+from a DX one); `TU KE5CW CQ`; `KE5CW KE5CW` to answer a CQ and `TU 599 TX TX`
+to give the exchange; `599` never `5NN`, no `DE`, spaces not hyphens. The
+macros are the CW ones. A message is stored without the new line it starts on
+or the space it ends with — those are the sender's. Lower case goes out as
+upper case; a character RTTY cannot send at all (`[`, `é`, …) is listed in
+orange under its field as you type — nothing stops the typing, and it is left
+out when sent. A log that never touches its RTTY set writes nothing new to its
+file; an edited set is saved under one new `rtty` key, which a build from
+before this one ignores (and drops if it saves the log).
 
 **What to set on the radio.** Nothing beyond what the app does itself on a
 Flex: typing `RTTY` selects `DIGL`, and the receive stream needs no DAX program
@@ -2098,7 +2118,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4906 unit tests**, none of which need hardware, a network or a microphone —
+**4923 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

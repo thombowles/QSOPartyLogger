@@ -31,6 +31,34 @@ struct MessageSets: Codable, Equatable, Sendable {
     /// names for the same audio, free to disagree.
     var voiceMemoryNames: [String] = MessageSets.defaultVoiceMemoryNames
 
+    /// F1–F8 RTTY text, Run and Search & Pounce — the third set, beside CW
+    /// and phone. The same macros as CW; no framing (the new line a message
+    /// starts on and the space it ends with are the sender's).
+    struct RTTYMessages: Codable, Equatable, Sendable {
+        var run: [String]
+        var searchPounce: [String]
+
+        func messages(for mode: OperatingMode) -> [String] {
+            switch mode {
+            case .run: run
+            case .searchPounce: searchPounce
+            }
+        }
+    }
+
+    /// This log's own RTTY set, or nil while it has none — then the
+    /// contest's defaults stand in (`rttyMessages(defaults:)`), worked out
+    /// for the side the station is on when they are asked for. Never written
+    /// while nil, so a log or a remembered set that never touched RTTY reads
+    /// and writes exactly as before (Article 4).
+    var rtty: RTTYMessages? = nil
+
+    /// The RTTY set in force: this log's own, else `defaults` — the
+    /// contest's, from `LogDocument.defaultRTTYMessages(contestID:sideID:)`.
+    func rttyMessages(defaults: @autoclosure () -> RTTYMessages) -> RTTYMessages {
+        rtty ?? defaults()
+    }
+
     static let defaultRun = [
         "CQ TEST {MYCALL}",
         "{CALL} {RST} {EXCH}",
@@ -162,24 +190,7 @@ struct MessageSets: Codable, Equatable, Sendable {
 
     private static func defaults(for contest: ContestDefinition?, sent override: String?) -> MessageSets {
         guard let contest else { return defaults(for: nil as PartyDefinition?) }
-        let includesRST = contest.exchange.contains { $0.kind == .rst }
-        let includesSerial = contest.exchange.contains { $0.kind == .serial }
-        let includesName = contest.exchange.contains { $0.kind == .name }
-        let includesLocation = contest.exchange.contains { $0.id == ExchangeElementID.location }
-        let includesMember = contest.exchange.contains { $0.kind == .memberOrPower }
-        // The name leads the number where the exchange lists it first.
-        let nameIndex = contest.exchange.firstIndex { $0.kind == .name }
-        let serialIndex = contest.exchange.firstIndex { $0.kind == .serial }
-        let nameFirst = if let nameIndex, let serialIndex { nameIndex < serialIndex } else { false }
-        let exchange: [MacroToken?] = [
-            includesRST ? .rst : nil,
-            includesName && nameFirst ? .name : nil,
-            includesSerial ? .serial : nil,
-            includesName && !nameFirst ? .name : nil,
-            includesLocation ? .exchange : nil,
-            includesMember ? .member : nil,
-        ]
-        let sent = override ?? exchange.compactMap { $0?.rawValue }.joined(separator: " ")
+        let sent = sentTemplate(for: contest, override: override)
         let cq = "CQ \(contest.cqLabel ?? "TEST") \(MacroToken.myCall)"
 
         return MessageSets(
@@ -204,6 +215,110 @@ struct MessageSets: Codable, Equatable, Sendable {
                 "73",
             ]
         )
+    }
+
+    // MARK: RTTY defaults
+
+    /// The RTTY defaults for a contest whose entrants all send one exchange
+    /// shape — every party, POTA, a special event — and for an unknown id
+    /// (nil), which takes the report-and-exchange form CW's nil party does.
+    static func rttyDefaults(for contest: ContestDefinition?) -> RTTYMessages {
+        guard let contest else {
+            return rttyDefaults(sent: "\(MacroToken.rst) \(MacroToken.exchange)", cqWord: nil)
+        }
+        return rttyDefaults(sent: sentTemplate(for: contest, override: nil), cqWord: contest.cqLabel)
+    }
+
+    /// The RTTY defaults for an entrant on `sideID` of a contest that is its
+    /// own exchange spec: a W/VE station in the Roundup sends its state, a DX
+    /// one its serial number.
+    static func rttyDefaults(for contest: ContestDefinition, sideID: String) -> RTTYMessages {
+        let form = ContestEntryForm(contest: contest, sideID: sideID)
+        let sent = sentTemplate(for: contest, override: form.hasExchange ? form.sentTemplate : nil)
+        return rttyDefaults(sent: sent, cqWord: contest.cqLabel)
+    }
+
+    /// The practice banked in `docs/research/rtty_message_practice.md` (W0YK,
+    /// CTU 2025, slides 22–23 and 26): the contest's word, own call twice and
+    /// `CQ` last ("RU NW6P NW6P CQ"; "CQ" leads where the contest has no word
+    /// of its own); the report once and the rest of the exchange twice
+    /// ("AA5AU 599 CA CA", "Serial number twice"); `TU`, own call, `CQ`
+    /// ("TU P49X CQ"); own call twice to answer ("AA5AU AA5AU"); `TU` then the
+    /// exchange from Search & Pounce ("TU 599 LA LA"). No `DE`, no `5NN`, spaces
+    /// not hyphens. Where an exchange has more than one element besides the
+    /// report, the group is repeated as a whole — the source shows only
+    /// one-element exchanges.
+    static func rttyDefaults(sent: String, cqWord: String?) -> RTTYMessages {
+        let rst = MacroToken.rst.rawValue
+        let tokens = sent.split(separator: " ").map(String.init)
+        let rest = tokens.filter { $0 != rst }.joined(separator: " ")
+        let restTwice = rest.isEmpty ? "" : "\(rest) \(rest)"
+        // Words, never a trailing space: an exchange with nothing in it
+        // (a side-less Field Day) leaves "TU", not "TU ".
+        func words(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " ") }
+        let exchange = words(tokens.contains(rst) ? rst : "", restTwice)
+        let myCall = MacroToken.myCall.rawValue
+        return RTTYMessages(
+            run: [
+                "\(cqWord ?? "CQ") \(myCall) \(myCall) CQ",
+                words(MacroToken.call.rawValue, exchange),
+                "TU \(myCall) CQ",
+                myCall,
+                "AGN",
+                "CALL?",
+                "QRZ",
+                "",
+            ],
+            searchPounce: [
+                "\(myCall) \(myCall)",
+                words("TU", exchange),
+                restTwice,
+                myCall,
+                "AGN",
+                "",
+                "",
+                "",
+            ]
+        )
+    }
+
+    /// The characters of a message RTTY cannot carry (`Baudot.unsendable`),
+    /// each once, in the order typed. The macros are not text and are never
+    /// counted; lower case is sent as upper case and is not either.
+    static func rttyUnsendable(in template: String) -> [Character] {
+        var text = template
+        for token in MacroToken.allCases {
+            text = text.replacingOccurrences(of: token.rawValue, with: " ")
+        }
+        var seen: [Character] = []
+        for character in Baudot.unsendable(in: text) where !seen.contains(character) {
+            seen.append(character)
+        }
+        return seen
+    }
+
+    /// What a contest's entrant sends, as macros in send order: `override`
+    /// (a side's own template) when given, else read off the exchange.
+    private static func sentTemplate(for contest: ContestDefinition, override: String?) -> String {
+        if let override { return override }
+        let includesRST = contest.exchange.contains { $0.kind == .rst }
+        let includesSerial = contest.exchange.contains { $0.kind == .serial }
+        let includesName = contest.exchange.contains { $0.kind == .name }
+        let includesLocation = contest.exchange.contains { $0.id == ExchangeElementID.location }
+        let includesMember = contest.exchange.contains { $0.kind == .memberOrPower }
+        // The name leads the number where the exchange lists it first.
+        let nameIndex = contest.exchange.firstIndex { $0.kind == .name }
+        let serialIndex = contest.exchange.firstIndex { $0.kind == .serial }
+        let nameFirst = if let nameIndex, let serialIndex { nameIndex < serialIndex } else { false }
+        let exchange: [MacroToken?] = [
+            includesRST ? .rst : nil,
+            includesName && nameFirst ? .name : nil,
+            includesSerial ? .serial : nil,
+            includesName && !nameFirst ? .name : nil,
+            includesLocation ? .exchange : nil,
+            includesMember ? .member : nil,
+        ]
+        return exchange.compactMap { $0?.rawValue }.joined(separator: " ")
     }
 
     /// Whether any message in either set references a macro.
@@ -349,7 +464,10 @@ enum OperatingMode: String, Codable, CaseIterable, Sendable {
 
 /// Additive decoding, Article 4. The phone fields arrived on 2026-08-09; a log
 /// written before that carries neither, and must decode with its CW macros
-/// untouched and the phone defaults filled in.
+/// untouched and the phone defaults filled in. The RTTY set arrived on
+/// 2026-12-10 as an optional: absent, it stays nil and the contest's defaults
+/// stand in; nil, the synthesised `encode(to:)` leaves its key out
+/// (`encodeIfPresent`), so such a file re-encodes byte for byte.
 ///
 /// `init(from:)` lives in an extension on purpose: an initialiser declared in
 /// the struct body would suppress the memberwise `MessageSets(run:searchPounce:)`
@@ -357,7 +475,7 @@ enum OperatingMode: String, Codable, CaseIterable, Sendable {
 /// synthesised from `CodingKeys`.
 extension MessageSets {
     enum CodingKeys: String, CodingKey {
-        case run, searchPounce, phoneRun, phoneSearchPounce, voiceMemoryNames
+        case run, searchPounce, phoneRun, phoneSearchPounce, voiceMemoryNames, rtty
     }
 
     init(from decoder: any Decoder) throws {
@@ -372,6 +490,7 @@ extension MessageSets {
             ?? Self.defaultPhoneSearchPounce
         voiceMemoryNames = try c.decodeIfPresent([String].self, forKey: .voiceMemoryNames)
             ?? Self.defaultVoiceMemoryNames
+        rtty = try c.decodeIfPresent(RTTYMessages.self, forKey: .rtty)
     }
 }
 

@@ -1,0 +1,86 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import QSOPartyLogger
+
+/// The Messages editor's RTTY tab: eight rows of RTTY text per set, one
+/// labelled field per row, and under a field the characters RTTY cannot
+/// carry — inline, never a modal, never blocking the typing. Checked by
+/// measurement and by the functions the view draws from, never by looking.
+@MainActor
+final class RTTYMessagesPaneTests: XCTestCase {
+
+    private func minimum<V: View>(of view: V) -> CGSize {
+        NSHostingController(rootView: view).sizeThatFits(in: .zero)
+    }
+
+    private var roundup: MessageSets.RTTYMessages {
+        LogDocument.defaultRTTYMessages(contestID: "arrlrtty", sideID: "wve")
+    }
+
+    // MARK: The note under a field
+
+    func testTheNoteListsWhatCannotBeSent() {
+        XCTAssertNil(RTTYMessagesPane.unsendableNote("RU {MYCALL} {MYCALL} CQ"))
+        XCTAssertNil(RTTYMessagesPane.unsendableNote("tu {MYCALL} cq"), "lower case goes out as upper case")
+        XCTAssertEqual(RTTYMessagesPane.unsendableNote("QRZ [TX] é"), "RTTY can't send [ ] é — left out when sent")
+    }
+
+    /// A space is sendable, so a note can never name one; a line break the
+    /// operator pastes is the sender's framing, not an error.
+    func testSpacesAndLineBreaksAreNeverFlagged() {
+        XCTAssertNil(RTTYMessagesPane.unsendableNote("TU  {MYCALL}\nCQ"))
+    }
+
+    // MARK: Layout
+
+    private func pane(_ draft: MessagesDraft, _ mode: OperatingMode = .run) -> RTTYMessagesPane {
+        RTTYMessagesPane(draft: .constant(draft), editMode: mode)
+    }
+
+    /// A note takes one caption line under its own field and nothing else
+    /// moves sideways: the noted pane is as wide as the clean one.
+    func testANoteAddsALineUnderItsFieldOnly() {
+        let clean = MessagesDraft(.standard, rttyDefaults: roundup)
+        var noted = clean
+        noted[rtty: .run, 3] = "{MYCALL} [QRZ]"
+        let a = minimum(of: pane(clean)), b = minimum(of: pane(noted))
+        XCTAssertEqual(a.width, b.width, "clean \(a), noted \(b)")
+        XCTAssertGreaterThan(b.height, a.height, "the note is drawn")
+        XCTAssertLessThan(b.height - a.height, 24, "one caption line, clean \(a), noted \(b)")
+    }
+
+    /// The sheet's size: its content's fitting size. Not `sizeThatFits(in:
+    /// .zero)` — the editor's `minWidth`/`minHeight` frame proposes its floor
+    /// to the content and reports the floor back, whatever overflows it.
+    private func fitting<V: View>(_ view: V) -> CGSize {
+        NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 900, height: CGFloat.infinity))
+    }
+
+    /// The whole editor opened on the RTTY tab keeps the floor the CW tab
+    /// has — clean, and with every row carrying a note at once: switching
+    /// tabs, or typing a character RTTY cannot send, never resizes the sheet.
+    func testTheEditorOnTheRTTYTabKeepsTheCWTabsFloor() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RTTYMessagesPaneTests-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        let voice = VoiceStore(library: VoiceLibrary(folder: folder))
+        func editor(_ tab: ModeClass, _ draft: MessagesDraft? = nil) -> MessagesEditor {
+            MessagesEditor(document: LogDocument(), settings: settings, voiceStatus: .unsupported,
+                           voiceBank: nil, voiceStore: voice, radio: RadioController(),
+                           undoManager: nil, onPlayToRadio: { _ in }, initialClass: tab, measuring: draft)
+        }
+        let cw = fitting(editor(.cw)), rtty = fitting(editor(.digital))
+        XCTAssertEqual(rtty, cw, "RTTY tab \(rtty), CW tab \(cw)")
+        XCTAssertEqual(cw, CGSize(width: 900, height: 560), "the floor, not content, decides")
+
+        var noted = MessagesDraft(.standard, rttyDefaults: roundup)
+        for i in 0..<MessagesDraft.slotCount { noted[rtty: .run, i] = "{MYCALL} [\(i)] é QRZ QRZ QRZ" }
+        XCTAssertNotNil(RTTYMessagesPane.unsendableNote(noted[rtty: .run, 7]), "precondition: every row is noted")
+        XCTAssertEqual(fitting(editor(.digital, noted)), cw, "every row noted")
+    }
+}
