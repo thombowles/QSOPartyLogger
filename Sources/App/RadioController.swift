@@ -295,6 +295,10 @@ final class RadioController {
     /// The one message waiting for the one on the air to end; a newer one
     /// replaces it. Its level is the one in force when it was asked for.
     @ObservationIgnored private var rttyQueued: (text: String, level: Double)?
+    /// Tests only; nil in the app. Every way the path stops being ready
+    /// today also stops RTTY and empties the queue first, so the queued
+    /// start's own readiness check cannot otherwise be reached in a test.
+    @ObservationIgnored var rttyStatusForcedForTesting: RTTYPathStatus?
     /// Callers of `waitUntilRTTYIdle`, resumed when RTTY goes idle.
     @ObservationIgnored private var rttyWaiters: [UUID: CheckedContinuation<RTTYSendEnd, Never>] = [:]
     @ObservationIgnored private var terminationObserver: (any NSObjectProtocol)?
@@ -1026,13 +1030,24 @@ final class RadioController {
     /// recording paths unkey before they report. Unconditional: each handle
     /// is already nil on a radio that lacks that path, so gating on a status
     /// on top of that would buy nothing.
+    ///
+    /// The radio's audio stream is stopped on every Esc, whatever this side's
+    /// bookkeeping says: a terminal event from a play that already ended can
+    /// arrive after the next play began, carrying the new play's generation,
+    /// and end the bookkeeping while the radio is still keyed. The driver's
+    /// stop is a no-op when nothing is in flight, and a `.stopped` it reports
+    /// for a play nobody here is tracking is ignored (`recordingDidReport`).
     func abortTransmission(settings: AppSettings) {
+        // Whether the steps below stop the stream themselves; if neither
+        // does, it is stopped once here — never twice for one Esc.
+        let streamStopsBelow = rttyGeneration != nil || recordingIsPlaying || voicePlayer != nil
         endRelayedTransmit()
         stopRTTY(because: "Esc")
         activeSender(settings)?.abort()
         voiceDriver?.stopVoiceMessage()
         let wasPlayingRecording = recordingIsPlaying
         stopRecordingPlayback()
+        if !streamStopsBelow { streamer?.stopTransmitAudio() }
         if wasPlayingRecording { isVoicePlaying = false }
         sendingClearTask?.cancel()
         sendingClearTask = nil
@@ -1275,6 +1290,7 @@ extension RadioController {
     /// Whether `sendRTTY` would send — the radio's audio stream, the station
     /// in RTTY with the pane showing — and if not, why.
     var rttyStatus: RTTYPathStatus {
+        if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
         guard streamer != nil else { return .notReady(reason: Self.rttyNoStreamReason) }
         let mode = digitalRawMode.uppercased()
@@ -1412,6 +1428,14 @@ extension RadioController {
             guard let next = rttyQueued else {
                 RTTYStore.log.notice("finished")
                 endRTTY(.finished)
+                return
+            }
+            // The queued message was sendable when it was asked for; it is
+            // sent only if it still is. Otherwise it goes, and whoever waits
+            // is told the send did not finish.
+            if case .notReady(let reason) = rttyStatus {
+                RTTYStore.log.notice("finished; queued message dropped: \(reason, privacy: .public)")
+                endRTTY()
                 return
             }
             RTTYStore.log.notice("finished; the queued message starts")

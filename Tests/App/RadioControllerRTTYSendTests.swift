@@ -217,6 +217,26 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         assertIdle(r, "after the second .finished")
     }
 
+    /// A queued message is sent only if the path is still ready when the one
+    /// before it ends; otherwise it is dropped, nothing more reaches the
+    /// radio, and whoever waits is told the send did not finish.
+    func testAQueuedMessageNoLongerSendableIsDropped() async {
+        let r = rig()
+        r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
+        r.radio.sendRTTY("W6ABC 599 TX TX", settings: r.settings)
+        var end: RTTYSendEnd?
+        let waiter = Task { @MainActor in end = await r.radio.waitUntilRTTYIdle() }
+        await settle()
+        r.radio.rttyStatusForcedForTesting = .notReady(reason: "gone")
+        r.driver.emit(.finished)
+        await settle { end != nil }
+        await waiter.value
+        XCTAssertEqual(r.driver.calls, [.transmit], "the queued message never went")
+        XCTAssertEqual(end, .notFinished)
+        assertIdle(r, "after the dropped queue")
+        XCTAssertEqual(r.store.lines.map(\.text), ["CQ KE5CW CQ"])
+    }
+
     /// One message waits, at most: a newer one replaces it.
     func testANewerQueuedMessageReplacesTheOneWaiting() async {
         let r = rig()
@@ -315,6 +335,31 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         XCTAssertTrue(r.radio.rttyIsSending)
         XCTAssertTrue(r.store.isTransmitting)
         XCTAssertTrue(r.driver.keyed)
+    }
+
+    /// The race the final review found: a message ends by itself, its driver
+    /// clears its play — so a stop finds nothing in flight — and the next
+    /// message starts before the old play's `.finished` reaches the app. That
+    /// `.finished` is stamped when it is emitted, so it carries the new
+    /// message's generation and ends the app's bookkeeping while the new
+    /// message is keyed. Esc must still reach the stream and take it down.
+    func testEscReachesTheStreamAfterALateFinishedEndedTheNewMessage() async {
+        let r = rig()
+        r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
+        // The first play has ended in the driver; its `.finished` is not out yet.
+        r.driver.keyed = false
+        r.radio.abortTransmission(settings: r.settings)        // an F-key's abort: nothing in flight
+        r.radio.sendRTTY("W6ABC 599 TX TX", settings: r.settings)
+        XCTAssertTrue(r.driver.keyed, "precondition: the new message is keyed")
+        // The old play's `.finished`, stamped now — with the new generation.
+        r.driver.onTransmitAudioEvent?(.finished)
+        await settle { !r.radio.rttyIsSending }
+        XCTAssertTrue(r.driver.keyed, "precondition: the radio still sends the new message")
+
+        r.radio.abortTransmission(settings: r.settings)
+        XCTAssertEqual(r.driver.calls.last, .stopTransmit, "Esc reached the stream")
+        await settle()
+        assertIdle(r, "after Esc")
     }
 
     // MARK: Refusals

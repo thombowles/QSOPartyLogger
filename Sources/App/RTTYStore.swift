@@ -302,8 +302,12 @@ final class RTTYStore {
             status = .receiving
         }
         if spectrum != update.spectrum { spectrum = update.spectrum }
-        if isSquelchOpen != update.isSquelchOpen { isSquelchOpen = update.isSquelchOpen }
-        if update.isSquelchOpen, offsetHz != update.offsetHz { offsetHz = update.offsetHz }
+        // A reading made before the transmission, delivered after its pause
+        // began, is not taken: the tuning stays shut until after it.
+        if !isTransmitting {
+            if isSquelchOpen != update.isSquelchOpen { isSquelchOpen = update.isSquelchOpen }
+            if update.isSquelchOpen, offsetHz != update.offsetHz { offsetHz = update.offsetHz }
+        }
         for burst in update.bursts { receive(burst) }
     }
 
@@ -386,6 +390,12 @@ final class RTTYStore {
         guard on != isTransmitting else { return }
         isTransmitting = on
         if !on { transmissionEndedAt = now() }
+        // The squelch and offset heard before the transmission are not the
+        // signal after it: Align is refused until a fresh reading arrives.
+        if on {
+            if isSquelchOpen { isSquelchOpen = false }
+            if offsetHz != 0 { offsetHz = 0 }
+        }
         pipeline?.setPaused(on)
         // The quiet the stall check measures starts again when the pause ends.
         if !on, let pipeline {

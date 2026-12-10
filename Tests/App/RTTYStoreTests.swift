@@ -164,6 +164,28 @@ final class RTTYStoreTests: XCTestCase {
         XCTAssertFalse(store.isOnTune)
     }
 
+    /// A reading from before this station transmitted is not the signal
+    /// after it: the squelch shuts and the offset clears when the
+    /// transmission starts, so Align is refused until a fresh reading
+    /// arrives — and a reading delivered during the pause is not taken.
+    func testTheTuningReadingIsClearedWhenThisStationTransmits() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        send("CQ RU K5ZD K5ZD CQ", to: driver, tail: 0)
+        await store.settle()
+        XCTAssertTrue(store.isSquelchOpen, "precondition: a reading")
+        store.setTransmitting(true)
+        XCTAssertFalse(store.isSquelchOpen)
+        XCTAssertEqual(store.offsetHz, 0)
+        // Audio the pipeline had before the pause, delivered during it.
+        send("RYRYRYRY", to: driver, tail: 0)
+        await store.settle()
+        XCTAssertFalse(store.isSquelchOpen, "nothing is read while transmitting")
+        store.setTransmitting(false)
+        XCTAssertFalse(store.isSquelchOpen, "shut until a fresh reading — Align says no signal")
+        XCTAssertEqual(store.offsetHz, 0)
+    }
+
     // MARK: Stopping
 
     func testLeavingRTTYStopsTheStreamAndClearsTheCallsHeard() async {
