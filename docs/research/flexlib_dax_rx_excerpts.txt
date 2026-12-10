@@ -1,0 +1,159 @@
+FlexLib API v3.2.37 — how the manufacturer's own library receives DAX receive audio
+===================================================================================
+
+Source: FlexRadio Systems' FlexLib API, version 3.2.37, files
+  FlexLib/DAXRXAudioStream.cs   (header: "Represents a single Audio Stream (narrow, mono)")
+  FlexLib/RXAudioStream.cs
+  FlexLib/Radio.cs
+  Vita/VitaIFDataPacket.cs
+  Vita/VitaFlex.cs
+  Vita/VitaCommon.cs
+Read 2026-12-09 on the page, from the same versioned copy of the FlexLib
+distribution that flexlib_3_2_37_dax_tx_excerpts.txt was read from: the public
+GitHub repository KevinSShaffer/JJFlexRadio, path FlexLib_API_v3.2.37/
+(raw.githubusercontent.com/KevinSShaffer/JJFlexRadio/master/FlexLib_API_v3.2.37/…).
+Nothing was downloaded or run. FlexRadio distributes FlexLib to developers under
+its own licence; the copy is cited as the manufacturer's reference
+implementation, and this file records only facts about the wire protocol — the
+constants, the field order and the control flow — not the code.
+
+Line numbers are those of the 3.2.37 files as counted on the raw page, except
+Radio.cs: at 469 197 characters it could only be read in parts with no line
+markers, so its facts are cited by method name instead.
+
+Why FlexLib: the SmartSDR TCP/IP API wiki (flex_smartsdr_tcpip_api_voice.txt)
+gives `stream create type=dax_rx dax_channel=<num>` ([4] TCPIP-stream) and says
+`client udpport <port>` is "the UDP port that should be used on the client to
+receive streaming VITA-49 UDP data" ([3] TCPIP-client), but documents no packet
+layout. FlexLib is the manufacturer's own client and the only primary source for
+it.
+
+------------------------------------------------------------------------
+1. Asking for the stream, and its status (Radio.cs, DAXRXAudioStream.cs)
+------------------------------------------------------------------------
+Radio.cs RequestDAXRXAudioStream(int channel)
+                     sends `"stream create type=dax_rx dax_channel=" + channel`.
+                     The channel is the caller's argument: FlexLib does not
+                     choose one itself.
+Radio.cs Connect     subscribes "sub dax all" and "sub audio_stream all".
+Radio.cs ParseStatus, case "stream":
+                     the type is the third word, `words[2]` after "type=";
+                     a "removed" there is handled first; `case "dax_rx":` calls
+                     ParseDAXRXStatus(stream_id, …), which finds the stream by
+                     id or creates a DAXRXAudioStream with that id and passes
+                     the key/value pairs to StatusUpdate.
+DAXRXAudioStream.cs 23   the class is an RXAudioStream.
+DAXRXAudioStream.cs 100  StatusUpdate(string s) — space-separated key=value pairs:
+                    119  `client_handle`
+                    134  `dax_channel` — the DAX channel the stream carries
+                    149  `removed` — closes the stream
+                    155  `slice`
+DAXRXAudioStream.cs 96   Close(): `"stream remove 0x" + id.ToString("X")`.
+DAXRXAudioStream.cs 80   gain is `audio stream 0x<id> slice <n> gain <v>` — not
+                         needed to receive, and not used by this app.
+
+------------------------------------------------------------------------
+2. Where the packets go (Radio.cs)
+------------------------------------------------------------------------
+Radio.cs StartUDP    on a LAN, `new VitaSocket(4991, UDPDataReceivedCallback, IP, 4991)`
+                     — one socket both receives VITA data and sends to the radio.
+Radio.cs ProcessUDPPackets_ThreadFunction
+                     a datagram shorter than 16 bytes is skipped
+                     (`if (packet.Data.Length < 16)` … `continue;`); one whose
+                     class_id.OUI is not VitaFlex.FLEX_OUI is not processed.
+Radio.cs ProcessVitaPacket — `switch (vita_preamble.header.pkt_type)`:
+                     case ExtDataWithStream → switch on class_id.PacketClassCode:
+                       SL_VITA_IF_NARROW_CLASS ("DAX audio / uncompressed remote
+                       RX audio") and SL_VITA_IF_NARROW_REDUCED_BW_CLASS ("DAX
+                       audio reduced BW") → ProcessIFDataPacket(new
+                       VitaIFDataPacket(data, bytes)); the FFT, opus, meter and
+                       waterfall classes go elsewhere.
+                     case IFDataWithStream → only the four WIDE classes (DAX IQ).
+                     => DAX receive audio arrives as packet type
+                        ExtDataWithStream, not the IFDataWithStream that DAX
+                        transmit audio is sent as.
+Radio.cs ProcessIFDataPacket
+                     routes by stream id alone: FindDAXRXAudioStreamByStreamID(
+                     packet.stream_id) → AddRXData(packet); a packet for no
+                     known stream is dropped.
+RXAudioStream.cs 123, 137  AddRXData(VitaIFDataPacket) hands `packet.payload`
+                     on unchanged to OnRXDataReady.
+RXAudioStream.cs 213–214   listeners receive `float[] rx_data`.
+
+------------------------------------------------------------------------
+3. Constants (VitaFlex.cs, VitaCommon.cs)
+------------------------------------------------------------------------
+VitaFlex.cs 28   SL_VITA_IF_NARROW_CLASS            = 0x03E3
+VitaFlex.cs 29   SL_VITA_IF_NARROW_REDUCED_BW_CLASS = 0x0123
+VitaFlex.cs 30–33 SL_VITA_IF_WIDE_CLASS_24/48/96/192kHz = 0x02E3…0x02E6 (DAX IQ)
+VitaFlex.cs 35   FLEX_OUI = 0x1C2D
+VitaCommon.cs 29–37  VitaPacketType: IFData 0, IFDataWithStream 1, ExtData 2,
+                 ExtDataWithStream 3, IFContext 4, ExtContext 5.
+VitaCommon.cs 42–48  TSI: None 0, UTC 1, GPS 2, Other 3.
+VitaCommon.cs 53–59  TSF: None 0, SampleCount 1, RealTime 2, FreeRunning 3.
+
+------------------------------------------------------------------------
+4. Parsing a received packet (VitaIFDataPacket.cs, constructor at 56)
+------------------------------------------------------------------------
+All header words are big-endian (`ByteOrder.SwapBytes(BitConverter.ToUInt32(…))`).
+  61–71  word 0: pkt_type = bits 31–28; c (class id present) = bit 27;
+         t (trailer present) = bit 26; tsi = bits 23–22; tsf = bits 21–20;
+         packet_count = bits 19–16; packet_size = bits 15–0, in 32-bit words,
+         whole packet.
+  74–79  stream_id, 4 bytes — present for IFDataWithStream and ExtDataWithStream.
+  81–91  if c: a word whose low 24 bits are the OUI, then a word whose high
+         16 bits are the InformationClassCode and low 16 the PacketClassCode.
+  93–97  timestamp_int, 4 bytes, if tsi != None.
+  99–103 timestamp_frac, 8 bytes, if tsf != None.
+  105    payload_bytes = (packet_size − 1) × 4  ("-1 for header")
+  110    − 4 for a stream-id packet type
+  114–117 − 8 if c, − 4 if tsi, − 8 if tsf, − 4 if t (trailer after payload,
+         183–185).
+  58     the received byte count is only stored; the constructor never checks
+         it against packet_size.
+  121–141 SL_VITA_IF_NARROW_CLASS: payload_bytes / 4 float32 values, each
+         4-byte group byte-reversed (big-endian on the wire) and taken as
+         IEEE-754 single "as is -- it is already floating point"; no scaling.
+  142–164 SL_VITA_IF_NARROW_REDUCED_BW_CLASS: "Int16 Mono Samples", big-endian
+         (`IPAddress.NetworkToHostOrder`), scaled by 1/Int16.MaxValue (145),
+         and each written twice — "duplicate mono channel" (157–163) — so the
+         float payload is interleaved pairs either way.
+  165–179 the WIDE classes (DAX IQ): floats scaled by ONE_OVER_ZERO_DBFS
+         (53: 1/2^15). Not audio, not used here.
+  Any other class code fills no payload.
+
+------------------------------------------------------------------------
+5. What the app takes from this
+------------------------------------------------------------------------
+- A DAX receive packet is accepted when: at least 16 bytes; packet type
+  ExtDataWithStream (3); class id present; OUI 0x1C2D; packet class 0x03E3;
+  stream id the one our `stream create type=dax_rx` was given; packet_size × 4
+  no longer than the datagram; the payload a whole number of float pairs.
+- The payload is big-endian float32 in interleaved pairs. FlexLib calls the
+  stream "narrow, mono" and, in its own reduced-bandwidth path, writes the
+  one mono sample into both members of each pair; the app therefore makes one
+  mono sample per pair as the mean of the two, which is that sample when the
+  two are the same and names no channel when they are not.
+- Rate: 24 000 samples per second per channel — FlexRadio's staff answer for
+  "24ksps VITA-49 data streams" of DAX audio over the native API,
+  "stereo IEEE-754 single precision floating point data with 0dBFS at 1.0F"
+  (flex_dax_audio_format_staff_answer.txt). That describes the narrow float
+  class, so only it is accepted.
+- The stream is asked for on the slice's own DAX channel; FlexLib takes the
+  channel from its caller. Which one to use when the slice has none is this
+  app's rule, not FlexLib's (see FlexRadioDriver): the lowest channel that no
+  `stream … type=dax_rx dax_channel=<n>` status line shows in use.
+
+------------------------------------------------------------------------
+6. What this file does NOT establish
+------------------------------------------------------------------------
+- The reduced-bandwidth class's sample rate. Nothing read names it, so a
+  0x0123 packet is dropped rather than delivered at a guessed rate; when the
+  bench shows the radio sending it, the rate must be banked first.
+- Whether the radio ever sends DAX receive audio as IFDataWithStream: FlexLib
+  routes that type only to DAX IQ, and the app follows it.
+- That the two members of a narrow-class pair are equal. FlexLib does not say
+  for that class; the mean is used so the answer does not matter to decoding.
+- Whether the radio sends from port 4991. The app does not depend on it: its
+  receive socket is not connected, and it takes datagrams from the radio's
+  address on the port it registered.

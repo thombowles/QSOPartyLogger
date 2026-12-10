@@ -311,16 +311,25 @@ final class FlexRadioDriverTests: XCTestCase {
         }
     }
 
-    final class FakeUDP: UDPSending, @unchecked Sendable {
+    /// The driver's one UDP socket: records what it sends, and `deliver`
+    /// stands in for a datagram arriving from the radio. Opens nothing.
+    final class FakeUDP: UDPReceiving, @unchecked Sendable {
         let localPort: UInt16 = 51234
         let localDescription = "10.0.0.7:51234"
         var sendFailures: (count: Int, lastErrno: Int32?) { (0, nil) }
         private let lock = NSLock()
         private var stored: [Data] = []
-        private(set) var closed = 0
+        private var handler: (@Sendable (Data) -> Void)?
+        private var closedCount = 0
+        var closed: Int { lock.withLock { closedCount } }
         var sent: [Data] { lock.withLock { stored } }
+        var onDatagram: (@Sendable (Data) -> Void)? {
+            get { lock.withLock { handler } }
+            set { lock.withLock { handler = newValue } }
+        }
         func send(_ data: Data) { lock.withLock { stored.append(data) } }
-        func close() { lock.withLock { closed += 1 } }
+        func close() { lock.withLock { closedCount += 1 } }
+        func deliver(_ data: Data) { onDatagram?(data) }
     }
 
     final class Events: @unchecked Sendable {
@@ -335,7 +344,7 @@ final class FlexRadioDriverTests: XCTestCase {
     private func connectedDriver(makeUDP: FakeUDP = FakeUDP()) -> (FlexRadioDriver, MockNetworkTransport, FakeUDP) {
         let transport = MockNetworkTransport()
         let driver = FlexRadioDriver()
-        driver.makeUDPSender = { host, port in
+        driver.makeUDPSocket = { host, port in
             XCTAssertEqual(host, "10.0.0.5")
             XCTAssertEqual(port, 4991)
             return makeUDP
@@ -385,7 +394,7 @@ final class FlexRadioDriverTests: XCTestCase {
         let transport = MockNetworkTransport()
         let driver = FlexRadioDriver()
         nonisolated(unsafe) var made = 0
-        driver.makeUDPSender = { _, _ in made += 1; return FakeUDP() }
+        driver.makeUDPSocket = { _, _ in made += 1; return FakeUDP() }
         driver.start(transport: transport)
         transport.feed("H1A2B3C4\n")
         XCTAssertEqual(made, 0)
@@ -628,7 +637,7 @@ final class FlexRadioDriverTests: XCTestCase {
         let transport = MockNetworkTransport()
         let driver = FlexRadioDriver()
         nonisolated(unsafe) var sockets = 0
-        driver.makeUDPSender = { _, _ in sockets += 1; return FakeUDP() }
+        driver.makeUDPSocket = { _, _ in sockets += 1; return FakeUDP() }
         driver.start(transport: transport)
         transport.feed("H1A2B3C4\n")
         transport.feed("S0|slice 0 in_use=1 RF_frequency=14.074000 mode=DIGU active=1 tx=1 dax=1\n")
@@ -864,5 +873,300 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(FlexRadioDriver().transmitSampleRate, 24_000)
         XCTAssertNotNil(FlexRadioDriver() as? any AudioStreamTransmitCapable)
         XCTAssertNil(FlexRadioDriver() as? any TransmitControlCapable, "exactly one path")
+    }
+
+    // MARK: Receive audio over dax_rx (ReceiveAudioCapable)
+    //
+    // SmartSDR TCP/IP API wiki (flex_smartsdr_tcpip_api_voice.txt): `client
+    // udpport <port>` "should be entered once at the start of a session" [3];
+    // `C19|stream create type=dax_rx dax_channel=3` and `C19|stream remove
+    // 0x84000000` [4]; the slice's `dax` "dax channel to be used by the
+    // specified slice receiver" [8]. FlexLib 3.2.37 (flexlib_dax_rx_excerpts.txt):
+    // RequestDAXRXAudioStream sends "stream create type=dax_rx dax_channel=" +
+    // channel; the stream's status carries `dax_channel` and `client_handle`.
+
+    final class ReceiveEvents: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: [ReceiveAudioEvent] = []
+        private var chunks: [[Float]] = []
+        var all: [ReceiveAudioEvent] { lock.withLock { stored } }
+        var samples: [[Float]] { lock.withLock { chunks } }
+        func append(_ e: ReceiveAudioEvent) { lock.withLock { stored.append(e) } }
+        func append(_ s: [Float]) { lock.withLock { chunks.append(s) } }
+    }
+
+    /// A connected driver whose active slice 0 is on 14.080 DIGL with the
+    /// given DAX channel, the radio's events and samples collected.
+    private func receiveRig(dax: Int = 0, udp: FakeUDP = FakeUDP())
+        -> (FlexRadioDriver, MockNetworkTransport, FakeUDP, ReceiveEvents) {
+        let transport = MockNetworkTransport()
+        let driver = FlexRadioDriver()
+        nonisolated(unsafe) var made = 0
+        driver.makeUDPSocket = { host, port in
+            made += 1
+            XCTAssertEqual(made, 1, "one socket per session")
+            XCTAssertEqual(host, "10.0.0.5")
+            XCTAssertEqual(port, 4991)
+            return udp
+        }
+        let events = ReceiveEvents()
+        driver.onReceiveAudioEvent = { events.append($0) }
+        driver.onReceiveAudio = { events.append($0) }
+        driver.start(transport: transport)
+        transport.feed("V1.4.0.0\n")
+        transport.feed("H1A2B3C4\n")
+        transport.feed("S0|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1 tx=1 dax=\(dax)\n")
+        transport.clearWritten()
+        return (driver, transport, udp, events)
+    }
+
+    /// A DAX receive packet to the banked layout: ExtDataWithStream, class id
+    /// present, TSI other, TSF sample count, OUI 0x1C2D, class 0x534C/0x03E3,
+    /// big-endian float32 pairs.
+    private static func rxPacket(streamID: UInt32, pairs: [(Float, Float)]) -> Data {
+        var words: [UInt32] = [streamID, 0x001C2D, 0x534C_03E3, 0, 0, 0]
+        for (l, r) in pairs { words += [l.bitPattern, r.bitPattern] }
+        let header = (UInt32(3) << 28) | (1 << 27) | (3 << 22) | (1 << 20) | UInt32(words.count + 1)
+        var d = Data()
+        for w in [header] + words {
+            d.append(contentsOf: [UInt8(w >> 24), UInt8((w >> 16) & 0xFF), UInt8((w >> 8) & 0xFF), UInt8(w & 0xFF)])
+        }
+        return d
+    }
+
+    private static let rxCreate1 = "stream create type=dax_rx dax_channel=1"
+
+    func testFlexClaimsReceiveAudioAt24k() {
+        XCTAssertNotNil(FlexRadioDriver() as? any ReceiveAudioCapable)
+        XCTAssertEqual(FlexRadioDriver().receiveSampleRate, 24_000)
+        XCTAssertEqual(FlexRadioDriver.cmdStreamCreateDAXRX(channel: 3), "stream create type=dax_rx dax_channel=3")
+        XCTAssertEqual(FlexRadioDriver.cmdSliceDAX(slice: 0, channel: 2), "slice set 0 dax=2")
+    }
+
+    func testNothingReceivesOnConnect() {
+        let (driver, transport, _, events) = receiveRig()
+        transport.feed("S0|interlock state=READY\n")
+        XCTAssertFalse(transport.commands.contains { $0.hasPrefix("client udpport") || $0.hasPrefix("stream create") })
+        XCTAssertEqual(events.all, [])
+        driver.stop()
+    }
+
+    func testStartOnASliceWithoutAChannelAssignsOneThenCreatesTheStream() {
+        let (driver, transport, _, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, ["client udpport 51234", "slice set 0 dax=1", Self.rxCreate1])
+        XCTAssertEqual(events.all, [], "nothing started until the radio answers")
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        XCTAssertEqual(events.all, [.started])
+        driver.stop()
+    }
+
+    func testStartOnASliceWithItsOwnChannelUsesItAndAssignsNothing() {
+        let (driver, transport, _, _) = receiveRig(dax: 2)
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, ["client udpport 51234", "stream create type=dax_rx dax_channel=2"])
+        driver.stop()
+    }
+
+    func testWithoutAChannelTheLowestOneNoStreamShowsInUseIsTaken() {
+        let (driver, transport, _, _) = receiveRig(dax: 0)
+        transport.feed("S0|stream 0x04000001 type=dax_rx dax_channel=1 slice=1 client_handle=0x7777\n")
+        transport.feed("S0|stream 0x04000002 type=dax_rx dax_channel=2 slice=2 client_handle=0x7777\n")
+        transport.feed("S0|stream 0x04000003 type=dax_rx dax_channel=4 client_handle=0x7777\n")
+        transport.feed("S0|stream 0x04000002 removed\n")
+        transport.feed("S0|stream 0x04000005 type=dax_tx client_handle=0x7777 tx=0\n")
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands,
+                       ["client udpport 51234", "slice set 0 dax=2", "stream create type=dax_rx dax_channel=2"],
+                       "1 and 4 are taken; 2 was given back")
+        driver.stop()
+    }
+
+    /// A channel another slice already carries is in use too: assigning it
+    /// to ours would take it from whoever listens to that slice.
+    func testAChannelAnotherSliceCarriesIsNotTaken() {
+        let (driver, transport, _, _) = receiveRig(dax: 0)
+        transport.feed("S0|slice 1 in_use=1 RF_frequency=7.080000 mode=DIGL active=0 dax=1\n")
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands,
+                       ["client udpport 51234", "slice set 0 dax=2", "stream create type=dax_rx dax_channel=2"])
+        driver.stop()
+    }
+
+    func testPacketsOnOurStreamAreDeliveredAsMonoAndOthersAreNot() {
+        let (driver, transport, udp, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.5, 0.5)]))
+        XCTAssertEqual(events.samples, [], "no stream id yet, so nothing is ours")
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.5, 0.5), (-0.25, -0.25)]))
+        udp.deliver(Self.rxPacket(streamID: 0x0400000A, pairs: [(0.9, 0.9)]))
+        udp.deliver(Data([1, 2, 3]))
+        XCTAssertEqual(events.samples, [[0.5, -0.25]])
+        driver.stopReceiveAudio()
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.5, 0.5)]))
+        XCTAssertEqual(events.samples.count, 1, "nothing after stop")
+        driver.stop()
+    }
+
+    func testTheIDCanComeFromTheStatusLineInstead() {
+        let (driver, transport, udp, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        transport.feed("S1A2B3C4|stream 0x04000009 type=dax_rx dax_channel=1 slice=0 client_handle=0x1A2B3C4\n")
+        XCTAssertEqual(events.all, [.started])
+        transport.reply(to: Self.rxCreate1, code: "0", message: "")
+        XCTAssertEqual(events.all, [.started], "started once")
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.1, 0.1)]))
+        XCTAssertEqual(events.samples.count, 1)
+        driver.stop()
+    }
+
+    func testStopRemovesTheStreamAndGivesBackTheChannelItAssigned() {
+        let (driver, transport, _, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.clearWritten()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009", "slice set 0 dax=0"])
+        XCTAssertEqual(events.all, [.started, .stopped])
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands.count, 2, "stopping a stopped stream sends nothing")
+        XCTAssertEqual(events.all, [.started, .stopped])
+        driver.stop()
+    }
+
+    func testStopLeavesTheSlicesOwnChannelAlone() {
+        let (driver, transport, _, _) = receiveRig(dax: 3)
+        driver.startReceiveAudio()
+        transport.reply(to: "stream create type=dax_rx dax_channel=3", code: "0", message: "0x04000009")
+        transport.clearWritten()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009"])
+        driver.stop()
+    }
+
+    func testARefusedCreateReportsTheRadiosCodeAndUndoesTheChannel() {
+        let (driver, transport, _, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "50000065", message: "")
+        XCTAssertEqual(Array(transport.commands.suffix(1)), ["slice set 0 dax=0"])
+        XCTAssertEqual(events.all.count, 1)
+        guard case .failed(let text) = events.all.first else { return XCTFail("\(events.all)") }
+        XCTAssertTrue(text.contains("0x50000065"), text)
+        XCTAssertTrue(text.contains("invalid DAX channel"), text)
+        // Not left half-open: a later start asks again, without re-registering.
+        transport.clearWritten()
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, ["slice set 0 dax=1", Self.rxCreate1])
+        driver.stop()
+    }
+
+    func testStartingTwiceSendsOnce() {
+        let (driver, transport, _, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands.filter { $0.hasPrefix("stream create") }.count, 1)
+        XCTAssertEqual(transport.commands.filter { $0.hasPrefix("client udpport") }.count, 1)
+        XCTAssertEqual(events.all, [.started])
+        driver.stop()
+    }
+
+    func testAStopBeforeTheRadioAnswersRemovesTheStreamItThenNames() {
+        let (driver, transport, _, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(events.all, [.stopped])
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        XCTAssertEqual(transport.commands.last, "stream remove 0x4000009")
+        XCTAssertEqual(events.all, [.stopped], "a stream nobody wants is not reported started")
+        driver.stop()
+    }
+
+    func testADisconnectStopsTheStream() {
+        let (driver, transport, udp, events) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.clearWritten()
+        driver.stop()
+        XCTAssertEqual(transport.commands, ["stream remove 0x4000009", "slice set 0 dax=0"])
+        XCTAssertEqual(events.all, [.started, .stopped])
+        XCTAssertEqual(udp.closed, 1)
+    }
+
+    func testTheRadioRemovingOurStreamIsReported() {
+        let (driver, transport, _, events) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.feed("S0|stream 0x04000009 removed\n")
+        XCTAssertEqual(events.all.count, 2)
+        guard case .failed = events.all.last else { return XCTFail("\(events.all)") }
+        transport.clearWritten()
+        driver.stopReceiveAudio()
+        XCTAssertEqual(transport.commands, [], "nothing left to remove")
+        driver.stop()
+    }
+
+    func testARadioNotReachedOverTheNetworkCannotReceive() {
+        final class SerialOnly: SerialTransport, @unchecked Sendable {
+            var isOpen = true
+            var onReceive: (@Sendable (Data) -> Void)?
+            func open(baudRate: Int) throws {}
+            func close() {}
+            func set(line: SerialLine, active: Bool) {}
+            func write(_ data: Data) {}
+        }
+        let driver = FlexRadioDriver()
+        let events = ReceiveEvents()
+        driver.onReceiveAudioEvent = { events.append($0) }
+        driver.start(transport: SerialOnly())
+        driver.startReceiveAudio()
+        guard case .failed = events.all.first else { return XCTFail("\(events.all)") }
+        driver.stop()
+    }
+
+    /// The whole receive exchange, start to disconnect, never keys: no
+    /// `xmit`, no `transmit set`, no `tx=1`, and no datagram sent.
+    func testNothingInTheReceiveExchangeTransmits() {
+        let (driver, transport, udp, _) = receiveRig(dax: 0)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.feed("S1A2B3C4|stream 0x04000009 type=dax_rx dax_channel=1 slice=0 client_handle=0x1A2B3C4\n")
+        udp.deliver(Self.rxPacket(streamID: 0x04000009, pairs: [(0.1, 0.1)]))
+        driver.stopReceiveAudio()
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "50000064", message: "")
+        driver.startReceiveAudio()
+        driver.stop()
+        let all = transport.commands
+        XCTAssertFalse(all.contains { $0.contains("xmit") || $0.contains("transmit set") || $0.contains("tx=1") }, "\(all)")
+        XCTAssertEqual(udp.sent, [])
+    }
+
+    /// One `client udpport` per session, whichever path asks first: the
+    /// radio sends receive audio to the port registered, and the wiki calls
+    /// changing it once streaming has begun undefined.
+    func testReceiveThenTransmitShareOneSocketAndOnePort() {
+        let (driver, transport, _, _) = receiveRig(dax: 1)
+        driver.startReceiveAudio()
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        transport.clearWritten()
+        driver.transmitAudio(clip)
+        XCTAssertEqual(transport.commands, ["dax audio set 1 tx=1", "stream create type=dax_tx"])
+        driver.stopTransmitAudio()
+        driver.stop()
+    }
+
+    func testTransmitThenReceiveShareOneSocketAndOnePort() {
+        let (driver, transport, _, events) = receiveRig(dax: 1)
+        driver.transmitAudio(clip)
+        driver.stopTransmitAudio()
+        transport.clearWritten()
+        driver.startReceiveAudio()
+        XCTAssertEqual(transport.commands, [Self.rxCreate1])
+        transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
+        XCTAssertEqual(events.all, [.started])
+        driver.stop()
     }
 }

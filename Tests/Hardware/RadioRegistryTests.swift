@@ -128,15 +128,15 @@ final class RadioRegistryTests: XCTestCase {
         }
     }
 
-    /// A capability is claimed by a driver, never assumed. Nothing conforms to
-    /// the RTTY capabilities yet; the task that gives one radio its receive
-    /// audio changes this expectation for that radio alone.
-    func testNoRadioClaimsTheRTTYCapabilitiesYet() {
+    /// A capability is claimed by a driver, never assumed. One radio hands the
+    /// app its receive audio — the Flex, over its own `dax_rx` stream — and
+    /// none yet states its RTTY tones; the task that gives a radio either
+    /// changes this expectation for that radio alone.
+    func testOnlyTheFlexReceivesAudioAndNoRadioStatesRTTYTonesYet() {
+        let receiving = RadioRegistry.all.filter { $0.makeDriver() is any ReceiveAudioCapable }.map(\.id)
+        XCTAssertEqual(receiving, ["flex-6000"])
         for descriptor in RadioRegistry.all {
-            let driver = descriptor.makeDriver()
-            XCTAssertFalse(driver is any ReceiveAudioCapable,
-                           "\(descriptor.id) claims ReceiveAudioCapable")
-            XCTAssertFalse(driver is any RTTYTonesCapable,
+            XCTAssertFalse(descriptor.makeDriver() is any RTTYTonesCapable,
                            "\(descriptor.id) claims RTTYTonesCapable")
         }
     }

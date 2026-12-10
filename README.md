@@ -1093,6 +1093,19 @@ Three things to check if the radio keys but nothing is heard:
 The Level slider is the only level there is on this path (the radio's speech
 processor still applies, as it does to a mic).
 
+**Flex RTTY receive needs no DAX program.** The radio's receive audio comes to
+the app over the same network connection, for its built-in RTTY decoder: a DAX
+receive stream (`stream create type=dax_rx`) at 24 kHz, opened only when the
+app asks for it and closed when it stops or the radio disconnects. It keys
+nothing. It uses the active slice's own DAX channel; a slice with none is given
+the lowest channel no other stream or slice is using, and gets it back (`dax=0`)
+when the stream stops. The phone messages above and this stream share one
+registered UDP port. What happened is in the unified log:
+`log show --last 10m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
+shows the radio's reply to the stream, its status line, the channel chosen and
+why, and once a second the packets received and samples delivered. *Not yet
+tried against a radio.*
+
 ### Connecting through AetherSDR (TCI)
 
 **When to use it.** *Connecting a Flex* above talks to the radio itself, which
@@ -2014,7 +2027,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**4774 unit tests**, none of which need hardware, a network or a microphone —
+**4800 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

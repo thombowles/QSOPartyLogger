@@ -56,6 +56,65 @@ enum FlexDAXPacketizer {
         return out
     }
 
+    // MARK: Receive
+
+    /// VITA packet type "extension data with stream" — what DAX receive audio
+    /// arrives as (FlexLib `ProcessVitaPacket`; VitaCommon.cs 34). Transmit
+    /// audio goes the other way as type 1.
+    static let receivePacketType: UInt8 = 3
+
+    /// The mono samples in one DAX receive packet for `streamID`, or nil when
+    /// the datagram is not one — too short, another stream's, another class,
+    /// malformed, or carrying a value that is not a number. Never traps.
+    ///
+    /// The layout is FlexLib 3.2.37's `VitaIFDataPacket` parser — see
+    /// `docs/research/flexlib_dax_rx_excerpts.txt`: a big-endian header word;
+    /// the stream id; the class id (required here: OUI 0x1C2D, packet class
+    /// 0x03E3, the float class); the timestamps each present by their flag;
+    /// the payload, `(size − 1) × 4` bytes less those fields and a trailer,
+    /// of big-endian float32 in pairs. Each pair becomes one sample, the mean
+    /// of the two: FlexLib calls the stream mono and writes one mono sample to
+    /// both members in its own reduced-bandwidth path. That reduced class
+    /// (0x0123) is dropped — no source names its rate.
+    static func receivedSamples(from data: Data, streamID: UInt32) -> [Float]? {
+        let bytes = [UInt8](data)
+        // FlexLib skips anything under 16 bytes before reading a field.
+        guard bytes.count >= 16 else { return nil }
+        func be32(_ at: Int) -> UInt32 {
+            (UInt32(bytes[at]) << 24) | (UInt32(bytes[at + 1]) << 16) | (UInt32(bytes[at + 2]) << 8) | UInt32(bytes[at + 3])
+        }
+        let header = be32(0)
+        let type = UInt8(header >> 28)
+        let hasClassID = header & 0x0800_0000 != 0
+        let hasTrailer = header & 0x0400_0000 != 0
+        let tsi = (header >> 22) & 0x03
+        let tsf = (header >> 20) & 0x03
+        let sizeBytes = Int(header & 0xFFFF) * 4
+        guard type == receivePacketType, hasClassID, sizeBytes <= bytes.count else { return nil }
+
+        // Stream id and class id: 12 bytes, all within the first 16.
+        guard be32(4) == streamID,
+              be32(8) & 0x00FF_FFFF == oui,
+              UInt16(be32(12) & 0xFFFF) == packetClass else { return nil }
+        var start = 16
+        if tsi != 0 { start += 4 }
+        if tsf != 0 { start += 8 }
+        let end = sizeBytes - (hasTrailer ? 4 : 0)
+        guard end >= start, (end - start) % 8 == 0 else { return nil }
+
+        var samples: [Float] = []
+        samples.reserveCapacity((end - start) / 8)
+        var at = start
+        while at < end {
+            let left = Float(bitPattern: be32(at))
+            let right = Float(bitPattern: be32(at + 4))
+            guard left.isFinite, right.isFinite else { return nil }
+            samples.append((left + right) / 2)
+            at += 8
+        }
+        return samples
+    }
+
     /// The count the packet after `packetCount` packets would carry.
     static func nextSequence(after start: Int, packetCount: Int) -> Int {
         (start + packetCount) & 0x0F
