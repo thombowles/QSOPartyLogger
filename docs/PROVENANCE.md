@@ -1477,8 +1477,9 @@ partial**:
 - **SmartSDR TCP/IP API wiki, `TCPIP-slice`** —
   <https://github.com/flexradio/smartsdr-api-docs/wiki/TCPIP-slice>: the
   `rtty_mark` (0-4000 Hz) and `rtty_shift` (0-2000 Hz) set parameters, read as
-  status keys under the same names if the radio sends them (the page lists no
-  RTTY status keys — open question 2). The app never sets them.
+  status keys under the same names (the page lists no RTTY status keys; the
+  operator's radio reported them under these names on the bench,
+  2026-12-10). The app never sets them.
 - **SmartSDR-Supported-Modes** — `rtty`, "Special DIGU mode for ASFK RTTY"
   ([`flex_smartsdr_supported_modes.txt`](research/flex_smartsdr_supported_modes.txt)).
 - **FlexRadio Community, Mike-VA3MW (FlexRadio Employee / Administrator),
@@ -1487,6 +1488,15 @@ partial**:
   mark and shift default to 2125 and 170 Hz; transmit audio comes over DAX;
   `DIGL` is the alternative. Authority for `RTTYDialRelation.markIsDial` and
   the 2125 / 170 defaults in `FlexRadioDriver`.
+- **Silent transmit: another program's DAX transmit stream** — the operator's
+  bench, 2026-12-10 (Flex with AetherSDR as the GUI client, builds 4458c0f and
+  ae9fb8f): with AetherSDR's DAX Audio **TX stream** toggle at *Selected* the
+  radio keyed for this app and put out 0 W; at *Not selected* it put out
+  power. The README's instruction rests on this bench. Agreeing with it, the
+  GUI program's own documentation (AetherSDR,
+  `docs/user/docs/dax-virtual-audio.md`, and its issue 7407 — not FlexRadio's),
+  read 2026-12-10 through a summarising fetch tool, to be re-read before it is
+  relied on. Quoted in [`flex_rtty_mode.md`](research/flex_rtty_mode.md).
 
 Open: where the mark sits in the audio and the tone sense (the app takes the
 mark at 2125 Hz, lower sideband — confirmed only when a tuned signal decodes),

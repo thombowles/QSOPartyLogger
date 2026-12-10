@@ -1180,6 +1180,58 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
+    /// Fix round 5: a refusal of an earlier play's `xmit 1` that arrives
+    /// while the next play streams belongs to the earlier play — it is
+    /// noted, the play in progress is not failed, and nothing is sent.
+    func testALateKeyRefusalIsNotCreditedToTheNextPlay() throws {
+        let (driver, transport, _) = connectedDriver()
+        let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
+        let first = Events()
+        let firstStarted = expectation(description: "first started")
+        driver.onTransmitAudioEvent = { first.append($0); if $0 == .started { firstStarted.fulfill() } }
+        driver.transmitAudio(longClip)
+        confirmStream(transport)
+        wait(for: [firstStarted], timeout: 3)
+        let firstKey = try XCTUnwrap(transport.seq(of: "xmit 1"))
+        driver.stopTransmitAudio()
+
+        // The refusal lands while play 2 is streaming but before its own
+        // `xmit 1` is on the wire — the reviewer's window.
+        transport.beforeWriting("transmit set dax=1") { transport.feed("R\(firstKey)|50000042|\n") }
+        let sentBefore = transport.commands.count
+        let second = Events()
+        let secondEvent = expectation(description: "second's first event")
+        secondEvent.assertForOverFulfill = false
+        driver.onTransmitAudioEvent = { second.append($0); secondEvent.fulfill() }
+        driver.transmitAudio(longClip)
+        wait(for: [secondEvent], timeout: 3)
+        XCTAssertEqual(second.all, [.started], "the play in progress is not failed")
+        XCTAssertEqual(Array(transport.commands.dropFirst(sentBefore)), ["transmit set dax=1", "xmit 1"],
+                       "nothing extra is sent")
+        let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
+        XCTAssertTrue(transcript.contains("R\(firstKey)|50000042|  (xmit 1, an earlier play)"), transcript)
+        driver.stopTransmitAudio()
+        driver.stop()
+    }
+
+    /// Fix round 5: a slice's line is compared, and noted, on its wanted
+    /// keys only — a frequency change beside an unchanged mode is not noted
+    /// again.
+    func testASlicesNoteComparesOnlyTheWantedKeys() {
+        let (driver, transport, _) = connectedDriver()
+        transport.feed("S0|slice 0 RF_frequency=14.080000 mode=RTTY dax=1 rtty_mark=2125\n")
+        transport.feed("S0|slice 0 RF_frequency=14.081000 mode=RTTY dax=1 rtty_mark=2125\n")
+        transport.feed("S0|slice 0 RF_frequency=14.082000 mode=RTTY dax=1 rtty_mark=2125\n")
+        transport.feed("S0|slice 0 RF_frequency=14.083000 mode=DIGL dax=1\n")
+        let transcript = driver.transmitAudioTranscript
+        let sliceNotes = transcript.filter { $0.contains("← slice 0") }
+        XCTAssertEqual(sliceNotes.filter { $0.hasSuffix("← slice 0 mode=RTTY dax=1 rtty_mark=2125") }.count, 1,
+                       "\(transcript)")
+        XCTAssertEqual(sliceNotes.filter { $0.hasSuffix("← slice 0 mode=DIGL dax=1") }.count, 1, "\(transcript)")
+        XCTAssertFalse(sliceNotes.contains { $0.contains("RF_frequency") }, "\(transcript)")
+        driver.stop()
+    }
+
     func testTXSliceWithADAXChannelUsesItWithoutReassigning() {
         let (driver, transport, _) = connectedDriver()
         transport.feed("S0|slice 0 dax=3\n")

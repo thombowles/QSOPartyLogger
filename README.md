@@ -608,8 +608,14 @@ the pane's markers. `DIGL` picked by hand still works — there the mark is
 2295 Hz below it. Typing `RTTY` while the radio is in `DIGL` moves it into
 its `RTTY` mode; whether the radio keeps the slice's number across that
 switch — and so whether the signal you were on is still tuned — is not yet
-confirmed. *Not yet confirmed on the air:* which way the
-radio's `RTTY` mode runs its tones is the open question
+confirmed. **No other program on the radio may have its own DAX transmit
+stream selected** — in AetherSDR, the DAX Audio applet's **TX stream** toggle
+must read **Not selected** — or the radio keys for each message and puts out
+no power, which the app cannot detect (see [Connecting a
+Flex](#connecting-a-flex)). On a Flex with AetherSDR as the GUI (2026-12-10),
+receive audio arrives and a message transmits. *Not yet confirmed on the
+air:* a real signal's decode, which way Align moves, and which way the radio's
+`RTTY` mode runs its tones
 ([`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md)) — the
 app takes lower sideband; if nothing decodes on a clean signal, or Align moves
 the wrong way, that is the line to change.
@@ -679,8 +685,9 @@ What the pane did is in the unified log:
 each completed transmission's length and the calls found in it, each QSY's
 mark and dial, and each message sent: its length, how many seconds of tones at
 what rate and level, queued, started, finished, aborted (and why) or failed,
-and every refusal with its reason. *Not yet tried against a radio — neither
-receive nor send.*
+and every refusal with its reason. On a Flex with AetherSDR as the GUI
+(2026-12-10), receive audio arrived and messages transmitted; a real signal's
+decode is not yet confirmed.
 
 ### FT8 and FT4 with WSJT-X
 
@@ -1300,8 +1307,15 @@ so, DAX is left on after the message. If the radio refuses the key-down, the
 message stops, the source is put back, and the radio's reason is shown.
 Whichever slice is the transmitter is what goes on the air.
 
-Three things to check if the radio keys but nothing is heard:
+What to check if the radio keys but nothing is heard, or it puts out no power:
 
+- **No other program on the radio may have its own DAX transmit stream
+  selected.** If one does, the radio keys for this app's message and puts out
+  **no power** — the radio still reports this app's stream as transmitting,
+  so the app cannot detect it and cannot say so. In AetherSDR that is the DAX
+  Audio applet's **TX stream** toggle: it must read **Not selected** while
+  this app sends. (Found on the operator's radio, 2026-12-10; see
+  [`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md).)
 - **The DAX control panel's own TX channel must be off.** If SmartSDR's DAX
   application (or any other program) has a TX channel enabled, the radio takes
   its transmit audio from *that* stream and silently drops this app's — PTT
@@ -1342,8 +1356,9 @@ shows the radio's reply to the stream, its status line, the channel chosen and
 why, and once a second the stream's packets received, samples delivered, and
 *dropped* — packets carrying this stream's id that the app could not read
 (other streams' packets are not counted at all). If the Mac's socket for the
-radio stops working, the stream ends and the RTTY pane says why. *Not yet
-tried against a radio.*
+radio stops working, the stream ends and the RTTY pane says why. On a Flex
+with AetherSDR as the GUI, 2026-12-10, the stream delivered about 187 packets a
+second with none dropped; a real signal's decode is not yet confirmed.
 
 **Flex data modes.** Which radio mode each mode word selects (names from
 FlexRadio's *SmartSDR Supported Modes* page,
@@ -1361,8 +1376,11 @@ in either RTTY mode. Typing `RTTY` selected `DIGL` until 2026-12-10; FlexRadio
 staff say the `RTTY` mode's indicated frequency is the mark, with mark and
 shift defaulting to 2125 and 170 Hz
 ([`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md)). The
-app never writes the radio's mark or shift. *Not yet tried against a radio;*
-the `RTTY` mode's tone sense (taken as lower sideband) is unconfirmed.
+app never writes the radio's mark or shift; the radio reports them, as
+`rtty_mark` and `rtty_shift`. On a Flex with AetherSDR as the GUI
+(2026-12-10), receive audio arrives and a message transmits, in `RTTY` and in
+`DIGL`. *Not yet confirmed on the air:* a real signal's decode, which way
+Align moves, and the `RTTY` mode's tone sense (taken as lower sideband).
 
 ### Connecting through AetherSDR (TCI)
 
@@ -2288,7 +2306,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5076 unit tests**, none of which need hardware, a network or a microphone —
+**5078 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

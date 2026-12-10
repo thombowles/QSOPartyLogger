@@ -72,9 +72,17 @@ because they bear on the open question below.
 - Craig_KØCF, February 2019 (rtty-low-tones), describing MMTTY with the Flex
   RTTY mode: "set Mark to 2125 Hz and the shift to 170 Hz."
 
-## Transmit: silence on the air (bench, 2026-12-10) — cause open
+## Transmit: silence on the air (bench, 2026-12-10) — cause found
 
-### Bench evidence
+**Cause, on the operator's bench:** another program on the radio had its own
+DAX transmit stream selected. With AetherSDR (the GUI client in use) set to
+*Selected* on its DAX Audio applet's **TX stream** toggle, the radio keyed for
+this app and put out 0 W; with the toggle at *Not selected*, the same sends put
+out power. The app cannot detect this condition. Details under
+[The cause](#the-cause-another-programs-dax-transmit-stream) below; the first
+bench trial and the hypothesis it raised are kept as they were found.
+
+### Bench evidence (first trial)
 
 The operator's Flex, build 4458c0f, 2026-12-10. The driver's own transmit
 transcript, verbatim (three more plays the same):
@@ -120,10 +128,51 @@ The hypothesis was that the radio turns DAX off when the slice goes to RTTY
 mode without a `transmit` status line this driver noted, so the cached "on"
 was stale. **The operator's next report is evidence against it:** "Dax is lit
 and dax channel is one. still when I test the rtty message I get 0w out of
-the radio." Stale DAX is therefore **not** the cause, and selecting it on every
-play is **not** the fix. **The cause of 0 W is open.** Candidates the sources
-name and the bench has not ruled out: the transmit filter (W4TME's third
-question) and whatever the radio answered to `xmit 1`, which was not recorded.
+the radio." Stale DAX was therefore **not** the cause, and selecting it on
+every play was **not** the fix. The cause was found on the next trial (below).
+
+### The cause: another program's DAX transmit stream
+
+Bench, the operator's Flex with AetherSDR as the GUI client, 2026-12-10,
+builds 4458c0f and ae9fb8f (the `voice` log of ae9fb8f):
+
+- With AetherSDR's DAX Audio applet **"TX stream" toggle at "Selected"**, every
+  message from this app keyed the radio — interlock `TRANSMITTING`, `xmit 1`
+  accepted with reply 0, this app's `dax_tx` stream reported `tx=1`, every
+  packet sent — and the radio put out **0 W**, in its RTTY mode and in `DIGL`
+  alike. The operator set the toggle to "Not selected" and the same sends put
+  out power. Asked whether he changed anything between the silent and the
+  working sends: "Yes, tx stream toggle."
+- The radio never told this client about another client's `dax_tx` stream,
+  and kept reporting `tx=1` on this app's stream throughout — so the app cannot
+  see the condition and cannot take the stream back. (The very first silent
+  send had claimed this app's stream 17 ms before keying.)
+- The radio's `transmit` status showed `dax` returning to 1 about 80 ms after
+  this app put it back to 0 at the end of a message, and `rfpower` changing at
+  key-down (100 → 52, 88 → 55). This app sent neither: it sends no power
+  command. The operator sees about 50 W. Who sets them is not known.
+- In the radio's RTTY mode the driver's slice line read "RTTY mark 2125 Hz,
+  shift 170 Hz", and slice status carried `filter_lo=-285 filter_hi=115`. That
+  line prints the slice's stored mark and shift, which only the parser's
+  `rtty_mark=` and `rtty_shift=` cases set, and prints "not reported" when
+  none came — so the radio **did report its mark and shift under the keys
+  `rtty_mark` and `rtty_shift`** (open question 2, answered by the bench).
+- The GUI drew the space marker about 170 Hz below the mark marker on the
+  dial frequency — consistent with the lower-sideband sense the driver
+  assumes. A real signal has still not been decoded; open question 1 stays
+  open, with this noted.
+- Receive: the `dax_rx` stream on the slice's own channel delivered about 187
+  packets a second (24 kHz), none dropped — the first on-air confirmation that
+  receive audio arrives, and in the float class the parser reads.
+
+**The GUI program's own documentation — not FlexRadio's.** AetherSDR,
+<https://github.com/aethersdr/AetherSDR>, `docs/user/docs/dax-virtual-audio.md`,
+read 2026-12-10 **through a summarising fetch tool: the wording below is as
+that tool returned it, and is to be re-read before it is relied on.** About
+another program supplying DAX transmit audio: "leave AetherSDR's toggle at
+'Not selected'. Selecting it takes DAX TX away… and the radio then transmits
+no power." Its issue 7407 reports the same symptom. The claim in this app's
+README rests on the bench above; the documentation agrees with it.
 
 ### What the app does now, and what the next trial logs
 
@@ -136,11 +185,15 @@ question) and whatever the radio answered to `xmit 1`, which was not recorded.
   level, public. The lines carry commands, stream ids, slice facts and local
   addresses — no credential or secret.
 - Noted verbatim, once per change: every `transmit`, `interlock` and `profile`
-  status line, and every slice line carrying `mode`, `filter_lo`, `filter_hi`,
-  `dax` or any key containing `rtty`. No subscription was added.
+  status line. A slice line carrying `mode`, `filter_lo`, `filter_hi`, `dax` or
+  any key containing `rtty` is noted as those keys only, and only when one of
+  their values changed (a frequency change beside them is not noted). No
+  subscription was added.
 - The radio's reply to the play's own `xmit 1` and `xmit 0`, with its meaning.
   A non-zero reply to `xmit 1` fails the play: the clip stops, DAX is put back
-  where the play turned it on, and the failure carries the radio's reason.
+  where the play turned it on, and the failure carries the radio's reason. A
+  reply to an earlier play's key commands, arriving late, is noted as "an
+  earlier play" and acts on nothing.
 - One line per play states the transmit slice: index, `tx`, mode reported (and
   commanded, if a command is unanswered), frequency, DAX channel, and in RTTY
   mode its `rtty_mark` / `rtty_shift`. The tones are not in it: the driver is
@@ -184,11 +237,14 @@ mode=RTTY`).
    (`markIsDial(audio: .lower)`; Align moves the mark down by a positive
    offset). Both are **confirmed only when a tuned signal decodes**, by the
    operator on a live signal — **if copy is inverted, this is the line to
-   change** (`FlexRadioDriver.relation(for:)` and `tones(for:)`).
-2. **Status key names.** The names under which the radio reports its mark
-   and shift are on no page read. The app parses `rtty_mark=` and
-   `rtty_shift=` in slice status (the set table's names) if the radio sends
-   them, and otherwise assumes the stated defaults, 2125 and 170.
+   change** (`FlexRadioDriver.relation(for:)` and `tones(for:)`). Bench
+   2026-12-10: the GUI drew the space marker about 170 Hz below the mark
+   marker — consistent with this sense, not a decode.
+2. **Status key names — answered by the bench, 2026-12-10.** No page read
+   names them; the radio reported its mark and shift in slice status under
+   `rtty_mark` and `rtty_shift` (the set table's names), as the driver's
+   slice line showed (see [The cause](#the-cause-another-programs-dax-transmit-stream)).
+   Without them the app assumes the stated defaults, 2125 and 170.
 3. **Mode token case.** Whether the radio wants `RTTY` or `rtty`: the app
    sends upper case, as it does for every other mode, and reads either.
 

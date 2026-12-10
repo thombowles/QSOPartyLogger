@@ -133,11 +133,19 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private var restoreDAXOffAfterPlay = false
     /// The sequence numbers of the play's own `xmit 1` and `xmit 0`, so the
     /// radio's replies are noted, and a refused key-down ends the play.
+    /// Each belongs to the play in progress: when a play stops, or the next
+    /// one begins, they move to `earlierPlayReplies`, whose replies are only
+    /// noted — a late refusal never ends a later play.
     private var playKeySeq: Int?
     private var playUnkeySeq: Int?
+    private var earlierPlayReplies: [Int: String] = [:]
     /// The last verbatim status line noted per kind (`transmit`, `interlock`,
-    /// `profile …`, `slice <n>`): each is noted once per change.
+    /// `profile …`): each is noted once per change.
     private var lastVerbatim: [String: String] = [:]
+    /// A slice's wanted keys (see `verbatimKind`) as last noted, per slice:
+    /// only those keys are compared and noted, so a frequency change beside
+    /// them does not note the line again.
+    private var lastSliceNoted: [String: [String: String]] = [:]
     private var packetSequence = 0
     private var confirmTimer: (any DispatchSourceTimer)?
     /// Injected in tests; the app opens a real socket to the transport's host.
@@ -322,7 +330,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         transmitDAXOn = nil
         playKeySeq = nil
         playUnkeySeq = nil
+        earlierPlayReplies = [:]
         lastVerbatim = [:]
+        lastSliceNoted = [:]
         packetSequence = 0
         lock.unlock()
         if let streamID { sendCommand(Self.cmdStreamRemove(streamID)) }
@@ -796,17 +806,38 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         case "profile": return tokens.count > 1 ? "profile \(tokens[1])" : "profile"
         case "slice":
             guard tokens.count > 1 else { return nil }
-            let keys = tokens.dropFirst(2).map { $0.split(separator: "=", maxSplits: 1).first ?? "" }
-            let wanted = keys.contains { key in
-                ["mode", "filter_lo", "filter_hi", "dax"].contains(String(key)) || key.contains("rtty")
-            }
-            return wanted ? "slice \(tokens[1])" : nil
+            return wantedSliceKeys(status).isEmpty ? nil : "slice \(tokens[1])"
         default: return nil
+        }
+    }
+
+    /// A slice line's wanted keys, in the line's order: mode, filter, DAX
+    /// channel, and any key with `rtty` in it.
+    static func wantedSliceKeys(_ status: String) -> [(key: String, value: String)] {
+        status.split(separator: " ").dropFirst(2).compactMap { token in
+            let kv = token.split(separator: "=", maxSplits: 1)
+            let key = String(kv[0])
+            guard ["mode", "filter_lo", "filter_hi", "dax"].contains(key) || key.contains("rtty") else { return nil }
+            return (key, kv.count > 1 ? String(kv[1]) : "")
         }
     }
 
     private func noteVerbatimIfChanged(_ status: String) {
         guard let kind = Self.verbatimKind(status) else { return }
+        if kind.hasPrefix("slice ") {
+            // Compared and noted on the wanted keys only: the line's other
+            // keys (frequency above all) change far more often.
+            let wanted = Self.wantedSliceKeys(status)
+            let changed: Bool = lock.withLock {
+                var last = lastSliceNoted[kind] ?? [:]
+                guard wanted.contains(where: { last[$0.key] != $0.value }) else { return false }
+                for pair in wanted { last[pair.key] = pair.value }
+                lastSliceNoted[kind] = last
+                return true
+            }
+            if changed { note("← \(kind) " + wanted.map { "\($0.key)=\($0.value)" }.joined(separator: " ")) }
+            return
+        }
         let changed: Bool = lock.withLock {
             guard lastVerbatim[kind] != status else { return false }
             lastVerbatim[kind] = status
@@ -1065,6 +1096,15 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         return seq
     }
 
+    /// Under the lock: the ending play's key commands become an earlier
+    /// play's, whose replies are noted and act on nothing.
+    private func retirePlayRepliesLocked() {
+        if let key = playKeySeq { earlierPlayReplies[key] = "xmit 1" }
+        if let unkey = playUnkeySeq { earlierPlayReplies[unkey] = "xmit 0" }
+        playKeySeq = nil
+        playUnkeySeq = nil
+    }
+
     /// The play's own key-down: its reply is watched.
     private func sendPlayKey() {
         sendVoiceCommand(Self.cmdXmit(true), registering: { self.playKeySeq = $0 })
@@ -1145,6 +1185,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let hadPending = pendingClip != nil
         let restore = restoreDAXOffAfterPlay
         let running = streamer
+        // The stopped play's key-down reply, if still out, is its own.
+        if let key = playKeySeq { earlierPlayReplies[key] = "xmit 1" }
+        playKeySeq = nil
         isStreaming = false
         pendingClip = nil
         streamer = nil
@@ -1227,17 +1270,27 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// was keyed, so the clip stops, DAX is put back where the play turned it
     /// on, and the play fails with the radio's reason. True when it was one.
     private func handlePlayKeyReply(_ reply: (seq: Int, code: UInt32, message: String)) -> Bool {
-        enum Which { case key, unkey }
+        enum Which { case key, unkey, earlier(String) }
         let which: Which? = lock.withLock {
             if reply.seq == playKeySeq { playKeySeq = nil; return .key }
             if reply.seq == playUnkeySeq { playUnkeySeq = nil; return .unkey }
+            if let body = earlierPlayReplies.removeValue(forKey: reply.seq) { return .earlier(body) }
             return nil
         }
         guard let which else { return false }
+        if case .earlier(let body) = which {
+            // An earlier play's reply, late: noted, and nothing done — the
+            // play in progress, if any, is not the one it answers.
+            let meaning = reply.code == 0 ? "" : Self.replyMeaning(reply.code).map { " — \($0)" } ?? ""
+            note(String(format: "← R%d|%08X|%@  (%@, an earlier play)%@", reply.seq, reply.code, reply.message,
+                        body, meaning))
+            return true
+        }
+        let isKey: Bool = { if case .key = which { return true } else { return false } }()
         let meaning = reply.code == 0 ? "" : Self.replyMeaning(reply.code).map { " — \($0)" } ?? ""
         note(String(format: "← R%d|%08X|%@  (%@)%@", reply.seq, reply.code, reply.message,
-                    which == .key ? "xmit 1" : "xmit 0", meaning))
-        guard which == .key, reply.code != 0 else { return true }
+                    isKey ? "xmit 1" : "xmit 0", meaning))
+        guard isKey, reply.code != 0 else { return true }
         struct Ended { let running: FlexDAXStreamer?; let restore: Bool }
         let ended: Ended? = lock.withLock {
             guard isStreaming else { return nil }
@@ -1379,6 +1432,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         confirmTimer?.cancel()
         confirmTimer = nil
         isStreaming = true
+        retirePlayRepliesLocked()
         let daxReported = transmitDAXOn
         let daxWasOn = daxReported == true
         restoreDAXOffAfterPlay = !daxWasOn
