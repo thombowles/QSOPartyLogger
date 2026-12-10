@@ -174,11 +174,11 @@ final class EntryState {
             if id == form.rst?.id {
                 guard rstRcvd.isEmpty || rstRcvd == defaultRST || rstRcvdIsHeard else { continue }
                 if rstRcvd != value { rstRcvd = value }
-                heardRSTRcvd = value
+                if heardRSTRcvd != value { heardRSTRcvd = value }
             } else if id == form.serial?.id {
                 guard serialRcvd.isEmpty || serialRcvdIsHeard else { continue }
                 if serialRcvd != value { serialRcvd = value }
-                heardSerialRcvd = value
+                if heardSerialRcvd != value { heardSerialRcvd = value }
             } else {
                 guard elementOrigins[id] != nil || elementValues[id] == nil else { continue }
                 if elementValues[id] != value { elementValues[id] = value }

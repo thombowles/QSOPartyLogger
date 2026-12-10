@@ -143,13 +143,28 @@ struct RTTYCallFinder {
         }
     }
 
+    // Compiled once: the finder runs on the main actor for every word of
+    // every update, up to four times a second.
+    private static let baseCallPattern = pattern(#"^([A-Z]{1,2}|[A-Z][0-9]|[0-9][A-Z])[0-9]{1,2}[A-Z]{1,4}$"#)
+    private static let exchangePattern = pattern(#"^([0-9]{1,4}|[1-5][0-9N]{2})$"#)
+
+    private static func pattern(_ source: String) -> NSRegularExpression {
+        // The two literals above are valid; a typo in one fails every test.
+        try! NSRegularExpression(pattern: source)
+    }
+
+    private static func matches(_ pattern: NSRegularExpression, _ text: some StringProtocol) -> Bool {
+        let s = String(text)
+        return pattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+    }
+
     private static func isBaseCall(_ part: Substring) -> Bool {
-        part.range(of: #"^([A-Z]{1,2}|[A-Z][0-9]|[0-9][A-Z])[0-9]{1,2}[A-Z]{1,4}$"#, options: .regularExpression) != nil
+        matches(baseCallPattern, part)
     }
 
     /// A report or a number: digits, or a report with cut figures (`5NN`).
     private static func isExchangeShaped(_ word: String) -> Bool {
-        word.range(of: #"^([0-9]{1,4}|[1-5][0-9N]{2})$"#, options: .regularExpression) != nil
+        matches(exchangePattern, word)
     }
 
     private static func differByAtMostOne(_ a: String, _ b: String) -> Bool {

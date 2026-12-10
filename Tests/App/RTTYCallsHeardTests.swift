@@ -652,6 +652,31 @@ final class RTTYCallsHeardTests: XCTestCase {
         XCTAssertEqual(flow.entry.hasOperatorText, typed)
     }
 
+    /// The same offer again — a transmission rewritten as it arrives, up to
+    /// four times a second — writes nothing, so nothing drawn from the row
+    /// is invalidated (the house rule: write only what moved).
+    func testAnIdenticalOfferNotifiesNothing() throws {
+        let (flow, _) = try roundup(.run)
+        let form = try XCTUnwrap(flow.contestForm)
+        flow.takeHeardCall("DL1ABC", how: .key, rtty())
+        let values = ["rst": "599", "serial": "2084"]
+        XCTAssertEqual(flow.entry.offerHeard(values, call: "DL1ABC", form: form, defaultRST: "599").sorted(),
+                       ["rst", "serial"])
+        final class Flag: @unchecked Sendable { var tripped = false }
+        let invalidated = Flag()
+        withObservationTracking {
+            _ = flow.entry.rstRcvd
+            _ = flow.entry.serialRcvd
+            _ = flow.entry.rstRcvdIsHeard
+            _ = flow.entry.serialRcvdIsHeard
+            _ = flow.entry.hasHeardOffer
+        } onChange: {
+            invalidated.tripped = true
+        }
+        _ = flow.entry.offerHeard(values, call: "DL1ABC", form: form, defaultRST: "599")
+        XCTAssertFalse(invalidated.tripped, "an identical offer wrote to the row")
+    }
+
     /// A DX station's number is offered into the number field, and the row
     /// does not count it as typed: tuning may still take the row back.
     func testADXSerialIsOfferedAsHeard() throws {
