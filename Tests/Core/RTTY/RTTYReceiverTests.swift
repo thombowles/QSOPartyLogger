@@ -458,6 +458,58 @@ final class RTTYReceiverTests: XCTestCase {
         }
     }
 
+    /// The same after a hand-typed over — several words with up to 0.3 s of
+    /// mark after each character, so the receiver has taken it for a typist
+    /// and stopped asking for tone levels at a start bit's edge. After it:
+    /// the band noise coming on (at +6 and 0 dB), and a carrier or CW at 20
+    /// wpm on the mark or the space tone, starting inside the over's last
+    /// character or 0.2 s after it, for 10 s, in noise 10 dB under it.
+    /// Exactly the over's text prints, nothing after it, for every setting
+    /// and the merge, over three typing seeds.
+    func testNothingPrintsAfterAHandTypedOver() {
+        let rate = 24_000.0
+        let line = RTTYBench.lines[0..<3].joined(separator: " ")
+        let character = RTTYTiming.bitsPerCharacter / RTTYTiming.baud
+        let lead = [Float](repeating: 0, count: Int(rate))
+        for typing: UInt64 in [31, 61, 62] {
+            let over = RTTYBench.clip(for: line, sampleRate: rate, stopBits: 1.5, gapSeed: typing).samples
+            // The noise going on after a clean over, at +6 and 0 dB. (The
+            // tone cases below put the over itself in noise. A long over in
+            // noise at +6 or 0 dB can take a bit error inside it — seen:
+            // KE5CW as KO5CW, CT as CO — which is the channel, not something
+            // printed after the over.)
+            let tail = VoiceAudio.silence(seconds: 5, sampleRate: rate)
+            for (snr, seed) in [(6.0, UInt64(160)), (0, 161)] {
+                let noiseAfter = RTTYBench.noise(tail, snrDB: snr, seed: seed + typing, signalPower: 0.5)
+                let audio = VoiceAudio(sampleRate: rate, samples: lead + over + noiseAfter.samples)
+                for (who, text) in copies(audio) {
+                    XCTAssertEqual(text, line, "typing \(typing), clean, then noise at \(snr) dB, \(who)")
+                }
+            }
+            // A tone past it.
+            for hz in [RTTYTones.lowerSideband.mark, RTTYTones.lowerSideband.space] {
+                for wpm in [0.0, 20] {
+                    for after in [-character / 2, 0.2] {
+                        let first = lead.count + over.count + Int(after * rate)
+                        let key = wpm > 0 ? Self.morseKeying(wpm: wpm, seconds: 10, rate: rate)
+                            : [Float](repeating: 1, count: Int(10 * rate))
+                        var samples = [Float](repeating: 0, count: first + key.count + Int(rate))
+                        for (i, s) in over.enumerated() { samples[lead.count + i] += s }
+                        for (i, k) in key.enumerated() where k > 0 {
+                            samples[first + i] += k * Float(sin(2 * Double.pi * hz * Double(first + i) / rate))
+                        }
+                        let audio = RTTYBench.noise(VoiceAudio(sampleRate: rate, samples: samples),
+                                                    snrDB: 10, seed: 170 + typing, signalPower: 0.5)
+                        let label = "typing \(typing), \(Int(hz)) Hz \(wpm == 0 ? "carrier" : "CW \(Int(wpm)) wpm") from \(after) s"
+                        for (who, text) in copies(audio) {
+                            XCTAssertTrue(Self.onlyTheOver(text, line, overlapped: after < 0), "\(label), \(who): \(text)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Whether `text` is the over's `line` and nothing after it. When the
     /// tone began inside the over's last character (the sender's closing
     /// space), that character is two signals at once and may print as
