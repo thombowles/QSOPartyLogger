@@ -398,6 +398,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             if reply.seq > slice.confirmedSeq {
                 slice.confirmed = commanded
                 slice.confirmedSeq = reply.seq
+                // The radio took its RTTY mode after all (replies out of
+                // order): an earlier-read refusal no longer stands.
+                if commanded.isRTTYMode { slice.refusedRTTYCode = nil }
             }
         } else if commanded.isRTTYMode, !slice.pending.keys.contains(where: { $0 > reply.seq }) {
             slice.refusedRTTYCode = reply.code
@@ -808,15 +811,24 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         var slice = slices[update.index] ?? SliceState()
         if let f = update.frequencyHz { slice.frequencyHz = f }
         if let m = update.rawMode {
-            // The radio's own word on the slice's mode wins over every
-            // command not yet answered: their late answers then change
-            // nothing, and the RTTY relation is stated from this.
             let facts = ModeFacts(rawMode: m, dataSideband: update.dataSideband, isRTTYMode: update.isRTTYMode)
-            slice.show(facts)
-            slice.confirmed = facts
-            slice.confirmedSeq = seq
-            slice.pending.removeAll()
-            slice.refusedRTTYCode = nil
+            if let latest = slice.pending.keys.max(), slice.pending[latest] != facts {
+                // A mode other than the latest command's while it is still
+                // out may be the radio before it took the command: kept as
+                // the mode the radio is known to be in, so a refusal puts it
+                // back, but the outstanding reply still decides — and the
+                // relation stays withheld until it does.
+                slice.confirmed = facts
+            } else {
+                // The radio says the commanded mode (or nothing is out): it
+                // settles every command not yet answered, whose late answers
+                // then change nothing, and the RTTY relation is stated.
+                slice.show(facts)
+                slice.confirmed = facts
+                slice.confirmedSeq = seq
+                slice.pending.removeAll()
+                slice.refusedRTTYCode = nil
+            }
         }
         if let mark = update.rttyMarkHz { slice.rttyMarkHz = mark }
         if let shift = update.rttyShiftHz { slice.rttyShiftHz = shift }

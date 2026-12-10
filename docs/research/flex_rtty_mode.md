@@ -127,7 +127,10 @@ zero reply, or the radio's status line carrying a mode, states it. A refused
 command (any mode, not only `RTTY`) puts back the last mode the radio is known
 to be in — however many commands are out — and logs the refusal (category
 `rtty`); a refused `RTTY` mode tells the operator "The radio refused its RTTY
-mode (0x…). Select RTTY or DIGL on the radio." The radio's own status line for
-the slice wins over every command not yet answered. The wiki read says nothing
+mode (0x…). Select RTTY or DIGL on the radio." A status line for the slice
+carrying the commanded mode settles every command not yet answered; one
+carrying another mode while a command is out is kept as the mode the radio is
+known to be in, and the command's reply still decides (it may be the radio
+before it took the command). The wiki read says nothing
 about whether replies come in the order sent; the app matches them by
 sequence number and does not depend on it.

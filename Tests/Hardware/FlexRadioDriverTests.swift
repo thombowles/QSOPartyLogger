@@ -506,18 +506,18 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
     }
 
-    /// The radio's own status for the slice wins over the command, and a
-    /// late refusal after it changes nothing.
-    func testTheSlicesStatusWinsOverTheCommandedMode() {
+    /// The radio's status for the slice with another mode while the command
+    /// is out does not settle it (fix round 3: it may be the radio before it
+    /// took the command): the relation stays withheld and the reply decides
+    /// — here a refusal, so the status line's mode.
+    func testTheSlicesStatusWithAnotherModeLeavesTheReplyToDecide() {
         let (driver, transport, log) = connectedLogging()
         defer { driver.stop() }
         driver.setMode(rawMode: "RTTY")
         transport.feed("S0|slice 0 mode=USB\n")
-        XCTAssertEqual(log.all.last?.rawMode, "USB")
         XCTAssertNil(driver.rttyDialRelation)
-        let count = log.all.count
         transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
-        XCTAssertEqual(log.all.count, count, "the record was cleared by the status: nothing put back")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
         XCTAssertEqual(driver.rttyDialRelation, nil)
     }
 
@@ -641,6 +641,82 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertNotNil(driver.rttyUnreadyReason)
         driver.setMode(rawMode: "CW")
         XCTAssertNil(driver.rttyUnreadyReason, "cleared by the next mode command")
+    }
+
+    // MARK: Fix round 3 — a stale status line does not settle a command
+
+    /// DIGL, RTTY commanded, a status line still saying DIGL, then the
+    /// radio accepts: the RTTY mode and its relation — not DIGL's.
+    func testAStaleStatusThenAcceptanceIsTheCommandedMode() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        transport.feed("S0|slice 0 mode=DIGL\n")
+        driver.setMode(rawMode: "RTTY")
+        transport.feed("S0|slice 0 mode=DIGL\n")
+        XCTAssertNil(driver.rttyDialRelation, "still out: withheld")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// RTTY commanded from DIGL, a stale DIGL status, then a refusal: the
+    /// mode the status line gave, its relation, and the refusal reason.
+    func testAStaleStatusThenRefusalIsTheStatusLinesMode() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        transport.feed("S0|slice 0 mode=USB\n")
+        transport.reply(to: "slice set 0 mode=RTTY", code: "50000016", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "USB")
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, FlexRadioDriver.refusedRTTYReason(code: 0x5000_0016))
+    }
+
+    /// A status line with the commanded mode settles it; a late zero reply
+    /// changes nothing.
+    func testAStatusWithTheNewModeThenALateReplyChangesNothing() {
+        let (driver, transport, log) = connectedLogging()
+        defer { driver.stop() }
+        driver.setMode(rawMode: "RTTY")
+        transport.feed("S0|slice 0 mode=RTTY\n")
+        let count = log.all.count
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        XCTAssertEqual(log.all.count, count)
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// RTTY then CW commanded, a stale RTTY status in between: CW accepted
+    /// leaves CW with no RTTY relation; CW refused, RTTY accepted, leaves
+    /// RTTY.
+    func testTwoCommandsWithAStaleStatusBetween() {
+        let (driver, transport, log) = twoCommands("RTTY", "CW")
+        defer { driver.stop() }
+        transport.feed("S0|slice 0 mode=USB\n")
+        XCTAssertNil(driver.rttyDialRelation)
+        transport.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        transport.reply(to: "slice set 0 mode=CW", code: "0", message: "")
+        XCTAssertEqual(log.all.last?.rawMode, "CW")
+        XCTAssertNil(driver.rttyDialRelation)
+
+        let (other, wire, otherLog) = twoCommands("RTTY", "CW")
+        defer { other.stop() }
+        wire.feed("S0|slice 0 mode=USB\n")
+        wire.reply(to: "slice set 0 mode=RTTY", code: "0", message: "")
+        wire.reply(to: "slice set 0 mode=CW", code: "50000016", message: "")
+        XCTAssertEqual(otherLog.all.last?.rawMode, "RTTY")
+        XCTAssertEqual(other.rttyDialRelation, .markIsDial(audio: .lower))
+    }
+
+    /// Out of order: the second RTTY refused first, the first then
+    /// accepted — the relation, and no refusal reason beside it.
+    func testALaterAcceptedRTTYModeClearsTheRefusal() {
+        let (driver, transport, _) = twoCommands("RTTY", "RTTY")
+        defer { driver.stop() }
+        let first = transport.seq(of: "slice set 0 mode=RTTY")!
+        transport.feed("R\(first + 1)|50000016|\n")
+        transport.feed("R\(first)|00000000|\n")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertNil(driver.rttyUnreadyReason)
     }
 
     /// A refused CW is not the RTTY mode's refusal: no reason stated.
