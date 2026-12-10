@@ -326,6 +326,11 @@ Q_M2_CHANGES = sponsor("Each transmitter is limited to a maximum of Six (6) band
 Q_FORM_OVERLAY = sponsor("Click on any overlay categories that describe your operation:")
 Q_TWO_LONGEST = sponsor(
     "The log checking software will count the 2 longest breaks in your log and use those as the 2 off-times.")
+Q_COMPLETE = sponsor(
+    "Call signs and exchange information must be sent, received, acknowledged, and logged correctly for a "
+    "complete contact.")
+Q_REMOVED = sponsor("Contacts with an incorrectly received exchange are removed with no additional scoring penalty.")
+Q_MS_POWER = sponsor("Power sub-categories include Low Power (MSLP) and High Power (MSHP).")
 
 MODELLED = (
     f"AS MODELLED: 80, 40, 20, 15 and 10 m ('{Q_BANDS}'), RTTY only ('{Q_MODE}'; the portal: '{Q_BAUDOT}'): a row "
@@ -371,15 +376,29 @@ LIMIT_1 = (
 LIMIT_2 = (
     "KNOWN LIMITATION 2: The transmitter column is always 0, and band changes are not counted. "
     f"'{Q_M2_LOG}' This app runs one radio and writes 0 on every QSO line, as the sponsor's published DX log of "
-    f"DL1QW does. Nor does it count the limits on band changes ('{Q_MS_CHANGES}' '{Q_M2_CHANGES}'). "
+    f"DL1QW does. Nor does it count the limits on band changes ('{Q_MS_CHANGES}' '{Q_M2_CHANGES}'), or check "
+    f"which power class a multi-operator category may enter ('{Q_MS_POWER}' The sponsor's category summary gives "
+    "MS no QRP and M2 and MM High Power only): Contest Setup offers HIGH, LOW and QRP to every category. "
     "Single-operator entries are unaffected."
 )
 
-NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3, "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2])
+LIMIT_3 = (
+    "KNOWN LIMITATION 3: A contact with a DX station whose serial number was not logged still scores. "
+    f"'{Q_COMPLETE}' and '{Q_REMOVED}' The app never requires a received serial number, in any contest, so a DX "
+    "row with the number left empty earns its point and its multiplier here, and the claimed score can run higher "
+    "than the sponsor's. Copy the number on every DX contact; a W/VE row without its state or province earns "
+    "nothing, as it should."
+)
+
+NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3,
+                  "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2, LIMIT_3])
 
 # Typed caveats (Article 3), most severe first. `summary` is authored;
 # `detail` is the prose above, the same string object - never retyped.
 CAVEATS = [
+    {"kind": "scoreAffecting",
+     "summary": "A DX contact logged without its serial number still scores; the sponsor removes it",
+     "detail": LIMIT_3},
     {"kind": "ruleInference",
      "summary": "No Limited Antennas overlay line is written - claim the overlay on ARRL's upload form",
      "detail": OPEN_1},
@@ -393,7 +412,7 @@ CAVEATS = [
      "summary": "Cabrillo LOCATION: is the ARRL/RAC section you give Contest Setup; with none given it says DX",
      "detail": LIMIT_1},
     {"kind": "cosmetic",
-     "summary": "Multi-operator entries: the transmitter column is always 0 and band changes are not counted",
+     "summary": "Multi-operator entries: the transmitter column is always 0; band changes and power classes are not checked",
      "detail": LIMIT_2},
 ]
 for c in CAVEATS:
@@ -401,8 +420,8 @@ for c in CAVEATS:
 assert len({c["detail"] for c in CAVEATS}) == len(CAVEATS)
 assert NOTES.startswith("verified: partial")
 assert NOTES.count("OPEN QUESTION") == NOTES.upper().count("OPEN QUESTION") == 4  # the heading and three items
-assert NOTES.count("KNOWN LIMITATION") == NOTES.upper().count("KNOWN LIMITATION") == 3
-assert NOTES.endswith(LIMIT_2), "something follows the last marked item"
+assert NOTES.count("KNOWN LIMITATION") == NOTES.upper().count("KNOWN LIMITATION") == 4
+assert NOTES.endswith(LIMIT_3), "something follows the last marked item"
 ORDER = ["exportBlocking", "scoreAffecting", "ruleInference", "provenance", "cosmetic"]
 assert [c["kind"] for c in CAVEATS] == sorted((c["kind"] for c in CAVEATS), key=ORDER.index)
 

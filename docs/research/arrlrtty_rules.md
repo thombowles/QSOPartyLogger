@@ -139,6 +139,22 @@ Three elements: `rst` (both sides), `location` (kind `token`, sent by `wve`,
 fixed, offered from station memory), `serial` (kind `serial`, sent by `dx`,
 counting from the log's own `nextSerial`, which starts at 1).
 
+A complete contact needs the whole exchange:
+
+> OPRG.1. Call signs and exchange information must be sent, received,
+> acknowledged, and logged correctly for a complete contact.
+> LGCK.3. Contacts with an incorrectly received exchange are removed with no
+> additional scoring penalty.
+
+The file marks `serial` `required`, but the engine never requires a received
+number in any contest (`ContestDefinition.missingRequiredReceived` skips
+`.serial`): a DX row with the number left empty scores its point and its
+multiplier, where the sponsor removes it — **KNOWN LIMITATION 3**, a
+`scoreAffecting` caveat. A W/VE row without its state or province earns
+nothing, as it should. Pinned by
+`testADXRowWithoutItsNumberStillScoresKnownLimitation3`; the engine change
+belongs in its own contest-free commit.
+
 ## 4. QSO points by mode
 
 > 5.1 QSO points: Each contact counts for one (1) point.
@@ -255,7 +271,9 @@ The Limited Antennas Overlay ("Any Single Operator or Single Operator
 Unlimited entrant can enter using the Limited Antennas Overlay.") is a tick
 on the upload form; no Cabrillo word is published for it, so none is
 offered — **OPEN QUESTION 1**. Not enforced: which power classes a
-multi-operator category may enter.
+multi-operator category may enter ("HCAT.3.2.3. Power sub-categories include
+Low Power (MSLP) and High Power (MSHP)."; the category summary gives MS no
+QRP and M2 and MM High Power only) — part of **KNOWN LIMITATION 2**.
 
 ## 12. Cabrillo `CONTEST:` header
 

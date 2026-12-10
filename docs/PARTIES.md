@@ -784,9 +784,14 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   overlay has no Cabrillo word (claim it on ARRL's upload form); a /MM with
   a US or Canadian callsign is read as W/VE; only the raw mode RTTY counts,
   where the glossary's Part 97 definition reads wider. **Known
-  limitations:** `LOCATION:` is the section given Contest Setup (`DX`
-  without one); the transmitter column is always 0 and band-change limits
-  are not checked. `verified: partial`. **No call history file is mapped**:
+  limitations:** a contact with a DX station logged without its serial
+  number still scores, where the sponsor removes it ("exchange information
+  must be sent, received, acknowledged, and logged correctly for a complete
+  contact") — the app never requires a received number, so the claimed
+  score can run high: copy the number on every DX contact; `LOCATION:` is
+  the section given Contest Setup (`DX` without one); the transmitter
+  column is always 0, and the band-change limits and the power classes a
+  multi-operator category may enter are not checked. `verified: partial`. **No call history file is mapped**:
   the N1MM listing carries one, not yet read and checked; a state or
   province is offered from your own logs, a serial number never.
 - **Winter Field Day** (Jan 23–24, 2027; 1600Z Saturday – 2159Z Sunday) —

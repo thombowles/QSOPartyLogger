@@ -98,7 +98,14 @@ final class ARRLRTTYRoundupTests: XCTestCase {
             XCTAssertTrue(notes.contains(marker), "notes should carry '\(marker)'")
         }
         // Article 3: typed caveats, each one's detail copied from the notes.
-        XCTAssertEqual(c.caveats.map(\.kind), [.ruleInference, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
+        XCTAssertEqual(c.caveats.map(\.kind),
+                       [.scoreAffecting, .ruleInference, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
+        // KNOWN LIMITATION 3 is the score-affecting one, and quotes OPRG.1.
+        let missingNumber = try XCTUnwrap(c.caveats.first?.detail)
+        XCTAssertTrue(missingNumber.hasPrefix("KNOWN LIMITATION 3:"))
+        XCTAssertTrue(missingNumber.contains("must be sent, received, acknowledged, and logged correctly"))
+        // KNOWN LIMITATION 2 names the multi-operator power classes.
+        XCTAssertTrue(try XCTUnwrap(c.caveats.last?.detail).contains("Low Power (MSLP) and High Power (MSHP)"))
         for caveat in c.caveats {
             XCTAssertFalse(caveat.summary.isEmpty)
             let detail = try XCTUnwrap(caveat.detail)
@@ -405,15 +412,22 @@ final class ARRLRTTYRoundupTests: XCTestCase {
         XCTAssertEqual(values(s, "state"), ["CT"])
     }
 
-    /// A W/VE row with no state or province is not a contact the sponsor can
-    /// check, and earns nothing. A DX row with no number still scores: the
-    /// engine never requires a received number, in any contest
-    /// (`ContestDefinition.missingRequiredReceived`) — pinned here, so a
-    /// change to that shared rule shows up in this contest too.
-    func testARowWithoutItsExchangeEarnsNothing() throws {
-        let s = try score([row("W1AW"), row("DL1QW")])
+    /// KNOWN LIMITATION 3, pinned. "OPRG.1. Call signs and exchange
+    /// information must be sent, received, acknowledged, and logged correctly
+    /// for a complete contact." A W/VE row with no state or province earns
+    /// nothing, as the sponsor would have it; a DX row with no number still
+    /// scores its point and its entity, because the engine never requires a
+    /// received number in any contest
+    /// (`ContestDefinition.missingRequiredReceived`). When that changes, this
+    /// test fails and the caveat goes.
+    func testADXRowWithoutItsNumberStillScoresKnownLimitation3() throws {
+        let noState = row("W1AW"), noNumber = row("DL1QW")
+        let s = try score([noState, noNumber])
+        XCTAssertNil(s.pointsByRowID[noState.id], "no state or province: no contact")
+        XCTAssertEqual(s.pointsByRowID[noNumber.id], 1, "the sponsor would remove this contact")
         XCTAssertEqual(s.validQSOs, 1)
         XCTAssertEqual(s.outOfScopeCount, 1)
+        XCTAssertEqual(values(s, "country").count, 1)
     }
 
     // MARK: Dupes
