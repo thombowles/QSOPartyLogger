@@ -341,8 +341,9 @@ final class RTTYStoreTests: XCTestCase {
 
     // MARK: Clearing twice
 
-    /// A transmission open across two clears (a log, then a QSY) still adds
-    /// no call after the second.
+    /// A transmission open across two clears (two QSYs beyond the tuning
+    /// tolerance, say — a logged contact clears only its own call) still
+    /// adds no call after the second.
     func testASecondClearKeepsAnOpenBurstSpent() async {
         let driver = Driver()
         let store = receiving(driver)

@@ -47,6 +47,12 @@ final class RTTYMessageSetTests: XCTestCase {
         let again = try log.encoded()
         XCTAssertEqual(String(decoding: again, as: UTF8.self), String(decoding: data, as: UTF8.self))
         XCTAssertFalse(String(decoding: again, as: UTF8.self).contains("\"rtty\""))
+        // The fixture is `ContestLog.encoded()` output, not a file the app
+        // saved (no score stamp). Saved the way the app saves it, at this
+        // build, with the RTTY set untouched, it still gains no `rtty` key.
+        let saved = try LogDocument.dataForSaving(log)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("\"rtty\""))
+        XCTAssertNil(try ContestLog.decode(from: saved).messages.rtty)
     }
 
     /// An edited set is written under its own key, and only then — and comes
@@ -156,6 +162,22 @@ final class RTTYMessageSetTests: XCTestCase {
         XCTAssertEqual(d.run[1], "{CALL} {RST} {EXCH} {EXCH}")
         XCTAssertEqual(MessageSets.defaults(for: nil as PartyDefinition?).searchPounce[1], "{RST} {EXCH}",
                        "the CW form the nil fallback mirrors")
+    }
+
+    /// The special-event CQ, as built — the app's own, not the banked
+    /// practice: the event's name stands where a contest's word would, and
+    /// with no name there is no leading word at all (not `CQ`), because the
+    /// name macro takes its gap with it.
+    func testTheSpecialEventCQAsBuilt() throws {
+        let event = try XCTUnwrap(ContestCatalog.loadBundled(bundle: .main).first { $0.id == "specialevent" })
+        let d = MessageSets.rttyDefaults(for: event, sideID: "all")
+        XCTAssertEqual(d.run[0], "{EVENT} {MYCALL} {MYCALL} CQ")
+        XCTAssertEqual(MessageSets.rttyDefaults(for: event).run[0], d.run[0])
+        func expanded(_ name: String) -> String {
+            AppSettings.expandMacros(d.run[0], myCall: "W1AW/5", call: "", rst: "599", exchange: "", event: name)
+        }
+        XCTAssertEqual(expanded("ALAMO 290"), "ALAMO 290 W1AW/5 W1AW/5 CQ")
+        XCTAssertEqual(expanded(""), "W1AW/5 W1AW/5 CQ")
     }
 
     /// The defaults reach a log only through the fallback: an untouched log

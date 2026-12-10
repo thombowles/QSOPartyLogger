@@ -62,4 +62,12 @@ final class RTTYSenderTests: XCTestCase {
         XCTAssertTrue(RTTYSender.clip(for: "", sampleRate: 48_000).isEmpty)
         XCTAssertTrue(RTTYSender.clip(for: "\u{1F600}", sampleRate: 48_000).isEmpty)
     }
+
+    /// A rate that is not a positive number gives an empty clip — never a
+    /// trap on a negative sample count, never a clip of nonsense.
+    func testANonPositiveRateIsAnEmptyClip() {
+        for rate in [0, -24_000, .nan, .infinity] as [Double] {
+            XCTAssertTrue(RTTYSender.clip(for: "RYRYRYRY", sampleRate: rate).isEmpty, "\(rate)")
+        }
+    }
 }

@@ -240,14 +240,18 @@ struct MessageSets: Codable, Equatable, Sendable {
 
     /// The practice banked in `docs/research/rtty_message_practice.md` (W0YK,
     /// CTU 2025, slides 22–23 and 26): the contest's word, own call twice and
-    /// `CQ` last ("RU NW6P NW6P CQ"; "CQ" leads where the contest has no word
-    /// of its own); the report once and the rest of the exchange twice
-    /// ("AA5AU 599 CA CA", "Serial number twice"); `TU`, own call, `CQ`
-    /// ("TU P49X CQ"); own call twice to answer ("AA5AU AA5AU"); `TU` then the
-    /// exchange from Search & Pounce ("TU 599 LA LA"). No `DE`, no `5NN`, spaces
-    /// not hyphens. Where an exchange has more than one element besides the
-    /// report, the group is repeated as a whole — the source shows only
-    /// one-element exchanges.
+    /// `CQ` last ("RU NW6P NW6P CQ"); the report once and the rest of the
+    /// exchange twice ("AA5AU 599 CA CA", "Serial number twice"); `TU`, own
+    /// call, `CQ` ("TU P49X CQ"); own call twice to answer ("AA5AU AA5AU");
+    /// `TU` then the exchange from Search & Pounce ("TU 599 LA LA"). No `DE`,
+    /// no `5NN`, spaces not hyphens.
+    ///
+    /// The app's own, not the source's: a multi-element exchange repeated as
+    /// a group (the source shows only one-element exchanges); S&P F3 sending
+    /// the exchange twice (the source's repeat key sends it once); `CQ`
+    /// leading where the contest has no word (derived from the second-set
+    /// key "CQ RU P49X P49X P49X CQ" and slide 26); and the special-event CQ,
+    /// whose word is `{EVENT}` — with no event name, no leading word at all.
     static func rttyDefaults(sent: String, cqWord: String?) -> RTTYMessages {
         let rst = MacroToken.rst.rawValue
         let tokens = sent.split(separator: " ").map(String.init)

@@ -467,7 +467,7 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   shows for a radio sitting in any mode the contest does not run, such as USB
   during NAQP CW.
 
-### RTTY with the built-in decoder
+### RTTY with the built-in modem
 
 With the station's digital mode `RTTY` (the default — type `RTTY` in the call
 field to go back to it) and a radio whose receive audio the app can take, the
@@ -488,7 +488,10 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   2125 Hz below it. Every way the app tunes the radio — a typed QSY, a spot or
   band-map click, ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the dial that
   puts the mark there. Outside RTTY nothing changes: the frequency is the
-  dial, as before.
+  dial, as before. Typing `RTTY` changes the number shown (on a Flex, by
+  2125 Hz) with the radio unmoved — so a frequency you typed *before* `RTTY`
+  was a dial and is now shown 2.125 kHz away as the mark; type the QSY after
+  `RTTY` to land the mark on it.
 - **The text.** Each transmission heard is a line with its UTC time.
   Characters the decoder was unsure of are dimmed; calls heard are in the band
   map's colours. What this station sends shows in its own colour behind a
@@ -538,6 +541,10 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   station (grey: this log, earlier logs, the call history file) and below
   anything you typed. A new call in the field takes the offer back. This is for
   contests that are their own exchange spec, the Roundup among them.
+- **Known limit: two log windows in RTTY.** The pane is shared: its call
+  lists (super check partial, call history, the log) come from whichever
+  window refreshed them last, and a transmission with no call recognised in it
+  is offered into every window whose entry row holds a call.
 - **Tuning.** The header shows the mark, a small spectrum of the audio around
   the two tones with a marker on each, and — while a signal is there — how far
   it is off them. The badge reads **On tune** within 10 Hz, **Receiving** while
@@ -559,10 +566,15 @@ Until you edit them they are the contest's defaults for your side,
 following the practice W0YK teaches (Contest University 2025, banked in
 [`docs/research/rtty_message_practice.md`](docs/research/rtty_message_practice.md)):
 the contest's word, your call twice and `CQ` last (`RU KE5CW KE5CW CQ` in the
-Roundup, `CQ KE5CW KE5CW CQ` where a contest has no word); the report once and
-the exchange twice (`AA5AU 599 TX TX` from a W/VE station, `AA5AU 599 12 12`
-from a DX one); `TU KE5CW CQ`; `KE5CW KE5CW` to answer a CQ and `TU 599 TX TX`
-to give the exchange; `599` never `5NN`, no `DE`, spaces not hyphens. The
+Roundup); the report once and the exchange twice (`AA5AU 599 TX TX` from a
+W/VE station, `AA5AU 599 12 12` from a DX one); `TU KE5CW CQ`; `KE5CW KE5CW`
+to answer a CQ and `TU 599 TX TX` to give the exchange; `599` never `5NN`, no
+`DE`, spaces not hyphens. Some of the defaults are **this app's own**, not
+W0YK's: an exchange of more than one element besides the report is repeated
+as a group; S&P F3 sends the exchange twice; a contest with no word of its
+own leads with `CQ` (`CQ KE5CW KE5CW CQ` — derived from his practice, not on
+his slides); and a special-event log's CQ puts the event's name where the
+word goes, with no leading word at all when the log has no event name. The
 macros are the CW ones. A message is stored without the new line it starts on
 or the space it ends with — those are the sender's. Lower case goes out as
 upper case; a character RTTY cannot send at all (`[`, `é`, …) is listed in
@@ -588,7 +600,7 @@ own network audio stream, which keys the radio, plays the tones with its short
 lead of silence, and unkeys at their end (on a Flex, the DAX transmit stream
 described under [Connecting a Flex](#connecting-a-flex) — the same checks apply
 if it keys and nothing is heard). Nothing keys on connect, or because the pane
-opened; only a key, ESM's Return, Repeat CQ or the test button sends.
+opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a test** (`⌥⌘T`) sends.
 
 - **While a message goes out** the pane stops decoding and adds no call heard,
   the message appears behind `›`, and the TX badge shows it. Decoding resumes
@@ -1283,7 +1295,10 @@ receive stream (`stream create type=dax_rx`) at 24 kHz, opened only when the
 app asks for it and closed when it stops or the radio disconnects. It keys
 nothing. It uses the active slice's own DAX channel; a slice with none is given
 the lowest channel no other stream or slice is using, and gets it back (`dax=0`)
-when the stream stops. The phone messages above and this stream share one
+when the stream stops — hiding the RTTY pane writes `slice set <n> dax=0`. A
+channel the app assigned is the app's: another DAX program that came to rely
+on that assignment while the pane showed loses its audio when the pane goes.
+The phone messages above and this stream share one
 registered UDP port. What happened is in the unified log:
 `log show --last 10m --predicate 'subsystem == "org.b5n.QSOPartyLogger" && category == "rtty"'`
 shows the radio's reply to the stream, its status line, the channel chosen and
@@ -1299,7 +1314,7 @@ FlexRadio's *SmartSDR Supported Modes* page,
 
 | You type or WSJT-X asks for | The slice goes to | The frequency shown is |
 | --- | --- | --- |
-| `RTTY`, or WSJT-X's RTTY-R | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-decoder) shows; the dial otherwise |
+| `RTTY`, or WSJT-X's RTTY-R | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-modem) shows; the dial otherwise |
 | `FT8`, `FT4`, `PSK31`, or WSJT-X's Data/Pkt | `DIGU`, digital upper sideband | the radio's dial |
 
 Either data mode is logged as before, as the one data mode `RTTY` (or what
@@ -2231,7 +2246,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5032 unit tests**, none of which need hardware, a network or a microphone —
+**5034 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

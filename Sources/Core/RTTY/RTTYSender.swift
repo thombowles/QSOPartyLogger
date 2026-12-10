@@ -17,14 +17,15 @@ enum RTTYSender {
         text.contains { $0 != " " && !$0.isNewline && Baudot.unsendable(in: String($0)).isEmpty }
     }
 
-    /// The audio for `text`, or an empty clip if nothing in it is sendable.
+    /// The audio for `text`, or an empty clip if nothing in it is sendable
+    /// or `sampleRate` is not a positive rate.
     ///
     /// Each bit is placed at its exact fractional sample time (a bit is not
     /// rounded to whole samples), and the tone phase runs on across bit
     /// boundaries, so the signal never steps.
     static func clip(for text: String, sampleRate: Double,
                      tones: RTTYTones = .lowerSideband) -> VoiceAudio {
-        guard !Baudot.encode(text).isEmpty else {
+        guard sampleRate > 0, sampleRate.isFinite, !Baudot.encode(text).isEmpty else {
             return VoiceAudio(sampleRate: sampleRate, samples: [])
         }
         let codes = [UInt8](repeating: Baudot.letters, count: leadIdles) + Baudot.encode(framed(text))

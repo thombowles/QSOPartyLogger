@@ -153,8 +153,8 @@ final class RTTYReceiver {
     private static let clockTolerance = 0.125
     /// Votes a stop length needs, running, to become the period.
     private static let stopVotes = 2
-    /// Characters of one transmission accepted out of step, running, that
-    /// say a hand is on the keys: none of its characters will be in step,
+    /// Characters of one transmission accepted out of step in a row (none
+    /// in step between them) that say a hand is on the keys: none of its characters will be in step,
     /// and the tone levels at a start bit's edge are no longer asked of
     /// them. As many as a stop length needs. (Measured 2026-12-09, round 5:
     /// with 1, a machine's poor-path cells at −6 dB lose 2 characters; with
@@ -163,7 +163,9 @@ final class RTTYReceiver {
 
     private var voteClass = 0.0
     private var votes = 0
-    /// Characters accepted out of step, running, in this transmission.
+    /// Characters accepted out of step in a row: back to 0 at a character
+    /// accepted in step, at the first character of a transmission (after a
+    /// fall, or with no level yet), and on a reset — not a running total.
     private var outOfStep = 0
 
     // MARK: State

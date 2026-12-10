@@ -64,10 +64,6 @@ final class OperatingTimeTests: XCTestCase {
         XCTAssertEqual(short.offPeriods, [], "0115–0144 is 30 minutes; a 31-minute rule does not count it")
     }
 
-    /// `ContestDefinition.validate` refuses a rule with `minOffMinutes` below
-    /// 1, but a rule built in code can still say 0: two rows a minute apart
-    /// have no empty minute between them, and that must not become an
-    /// inverted off period (start after end) — nor any off period at all.
     /// `maxOffPeriods`: a sponsor that credits only so many breaks. The ARRL
     /// RTTY Roundup's page: "The log checking software will count the 2
     /// longest breaks in your log and use those as the 2 off-times.
@@ -122,13 +118,17 @@ final class OperatingTimeTests: XCTestCase {
         XCTAssertFalse(encoded.contains("maxOffPeriods"), "an absent key stays absent")
     }
 
-    /// Additive (Article 4): no bundled contest sets the key yet, so every
-    /// one of them credits every break exactly as before.
+    /// Additive (Article 4): the RTTY Roundup is the one bundled contest that
+    /// sets the key; every other one credits every break exactly as before.
     func testOnlyTheRTTYRoundupLimitsItsBreaks() {
         let limited = ContestCatalog.loadBundled(bundle: .main).filter { $0.operatingTime?.maxOffPeriods != nil }.map(\.id)
         XCTAssertEqual(limited, ["arrlrtty"])
     }
 
+    /// `ContestDefinition.validate` refuses a rule with `minOffMinutes` below
+    /// 1, but a rule built in code can still say 0: two rows a minute apart
+    /// have no empty minute between them, and that must not become an
+    /// inverted off period (start after end) — nor any off period at all.
     func testZeroEmptyMinutesNeverMakeAnOffPeriod() {
         let r = OperatingTime.compute(rows: [row("0100"), row("0101"), row("0102")], rule: OperatingTimeRule(maxMinutes: 60, minOffMinutes: 0))
         XCTAssertEqual(r.offPeriods, [])

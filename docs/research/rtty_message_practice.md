@@ -90,14 +90,29 @@ report — `{EXCH}` (state/province) for W/VE, `{SERIAL}` for DX in the Roundup.
 | --- | --- | --- | --- | --- |
 | F1 | `<word> {MYCALL} {MYCALL} CQ` | s.22 `RU NW6P NW6P CQ`, s.23 F02 | `{MYCALL} {MYCALL}` | s.22 `AA5AU AA5AU` |
 | F2 | `{CALL} {RST} <exch> <exch>` | s.22 `AA5AU 599 CA CA`, s.23 F05 | `TU {RST} <exch> <exch>` | s.22 `TU 599 LA LA`, s.23 QUARE (second set) |
-| F3 | `TU {MYCALL} CQ` | s.23 F06, s.22 (call optional) | `<exch> <exch>` | the repeat on request: s.23 F11 `%R%N %E` sends it once; sent twice here by s.23 "Serial number twice" (rttycontesting's repeat, `LA LA`, is twice too) |
+| F3 | `TU {MYCALL} CQ` | s.23 F06, s.22 (call optional) | `<exch> <exch>` | **the app's own.** The repeat on request is s.23 F11 `%R%N %E`, which sends it once; sending it twice is this app's reading of s.23 "Serial number twice" (rttycontesting's repeat, `LA LA`, is twice too — corroboration only) |
 | F4 | `{MYCALL}` | s.23 QUARE `P49X %E` | `{MYCALL}` | the same |
 | F5 | `AGN` | s.23 F09 | `AGN` | the same |
 | F6 | `CALL?` | s.23 F11 (second set) | — | |
 | F7 | `QRZ` | s.23 F09 (second set) | — | |
 | F8 | — | | — | |
 
-`{RST}` expands to `599` on a digital mode and is never cut there. Where an
-exchange has more than one element besides the report, the group is repeated
-as a whole — the source shows only one-element exchanges, so that case is the
-app's extension, not the source's.
+`{RST}` expands to `599` on a digital mode and is never cut there.
+
+What is **the app's own**, not the source's (labelled so in the README and in
+`MessageSets.rttyDefaults`):
+
+- **A multi-element exchange repeated as a group.** Where an exchange has more
+  than one element besides the report, the group is repeated as a whole. The
+  source shows only one-element exchanges.
+- **S&P F3 sends the exchange twice** (the F3 row above).
+- **The leading `CQ` where a contest has no word of its own** — `CQ {MYCALL}
+  {MYCALL} CQ`. Derived: the deck's second-set GRAVE key (s.23, `CQ RU P49X
+  P49X P49X CQ`) leads with `CQ`, and s.26 puts "'CQ' at end of CQ message";
+  the exact form is on no slide read (rttycontesting's generic CQ has it —
+  corroboration only).
+- **The special-event CQ.** The special-event contest's word is `{EVENT}`, the
+  log's event name, so its CQ is `{EVENT} {MYCALL} {MYCALL} CQ`; with no
+  event name the macro takes its gap with it and the CQ is `{MYCALL} {MYCALL}
+  CQ`, with no leading word at all (pinned by
+  `RTTYMessageSetTests.testTheSpecialEventCQAsBuilt`).

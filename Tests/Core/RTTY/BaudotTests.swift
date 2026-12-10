@@ -99,9 +99,10 @@ final class BaudotTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("docs/research/rtty_ustty_table.md")
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            throw XCTSkip("docs/research/rtty_ustty_table.md not readable")
-        }
+        // A missing banked source is a failure, never a skip: the table is
+        // only as good as the file it is checked against (Article 1).
+        let text = try XCTUnwrap(try? String(contentsOf: url, encoding: .utf8),
+                                 "docs/research/rtty_ustty_table.md not readable")
         func character(_ cell: String) -> Character? {
             switch cell {
             case "SP": return " "
