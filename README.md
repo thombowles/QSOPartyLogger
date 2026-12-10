@@ -611,7 +611,7 @@ switch — and so whether the signal you were on is still tuned — is not yet
 confirmed. **No other program on the radio may have its own DAX transmit
 stream selected** — in AetherSDR, the DAX Audio applet's **TX stream** toggle
 must read **Not selected** — or the radio keys for each message and puts out
-no power, which the app cannot detect (see [Connecting a
+no power, which the app does not see (see [Connecting a
 Flex](#connecting-a-flex)). On a Flex with AetherSDR as the GUI (2026-12-10),
 receive audio arrives and a message transmits. *Not yet confirmed on the
 air:* a real signal's decode, which way Align moves, and which way the radio's
@@ -1312,9 +1312,10 @@ What to check if the radio keys but nothing is heard, or it puts out no power:
 - **No other program on the radio may have its own DAX transmit stream
   selected.** If one does, the radio keys for this app's message and puts out
   **no power** — the radio still reports this app's stream as transmitting,
-  so the app cannot detect it and cannot say so. In AetherSDR that is the DAX
+  so the app does not see it and cannot say so. In AetherSDR that is the DAX
   Audio applet's **TX stream** toggle: it must read **Not selected** while
-  this app sends. (Found on the operator's radio, 2026-12-10; see
+  this app sends. (Found with AetherSDR on the operator's radio, 2026-12-10;
+  another program's selected DAX transmit stream is likely to do the same; see
   [`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md).)
 - **The DAX control panel's own TX channel must be off.** If SmartSDR's DAX
   application (or any other program) has a TX channel enabled, the radio takes

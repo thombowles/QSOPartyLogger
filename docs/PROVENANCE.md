@@ -1499,8 +1499,8 @@ partial**:
   relied on. Quoted in [`flex_rtty_mode.md`](research/flex_rtty_mode.md).
 
 Open: where the mark sits in the audio and the tone sense (the app takes the
-mark at 2125 Hz, lower sideband — confirmed only when a tuned signal decodes),
-the status key names, and the mode token's case.
+mark at 2125 Hz, lower sideband — confirmed only when a tuned signal decodes)
+and the mode token's case.
 
 ## Message defaults — RTTY
 
