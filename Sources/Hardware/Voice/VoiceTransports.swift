@@ -86,10 +86,10 @@ enum ReceiveAudioEvent: Equatable, Sendable {
 /// 2026-12-09).
 ///
 /// A receive stream is not a transmission and keys nothing: opening one sends
-/// no key, no `TX;`, no audio the other way. Nothing starts on connect, and
-/// nothing starts because a pane opened; the app calls `startReceiveAudio()`
-/// when the operator is in RTTY and `stopReceiveAudio()` when the pane goes or
-/// the radio disconnects. Conform in the driver, where the radio can hand over
+/// no key, no `TX;`, no audio the other way. Nothing starts on connect; the
+/// app starts it when the operator is in RTTY and the pane shows
+/// (`startReceiveAudio()`), and stops it when the pane goes or the radio
+/// disconnects (`stopReceiveAudio()`). Nothing transmits. Conform in the driver, where the radio can hand over
 /// its receive audio, and nothing in the app layer names the radio
 /// (Article 10).
 protocol ReceiveAudioCapable: RadioDriver {
@@ -104,6 +104,8 @@ protocol ReceiveAudioCapable: RadioDriver {
     /// Mono samples as they arrive, at `receiveSampleRate`. May be called from
     /// any thread.
     var onReceiveAudio: (@Sendable ([Float]) -> Void)? { get set }
+    /// The stream's start, stop and failure. May be called from any thread;
+    /// a `.failed` text is shown to the operator as it stands.
     var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)? { get set }
 }
 
