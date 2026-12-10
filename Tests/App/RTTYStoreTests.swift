@@ -244,6 +244,102 @@ final class RTTYStoreTests: XCTestCase {
         XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
     }
 
+    // MARK: Receive audio going quiet
+
+    /// A clock the test turns by hand.
+    private final class Clock { var now = Date(timeIntervalSince1970: 1_800_000_000) }
+
+    private func receivingWithClock(_ driver: Driver) async -> (RTTYStore, Clock) {
+        let clock = Clock()
+        let store = receiving(driver)
+        store.now = { clock.now }
+        send("CQ RU K5ZD K5ZD CQ", to: driver)
+        await store.settle()
+        store.checkForStall()
+        XCTAssertEqual(store.status, .receiving)
+        return (store, clock)
+    }
+
+    /// "Receiving" only while samples arrive: a radio that goes quiet without
+    /// a word is said to have gone quiet.
+    func testReceiveAudioThatStopsArrivingIsSaid() async {
+        let driver = Driver()
+        let (store, clock) = await receivingWithClock(driver)
+        clock.now += 1
+        store.checkForStall()
+        XCTAssertEqual(store.status, .receiving, "a second is not a stall")
+        clock.now += 2
+        store.checkForStall()
+        XCTAssertEqual(store.status, .notReady(RTTYStore.stallReason))
+    }
+
+    func testReceiveAudioResumingIsReceivingAgain() async {
+        let driver = Driver()
+        let (store, clock) = await receivingWithClock(driver)
+        clock.now += 3
+        store.checkForStall()
+        XCTAssertEqual(store.status, .notReady(RTTYStore.stallReason))
+        send("CQ RU N6RO N6RO CQ", to: driver)
+        await store.settle()
+        store.checkForStall()
+        XCTAssertEqual(store.status, .receiving)
+    }
+
+    /// The measure is samples arriving, not text published: quiet audio
+    /// that decodes to nothing keeps the pane receiving.
+    func testQuietAudioStillArrivingIsNotAStall() async {
+        let driver = Driver()
+        let (store, clock) = await receivingWithClock(driver)
+        for _ in 0..<5 {
+            clock.now += 1
+            driver.onReceiveAudio?([Float](repeating: 0, count: 1024))
+            store.checkForStall()
+        }
+        XCTAssertEqual(store.status, .receiving)
+    }
+
+    /// A transmit pause the app made, however long and whether or not the
+    /// radio sends audio meanwhile, is not the radio going quiet; the clock
+    /// starts again when it ends.
+    func testATransmitPauseLongerThanTheTimeoutIsNotAStall() async {
+        let driver = Driver()
+        let (store, clock) = await receivingWithClock(driver)
+        store.setTransmitting(true)
+        clock.now += 10
+        store.checkForStall()
+        XCTAssertEqual(store.status, .receiving)
+        store.setTransmitting(false)
+        clock.now += 1
+        store.checkForStall()
+        XCTAssertEqual(store.status, .receiving, "the clock restarts when transmitting ends")
+        clock.now += 2
+        store.checkForStall()
+        XCTAssertEqual(store.status, .notReady(RTTYStore.stallReason), "then silence is a stall again")
+    }
+
+    // MARK: Clearing twice
+
+    /// A transmission open across two clears (a log, then a QSY) still adds
+    /// no call after the second.
+    func testASecondClearKeepsAnOpenBurstSpent() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        let samples = RTTYSender.clip(for: "K5ZD K5ZD CQ CQ CQ CQ TEST TEST TEST", sampleRate: rate).samples
+            + RTTYBench.noise(VoiceAudio.silence(seconds: 2, sampleRate: rate), snrDB: 10, seed: 9).samples
+        let first = Int(3.5 * rate), second = Int(4.5 * rate)
+        driver.onReceiveAudio?(Array(samples[0..<first]))
+        await store.settle()
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+        store.clearHeard()
+        driver.onReceiveAudio?(Array(samples[first..<second]))
+        await store.settle()
+        store.clearHeard()
+        driver.onReceiveAudio?(Array(samples[second...]))
+        await store.settle()
+        XCTAssertEqual(store.lines.count, 1, "one transmission throughout")
+        XCTAssertTrue(store.heard.isEmpty, "heard \(store.heard.map(\.call))")
+    }
+
     // MARK: QSY
 
     func testAQSYBeyondTheToleranceEmptiesTheCallsHeard() async {

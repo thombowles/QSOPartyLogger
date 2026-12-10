@@ -50,8 +50,9 @@ struct RTTYPaneSlot: View {
         .onChange(of: sourceKey) { follow() }
         .onChange(of: isShown) { refreshAllLists() }
         .onChange(of: radio.isTransmitting) { store.setTransmitting(radio.isTransmitting) }
-        .onChange(of: radio.radioState?.frequencyHz) {
-            store.tuned(toHz: radio.radioState?.frequencyHz, toleranceHz: qsyToleranceHz)
+        // Measured on the dial: the shown number changing meaning is no QSY.
+        .onChange(of: radio.reportedFrequencyHz) {
+            store.tuned(toHz: radio.reportedFrequencyHz, toleranceHz: qsyToleranceHz)
         }
     }
 
@@ -67,7 +68,7 @@ struct RTTYPaneSlot: View {
         store.update(showing: shows, radio: source,
                      reason: shows ? nil : radio.rttyPaneHiddenReason)
         store.setTransmitting(radio.isTransmitting)
-        store.tuned(toHz: radio.radioState?.frequencyHz, toleranceHz: qsyToleranceHz)
+        store.tuned(toHz: radio.reportedFrequencyHz, toleranceHz: qsyToleranceHz)
         refreshAllLists()
     }
 

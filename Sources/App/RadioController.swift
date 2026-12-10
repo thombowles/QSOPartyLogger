@@ -90,15 +90,26 @@ final class RadioController {
     }
     /// The state exactly as the driver last reported it — the dial.
     private var reportedState: RadioState?
+    /// The dial as the driver last reported it, whatever the pane: a
+    /// distance measured in it is a distance the radio moved, never a change
+    /// in what the shown number means.
+    var reportedFrequencyHz: Int? { reportedState?.frequencyHz }
     /// How the connected driver said its dial relates to the mark, read with
     /// its last state report; nil when the radio is not in the data mode
     /// RTTY uses on it, or its driver makes no statement
     /// (`RTTYTonesCapable`).
-    private(set) var rttyDialRelation: RTTYDialRelation?
+    private(set) var rttyDialRelation: RTTYDialRelation? {
+        didSet { reanchorCommandedFrequency() }
+    }
     /// Whether the link to WSJT-X is running (listening, linked, or lost) —
     /// set by `DigitalLink`. While it runs WSJT-X may hold the radio, so the
     /// RTTY pane does not show and the frequency stays the dial.
-    var digitalLinkIsUp = false
+    var digitalLinkIsUp = false {
+        didSet { reanchorCommandedFrequency() }
+    }
+    /// The relation `lastCommandedHz` was written under — what the shown
+    /// number meant when it was kept.
+    @ObservationIgnored private var commandedUnder: RTTYDialRelation?
     private(set) var lastError: ConnectionError?
     /// The station's digital mode — what a contact is logged as while the radio
     /// reports its one data mode ("RTTY" from every driver: a radio cannot know
@@ -108,7 +119,9 @@ final class RadioController {
     /// Logged as declared in every contest: one that bars it gets a row worth
     /// nothing and the radio bar's standing note (`ModeCatalog.notices`).
     /// Not persisted; "RTTY" until the operator types otherwise.
-    var digitalRawMode = "RTTY"
+    var digitalRawMode = "RTTY" {
+        didSet { reanchorCommandedFrequency() }
+    }
     /// How long a silent radio gets before `.unresponsive` — app-layer
     /// policy, not a per-radio constant. Tunable so tests need not wait 4 s.
     var validationWindow: TimeInterval = 4
@@ -1135,5 +1148,23 @@ extension RadioController {
             RTTYStore.log.notice("QSY: mark \(hz, privacy: .public) Hz is dial \(dial, privacy: .public) Hz")
         }
         return dial
+    }
+
+    /// The pane came or went, so the shown number changed meaning without
+    /// the radio moving: the last commanded frequency — a nudge's base inside
+    /// its window — is rewritten into the new meaning, so the next nudge
+    /// moves the radio by the nudge and not by the relation.
+    fileprivate func reanchorCommandedFrequency() {
+        let now = rttyMarkRelation
+        guard now != commandedUnder else { return }
+        let was = commandedUnder
+        commandedUnder = now
+        guard let shown = lastCommandedHz else { return }
+        let dial = was.map { Self.dialHz(markHz: shown, relation: $0) } ?? shown
+        let moved = now.map { Self.markHz(dialHz: dial, relation: $0) } ?? dial
+        if moved != shown {
+            RTTYStore.log.notice("pane \(now == nil ? "gone" : "shown", privacy: .public): last commanded \(shown, privacy: .public) Hz is now \(moved, privacy: .public) Hz")
+            lastCommandedHz = moved
+        }
     }
 }

@@ -46,7 +46,9 @@ final class RTTYPaneTests: XCTestCase {
 
         XCTAssertEqual(with.width, without.width, "minimum width with the pane \(with), without \(without)")
         XCTAssertEqual(with.height, without.height, "minimum height with the pane \(with), without \(without)")
-        XCTAssertLessThanOrEqual(with.height, 400)
+        // The log window's floor, 560 × 360, directly.
+        XCTAssertLessThanOrEqual(with.width, 560, "minimum with the pane \(with)")
+        XCTAssertLessThanOrEqual(with.height, 360, "minimum with the pane \(with)")
     }
 
     /// The pane alone folds into the pane's 560-point floor.

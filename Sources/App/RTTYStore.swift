@@ -146,10 +146,15 @@ final class RTTYStore {
     /// The calls each recent burst contributed, oldest burst first.
     @ObservationIgnored private var contributions: [(burst: UUID, calls: [String])] = []
     /// Bursts open when the row was cleared: what they still print adds no
-    /// call.
-    @ObservationIgnored private var spentBursts: Set<UUID> = []
+    /// call. Oldest first, at most `rememberedBursts`, like `contributions`.
+    @ObservationIgnored private var spentBursts: [UUID] = []
     /// Where the calls heard were heard, for clearing them on a QSY.
     @ObservationIgnored private var heardAtHz: Int?
+    /// The stall check: when samples were last seen arriving, by the
+    /// pipeline's count.
+    @ObservationIgnored private var stallTimer: Timer?
+    @ObservationIgnored private var lastArrivalAt: Date?
+    @ObservationIgnored private var seenArrivals = 0
 
     init() {}
 
@@ -210,6 +215,7 @@ final class RTTYStore {
         status = .notReady(Self.waitingReason)
         Self.log.notice("pane shown; receive audio starting at \(rate, privacy: .public) Hz, mark \(tones.mark, privacy: .public) Hz, space \(tones.space, privacy: .public) Hz")
         radio.startReceiveAudio()
+        startStallTimer()
     }
 
     /// Stop the stream this store started, if any. Its callbacks go first,
@@ -224,6 +230,7 @@ final class RTTYStore {
             Self.log.notice("receive audio stopped by the app")
         }
         source = nil
+        stopStallTimer()
         resetTuning()
     }
 
@@ -252,6 +259,7 @@ final class RTTYStore {
             source.onReceiveAudioEvent = nil
         }
         source = nil
+        stopStallTimer()
         resetTuning()
         clearHeard()
         status = .notReady(reason)
@@ -350,19 +358,33 @@ final class RTTYStore {
         guard on != isTransmitting else { return }
         isTransmitting = on
         pipeline?.setPaused(on)
+        // The quiet the stall check measures starts again when the pause ends.
+        if !on, let pipeline {
+            seenArrivals = pipeline.arrivals
+            lastArrivalAt = now()
+        }
     }
 
-    /// Empty the calls heard — on a QSY beyond the tuning tolerance, and
-    /// when a contact is logged. What the transmissions open now still print
-    /// adds no call.
+    /// Empty the whole row of calls heard — on a QSY beyond the tuning
+    /// tolerance, and when the stream goes. Not on a logged contact: there
+    /// the design takes only the logged call out of the row and leaves the
+    /// rest, which is not this. What the transmissions open now still print
+    /// adds no call, across any number of clears.
     func clearHeard() {
-        spentBursts = Set(contributions.map(\.burst))
+        for burst in contributions.map(\.burst) where !spentBursts.contains(burst) {
+            spentBursts.append(burst)
+        }
+        if spentBursts.count > Self.rememberedBursts {
+            spentBursts.removeFirst(spentBursts.count - Self.rememberedBursts)
+        }
         contributions = []
         if !heard.isEmpty { heard = [] }
     }
 
-    /// The frequency the pane is on (the mark). A move beyond `toleranceHz`
-    /// from where the calls were heard empties the row.
+    /// The radio's dial as it reports it — never the shown mark, which jumps
+    /// when the pane comes or the relation changes with the radio still. A
+    /// move beyond `toleranceHz` from where the calls were heard empties the
+    /// row.
     func tuned(toHz hz: Int?, toleranceHz: Int) {
         guard let hz, status != .hidden else {
             heardAtHz = nil
@@ -378,6 +400,58 @@ final class RTTYStore {
             Self.log.notice("QSY of \(hz - anchor, privacy: .public) Hz: calls heard cleared")
         }
         clearHeard()
+    }
+
+    // MARK: Receive audio going quiet
+
+    /// Receiving with nothing arriving for longer than this is said.
+    nonisolated static let stallSeconds: TimeInterval = 2
+    /// How often the store looks.
+    nonisolated static let stallCheckInterval: TimeInterval = 1
+    nonisolated static let stallReason = "No receive audio from the radio for \(Int(stallSeconds)) s"
+
+    /// Measured from samples arriving at the pipeline — paused or not, so a
+    /// radio still sending while this station transmits is not quiet — never
+    /// from text published. Run by the stall timer once a second; tests call
+    /// it with `now` turned by hand.
+    func checkForStall() {
+        guard let pipeline else { return }
+        let at = now()
+        let arrivals = pipeline.arrivals
+        if arrivals != seenArrivals {
+            seenArrivals = arrivals
+            lastArrivalAt = at
+            if status == .notReady(Self.stallReason) {
+                Self.log.notice("receive audio arriving again: receiving")
+                status = .receiving
+            }
+        }
+        // A pause the app made is not the radio going quiet.
+        guard status == .receiving, !isTransmitting else { return }
+        guard let last = lastArrivalAt else {
+            lastArrivalAt = at
+            return
+        }
+        let quiet = at.timeIntervalSince(last)
+        guard quiet > Self.stallSeconds else { return }
+        Self.log.notice("no receive audio for \(quiet, format: .fixed(precision: 1), privacy: .public) s: not ready")
+        status = .notReady(Self.stallReason)
+    }
+
+    private func startStallTimer() {
+        stallTimer?.invalidate()
+        let timer = Timer(timeInterval: Self.stallCheckInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkForStall() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        stallTimer = timer
+    }
+
+    private func stopStallTimer() {
+        stallTimer?.invalidate()
+        stallTimer = nil
+        lastArrivalAt = nil
+        seenArrivals = 0
     }
 
     // MARK: Tests
@@ -428,10 +502,18 @@ final class RTTYReceivePipeline: @unchecked Sendable {
         publishEvery = max(1, Int((publishInterval * sampleRate).rounded()))
     }
 
+    /// Counts the packets handed in, paused or not — how the store tells the
+    /// radio still sending from the radio gone quiet.
+    private var packetsArrived = 0
+
     private var isIdle: Bool { lock.withLock { paused || stopped } }
+
+    /// The packets handed in so far, from any thread.
+    var arrivals: Int { lock.withLock { packetsArrived } }
 
     /// From any thread.
     func feed(_ samples: [Float]) {
+        lock.withLock { packetsArrived &+= 1 }
         guard !isIdle else { return }
         queue.async { [self] in
             guard !isIdle else { return }

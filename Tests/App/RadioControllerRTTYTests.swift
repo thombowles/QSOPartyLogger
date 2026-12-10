@@ -223,6 +223,70 @@ final class RadioControllerRTTYTests: XCTestCase {
         XCTAssertTrue(radio.receiveAudioSource === driver)
     }
 
+    // MARK: A change of meaning is not a QSY
+
+    /// The pane going (here: the digital mode changed) while the last QSY's
+    /// target is still the nudge base: the base follows into dial space, so
+    /// the nudge moves the radio by 100 Hz, not by 2125.
+    func testANudgeAfterThePaneGoesMovesTheRadioByTheNudge() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.setFrequency(kHz: 14_085.0)
+        XCTAssertEqual(driver.frequencies, [Self.dial])
+        radio.digitalRawMode = "FT8"
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.dial + 100)
+        XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100])
+    }
+
+    /// And the other way: the pane appearing turns the base into the mark.
+    func testANudgeAfterThePaneAppearsMovesTheRadioByTheNudge() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        radio.digitalLinkIsUp = true
+        radio.setFrequency(kHz: 14_087.125)
+        XCTAssertEqual(driver.frequencies, [Self.dial])
+        radio.digitalLinkIsUp = false
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.mark + 100)
+        XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100])
+    }
+
+    /// The relation itself appearing with a state report re-anchors too.
+    func testANudgeAfterTheRelationAppearsMovesTheRadioByTheNudge() {
+        let driver = RTTYDriver()
+        let radio = connected(to: driver, sideband: .upper)
+        defer { radio.disconnect() }
+        radio.setFrequency(kHz: 14_087.125)
+        driver.rttyDialRelation = Self.lower
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                              isTransmitting: false, dataSideband: .lower))
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(radio.nudgeFrequency(byHz: 100), Self.mark + 100)
+        XCTAssertEqual(driver.frequencies, [Self.dial, Self.dial + 100])
+    }
+
+    /// What the pane measures a QSY in — the dial — does not move when the
+    /// pane comes and goes; the shown number does.
+    func testTheDialDoesNotMoveWhenTheMeaningChanges() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let radio = connected(to: driver)
+        defer { radio.disconnect() }
+        XCTAssertEqual(radio.reportedFrequencyHz, Self.dial)
+        radio.digitalLinkIsUp = true
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.dial)
+        XCTAssertEqual(radio.reportedFrequencyHz, Self.dial)
+        radio.digitalLinkIsUp = false
+        radio.digitalRawMode = "PSK31"
+        XCTAssertEqual(radio.reportedFrequencyHz, Self.dial)
+        radio.digitalRawMode = "RTTY"
+        XCTAssertEqual(radio.radioState?.frequencyHz, Self.mark)
+        XCTAssertEqual(radio.reportedFrequencyHz, Self.dial)
+    }
+
     // MARK: The link
 
     /// The link tells the radio while it runs — listening, linked, or lost —
