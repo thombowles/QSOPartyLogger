@@ -60,6 +60,47 @@ final class RTTYExchangeReaderTests: XCTestCase {
         XCTAssertEqual(RTTYExchangeReader.read(words: ["599", "WPIR"], form: try rstAndState()), ["rst": "599"])
     }
 
+    /// A report, a state, or a number — the Roundup's shape before the worked
+    /// side is known: W/VE send a state, DX a number.
+    func rstStateOrSerial() throws -> ContestEntryForm {
+        try form([
+            ExchangeElement(id: "rst", kind: .rst, sentBy: ["all": .init()]),
+            ExchangeElement(id: "qth", kind: .token, label: "State/Prov",
+                            sentBy: ["all": .init(sets: ["usStates", "provinces"])], fixed: true),
+            ExchangeElement(id: "serial", kind: .serial, sentBy: ["all": .init()]),
+        ])
+    }
+
+    /// RTTY sends figures, never CW's cut numbers: words like AN, ANN or AA
+    /// are not a report, and nothing is offered for them.
+    func testCutNumbersAreNotReadAsAReport() throws {
+        for word in ["AN", "ANN", "AA", "5NN", "TNN"] {
+            XCTAssertEqual(RTTYExchangeReader.read(words: [word], form: try rstAndSerial()), [:], word)
+            XCTAssertEqual(RTTYExchangeReader.read(words: [word], form: try rstAndState()), [:], word)
+        }
+    }
+
+    /// The figure-shift repair is a different thing and stays: TOO is 599.
+    func testTheFigureShiftTwinStillReads() throws {
+        XCTAssertEqual(RTTYExchangeReader.read(words: ["TOO"], form: try rstAndSerial()), ["rst": "599"])
+    }
+
+    /// A DX station's number 73, sent after the report, is its number — a
+    /// 73 is a sign-off only once the exchange has been read.
+    func testADXSerialOf73IsOffered() throws {
+        XCTAssertEqual(RTTYExchangeReader.read(words: ["599", "73", "73"], form: try rstAndSerial()),
+                       ["rst": "599", "serial": "73"])
+        XCTAssertEqual(RTTYExchangeReader.read(words: ["599", "73", "73"], form: try rstStateOrSerial()),
+                       ["rst": "599", "serial": "73"])
+    }
+
+    func testA73AfterTheExchangeIsStillASignOff() throws {
+        XCTAssertEqual(RTTYExchangeReader.read(words: ["599", "TX", "TX", "73"], form: try rstStateOrSerial()),
+                       ["rst": "599", "qth": "TX"])
+        XCTAssertEqual(RTTYExchangeReader.read(words: ["TU", "73"], form: try rstStateOrSerial()), [:],
+                       "before any report, a sign-off")
+    }
+
     /// The report sent twice fills the report once, not the number too; the
     /// pleasantries around an exchange fill nothing.
     func testARepeatedReportAndPleasantriesFillNothingElse() throws {

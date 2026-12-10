@@ -13,9 +13,15 @@ enum RTTYExchangeReader {
 
     /// Words around an exchange that are never part of it.
     static let pleasantries: Set<String> = [
-        "TU", "TNX", "TKS", "QSL", "R", "RR", "DE", "CQ", "TEST", "73", "GL", "ES",
+        "TU", "TNX", "TKS", "QSL", "R", "RR", "DE", "CQ", "TEST", "GL", "ES",
         "AGN", "QRZ", "QRZ?", "NR", "BK", "K", "KN", "SK", "UR", "FB", "PSE",
     ]
+
+    /// The sign-off — and a number a station may send. Read as a value only
+    /// while the exchange is under way: after a report has been read and
+    /// before anything else has, a DX station's "599 73 73" is its number 73.
+    /// Before a report, or once a state or number is in, it is a sign-off.
+    static let signOff = "73"
 
     /// The elements whose values are figures, and so may arrive as letters.
     static let numericKinds: Set<ExchangeElement.Kind> = [.rst, .serial, .cqZone, .ituZone, .check, .power]
@@ -32,6 +38,11 @@ enum RTTYExchangeReader {
         for raw in words {
             let word = raw.trimmingCharacters(in: .whitespaces).uppercased()
             guard !word.isEmpty, !pleasantries.contains(word) else { continue }
+            if word == signOff {
+                let reportRead = fields.contains { $0.kind == .rst && values[$0.id] != nil }
+                let restRead = fields.contains { $0.kind != .rst && values[$0.id] != nil }
+                guard reportRead, !restRead else { continue }
+            }
             let open = fields.filter { values[$0.id] == nil }
             // As heard first; then, for a numeric element, as its figures.
             let fit = first(open, word, form: form, values: values)
@@ -54,6 +65,11 @@ enum RTTYExchangeReader {
 
     /// `word` read as `field`'s value, or nil if it does not fit.
     private static func value(of word: String, for field: ContestEntryForm.Field, form: ContestEntryForm) -> String? {
+        // RTTY sends figures, never CW's cut numbers: the validator folds N,
+        // T and A into 9, 0 and 1 for a typed report, which would read "AN"
+        // or "AA" off the air as one. Only figures are a report here; a
+        // report sent in letters reaches this as its figures (`figures`).
+        if field.kind == .rst, !word.allSatisfy(\.isNumber) { return nil }
         guard let element = form.contest.exchange.first(where: { $0.id == field.id }),
               case .success(let accepted) = ExchangeValidator.validate(word, element: element, contest: form.contest, side: form.side),
               accepted.count == 1 else { return nil }

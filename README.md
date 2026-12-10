@@ -528,7 +528,9 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   does nothing. A click never takes the keyboard from the entry row.
 - **Exchange offered.** With a call in the field, what that station sends next
   is read against the contest's exchange and put in the fields **in blue** —
-  `TOO` read as `599`, a number sent in letters as its figures. Typing in a field
+  `TOO` read as `599`, a number sent in letters as its figures. CW's cut
+  numbers are not read (`AN` is not a report), and a `73` right after the
+  report is a DX station's number, while one after the exchange is a sign-off. Typing in a field
   makes it yours, and so does tabbing through it — Tab, ⇧Tab, or Space moving on
   out of it turns the blue to ordinary text — and no later transmission writes
   over it; a field you never visited stays an offer. Logging takes what is
@@ -2229,7 +2231,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5027 unit tests**, none of which need hardware, a network or a microphone —
+**5031 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
