@@ -365,6 +365,22 @@ own tones are the RTTY path. The driver states its relation to the mark for
 the mode the radio is in at that moment — it is not a per-driver constant —
 and the app layer names no radio.
 
+- **Amended 2026-12-10 — Flex: the radio's own RTTY mode.** On the
+  operator's instruction ("Make it tune the radio to RTTY mode"), typing
+  `RTTY` on a Flex selects the radio's `RTTY` mode, not `DIGL`. FlexRadio
+  staff state that in it "The RTTY Mark is an IF shift of the Slice Receiver
+  indicated frequency" — the slice shows the mark — and that mark and shift
+  default to 2125 and 170 Hz, the tones the app already makes, sent over DAX
+  as before. The driver states `markIsDial(audio: .lower)`: no arithmetic,
+  and Align moves the mark down for a signal higher in the audio. The tone
+  sense is **verified: partial** — no FlexRadio statement gives it; lower
+  sideband is taken and is to be confirmed on a live signal. A mark or shift
+  other than 2125 / 170 on the radio states no relation (the receive
+  pipeline does not follow a change while the pane shows). `DIGL` picked by
+  hand keeps the relation below. Sources:
+  [`docs/research/flex_rtty_mode.md`](../../research/flex_rtty_mode.md). The
+  paragraph below is the design as first written; its "avoids the Flex's own
+  `rtty` mode" no longer holds for the Flex.
 - **Flex and TCI: lower-sideband data mode, mark 2125 Hz, space 2295 Hz.**
   This is the amateur convention (mark is the higher radio frequency), it is
   what the TCI spec's `DIGL_OFFSET` exists for, and it avoids the Flex's own

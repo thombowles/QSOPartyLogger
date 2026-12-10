@@ -47,12 +47,16 @@ import os
 /// both directions, and so one `client udpport`: the wiki calls changing the
 /// port once streaming has begun undefined.
 ///
-/// The mode word `RTTY` is the lower data mode, `digl` (the wiki's "Supported
-/// Modes", `docs/research/flex_smartsdr_supported_modes.txt`): the app's own
-/// tones put the mark 2125 Hz below the dial, which `rttyDialRelation` says
-/// while the radio is in it. `DIGI` (FT8, FT4, PSK31, a linked program) is
-/// `digu`. The radio's own `rtty` mode, "Special DIGU mode for ASFK RTTY", is
-/// never selected: its tone sense is unconfirmed.
+/// The mode word `RTTY` is the radio's own `rtty` mode, "Special DIGU mode for
+/// ASFK RTTY" (amended 2026-12-10, on the operator's instruction; FlexRadio
+/// staff state the slice's indicated frequency in it is the mark —
+/// `docs/research/flex_rtty_mode.md`). The app's own tones go to it over DAX
+/// as before, and `rttyDialRelation` says the mark is the dial, with the
+/// audio taken as lower sideband — **verified: partial**, the tone sense to be
+/// confirmed on the air. Until then the mode word was the lower data mode,
+/// `digl`, never `rtty`, because that sense was unconfirmed; `digl` picked by
+/// hand still has the mark 2125 Hz below the dial. `DIGI` (FT8, FT4, PSK31, a
+/// linked program) is `digu`.
 final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
                              ReceiveAudioCapable, RTTYTonesCapable, @unchecked Sendable {
 
@@ -181,6 +185,10 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         var frequencyHz: Int?
         var rawMode: String?
         var dataSideband: DataSideband?
+        /// The radio's own RTTY mode, where the slice shows the mark.
+        var isRTTYMode = false
+        var rttyMarkHz: Int?
+        var rttyShiftHz: Int?
         var active: Bool?
         var tx: Bool?
         var daxChannel: Int?
@@ -194,6 +202,14 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         /// The data sideband that goes with `rawMode`; meaningful only when
         /// `rawMode` is non-nil (nil there = not a data mode).
         var dataSideband: DataSideband?
+        /// Whether `rawMode` came from the radio's own RTTY mode; meaningful
+        /// only when `rawMode` is non-nil.
+        var isRTTYMode = false
+        /// `rtty_mark=<Hz>` / `rtty_shift=<Hz>` — the names the TCPIP-slice
+        /// page gives for setting them; read here if the radio reports them
+        /// under the same names (not confirmed: docs/research/flex_rtty_mode.md).
+        var rttyMarkHz: Int?
+        var rttyShiftHz: Int?
         var active: Bool?
         /// `tx=<0|1>` — this slice is the transmitter.
         var tx: Bool?
@@ -272,6 +288,8 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         slices = [:]
         transmitting = false
         lastPublished = nil
+        publishedRelation = nil
+        publishedTones = .lowerSideband
         lastWPM = nil
         lock.unlock()
     }
@@ -311,6 +329,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         applyLocal(index: idx) {
             $0.rawMode = Self.appRawMode(flexMode: flexMode)
             $0.dataSideband = Self.dataSideband(flexMode: flexMode)
+            $0.isRTTYMode = Self.isRTTYMode(flexMode: flexMode)
         }
     }
 
@@ -448,14 +467,15 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// Flex mode → ADIF-style app mode.
     static func appRawMode(flexMode: String) -> String {
         switch flexMode.uppercased() {
-        case "DIGU", "DIGL": "RTTY"
+        case "DIGU", "DIGL", "RTTY": "RTTY"
         default: flexMode.uppercased()
         }
     }
 
     /// The sideband of a Flex data mode — `digl`, `digu` ("Digital Lower /
     /// Upper sideband", docs/research/flex_smartsdr_supported_modes.txt);
-    /// nil for every other mode, including the radio's own `rtty`.
+    /// nil for every other mode, including the radio's own `rtty`, whose
+    /// sense is stated by `rttyDialRelation` instead.
     static func dataSideband(flexMode: String) -> DataSideband? {
         switch flexMode.uppercased() {
         case "DIGU": .upper
@@ -464,18 +484,26 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         }
     }
 
+    /// The radio's own RTTY mode — "Special DIGU mode for ASFK RTTY"
+    /// (SmartSDR-Supported-Modes), where the slice's indicated frequency is
+    /// the mark (docs/research/flex_rtty_mode.md).
+    static func isRTTYMode(flexMode: String) -> Bool { flexMode.uppercased() == "RTTY" }
+
     /// App mode → Flex mode; "SSB" resolves to the conventional sideband for
-    /// the frequency (USB at/above 10 MHz, LSB below). "RTTY" is the lower
-    /// data mode, where the app's own tones have the mark 2125 Hz below the
-    /// dial; "DIGI" (FT8, FT4, PSK31, a linked program's data mode) stays on
-    /// the upper one. Never the radio's own `rtty` mode.
+    /// the frequency (USB at/above 10 MHz, LSB below). "RTTY" is the radio's
+    /// own RTTY mode, where the slice shows the mark (amended 2026-12-10 on
+    /// the operator's instruction, and FlexRadio staff's statement that the
+    /// indicated frequency is the mark — docs/research/flex_rtty_mode.md; it
+    /// was the lower data mode, `DIGL`, which still works when picked by
+    /// hand). "DIGI" (FT8, FT4, PSK31, a linked program's data mode) stays
+    /// on the upper data mode. Sent upper case like every other mode.
     static func flexMode(forAppMode mode: String, frequencyHz: Int) -> String? {
         switch mode.uppercased() {
         case "CW": "CW"
         case "USB": "USB"
         case "LSB": "LSB"
         case "SSB": frequencyHz >= 10_000_000 ? "USB" : "LSB"
-        case "RTTY": "DIGL"
+        case "RTTY": "RTTY"
         case "DIGI": "DIGU"
         case "AM": "AM"
         case "FM": "FM"
@@ -501,6 +529,11 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             case "mode":
                 update.rawMode = appRawMode(flexMode: String(kv[1]))
                 update.dataSideband = dataSideband(flexMode: String(kv[1]))
+                update.isRTTYMode = isRTTYMode(flexMode: String(kv[1]))
+            case "rtty_mark":
+                update.rttyMarkHz = Int(kv[1])
+            case "rtty_shift":
+                update.rttyShiftHz = Int(kv[1])
             case "active":
                 update.active = kv[1] == "1"
             case "tx":
@@ -696,18 +729,30 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         if let m = update.rawMode {
             slice.rawMode = m
             slice.dataSideband = update.dataSideband
+            slice.isRTTYMode = update.isRTTYMode
         }
+        if let mark = update.rttyMarkHz { slice.rttyMarkHz = mark }
+        if let shift = update.rttyShiftHz { slice.rttyShiftHz = shift }
         if let a = update.active { slice.active = a }
         if let t = update.tx { slice.tx = t }
         if let d = update.daxChannel { slice.daxChannel = d }
         slices[update.index] = slice
+        let before = (publishedRelation, publishedTones, lastPublished?.rawMode)
         let state = publishableStateLocked()
+        let changed = state != nil && (before.0 != publishedRelation || before.1 != publishedTones
+                                       || before.2 != lastPublished?.rawMode)
+        let refused = changed ? refusedTonesLocked() : nil
         lock.unlock()
+        if let refused {
+            Self.rttyLog.notice("RTTY mode with mark \(Int(refused.mark), privacy: .public) Hz, shift \(Int(refused.space - refused.mark), privacy: .public) Hz: the app makes mark \(Int(RTTYTones.lowerSideband.mark), privacy: .public) Hz, shift \(Int(RTTYTones.lowerSideband.space - RTTYTones.lowerSideband.mark), privacy: .public) Hz only — no RTTY relation stated")
+        }
         if let state { onStateChange?(state) }
     }
 
     /// Build the app-facing state from the active slice; nil when nothing
-    /// changed or no slice is active yet. Caller must hold the lock.
+    /// changed or no slice is active yet. A change in the RTTY relation
+    /// alone — the mark or shift set on the radio — counts as a change, so
+    /// the app reads the relation again. Caller must hold the lock.
     private func publishableStateLocked() -> RadioState? {
         guard let active = slices.values.first(where: { $0.active == true }),
               let freq = active.frequencyHz else { return nil }
@@ -717,24 +762,77 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             isTransmitting: transmitting,
             dataSideband: active.dataSideband
         )
-        guard state != lastPublished else { return nil }
+        let relation = Self.relation(for: active)
+        let tones = Self.tones(for: active)
+        guard state != lastPublished || relation != publishedRelation || tones != publishedTones else { return nil }
         lastPublished = state
+        publishedRelation = relation
+        publishedTones = tones
         return state
+    }
+
+    /// The tones the active slice is set for, when the radio is in its RTTY
+    /// mode and they are not the ones the app makes; nil otherwise. Caller
+    /// must hold the lock.
+    private func refusedTonesLocked() -> RTTYTones? {
+        guard let active = slices.values.first(where: { $0.active == true }), active.isRTTYMode,
+              Self.relation(for: active) == nil else { return nil }
+        return Self.tones(for: active)
     }
 
     // MARK: RTTY tones (RTTYTonesCapable)
 
-    /// The mark is 2125 Hz below the dial in the lower data mode, and only
-    /// there; the upper data mode (FT8, a linked program) and every other
-    /// mode have no RTTY relation. Derived from the tones the driver states,
-    /// so the relation and the tones cannot disagree.
+    /// The relation and tones as last published with the state, so what the
+    /// app reads with a state report matches that report.
+    private var publishedRelation: RTTYDialRelation?
+    private var publishedTones: RTTYTones = .lowerSideband
+
+    /// In the radio's RTTY mode the slice shows the mark ("The RTTY Mark is
+    /// an IF shift of the Slice Receiver indicated frequency", FlexRadio
+    /// staff, docs/research/flex_rtty_mode.md), and the audio is taken as
+    /// lower sideband — mark the lower tone, a signal higher in the audio
+    /// lower on the band. That sense is **verified: partial**: no FlexRadio
+    /// statement read gives it; if copy is inverted on the air, this is the
+    /// line to change. Stated only while the radio's mark and shift are the
+    /// tones the app makes (2125 / 170 Hz, the radio's stated defaults): the
+    /// receive pipeline takes its tones when the pane opens and does not
+    /// follow a change, so a different setting states no relation rather
+    /// than decode and send on tones the radio is not set for.
+    ///
+    /// In the lower data mode, picked by hand, the mark is 2125 Hz below the
+    /// dial as before. The upper data mode (FT8, a linked program) and every
+    /// other mode have no RTTY relation.
     var rttyDialRelation: RTTYDialRelation? {
-        lock.withLock { lastPublished?.dataSideband == .lower ? .markBelowDial(hz: Self.markBelowDialHz) : nil }
+        lock.withLock { publishedRelation }
+    }
+
+    /// In the radio's RTTY mode, the slice's mark and mark + shift as the
+    /// radio reports them, else its stated defaults (2125 / 170 Hz); in every
+    /// other mode the app's own lower-sideband tones, 2125 / 2295 Hz. Never
+    /// written to the radio: the mark and shift are the operator's settings.
+    var rttyTones: RTTYTones {
+        lock.withLock { publishedTones }
     }
 
     private static let markBelowDialHz = Int(RTTYTones.lowerSideband.mark)
+    /// The radio's stated defaults for its RTTY mode — "These values default
+    /// to 2125 and 170 Hz respectively" (docs/research/flex_rtty_mode.md).
+    private static let defaultRTTYMarkHz = 2125
+    private static let defaultRTTYShiftHz = 170
 
-    var rttyTones: RTTYTones { .lowerSideband }
+    private static func tones(for slice: SliceState) -> RTTYTones {
+        guard slice.isRTTYMode else { return .lowerSideband }
+        let mark = slice.rttyMarkHz ?? defaultRTTYMarkHz
+        let shift = slice.rttyShiftHz ?? defaultRTTYShiftHz
+        return RTTYTones(mark: Double(mark), space: Double(mark + shift))
+    }
+
+    private static func relation(for slice: SliceState) -> RTTYDialRelation? {
+        if slice.isRTTYMode {
+            return tones(for: slice) == .lowerSideband ? .markIsDial(audio: .lower) : nil
+        }
+        return slice.dataSideband == .lower ? .markBelowDial(hz: markBelowDialHz) : nil
+    }
 
     // MARK: Transmit audio over DAX (AudioStreamTransmitCapable)
 

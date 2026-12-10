@@ -53,6 +53,8 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "LSB"), "LSB")
         XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "DIGU"), "RTTY")
         XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "DIGL"), "RTTY")
+        XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "RTTY"), "RTTY")
+        XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "rtty"), "RTTY")
         XCTAssertEqual(FlexRadioDriver.appRawMode(flexMode: "AM"), "AM")
     }
 
@@ -61,7 +63,7 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "SSB", frequencyHz: 14_200_000), "USB")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "SSB", frequencyHz: 7_200_000), "LSB")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "CW", frequencyHz: 14_040_000), "CW")
-        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "RTTY", frequencyHz: 14_080_000), "DIGL")
+        XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "RTTY", frequencyHz: 14_080_000), "RTTY")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "DIGI", frequencyHz: 14_074_000), "DIGU")
         XCTAssertEqual(FlexRadioDriver.flexMode(forAppMode: "USB", frequencyHz: 7_200_000), "USB")
         XCTAssertNil(FlexRadioDriver.flexMode(forAppMode: "???", frequencyHz: 14_000_000))
@@ -244,9 +246,9 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
-    // MARK: RTTY is the lower data mode; the dial's relation to the mark
-    // (docs/research/flex_smartsdr_supported_modes.txt: `digl`, `digu`; the
-    // radio's own `rtty` is "Special DIGU mode for ASFK RTTY" and is not used)
+    // MARK: RTTY is the radio's own RTTY mode, where the slice shows the
+    // mark (docs/research/flex_rtty_mode.md; operator's instruction
+    // 2026-12-10); the lower data mode keeps the mark 2125 Hz below the dial
 
     /// Feed one slice status line and return the state the driver published.
     private func stateAfter(_ line: String, then act: ((FlexRadioDriver) -> Void)? = nil)
@@ -264,28 +266,99 @@ final class FlexRadioDriverTests: XCTestCase {
         return (received, driver, mock)
     }
 
-    func testRTTYSelectsTheLowerDataMode() {
+    func testRTTYSelectsTheRadiosOwnRTTYMode() {
         let (state, driver, mock) = stateAfter(
             "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") { $0.setMode(rawMode: "RTTY") }
         XCTAssertNotNil(state)
-        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=DIGL"))
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
+        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGL"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
-        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(driver.rttyTones, .lowerSideband, "no mark or shift reported: the stated defaults")
         driver.stop()
     }
 
     /// WSJT-X asking for `RTTY-R` through the Commander relay reaches the
-    /// driver as RTTY, so it selects the lower data mode — the behaviour as
-    /// built; nothing selects the upper one or the radio's own `rtty`.
-    func testWSJTXsRTTYRSelectsTheLowerDataMode() {
+    /// driver as RTTY, so it now selects the radio's own RTTY mode (changed
+    /// 2026-12-10 with typed `RTTY`, on the operator's instruction; it was
+    /// the lower data mode).
+    func testWSJTXsRTTYRSelectsTheRadiosOwnRTTYMode() {
         let (_, driver, mock) = stateAfter(
             "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") {
                 $0.setMode(rawMode: CommanderMode.radioMode(for: "RTTY-R"))
             }
-        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=DIGL"))
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
+        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGL"))
         XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=DIGU"))
-        XCTAssertFalse(mock.allWritten.contains("slice set 0 mode=RTTY"))
-        XCTAssertEqual(driver.rttyDialRelation, .markBelowDial(hz: Int(RTTYTones.lowerSideband.mark)))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        driver.stop()
+    }
+
+    /// The radio reporting its RTTY mode: logged as RTTY, the slice's
+    /// frequency is the mark, and the audio taken as lower sideband (the
+    /// open question in docs/research/flex_rtty_mode.md).
+    func testRTTYModeStatusIsRTTYWithTheMarkAtTheDial() {
+        let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY active=1\n")
+        XCTAssertEqual(state?.rawMode, "RTTY")
+        XCTAssertEqual(state?.frequencyHz, 14_080_000)
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(driver.rttyTones, .lowerSideband)
+        driver.stop()
+    }
+
+    /// The mark and shift the radio reports are what the driver states.
+    func testRTTYModeTonesAreTheSlicesMarkAndShift() {
+        let (_, driver, _) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY rtty_mark=2125 rtty_shift=170 active=1\n")
+        XCTAssertEqual(driver.rttyTones, RTTYTones(mark: 2125, space: 2295))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        driver.stop()
+    }
+
+    /// A mark or shift other than the tones the app makes: the driver says
+    /// what the radio reports, and states no relation — the pane does not
+    /// show and nothing is sent — rather than make tones the radio is not
+    /// set for.
+    func testANonDefaultMarkOrShiftStatesNoRelation() {
+        let (_, driver, _) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY rtty_mark=915 rtty_shift=170 active=1\n")
+        XCTAssertEqual(driver.rttyTones, RTTYTones(mark: 915, space: 1085))
+        XCTAssertNil(driver.rttyDialRelation)
+        driver.stop()
+        let (_, wide, _) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY rtty_mark=2125 rtty_shift=850 active=1\n")
+        XCTAssertEqual(wide.rttyTones, RTTYTones(mark: 2125, space: 2975))
+        XCTAssertNil(wide.rttyDialRelation)
+        wide.stop()
+    }
+
+    /// The mark changed on the radio with nothing else moving: the app is
+    /// told (a state report) so it reads the relation again.
+    func testAMarkChangeAloneIsReported() {
+        let mock = MockSerialTransport()
+        let driver = FlexRadioDriver()
+        nonisolated(unsafe) var reports = 0
+        let twice = expectation(description: "two reports")
+        driver.onStateChange = { _ in
+            reports += 1
+            if reports == 2 { twice.fulfill() }
+        }
+        driver.start(transport: mock)
+        mock.inject("S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY active=1\n")
+        mock.inject("S1|slice 0 rtty_mark=915\n")
+        wait(for: [twice], timeout: 2)
+        XCTAssertNil(driver.rttyDialRelation)
+        driver.stop()
+    }
+
+    /// Hand-picked DIGL still works as before; going from it to the RTTY
+    /// mode at the same frequency is reported, so the app re-reads the
+    /// relation and the shown number stops being dial − 2125.
+    func testFromTheLowerDataModeToRTTYModeTheRelationChanges() {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=DIGL active=1\n") { $0.setMode(rawMode: "RTTY") }
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=RTTY"))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
         driver.stop()
     }
 
@@ -315,7 +388,7 @@ final class FlexRadioDriverTests: XCTestCase {
     }
 
     func testNoRelationOutsideTheDataModes() {
-        for mode in ["CW", "USB"] {
+        for mode in ["CW", "USB", "LSB"] {
             let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.040000 mode=\(mode) active=1\n")
             XCTAssertNil(state?.dataSideband, mode)
             XCTAssertNil(driver.rttyDialRelation, mode)
@@ -331,10 +404,33 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.stop()
     }
 
-    func testDriverNeverSelectsTheRadiosOwnRTTYMode() {
-        for mode in ["RTTY", "DIGI", "FT8", "PSK31"] {
+    /// Only RTTY selects the radio's RTTY mode; the other data words stay
+    /// on the upper data mode or select nothing.
+    func testOnlyRTTYSelectsTheRadiosOwnRTTYMode() {
+        for mode in ["DIGI", "FT8", "PSK31"] {
             XCTAssertNotEqual(FlexRadioDriver.flexMode(forAppMode: mode, frequencyHz: 14_080_000), "RTTY")
         }
+    }
+
+    /// The driver never writes the operator's mark or shift.
+    func testTheDriverNeverWritesTheMarkOrShift() {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=USB active=1\n") { $0.setMode(rawMode: "RTTY") }
+        XCTAssertFalse(mock.allWritten.contains("rtty_mark"))
+        XCTAssertFalse(mock.allWritten.contains("rtty_shift"))
+        driver.stop()
+    }
+
+    /// In the RTTY mode the number the app shows is the slice's, and a QSY
+    /// sends the number asked for — no 2125 Hz arithmetic anywhere.
+    func testInRTTYModeAQSYSendsTheMarkAsTheSliceFrequency() throws {
+        let (_, driver, mock) = stateAfter(
+            "S1|slice 0 in_use=1 RF_frequency=14.080000 mode=RTTY active=1\n") { $0.setFrequency(hz: 14_085_000) }
+        defer { driver.stop() }
+        XCTAssertTrue(mock.allWritten.contains("slice tune 0 14.085000"))
+        let relation = try XCTUnwrap(driver.rttyDialRelation)
+        XCTAssertEqual(RadioController.markHz(dialHz: 14_085_000, relation: relation), 14_085_000)
+        XCTAssertEqual(RadioController.dialHz(markHz: 14_085_000, relation: relation), 14_085_000)
     }
 
     func testDriverIgnoresInactiveSliceForState() {

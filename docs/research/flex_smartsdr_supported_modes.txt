@@ -40,8 +40,12 @@ Page text, exactly as written:
 What the app takes from it:
 - `digl` and `digu` are slice mode names: "Digital Lower sideband" and "Digital
   Upper sideband". The lower data mode is `digl`.
-- `rtty` is a separate, special mode, "Special DIGU mode for ASFK RTTY". This
-  app never selects it (the built-in modem makes its own tones in `digl`).
+- `rtty` is a separate, special mode, "Special DIGU mode for ASFK RTTY".
+  Amended 2026-12-10: on the operator's instruction, typing `RTTY` now selects
+  it (FlexRadio staff say the slice's indicated frequency in it is the mark —
+  see [`flex_rtty_mode.md`](flex_rtty_mode.md)); the built-in modem's tones go
+  to it over DAX. Until then the app never selected it and made its tones in
+  `digl`, which still works when picked by hand.
 
 What the page does not say:
 - The page writes every name in lower case. It says nothing about case
@@ -49,5 +53,7 @@ What the page does not say:
   example and `mode=USB` in a slice status line, so the radio is seen to accept and
   to report both; this app sends and compares upper case (`DIGL`, `DIGU`).
 - It does not say which sideband of `rtty` the tones fall on, nor what "ASFK"
-  means; the tone sense of `rtty` is unconfirmed, which is why it is not used.
+  means; the tone sense of `rtty` is unconfirmed. Since 2026-12-10 the app
+  uses `rtty` and takes the lower-sideband sense, verified: partial — the open
+  question is named in `flex_rtty_mode.md`.
 - It gives no filter widths, offsets or mark/space relation for any mode.

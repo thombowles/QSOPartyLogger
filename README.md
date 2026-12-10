@@ -475,8 +475,9 @@ log window grows a pane **directly above the entry row**, and the F-keys, ESM's
 Return and Repeat CQ send the RTTY messages as tones the app makes
 ([Sending RTTY](#sending-rtty)). Nothing in the pane itself transmits.
 
-- **When it shows.** The radio is in the data mode RTTY uses on it (on a Flex,
-  `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not running.
+- **When it shows.** The radio is in the mode RTTY uses on it (on a Flex, its
+  own `RTTY` mode — typing `RTTY` puts it there — or `DIGL` picked by hand),
+  and the WSJT-X link is not running.
   Type `FT8`, put the radio in another mode, or start the decode list (⇧⌘F),
   and the pane goes, the receive stream stops and the calls heard are emptied.
   An FT8 operator who never types `RTTY` never sees it. There is no key to show
@@ -484,14 +485,17 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   heard, and ⇧⌘T aligns (below). The keyboard never leaves the entry row.
 - **The frequency is the mark.** While the pane shows, the frequency in the
   radio bar, on the band map, in every contact logged, in every spot sent and
-  in the CQ memory (⌘J) is the **mark**, not the radio's dial — on a Flex,
-  2125 Hz below it. Every way the app tunes the radio — a typed QSY, a spot or
-  band-map click, ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the dial that
-  puts the mark there. Outside RTTY nothing changes: the frequency is the
-  dial, as before. Typing `RTTY` changes the number shown (on a Flex, by
-  2125 Hz) with the radio unmoved — so a frequency you typed *before* `RTTY`
-  was a dial and is now shown 2.125 kHz away as the mark; type the QSY after
-  `RTTY` to land the mark on it.
+  in the CQ memory (⌘J) is the **mark**. On a Flex in its `RTTY` mode the
+  radio shows the mark itself, so the number in the app is the number in
+  SmartSDR, with no arithmetic; in `DIGL` the mark is 2125 Hz below the dial.
+  Every way the app tunes the radio — a typed QSY, a spot or band-map click,
+  ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the frequency that puts the mark
+  there. Outside RTTY nothing changes: the frequency is the dial, as before.
+  In the radio's `RTTY` mode the number shown does not jump when the pane
+  comes. In `DIGL` it does: the pane coming changes the number shown by
+  2125 Hz with the radio unmoved — so a frequency you typed before it came was
+  a dial and is now shown 2.125 kHz away as the mark; type the QSY with the
+  pane showing to land the mark on it.
 - **The text.** Each transmission heard is a line with its UTC time.
   Characters the decoder was unsure of are dimmed; calls heard are in the band
   map's colours. What this station sends shows in its own colour behind a
@@ -584,18 +588,27 @@ file; an edited set is saved under one new `rtty` key, which a build from
 before this one ignores (and drops if it saves the log).
 
 **What to set on the radio.** Nothing beyond what the app does itself on a
-Flex: typing `RTTY` selects `DIGL`, and the receive stream needs no DAX program
-(see [Connecting a Flex](#connecting-a-flex)). Leave the slice's receive filter
-wide enough to pass both tones — 2125 and 2295 Hz below the dial — and tune so
-the signal's two peaks sit on the pane's markers. The radio's own `RTTY` mode is
-not used.
+Flex: typing `RTTY` selects the radio's own `RTTY` mode, and the receive stream
+needs no DAX program (see [Connecting a Flex](#connecting-a-flex)). In that
+mode the frequency SmartSDR shows and the frequency the app shows are the same
+— the mark. **Leave the radio's RTTY Mark at 2125 and Shift at 170** (its
+defaults, and the tones the app makes): the app never changes them, and while
+the radio reports any other mark or shift the pane does not show and nothing
+is sent (the reason is in the log, category `rtty`). Tune so the signal's two
+peaks sit on the pane's markers. `DIGL` picked by hand still works — there the
+mark is 2125 Hz below the dial, and the slice's filter must pass both tones,
+2125 and 2295 Hz below it. *Not yet confirmed on the air:* which way the
+radio's `RTTY` mode runs its tones is the open question
+([`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md)) — the
+app takes lower sideband; if nothing decodes on a clean signal, or Align moves
+the wrong way, that is the line to change.
 
 #### Sending RTTY
 
 In RTTY an F-key sends that slot of the RTTY set — macros expanded as for CW,
 lower case as upper case, anything RTTY cannot carry left out — as 45.45-baud,
-170 Hz-shift tones the app makes (mark 2125 Hz, space 2295 Hz in the lower data
-mode). They go to the radio the way a phone recording does: over the radio's
+170 Hz-shift tones the app makes (mark 2125 Hz, space 2295 Hz in the audio —
+on a Flex, the radio's `RTTY` mode's default mark and shift). They go to the radio the way a phone recording does: over the radio's
 own network audio stream, which keys the radio, plays the tones with its short
 lead of silence, and unkeys at their end (on a Flex, the DAX transmit stream
 described under [Connecting a Flex](#connecting-a-flex) — the same checks apply
@@ -1314,13 +1327,18 @@ FlexRadio's *SmartSDR Supported Modes* page,
 
 | You type or WSJT-X asks for | The slice goes to | The frequency shown is |
 | --- | --- | --- |
-| `RTTY`, or WSJT-X's RTTY-R | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-modem) shows; the dial otherwise |
+| `RTTY`, or WSJT-X's RTTY-R | `RTTY`, the radio's own RTTY mode ("Special DIGU mode for ASFK RTTY") | the slice's frequency, which in this mode is the RTTY mark |
 | `FT8`, `FT4`, `PSK31`, or WSJT-X's Data/Pkt | `DIGU`, digital upper sideband | the radio's dial |
+| (none — `DIGL` picked by hand) | `DIGL`, digital lower sideband | the RTTY mark, 2125 Hz below the radio's dial, while the [RTTY pane](#rtty-with-the-built-in-modem) shows; the dial otherwise |
 
-Either data mode is logged as before, as the one data mode `RTTY` (or what
-you typed for FT8, FT4 or PSK31). The radio's own `rtty` mode, "Special DIGU
-mode for ASFK RTTY", is never selected: the app makes its own RTTY tones.
-*Not yet tried against a radio.*
+Each is logged as before, as the one data mode `RTTY` (or what you typed for
+FT8, FT4 or PSK31). The app makes its own RTTY tones and sends them over DAX
+in either RTTY mode. Typing `RTTY` selected `DIGL` until 2026-12-10; FlexRadio
+staff say the `RTTY` mode's indicated frequency is the mark, with mark and
+shift defaulting to 2125 and 170 Hz
+([`docs/research/flex_rtty_mode.md`](docs/research/flex_rtty_mode.md)). The
+app never writes the radio's mark or shift. *Not yet tried against a radio;*
+the `RTTY` mode's tone sense (taken as lower sideband) is unconfirmed.
 
 ### Connecting through AetherSDR (TCI)
 
@@ -2246,7 +2264,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5039 unit tests**, none of which need hardware, a network or a microphone —
+**5046 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
