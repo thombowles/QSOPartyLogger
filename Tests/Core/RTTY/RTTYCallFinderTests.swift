@@ -79,6 +79,31 @@ final class RTTYCallFinderTests: XCTestCase {
         }
     }
 
+    /// A finder whose entity check is the given closure, nothing listed.
+    func calls(_ text: String, entity: @escaping @Sendable (String) -> Bool) -> [String] {
+        RTTYCallFinder(myCall: "KE5CW", entity: entity, isListed: { _ in false }, listedCalls: { _ in [] })
+            .calls(in: burst(text), at: at).map(\.call)
+    }
+
+    /// 3DA0 (Eswatini) and its kin: a figure and two letters before the
+    /// call's own figure.
+    func testADigitAndTwoLettersIsAPrefix() {
+        XCTAssertEqual(calls("CQ RU 3DA0RU 3DA0RU CQ", entity: { $0.hasPrefix("3DA") }), ["3DA0RU"])
+    }
+
+    /// The wider shape is not a pass: the country file still decides.
+    func testAThreeCharacterPrefixStillNeedsAnEntity() {
+        XCTAssertEqual(calls("CQ RU 3DA0RU 3DA0RU CQ", entity: { _ in false }), [])
+    }
+
+    /// A report run into a state, a cut-figure serial, a report and a
+    /// serial: none is shaped like a call, whatever the country file says.
+    func testAReportAndStateAreNotACall() {
+        for text in ["599TX", "5NN001", "599 0123"] {
+            XCTAssertEqual(calls(text, entity: { _ in true }), [], text)
+        }
+    }
+
     func testACallFollowedByTheExchangeIsFound() {
         XCTAssertEqual(calls("W1AW 599 CT"), ["W1AW"])
     }
