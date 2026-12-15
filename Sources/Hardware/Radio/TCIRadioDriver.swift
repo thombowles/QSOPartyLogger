@@ -313,6 +313,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         let open: (any SerialTransport)? = lock.withLock {
             speedTimer?.cancel()
             speedTimer = nil
+            // Nothing read before is believed once the link is down.
+            publishedRelation = nil
+            publishedUnreadyReason = nil
             defer { link = .down }
             return link == .up ? transport : nil
         }
@@ -447,6 +450,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             link = .down
             speedTimer?.cancel()
             speedTimer = nil
+            publishedRelation = nil
+            publishedUnreadyReason = nil
             if let ended = takePlayLocked(), let transport {
                 broken = (ended, transport)
             }
@@ -559,9 +564,12 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         case "modulations_list":
             lock.withLock { offered = Set(args.map { $0.lowercased() }) }
         case "ready":
-            // The initial state is complete. Now, and not before, ask the
-            // one thing this server does not volunteer.
+            // The initial state is complete. Now, and not before, ask what
+            // this server does not volunteer: the speed, and once, the
+            // lower data mode's offset (4.2), which decides whether the
+            // mark can be stated. Reads key nothing.
             readSpeedNow()
+            sendCommand(TCIProtocol.readDIGLOffset)
             startSpeedTimer()
         case "cw_macros_speed", "cw_keyer_speed":
             guard args.count == 1, let wpm = Int(args[0]), (1...60).contains(wpm) else { return }
@@ -591,7 +599,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     /// reads them again. Caller holds the lock.
     private func publishableStateLocked() -> RadioState? {
         guard let followed = receivers[focused ?? 0], let frequency = followed.frequencyHz,
-              let mode = followed.rawMode else { return nil }
+              let mode = followed.rawMode else {
+            // A receiver nothing is known of yet states no relation — not
+            // the one the focus left.
+            publishedRelation = nil
+            publishedUnreadyReason = nil
+            return nil
+        }
         let state = RadioState(
             frequencyHz: frequency,
             rawMode: mode,

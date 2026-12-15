@@ -396,7 +396,7 @@ and the app layer names no radio.
   travel as `DIGI` and stay on the upper mode.
   *(2026-12-15 — TCI done: `RTTY` sends `digl`, and the driver states
   `markBelowDial(2125)` while the followed receiver is in it, but only with
-  no `DIGL_OFFSET` reported or 0. TCI 2.1 4.2 has the setting and does not
+  no `DIGL_OFFSET` reported or 0; the driver reads it once at `ready`. TCI 2.1 4.2 has the setting and does not
   say whether it moves the reported frequency, so this is an open question,
   in `docs/research/tci_sources.md`. A server's own `rtty` mode states no
   relation and tells the operator to type `RTTY`. `DIGI` stays `digu`. Not

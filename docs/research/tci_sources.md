@@ -29,7 +29,7 @@ What the driver takes from it, by section:
 | `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
 | `VFO`, `MODULATION`, `TRX` (with the `tci` source for a phone message; with no source — the examples `TRX:0,true;` and `TRX:0,false;` — for a linked program that brings its own audio), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
 | `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` — for a phone message and, since 2026-12-15, for receive audio | 4.3 |
-| `DIGL_OFFSET` — the relation to the mark is stated only with none reported, or 0 (below, *The mark*) | 4.2 |
+| `DIGL_OFFSET` — read once at `ready`; the relation to the mark is stated only with no answer yet, or 0 (below, *The mark*) | 4.2 |
 | `RX_AUDIO_STREAM` blocks and the DIGL/DIGU complex-versus-real rule (below, *Receive audio*) | 3.4 |
 | Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
 
@@ -76,11 +76,20 @@ For `RTTYTonesCapable`. Read from the banked text on 2026-12-15.
 **What it does not say:** whether a non-zero `DIGL_OFFSET` moves the `VFO`
 the server reports in DIGL away from the suppressed carrier — that is, what
 the offset is an offset *of*. So the driver states the mark 2125 Hz below the
-reported dial in `digl` only when the server has reported no offset, or 0;
-any other value withholds the relation, with a reason naming the offset
-(`TCIRadioDriver.diglOffsetReason`). The driver does not ask for the offset;
-it uses one that a server sends. Whether AetherSDR sends `digl_offset` at all
-was not read. **Open question.**
+reported dial in `digl` only while no offset has been reported, or 0; any
+other value withholds the relation, with a reason naming the offset
+(`TCIRadioDriver.diglOffsetReason`). Since 2026-12-15 the driver asks for it:
+the read form `DIGL_OFFSET;` (`TCIProtocol.readDIGLOffset`) is written once,
+at `ready`, beside the speed read — a read, which keys nothing (Article 11).
+Until an answer arrives the relation is stated as at 0, so a server that never
+answers keeps the pane; a value the server volunteers later is taken the same
+way. **Open question:** what a non-zero offset means for the reported dial —
+and whether AetherSDR answers the read at all, which was not read.
+
+The relation belongs to the followed receiver: focus on a receiver whose
+frequency and mode are not known yet states none (not the previous
+receiver's), and the link going down — a close frame, or a stream that
+cannot be read — clears it, as `stop()` does.
 
 Nor does the document (or anything banked) say where the mark is in a
 server's own `rtty` mode, which AetherSDR lists (`TciProtocol.cpp` 397,

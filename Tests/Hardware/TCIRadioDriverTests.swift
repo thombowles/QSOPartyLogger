@@ -412,7 +412,7 @@ final class TCIRadioDriverTests: XCTestCase {
     func testReadySendsOneSpeedRead() {
         let rig = connectedDriver()
         rig.transport.serverSends(text: Self.initialState)
-        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;"])
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;", "digl_offset;"])
     }
 
     func testSpeedReplyReportsOnce() {
@@ -553,7 +553,8 @@ final class TCIRadioDriverTests: XCTestCase {
                 XCTAssertFalse(text.lowercased().hasPrefix(keying), "'\(text)' was sent with nothing asking for it")
             }
         }
-        XCTAssertEqual(Set(texts), ["cw_macros_speed;"], "a quiet session only ever asks the speed")
+        XCTAssertEqual(Set(texts), ["cw_macros_speed;", "digl_offset;"],
+                       "a quiet session only ever asks the speed and the lower data mode's offset")
     }
 
     // MARK: Phone messages — fixtures
@@ -1356,6 +1357,63 @@ final class TCIRadioDriverTests: XCTestCase {
         // Out of the lower data mode the offset says nothing.
         rig.transport.serverSends(text: "digl_offset:1500;modulation:1,usb;")
         XCTAssertNil(rig.driver.rttyUnreadyReason)
+    }
+
+    /// TCI 2.1 4.2 gives `DIGL_OFFSET;` as a read. It is asked once, when the
+    /// server has said `ready;` — not before — and is the only new thing
+    /// written on connect. A read keys nothing.
+    func testTheLowerDataOffsetIsAskedForOnceTheServerIsReady() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState.replacingOccurrences(of: "ready;", with: ""))
+        XCTAssertEqual(rig.transport.clientTexts, [], "nothing before ready")
+        rig.transport.serverSends(text: "ready;")
+        XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;", "digl_offset;"])
+        rig.driver.timedRead()
+        XCTAssertEqual(rig.transport.clientTexts.filter { $0 == "digl_offset;" }.count, 1, "asked once")
+    }
+
+    /// Until the server answers, the mark is stated as before; 0 keeps it;
+    /// anything else withholds it with the reason.
+    func testANonZeroOffsetReplyWithholdsTheMark() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125), "no answer yet")
+        rig.transport.serverSends(text: "digl_offset:0;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        rig.transport.serverSends(text: "digl_offset:1500;")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertEqual(rig.driver.rttyUnreadyReason, TCIRadioDriver.diglOffsetReason(hz: 1500))
+    }
+
+    /// Focus on a receiver nothing is known of yet: no relation at once —
+    /// not the previous receiver's.
+    func testFocusOnAnUnknownReceiverStatesNoRelation() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: "protocol:ExpertSDR3,2.1;modulations_list:usb,lsb,digu,digl;"
+                                  + "vfo:0,0,14080000;modulation:0,digl;active_slice:0,A;ready;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        rig.transport.serverSends(text: "active_slice:1;")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+        rig.transport.serverSends(text: "vfo:1,0,7080000;modulation:1,digl;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+    }
+
+    /// The server closing the link takes the relation with it.
+    func testTheServerClosingClearsTheRelation() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;")
+        XCTAssertNotNil(rig.driver.rttyDialRelation)
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+
+        let broken = readyDriver()
+        broken.transport.serverSends(text: "modulation:1,rtty;")
+        XCTAssertNotNil(broken.driver.rttyUnreadyReason)
+        broken.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
+        XCTAssertNil(broken.driver.rttyDialRelation)
+        XCTAssertNil(broken.driver.rttyUnreadyReason)
     }
 
     // MARK: Receive audio for the built-in RTTY modem (ReceiveAudioCapable)

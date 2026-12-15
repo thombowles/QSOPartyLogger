@@ -68,6 +68,10 @@ enum TCIProtocol {
     /// `CW_MACROS_SPEED;` — the read form.
     static let readMacroSpeed = "cw_macros_speed;"
 
+    /// `DIGL_OFFSET;` — the read form (4.2, "Adjust the frequency offset for
+    /// DIGL mode"; reply `DIGL_OFFSET:arg1;`, Hz). A read keys nothing.
+    static let readDIGLOffset = "digl_offset;"
+
     /// `CW_MACROS_SPEED:arg1;` — the speed text is sent at, 1…60 WPM.
     static func macroSpeed(_ wpm: Int) -> String { "cw_macros_speed:\(wpm);" }
 

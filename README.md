@@ -644,8 +644,10 @@ this app's RTTY uses the lower data mode. Type RTTY in the call field to
 select it.* (the same words are in the log, category `rtty`). If the server
 reports a `DIGL` offset other than 0, the pane does not show either, and the
 refusal names the offset and asks for it at 0: the TCI document does not say
-how that offset moves the frequency the server reports. A server that never
-reports one is taken as 0. Through AetherSDR on a Flex:
+how that offset moves the frequency the server reports. The app asks the
+server for that offset once, when it connects (a read, which keys nothing);
+until an answer comes the pane shows as it would at 0, so a server that never
+answers still has one. Through AetherSDR on a Flex:
 
 - **The DAX Audio applet's TX stream toggle must read *Selected*** for TCI —
   AetherSDR carries TCI transmit audio on it and refuses to key without it
@@ -2379,7 +2381,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5149 unit tests**, none of which need hardware, a network or a microphone —
+**5153 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

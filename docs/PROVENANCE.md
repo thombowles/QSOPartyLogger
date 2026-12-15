@@ -116,8 +116,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   stated as 2125 Hz below the reported dial there (2026-12-15). That is the
   app's own tones, from the design, not a claim of the document's. The
   document has `DIGL_OFFSET` (4.2, 0–4 kHz) and **does not say whether a
-  non-zero offset moves the reported frequency**, so the relation is stated
-  only when no offset is reported, or 0 — an open question, as is where the
+  non-zero offset moves the reported frequency**, so the driver reads it once
+  at `ready` (4.2's read form, `DIGL_OFFSET;`) and states the relation only
+  until an answer arrives, or with 0 — an open question, as is where the
   mark is in a server's own `rtty` mode (no relation stated there). AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
