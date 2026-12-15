@@ -130,15 +130,14 @@ final class RadioRegistryTests: XCTestCase {
 
     /// A capability is claimed by a driver, never assumed. Two radios hand the
     /// app their receive audio — the Flex, over its own `dax_rx` stream, and a
-    /// radio behind a TCI server, over TCI's audio stream — and the Flex alone
-    /// states its RTTY tones and dial relation (lower data mode); the task
-    /// that gives another radio either changes this expectation for that
-    /// radio alone.
-    func testFlexAndTCIReceiveAudioAndOnlyTheFlexStatesRTTYTones() {
+    /// radio behind a TCI server, over TCI's audio stream — and the same two
+    /// state their RTTY tones and dial relation; the task that gives another
+    /// radio either changes this expectation for that radio alone.
+    func testFlexAndTCIReceiveAudioAndStateRTTYTones() {
         let receiving = RadioRegistry.all.filter { $0.makeDriver() is any ReceiveAudioCapable }.map(\.id)
         XCTAssertEqual(receiving, ["flex-6000", "tci"])
         let stating = RadioRegistry.all.filter { $0.makeDriver() is any RTTYTonesCapable }.map(\.id)
-        XCTAssertEqual(stating, ["flex-6000"])
+        XCTAssertEqual(stating, ["flex-6000", "tci"])
     }
 
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make

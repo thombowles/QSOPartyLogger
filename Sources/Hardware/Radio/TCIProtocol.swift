@@ -139,7 +139,9 @@ enum TCIProtocol {
     /// "the modulation is conveyed by the name"; the names are the ones the
     /// document's examples use (AM, LSB, USB, FM, NFM, DIGL, DIGU) and the
     /// ones AetherSDR lists. An unknown name passes through upper-cased, so a
-    /// mode this table has never heard of still shows as itself.
+    /// mode this table has never heard of still shows as itself. The three
+    /// data modes are all `RTTY` here; the driver keeps the server's own name
+    /// beside it, for the sideband and the mark.
     static func appRawMode(tciName: String) -> String {
         switch tciName.lowercased() {
         case "cw", "cwr": "CW"
@@ -149,9 +151,26 @@ enum TCIProtocol {
         }
     }
 
+    /// The sideband of a server's data mode — `digl`, `digu` (4.2
+    /// `MODULATION`; the document's own names) — and nil for every other
+    /// mode, including a server's own `rtty`, where no banked source says
+    /// where the mark is.
+    static func dataSideband(tciName: String) -> DataSideband? {
+        switch tciName.lowercased() {
+        case "digl": .lower
+        case "digu": .upper
+        default: nil
+        }
+    }
+
     /// The app's mode → the name to send, or `nil` to send nothing. "SSB"
     /// resolves to the conventional sideband for the frequency — upper at and
     /// above 10 MHz, lower below — as every driver here does (Article 13).
+    ///
+    /// "RTTY" is the lower data mode, `digl`, where the app's own tones put
+    /// the mark 2125 Hz below the dial (design 2026-12-09, "The mark
+    /// frequency"); never a server's own `rtty`. "DIGI" — FT8, FT4, PSK31, a
+    /// linked program's data mode — stays on the upper one, `digu`.
     ///
     /// `offered` is the server's `MODULATIONS_LIST`, lower-cased. Empty means
     /// the list has not arrived, not that nothing is allowed; a non-empty list
@@ -163,7 +182,8 @@ enum TCIProtocol {
         case "USB": name = "usb"
         case "LSB": name = "lsb"
         case "SSB": name = frequencyHz >= 10_000_000 ? "usb" : "lsb"
-        case "RTTY", "DIGI": name = "digu"
+        case "RTTY": name = "digl"
+        case "DIGI": name = "digu"
         case "AM": name = "am"
         case "FM": name = !offered.contains("fm") && offered.contains("nfm") ? "nfm" : "fm"
         default: return nil

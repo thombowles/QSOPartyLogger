@@ -394,6 +394,13 @@ and the app layer names no radio.
   drivers map the mode word `RTTY` to the upper data mode today; each changes
   to the lower one in its own commit (Article 9). FT8, FT4 and PSK31 already
   travel as `DIGI` and stay on the upper mode.
+  *(2026-12-15 — TCI done: `RTTY` sends `digl`, and the driver states
+  `markBelowDial(2125)` while the followed receiver is in it, but only with
+  no `DIGL_OFFSET` reported or 0. TCI 2.1 4.2 has the setting and does not
+  say whether it moves the reported frequency, so this is an open question,
+  in `docs/research/tci_sources.md`. A server's own `rtty` mode states no
+  relation and tells the operator to type `RTTY`. `DIGI` stays `digu`. Not
+  yet tried on the air.)*
 - **Elecraft in FSK D or AFSK A**: the radio already shows the mark.
 - **QMX**: upper sideband, so the mark is the higher tone and mark = dial +
   mark tone.
@@ -557,6 +564,14 @@ By test, build and log (Article 8); the operator looks at the screen himself.
    the builder confirms nothing else relied on the old mapping. *(2026-12-10:
    on the Flex the mode word now moves to the radio's own `RTTY` mode
    instead — the same question, with WSJT-X's RTTY-R going there too.)*
+   *(2026-12-15, TCI: answered. In the app, only the typed mode word and
+   WSJT-X's `RTTY-R` through the Commander relay (`CommanderMode.radioMode`)
+   reach the driver as `RTTY`, and both now mean `digl`. WSJT-X's data
+   modes (`DATA-U`, `DATA-L`) and FT8, FT4 and PSK31 reach it as `DIGI` and
+   stay on `digu`, pinned by `testTheLinkedProgramsDataModeIsStillUpper`.
+   Someone who used another program in the server's upper data mode while
+   the app's digital mode was `RTTY` now gets `digl` when typing `RTTY`;
+   nothing in the app relied on the old mapping.)*
 7. **The Roundup's multiplier rule** may need a schema key (counted once
    across bands).
 8. **The US-TTY table** has no primary source banked yet.

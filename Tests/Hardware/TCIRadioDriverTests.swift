@@ -362,7 +362,7 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.driver.setMode(rawMode: "CW")
         rig.driver.setMode(rawMode: "RTTY")
         rig.driver.setMode(rawMode: "FM")
-        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,cw;", "modulation:1,digu;", "modulation:1,fm;"])
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,cw;", "modulation:1,digl;", "modulation:1,fm;"])
     }
 
     func testSetModeNotOfferedSendsNothing() {
@@ -1243,6 +1243,119 @@ final class TCIRadioDriverTests: XCTestCase {
             rig.driver.stopTransmitAudio()
         }
         XCTAssertEqual(rig.driver.transmitAudioTranscript.count, 120)
+    }
+
+    // MARK: RTTY — the lower data mode, and the mark (RTTYTonesCapable)
+
+    private static let typeRTTY = "Over TCI this app's RTTY uses the lower data mode. Type RTTY in the call field "
+        + "to select it."
+
+    /// The mode word `RTTY` selects `digl`; a server that does not list it
+    /// is sent nothing.
+    func testRTTYSelectsTheLowerDataMode() {
+        let rig = readyDriver()
+        rig.driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,digl;"])
+        rig.transport.serverSends(text: "modulations_list:usb,lsb,cw,digu,rtty;")
+        rig.driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,digl;"])
+    }
+
+    /// WSJT-X's data mode through the Commander relay is `DIGI`, still the
+    /// upper data mode — FT8's.
+    @MainActor
+    func testTheLinkedProgramsDataModeIsStillUpper() {
+        let rig = readyDriver()
+        rig.driver.setMode(rawMode: CommanderMode.radioMode(for: "DATA-U"))
+        rig.driver.setMode(rawMode: CommanderMode.radioMode(for: "DATA-L"))
+        rig.driver.setMode(rawMode: RadioController.resolvedRawMode("FT8", commandedHz: nil, commandedAt: nil,
+                                                                    polledHz: 14_074_000, now: Date()))
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,digu;", "modulation:1,digu;", "modulation:1,digu;"])
+    }
+
+    func testInTheLowerDataModeTheMarkIs2125BelowTheDial() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;")
+        XCTAssertEqual(rig.reports.states.last, RadioState(frequencyHz: 7_030_000, rawMode: "RTTY",
+                                                           isTransmitting: false, dataSideband: .lower))
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        XCTAssertEqual(rig.driver.rttyTones, .lowerSideband)
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+    }
+
+    /// `digu` is FT8's mode: no relation, and nothing to tell the operator.
+    func testTheUpperDataModeStatesNoRelation() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digu;")
+        XCTAssertEqual(rig.reports.states.last?.dataSideband, .upper)
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+    }
+
+    /// The server's own `rtty` mode (a Flex behind AetherSDR, picked by
+    /// hand): no source says where the mark is in it, so no relation — and
+    /// the operator is told how to get the one that has one.
+    func testTheServersOwnRTTYModeSaysWhatToType() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,rtty;")
+        XCTAssertEqual(rig.reports.states.last?.rawMode, "RTTY")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertEqual(rig.driver.rttyUnreadyReason, Self.typeRTTY)
+    }
+
+    func testOtherModesStateNothing() {
+        let rig = readyDriver()
+        XCTAssertNil(rig.driver.rttyDialRelation, "lsb")
+        XCTAssertNil(rig.driver.rttyUnreadyReason, "lsb")
+        for mode in ["usb", "cw", "am", "fm"] {
+            rig.transport.serverSends(text: "modulation:1,\(mode);")
+            XCTAssertNil(rig.driver.rttyDialRelation, mode)
+            XCTAssertNil(rig.driver.rttyUnreadyReason, mode)
+        }
+    }
+
+    /// The app reads the relation when a state is reported, and the three
+    /// data modes are all `RTTY` to it: moving between them must publish.
+    func testMovingBetweenDataModesPublishes() {
+        let rig = readyDriver()
+        for mode in ["digu", "digl", "rtty", "digl"] {
+            let before = rig.reports.states.count
+            rig.transport.serverSends(text: "modulation:1,\(mode);")
+            XCTAssertEqual(rig.reports.states.count, before + 1, mode)
+        }
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+    }
+
+    func testTheRelationFollowsTheFollowedReceiver() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;modulation:0,usb;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertEqual(rig.reports.states.last?.rawMode, "USB")
+        rig.transport.serverSends(text: "active_slice:1,B;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+    }
+
+    /// TCI 2.1 4.2 has `DIGL_OFFSET` and does not say how it moves the
+    /// frequency the server reports in `digl`. The relation is stated only
+    /// with no offset reported, or 0; another withholds it, in words.
+    func testANonZeroDIGLOffsetWithholdsTheRelation() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;")
+        let before = rig.reports.states.count
+        rig.transport.serverSends(text: "digl_offset:1500;")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        XCTAssertEqual(rig.driver.rttyUnreadyReason, "The TCI server reports a DIGL offset of 1500 Hz. The TCI "
+            + "document does not say how that offset moves the frequency it reports, so this app places the RTTY "
+            + "mark only with the offset at 0 — set it to 0 in the SDR program.")
+        XCTAssertEqual(rig.reports.states.count, before + 1, "the change is published, so the app reads it")
+        rig.transport.serverSends(text: "digl_offset:0;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+        // Out of the lower data mode the offset says nothing.
+        rig.transport.serverSends(text: "digl_offset:1500;modulation:1,usb;")
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
     }
 
     // MARK: Receive audio for the built-in RTTY modem (ReceiveAudioCapable)

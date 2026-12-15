@@ -53,8 +53,16 @@ import Foundation
 ///     are delivered as mono; any other receiver's are dropped. The stream
 ///     follows the focus, except out from under a keyed play: then after it.
 ///     A receive stream keys nothing (Article 11, "RTTY").
+///   - The mode word `RTTY` is the lower data mode, `digl`, where the app's
+///     own tones put the mark 2125 Hz below the dial; `rttyDialRelation`
+///     says so while the followed receiver is in it, and only while the
+///     server has reported no `digl_offset` or 0 (TCI 2.1 4.2 has the
+///     setting and does not say how it moves the reported frequency). `DIGI`
+///     (FT8, a linked program) is `digu`, with no relation. A server's own
+///     `rtty` mode states none either, and tells the operator to type
+///     `RTTY`: no banked source says where the mark is in it.
 final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
-                            ReceiveAudioCapable, @unchecked Sendable {
+                            ReceiveAudioCapable, RTTYTonesCapable, @unchecked Sendable {
 
     static let defaultPort: UInt16 = 50001
     /// The server is a program, and normally one on this Mac.
@@ -127,6 +135,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     private struct Receiver {
         var frequencyHz: Int?
         var rawMode: String?
+        /// The server's own name for the mode, lower-cased — `digl`, `digu`
+        /// and `rtty` are all `RTTY` in `rawMode`. Set with `rawMode`.
+        var tciMode: String?
     }
 
     private let lock = NSLock()
@@ -145,6 +156,12 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     /// The server's `modulations_list`, lower-cased. Empty until it arrives.
     private var offered: Set<String> = []
     private var lastPublished: RadioState?
+    /// `digl_offset:<hz>;` as the server last reported it; nil until it does.
+    private var diglOffsetHz: Int?
+    /// The relation and the reason as last published with the state, so
+    /// what the app reads with a state report matches that report.
+    private var publishedRelation: RTTYDialRelation?
+    private var publishedUnreadyReason: String?
     private var lastWPM: Int?
     private var lastSpeedSet: Date?
     private var speedTimer: (any DispatchSourceTimer)?
@@ -272,6 +289,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             focused = nil
             offered = []
             lastPublished = nil
+            diglOffsetHz = nil
+            publishedRelation = nil
+            publishedUnreadyReason = nil
             lastWPM = nil
             lastSpeedSet = nil
         }
@@ -497,7 +517,18 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             update { $0[trx, default: Receiver()].frequencyHz = hz }
         case "modulation":
             guard args.count >= 2, let trx = receiverNumber(args[0]) else { return }
-            update { $0[trx, default: Receiver()].rawMode = TCIProtocol.appRawMode(tciName: args[1]) }
+            update {
+                $0[trx, default: Receiver()].rawMode = TCIProtocol.appRawMode(tciName: args[1])
+                $0[trx, default: Receiver()].tciMode = args[1].lowercased()
+            }
+        case "digl_offset":
+            // 4.2: `DIGL_OFFSET:arg1;`, Hz — one setting for the server.
+            guard args.count == 1, let hz = Int(args[0]) else { return }
+            lock.lock()
+            diglOffsetHz = hz
+            let state = publishableStateLocked()
+            lock.unlock()
+            if let state { onStateChange?(state) }
         case "trx":
             guard args.count >= 2, let trx = receiverNumber(args[0]) else { return }
             let on = TCIProtocol.bool(args[1])
@@ -545,18 +576,71 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     }
 
     /// The followed receiver as the app sees it; nil until it has both a
-    /// frequency and a mode, and nil when nothing changed. Caller holds the lock.
+    /// frequency and a mode, and nil when nothing changed. A change in the
+    /// RTTY relation or its reason alone counts as a change, so the app
+    /// reads them again. Caller holds the lock.
     private func publishableStateLocked() -> RadioState? {
         guard let followed = receivers[focused ?? 0], let frequency = followed.frequencyHz,
               let mode = followed.rawMode else { return nil }
         let state = RadioState(
             frequencyHz: frequency,
             rawMode: mode,
-            isTransmitting: transmitting
+            isTransmitting: transmitting,
+            dataSideband: followed.tciMode.flatMap(TCIProtocol.dataSideband(tciName:))
         )
-        guard state != lastPublished else { return nil }
+        let (relation, reason) = Self.rtty(tciMode: followed.tciMode, diglOffsetHz: diglOffsetHz)
+        guard state != lastPublished || relation != publishedRelation || reason != publishedUnreadyReason
+        else { return nil }
         lastPublished = state
+        publishedRelation = relation
+        publishedUnreadyReason = reason
         return state
+    }
+
+    // MARK: RTTY tones (RTTYTonesCapable)
+
+    /// In the lower data mode the app's tones put the mark 2125 Hz below the
+    /// dial (design 2026-12-09, "The mark frequency"). Stated only for the
+    /// followed receiver, as last published with the state.
+    var rttyDialRelation: RTTYDialRelation? { lock.withLock { publishedRelation } }
+
+    /// Always the app's own lower-sideband tones, 2125 / 2295 Hz: nothing on
+    /// this path sets others.
+    var rttyTones: RTTYTones { .lowerSideband }
+
+    var rttyUnreadyReason: String? { lock.withLock { publishedUnreadyReason } }
+
+    static let serversRTTYModeReason = "Over TCI this app's RTTY uses the lower data mode. Type RTTY in the "
+        + "call field to select it."
+
+    static func diglOffsetReason(hz: Int) -> String {
+        "The TCI server reports a DIGL offset of \(hz) Hz. The TCI document does not say how that offset moves "
+            + "the frequency it reports, so this app places the RTTY mark only with the offset at 0 — set it to 0 "
+            + "in the SDR program."
+    }
+
+    private static let markBelowDialHz = Int(RTTYTones.lowerSideband.mark)
+
+    /// The relation, or why there is none although the receiver is in an
+    /// RTTY mode:
+    ///   - `digl`: the mark 2125 Hz below the dial — unless the server has
+    ///     reported a `DIGL_OFFSET` other than 0. TCI 2.1 4.2 gives the
+    ///     setting ("Adjust the frequency offset for DIGL mode", 0–4 kHz)
+    ///     and does not say whether it moves the `VFO` the server reports
+    ///     (`docs/research/tci_sources.md`), so the relation is stated only
+    ///     with no offset reported, or 0.
+    ///   - the server's own `rtty`: no source says where the mark is in it.
+    ///   - `digu` (FT8's) and every other mode: nothing.
+    private static func rtty(tciMode: String?, diglOffsetHz: Int?) -> (RTTYDialRelation?, String?) {
+        switch tciMode {
+        case "digl":
+            if let offset = diglOffsetHz, offset != 0 { return (nil, diglOffsetReason(hz: offset)) }
+            return (.markBelowDial(hz: markBelowDialHz), nil)
+        case "rtty":
+            return (nil, serversRTTYModeReason)
+        default:
+            return (nil, nil)
+        }
     }
 
     // MARK: Speed sync

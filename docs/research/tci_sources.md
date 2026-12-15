@@ -29,6 +29,7 @@ What the driver takes from it, by section:
 | `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
 | `VFO`, `MODULATION`, `TRX` (with the `tci` source for a phone message; with no source — the examples `TRX:0,true;` and `TRX:0,false;` — for a linked program that brings its own audio), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
 | `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` — for a phone message and, since 2026-12-15, for receive audio | 4.3 |
+| `DIGL_OFFSET` — the relation to the mark is stated only with none reported, or 0 (below, *The mark*) | 4.2 |
 | `RX_AUDIO_STREAM` blocks and the DIGL/DIGU complex-versus-real rule (below, *Receive audio*) | 3.4 |
 | Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
 
@@ -61,7 +62,33 @@ receiver, a play that ends while the pane listens on that receiver unkeys and
 does not send `audio_stop`; the stream follows the focus, but not off a
 receiver a keyed play holds.
 
-**Explicitly partial — receive audio:**
+### The mark, and `DIGL_OFFSET` (read 2026-12-15)
+
+For `RTTYTonesCapable`. Read from the banked text on 2026-12-15.
+
+| What the document says | Where |
+| --- | --- |
+| `DIGL_OFFSET` — "Adjust the frequency offset for DIGL mode"; set `DIGL_OFFSET:arg1;`, read `DIGL_OFFSET;`, reply `DIGL_OFFSET:arg1;`; "arg1 — offset frequency, Hz"; "The range of values is from 0 Hz up to 4 kHz"; bidirectional control; examples `DIGL_OFFSET:1500;` | 4.2 (text lines 1406–1419) |
+| `DIGU_OFFSET` — the same for DIGU; example `DIGU_OFFSET:2200;` | 4.2 (1422–1437) |
+| Both added in TCI 1.9, 29 July 2022 | Document Control (46–54) |
+| `DIGL`, `DIGU` are mode names in `MODULATION` examples; the server's `MODULATIONS_LIST` names what it offers | 4.1, 4.2 |
+
+**What it does not say:** whether a non-zero `DIGL_OFFSET` moves the `VFO`
+the server reports in DIGL away from the suppressed carrier — that is, what
+the offset is an offset *of*. So the driver states the mark 2125 Hz below the
+reported dial in `digl` only when the server has reported no offset, or 0;
+any other value withholds the relation, with a reason naming the offset
+(`TCIRadioDriver.diglOffsetReason`). The driver does not ask for the offset;
+it uses one that a server sends. Whether AetherSDR sends `digl_offset` at all
+was not read. **Open question.**
+
+Nor does the document (or anything banked) say where the mark is in a
+server's own `rtty` mode, which AetherSDR lists (`TciProtocol.cpp` 397,
+above). The driver states no relation there and tells the operator to type
+`RTTY`, which selects `digl`.
+
+**Explicitly partial — receive audio** (all three open, **untried on the
+air**):
 
 - **Whether the first channel of a two-channel stream in DIGL/DIGU is the
   audio.** 3.4 says the two-channel stream is "a complex signal" there and

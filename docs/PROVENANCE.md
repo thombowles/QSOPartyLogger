@@ -109,7 +109,14 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   of that complex stream is the audio — the driver takes it — nor what a
   second `AUDIO_START` on a running stream does, and AetherSDR's receive-audio
   code (which receiver number it stamps on a block) was not read; see
-  [`tci_sources.md`](research/tci_sources.md), *Receive audio*. AetherSDR does not convert the spec's `^ ~ *`
+  [`tci_sources.md`](research/tci_sources.md), *Receive audio*. The mode
+  word `RTTY` selects `digl`, the document's own name, and the mark is
+  stated as 2125 Hz below the reported dial there (2026-12-15). That is the
+  app's own tones, from the design, not a claim of the document's. The
+  document has `DIGL_OFFSET` (4.2, 0–4 kHz) and **does not say whether a
+  non-zero offset moves the reported frequency**, so the relation is stated
+  only when no offset is reported, or 0 — an open question, as is where the
+  mark is in a server's own `rtty` mode (no relation stated there). AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from

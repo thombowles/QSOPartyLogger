@@ -130,7 +130,7 @@ final class TCIProtocolTests: XCTestCase {
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "CW", frequencyHz: 7_030_000, offered: all), "cw")
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "usb", frequencyHz: 7_030_000, offered: all), "usb")
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "LSB", frequencyHz: 14_200_000, offered: all), "lsb")
-        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000, offered: all), "digu")
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000, offered: all), "digl")
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "DIGI", frequencyHz: 14_080_000, offered: all), "digu")
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "AM", frequencyHz: 3_885_000, offered: all), "am")
         XCTAssertEqual(TCIProtocol.tciName(forAppMode: "FM", frequencyHz: 29_600_000, offered: all), "fm")
@@ -158,5 +158,25 @@ final class TCIProtocolTests: XCTestCase {
 
     func testAModeTheServerDidNotListIsNotSent() {
         XCTAssertNil(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000, offered: ["usb", "lsb", "cw"]))
+    }
+
+    /// `RTTY` is the lower data mode, where the app's tones put the mark
+    /// 2125 Hz below the dial; a server without `digl` gets nothing — not
+    /// the upper mode, and not its own `rtty`.
+    func testRTTYIsTheLowerDataModeOrNothing() {
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 7_080_000, offered: []), "digl")
+        XCTAssertNil(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000,
+                                         offered: ["usb", "lsb", "digu", "rtty"]))
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "DIGI", frequencyHz: 14_080_000,
+                                           offered: ["usb", "lsb", "digu", "rtty"]), "digu")
+    }
+
+    /// The sideband of the server's data modes; nil for its own `rtty` and
+    /// every other mode.
+    func testDataSidebandOfTheServersModes() {
+        XCTAssertEqual(TCIProtocol.dataSideband(tciName: "digl"), .lower)
+        XCTAssertEqual(TCIProtocol.dataSideband(tciName: "DIGU"), .upper)
+        XCTAssertNil(TCIProtocol.dataSideband(tciName: "rtty"))
+        XCTAssertNil(TCIProtocol.dataSideband(tciName: "usb"))
     }
 }
