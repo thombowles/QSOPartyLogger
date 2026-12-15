@@ -1432,6 +1432,14 @@ What to expect:
   asks for it — a short lead of silence, the clip, a short tail — unkeys, and
   stops the stream. **Esc** unkeys at once. Nothing is keyed and no audio
   stream is opened until a message asks.
+- **Receive audio for the built-in RTTY modem — not yet in use.** The
+  connection can now hand the logger the receive audio of the slice that has
+  focus (TCI's audio stream at 48 kHz; it keys nothing, follows the focus,
+  and is left running when a message ends so decoding carries on), and says
+  in words when AetherSDR sends audio in a form the decoder cannot read. **The
+  RTTY pane does not show over TCI yet**: it waits for the logger to know
+  where the mark is in TCI's RTTY mode, which is the next change. Until then
+  nothing on screen changes and no receive stream is asked for.
 
 For phone messages, in AetherSDR:
 
@@ -2320,7 +2328,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5112 unit tests**, none of which need hardware, a network or a microphone —
+**5129 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

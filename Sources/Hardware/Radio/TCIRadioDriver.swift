@@ -45,8 +45,16 @@ import Foundation
 ///     and `trx:<n>,false;`, the document's own examples. No stream is
 ///     started and a request for audio that arrives meanwhile is not
 ///     answered. Only on that program's request, never on connect.
+///   - Receive audio for the built-in RTTY modem (`ReceiveAudioCapable`):
+///     when the pane asks, and not before, `audio_samplerate:48000;` and
+///     `audio_start:<followed>;` (TCI 2.1, 4.3) — the same stream a play
+///     starts, so a play that ends while the pane shows unkeys and leaves it
+///     running. Its `RX_AUDIO_STREAM` blocks (3.4) for the followed receiver
+///     are delivered as mono; any other receiver's are dropped. The stream
+///     follows the focus, except out from under a keyed play: then after it.
+///     A receive stream keys nothing (Article 11, "RTTY").
 final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
-                            @unchecked Sendable {
+                            ReceiveAudioCapable, @unchecked Sendable {
 
     static let defaultPort: UInt16 = 50001
     /// The server is a program, and normally one on this Mac.
@@ -192,6 +200,34 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     private var transcript: [String] = []
     private static let transcriptCap = 120
 
+    /// The receive audio the pane asked for. Nil when it has not, or has
+    /// stopped it, or the stream ended on the server's side.
+    private struct ReceiveStream {
+        /// The receiver whose audio was asked for — the one followed, unless
+        /// the focus moved while a keyed play held this one.
+        var receiver: Int
+        /// Whether `.started` has been said: on the first block delivered.
+        var started = false
+        /// Whether a block for another receiver has been noted in the
+        /// transcript — once per stream, not once per block.
+        var notedOtherReceiver = false
+    }
+
+    private var receive: ReceiveStream?
+    private var receiveAudioHandler: (@Sendable ([Float]) -> Void)?
+    private var receiveAudioEventHandler: (@Sendable (ReceiveAudioEvent) -> Void)?
+
+    /// Set and cleared on the main actor, read on the transport's read
+    /// thread: both sides go through the lock. Never read while holding it.
+    var onReceiveAudio: (@Sendable ([Float]) -> Void)? {
+        get { lock.withLock { receiveAudioHandler } }
+        set { lock.withLock { receiveAudioHandler = newValue } }
+    }
+    var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)? {
+        get { lock.withLock { receiveAudioEventHandler } }
+        set { lock.withLock { receiveAudioEventHandler = newValue } }
+    }
+
     // MARK: Lifecycle
 
     func start(transport: any SerialTransport) {
@@ -221,10 +257,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         // it.
         stopTransmitAudio()
         setProgramTransmit(false)
+        // The receive stream too, while the link can still carry its stop.
+        stopReceiveAudio()
         closeLink()
         lock.withLock {
             transport = nil
             programKey = nil
+            receive = nil
             handshake = Data()
             decoder = TCIWebSocket.Decoder()
             receivers = [:]
@@ -371,6 +410,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         let messages = decoder.feed(frames)
         var broken: (play: Play, transport: any SerialTransport)?
         var brokenKey: (key: ProgramKey, transport: any SerialTransport)?
+        var brokenReceive = false
         if decoder.failed {
             // A frame that cannot be valid: nothing after it can be trusted
             // to start where a frame starts.
@@ -385,11 +425,16 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             }
             programKey = nil
             unkeyPendingSince = nil
+            brokenReceive = receive != nil
+            receive = nil
         }
         lock.unlock()
 
         for message in messages {
             handle(message)
+        }
+        if brokenReceive {
+            receiveEnded("The connection to the TCI server was lost.")
         }
         if let brokenKey {
             // The same last word for a key held for a linked program.
@@ -423,12 +468,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             // does not answer.
             send(.pong, payload)
         case .close:
-            let (ended, held): (Play?, ProgramKey?) = lock.withLock {
-                defer { programKey = nil }
-                return (takePlayLocked(), programKey)
+            let (ended, held, listening): (Play?, ProgramKey?, Bool) = lock.withLock {
+                defer { programKey = nil; receive = nil }
+                return (takePlayLocked(), programKey, receive != nil)
             }
             closeLink()
             if let ended { fail("The TCI server closed the connection.", play: ended.number) }
+            if listening { receiveEnded("The TCI server closed the connection.") }
             if held != nil {
                 note("key for a linked program lost: the TCI server closed the connection")
                 onProgramTransmitLost?("The TCI server closed the connection.")
@@ -468,6 +514,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             let state = publishableStateLocked()
             lock.unlock()
             if let state { onStateChange?(state) }
+            receiveFollowsFocus()
         case "modulations_list":
             lock.withLock { offered = Set(args.map { $0.lowercased() }) }
         case "ready":
@@ -613,6 +660,157 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         sendVoice(TCIProtocol.programKey(trx: held.receiver, on: false))
     }
 
+    // MARK: Receive audio (ReceiveAudioCapable)
+
+    /// TCI 2.1, 4.3: `AUDIO_SAMPLERATE` takes 8, 12, 24 or 48 kHz and
+    /// "applies to the receiver and the transmitter audio streams of this
+    /// client"; the driver always asks for 48 kHz, as a play does.
+    var receiveSampleRate: Double { 48_000 }
+
+    /// Asks for the followed receiver's audio: `audio_samplerate:48000;`,
+    /// `audio_start:<n>;` (4.3 — unidirectional commands, "parameters unique
+    /// to each client", 3.3). Nothing keys. A second start while the stream
+    /// is wanted writes nothing; on a link that is down, the operator is
+    /// told.
+    func startReceiveAudio() {
+        enum Outcome {
+            case down
+            case already
+            case start(Int)
+        }
+        let outcome: Outcome = lock.withLock {
+            guard link == .up else { return .down }
+            guard receive == nil else { return .already }
+            let receiver = focused ?? 0
+            receive = ReceiveStream(receiver: receiver)
+            return .start(receiver)
+        }
+        switch outcome {
+        case .down:
+            receiveEnded("Not connected to the TCI server.")
+        case .already:
+            break
+        case .start(let receiver):
+            note("receive audio asked for on receiver \(receiver)")
+            sendVoice(TCIProtocol.audioRate48k)
+            sendVoice(TCIProtocol.audioStart(trx: receiver))
+        }
+    }
+
+    /// Stops the stream and says `.stopped`. A keyed play on the same
+    /// receiver keeps the stream until it ends — its own unkey stops it
+    /// then. Nothing when the stream was not wanted.
+    func stopReceiveAudio() {
+        let stopped: (receiver: Int, held: Bool)? = lock.withLock {
+            guard let stream = receive else { return nil }
+            receive = nil
+            return (stream.receiver, keyedPlayHoldsLocked(stream.receiver))
+        }
+        guard let stopped else { return }
+        if stopped.held {
+            note("receive audio no longer wanted; the stream stops when the message on receiver "
+                 + "\(stopped.receiver) ends")
+        } else {
+            sendVoice(TCIProtocol.audioStop(trx: stopped.receiver))
+        }
+        onReceiveAudioEvent?(.stopped)
+    }
+
+    /// Whether a play that has keyed is holding this receiver. Caller holds
+    /// the lock.
+    private func keyedPlayHoldsLocked(_ receiver: Int) -> Bool {
+        guard let play else { return false }
+        return play.keySent && play.receiver == receiver
+    }
+
+    /// Moves the stream to the followed receiver if the focus has gone
+    /// elsewhere — but not out from under a keyed play on the receiver it
+    /// is on; the play's unkey calls this again.
+    private func receiveFollowsFocus() {
+        let move: (from: Int, to: Int)? = lock.withLock {
+            guard link == .up, var stream = receive else { return nil }
+            let target = focused ?? 0
+            guard stream.receiver != target, !keyedPlayHoldsLocked(stream.receiver) else { return nil }
+            let from = stream.receiver
+            stream.receiver = target
+            stream.notedOtherReceiver = false
+            receive = stream
+            return (from, target)
+        }
+        guard let move else { return }
+        note("receive audio follows the focus from receiver \(move.from) to \(move.to)")
+        sendVoice(TCIProtocol.audioStop(trx: move.from))
+        sendVoice(TCIProtocol.audioStart(trx: move.to))
+    }
+
+    /// An `RX_AUDIO_STREAM` block (3.4). Delivered as mono when the pane
+    /// wants audio and the block is the followed receiver's; the first one
+    /// delivered says `.started`. One the app cannot read ends the stream
+    /// with words, once.
+    private func receiveBlock(_ data: Data, header: TCIAudioFrame.Header) {
+        enum Outcome {
+            case drop
+            case otherReceiver(following: Int)
+            case deliver([Float], first: Bool)
+            case unusable(stop: Int?)
+        }
+        let outcome: Outcome = lock.withLock {
+            guard var stream = receive else { return .drop }
+            guard header.receiver == UInt32(stream.receiver) else {
+                guard !stream.notedOtherReceiver else { return .drop }
+                stream.notedOtherReceiver = true
+                receive = stream
+                return .otherReceiver(following: stream.receiver)
+            }
+            guard let mono = TCIAudioFrame.rxMono(data, header: header) else {
+                receive = nil
+                return .unusable(stop: keyedPlayHoldsLocked(stream.receiver) ? nil : stream.receiver)
+            }
+            let first = !stream.started
+            stream.started = true
+            receive = stream
+            return .deliver(mono, first: first)
+        }
+        switch outcome {
+        case .drop:
+            break
+        case .otherReceiver(let following):
+            note("← receive audio for receiver \(header.receiver) while following \(following): dropped")
+        case .deliver(let mono, let first):
+            if first {
+                note("← first receive audio: \(header.length) samples, \(header.channels) channels")
+                onReceiveAudioEvent?(.started)
+            }
+            onReceiveAudio?(mono)
+        case .unusable(let stop):
+            if let stop { sendVoice(TCIProtocol.audioStop(trx: stop)) }
+            receiveEnded(Self.unreadableReceiveAudio(header))
+        }
+    }
+
+    /// What the operator is told when receive audio arrives in a layout the
+    /// decoder cannot take.
+    static func unreadableReceiveAudio(_ header: TCIAudioFrame.Header) -> String {
+        // 3.4, `enum SampleType`.
+        let format: String
+        switch header.format {
+        case 0: format = "int16"
+        case 1: format = "int24"
+        case 2: format = "int32"
+        case TCIAudioFrame.float32: format = "float32"
+        default: format = "sample format \(header.format)"
+        }
+        let channels = header.channels == 1 ? "1 channel" : "\(header.channels) channels"
+        return "The TCI server sent receive audio in a form this app cannot read: \(header.sampleRate) Hz, "
+            + "\(format), \(channels), \(header.length) samples. The app reads 48000 Hz float32."
+    }
+
+    /// The stream is over on the server's side, or could not start: say why.
+    private func receiveEnded(_ reason: String) {
+        note("receive audio failed: \(reason)")
+        onReceiveAudioEvent?(.failed(reason))
+    }
+
     // MARK: Transmit audio (AudioStreamTransmitCapable)
 
     var transmitSampleRate: Double { 48_000 }
@@ -688,12 +886,17 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         return play
     }
 
-    /// A binary frame from the server. Only a request for transmit audio
-    /// while a play is in flight means anything: `audio_start` also starts
-    /// the receive audio coming this way, and that is dropped here.
+    /// A binary frame from the server: receive audio, or a request for
+    /// transmit audio. Receive audio is delivered only while the pane wants
+    /// it (`audio_start` for a play brings it too, and then it is dropped);
+    /// a request is answered only while a play is in flight.
     private func handleBinary(_ data: Data) {
-        guard let header = TCIAudioFrame.parseHeader(data),
-              header.type == TCIAudioFrame.StreamType.txChrono.rawValue else { return }
+        guard let header = TCIAudioFrame.parseHeader(data) else { return }
+        if header.type == TCIAudioFrame.StreamType.rxAudio.rawValue {
+            receiveBlock(data, header: header)
+            return
+        }
+        guard header.type == TCIAudioFrame.StreamType.txChrono.rawValue else { return }
         lock.lock()
         // Whichever receiver number the request carries: the server routes
         // the key itself, there is one transmitter, and this is the only
@@ -882,11 +1085,21 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     }
 
     /// Unkeys and stops the audio stream, and remembers that the server has
-    /// yet to confirm it.
+    /// yet to confirm it. The stream is left running when the pane is
+    /// listening to that receiver — and if the focus moved while the play
+    /// held it, the pane's audio moves now.
     private func unkey(_ receiver: Int) {
-        lock.withLock { unkeyPendingSince = .now() }
+        let listening: Bool = lock.withLock {
+            unkeyPendingSince = .now()
+            return receive?.receiver == receiver
+        }
         sendVoice(TCIProtocol.key(trx: receiver, on: false))
-        sendVoice(TCIProtocol.audioStop(trx: receiver))
+        if listening {
+            note("receive audio kept running on receiver \(receiver)")
+        } else {
+            sendVoice(TCIProtocol.audioStop(trx: receiver))
+        }
+        receiveFollowsFocus()
     }
 
     /// A command on the voice path: sent and noted. `transport` is given

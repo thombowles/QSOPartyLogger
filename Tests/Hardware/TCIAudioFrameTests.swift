@@ -114,4 +114,66 @@ final class TCIAudioFrameTests: XCTestCase {
         // A length no audio block has: refused rather than allocated.
         XCTAssertFalse(TCIAudioFrame.canAnswer(try header(Self.header(length: 0x4000_0000))))
     }
+
+    // MARK: Receive audio (`RX_AUDIO_STREAM`)
+
+    /// An `RX_AUDIO_STREAM` block as a server sends it: the header (type 1)
+    /// and `samples` as little-endian float32, in the order given — for two
+    /// channels, interleaved.
+    static func rxBlock(receiver: UInt32 = 1, sampleRate: UInt32 = 48_000, format: UInt32 = 3,
+                        channels: UInt32 = 2, length: UInt32? = nil, samples: [Float]) -> Data {
+        var data = header(receiver: receiver, sampleRate: sampleRate, format: format,
+                          length: length ?? UInt32(samples.count), type: 1, channels: channels)
+        for sample in samples {
+            let bits = sample.bitPattern
+            data.append(contentsOf: [UInt8(bits & 0xFF), UInt8((bits >> 8) & 0xFF),
+                                     UInt8((bits >> 16) & 0xFF), UInt8((bits >> 24) & 0xFF)])
+        }
+        return data
+    }
+
+    private func rxMono(_ data: Data) -> [Float]? {
+        guard let header = TCIAudioFrame.parseHeader(data) else { return nil }
+        return TCIAudioFrame.rxMono(data, header: header)
+    }
+
+    func testRxMonoOneChannelIsTheSamples() {
+        XCTAssertEqual(rxMono(Self.rxBlock(channels: 1, samples: [0.1, -0.2, 0.3, -0.4])), [0.1, -0.2, 0.3, -0.4])
+    }
+
+    /// Section 3.4: `length` counts samples across the channels, so a
+    /// two-channel block of six holds three frames. The first of each pair
+    /// is taken (`verified: partial` — `tci_sources.md`).
+    func testRxMonoTwoChannelsTakesTheFirstOfEachPair() {
+        XCTAssertEqual(rxMono(Self.rxBlock(channels: 2, samples: [0.1, -0.1, 0.2, -0.2, 0.3, -0.3])),
+                       [0.1, 0.2, 0.3])
+    }
+
+    /// The C struct in 3.4 ends in a fixed `data[16384]`; a server that sends
+    /// the whole struct sends padding after the samples. `length` says how
+    /// many there are. And a block inside a larger buffer reads from its own
+    /// start.
+    func testRxMonoReadsLengthSamplesAndNoMore() {
+        let padded = Self.rxBlock(channels: 1, samples: [0.5, 0.25]) + Data(repeating: 0x7F, count: 40)
+        XCTAssertEqual(rxMono(padded), [0.5, 0.25])
+        let inside = Data([0xAA, 0xBB, 0xCC]) + Self.rxBlock(channels: 1, samples: [0.75])
+        XCTAssertEqual(rxMono(inside.dropFirst(3)), [0.75])
+    }
+
+    /// Anything else would be decoded as noise: nil, so the driver says so
+    /// in words instead.
+    func testRxMonoRefusesWhatItCannotUse() {
+        let four: [Float] = [0.1, 0.2, 0.3, 0.4]
+        XCTAssertNil(rxMono(Self.rxBlock(sampleRate: 44_100, samples: four)), "not 48 kHz")
+        XCTAssertNil(rxMono(Self.rxBlock(sampleRate: 12_000, samples: four)), "not 48 kHz")
+        XCTAssertNil(rxMono(Self.rxBlock(format: 0, samples: four)), "int16")
+        XCTAssertNil(rxMono(Self.rxBlock(format: 2, samples: four)), "int32")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 0, samples: four)), "no channels")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 3, samples: [0.1, 0.2, 0.3])), "three channels")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 1, samples: [])), "zero length")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 2, samples: [0.1, 0.2, 0.3])), "odd length in two channels")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 1, length: 5, samples: four)), "payload shorter than length")
+        XCTAssertNil(rxMono(Self.rxBlock(channels: 1, length: 0x4000_0000, samples: four)),
+                     "a length no block has is refused, not allocated")
+    }
 }

@@ -28,8 +28,62 @@ What the driver takes from it, by section:
 | The `Stream` block header, `StreamType`, `SampleType`; `length` counts real samples across channels; `TX_CHRONO` asks, `TX_AUDIO_STREAM` answers | 3.4 |
 | `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
 | `VFO`, `MODULATION`, `TRX` (with the `tci` source for a phone message; with no source — the examples `TRX:0,true;` and `TRX:0,false;` — for a linked program that brings its own audio), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
-| `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` | 4.3 |
+| `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` — for a phone message and, since 2026-12-15, for receive audio | 4.3 |
+| `RX_AUDIO_STREAM` blocks and the DIGL/DIGU complex-versus-real rule (below, *Receive audio*) | 3.4 |
 | Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
+
+### Receive audio (read 2026-12-15)
+
+For `ReceiveAudioCapable` — the built-in RTTY modem's receive audio. Read from
+the banked text on 2026-12-15; nothing re-fetched.
+
+| What the document says | Where |
+| --- | --- |
+| The `Stream` header carries `receiver`, `sample_rate`, `format`, `length`, `type`, `channels`; `RX_AUDIO_STREAM = 1` is "Receiver audio stream"; `SampleType` `INT16 = 0`, `INT24 = 1`, `INT32 = 2`, `FLOAT32 = 3`; the struct ends in a fixed `uint8_t data[16384]` | 3.4 (text lines 399–438) |
+| `length` is "the number of real samples" across the channels, so frames are `length / channels` (said of the IQ stream; the receive audio stream "completely duplicates the IQ stream" apart from what a client may set) | 3.4 (441–452) |
+| The receive audio stream's channel count, sample format and samples per packet are the client's to set | 3.4 (447–452) |
+| "When DIGL/DIGU modes are selected, a complex signal will be transmitted if the number of channels is 2, but if the number of channels is 1 then it's going to be a real signal" | 3.4 (454–455) |
+| The packet counter is "kept separately for the RX audio stream and the TX_CHRONO stream and is reset when switching between TX and RX" | 3.4 (417–420) |
+| Unidirectional commands control "parameters unique to each client, such as enabling audio streaming" | 3.3 (389–390) |
+| `AUDIO_SAMPLERATE:<hz>;` — 8, 12, 24 or 48 kHz; "applies to the receiver and the transmitter audio streams of this client"; an unsupported value is ignored | 4.3 (1545–1565) |
+| `AUDIO_START:<receiver>;` "Start LF audio stream"; `AUDIO_STOP:<receiver>;` "Stop LF audio stream" — one command each, per receiver, for the client's audio; nothing separates a receive stream from a transmit one | 4.3 (1597–1617) |
+| `AUDIO_STREAM_SAMPLE_TYPE` default float32; `AUDIO_STREAM_CHANNELS` 1 or 2, default 2; `AUDIO_STREAM_SAMPLES` 100–2048, 2048 at 48 kHz by default | 4.3 (1738–1815) |
+
+What the driver does with it: on the pane's start, `audio_samplerate:48000;`
+then `audio_start:<followed receiver>;` and nothing else (sample type and
+channels left at the document's defaults, float32 and 2); a block whose
+`type` is 1 and whose `receiver` is the one asked for is read by
+`TCIAudioFrame.rxMono` — 48 kHz, float32, 1 or 2 channels, a whole number of
+frames, the payload holding `length` samples (bytes after them ignored, for
+the padded struct) — and anything else is refused with words, once, and the
+stream stopped. Because `AUDIO_START`/`AUDIO_STOP` are one stream per
+receiver, a play that ends while the pane listens on that receiver unkeys and
+does not send `audio_stop`; the stream follows the focus, but not off a
+receiver a keyed play holds.
+
+**Explicitly partial — receive audio:**
+
+- **Whether the first channel of a two-channel stream in DIGL/DIGU is the
+  audio.** 3.4 says the two-channel stream is "a complex signal" there and
+  does not say whether that is the audio with its quadrature beside it (the
+  first channel then being the audio itself) or something else. The driver
+  takes the first of each pair. `verified: partial` until a real RTTY signal
+  through a server decodes; asking for one channel
+  (`AUDIO_STREAM_CHANNELS:1;`, which 3.4 says gives "a real signal") is the
+  remedy if it does not, left out for now because 4.3 does not say whether
+  that setting also changes the layout a `TX_CHRONO` asks for.
+- **Whether a server stamps receive blocks with the receiver asked for.** The
+  header has a `receiver` field (3.4) and the driver drops a block for any
+  other receiver. AetherSDR's own receive-audio code was not read; its
+  transmit requests carry the keyed number (above). If AetherSDR stamps
+  receive blocks otherwise, nothing reaches the pane and the transcript says
+  `receive audio for receiver <n> while following <m>: dropped`, once.
+- **What a second `AUDIO_START` on a stream already running does.** A play
+  with the pane showing sends the same three commands as one without it, so
+  the stream gets an `audio_start` it already has. The document does not say;
+  the driver relies on it changing nothing.
+- **Nothing here was captured from a running server.** The receive blocks in
+  `TCIRadioDriverTests` are built from 3.4's struct.
 
 Two places where the document is silent, stated so nobody assumes:
 

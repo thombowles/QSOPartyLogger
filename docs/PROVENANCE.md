@@ -100,7 +100,16 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   It confirms a client's own unkey with `trx:<n>,false;` once the radio is in
   receive (3011–3034, 6063–6078), so the driver holds a message asked for in
   that window until the confirmation comes rather than read it as a refusal.
-  **Whether AetherSDR carries that audio over SmartLink is untried**. AetherSDR does not convert the spec's `^ ~ *`
+  **Whether AetherSDR carries that audio over SmartLink is untried**.
+  Receive audio for the built-in RTTY modem (2026-12-15) is the banked
+  document alone: `AUDIO_SAMPLERATE` and `AUDIO_START`/`AUDIO_STOP` (4.3), the
+  `RX_AUDIO_STREAM` block and its layout (3.4), and 3.4's rule that in
+  DIGL/DIGU a two-channel stream is complex and a one-channel stream real.
+  **Explicitly partial:** the document does not say whether the first channel
+  of that complex stream is the audio — the driver takes it — nor what a
+  second `AUDIO_START` on a running stream does, and AetherSDR's receive-audio
+  code (which receiver number it stamps on a block) was not read; see
+  [`tci_sources.md`](research/tci_sources.md), *Receive audio*. AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from

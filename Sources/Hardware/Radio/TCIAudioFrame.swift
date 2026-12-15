@@ -1,8 +1,9 @@
 import Foundation
 
 /// The block header TCI puts in front of audio in a binary WebSocket frame,
-/// and the one block the app builds: transmit audio, answering a server's
-/// request for it.
+/// the one block the app builds — transmit audio, answering a server's
+/// request for it — and the one it reads: receive audio, for the built-in
+/// RTTY modem.
 ///
 /// *TCI Protocol 2.1*, Expert Electronics, September 2026, section 3.4 — the
 /// `Stream` struct: sixteen `uint32_t` fields (64 bytes), then the samples.
@@ -70,6 +71,37 @@ enum TCIAudioFrame {
             && (chrono.channels == 1 || chrono.channels == 2)
             && chrono.length > 0 && chrono.length <= maxLength
             && chrono.length % chrono.channels == 0
+    }
+
+    /// The samples of an `RX_AUDIO_STREAM` block, one per frame: nil unless
+    /// the block is 48 kHz float32 in one or two channels, its `length` is a
+    /// whole number of frames no larger than `maxLength`, and the bytes after
+    /// the header hold that many samples. Anything else would reach the
+    /// decoder as noise.
+    ///
+    /// 3.4: `length` counts samples across all channels. Bytes after the
+    /// `length` samples are ignored — the document's C struct ends in a fixed
+    /// `data[16384]`, so a server sending the whole struct pads.
+    ///
+    /// For two channels the first of each pair is taken. **`verified:
+    /// partial`:** 3.4 says that in DIGL/DIGU a two-channel stream is "a
+    /// complex signal" and a one-channel stream a real one, and does not say
+    /// whether the first channel of that complex signal is the audio itself
+    /// (`docs/research/tci_sources.md`, "Receive audio").
+    static func rxMono(_ data: Data, header: Header) -> [Float]? {
+        guard header.sampleRate == 48_000, header.format == float32,
+              header.channels == 1 || header.channels == 2,
+              header.length > 0, header.length <= maxLength, header.length % header.channels == 0
+        else { return nil }
+        let count = Int(header.length)
+        let channels = Int(header.channels)
+        guard data.count >= headerSize + count * 4 else { return nil }
+        return data.withUnsafeBytes { raw -> [Float] in
+            stride(from: 0, to: count, by: channels).map { index in
+                let bits = raw.loadUnaligned(fromByteOffset: headerSize + index * 4, as: UInt32.self)
+                return Float(bitPattern: UInt32(littleEndian: bits))
+            }
+        }
     }
 
     /// One `TX_AUDIO_STREAM` block answering `chrono`, in the layout that

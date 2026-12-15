@@ -108,6 +108,14 @@ final class TCIRadioDriverTests: XCTestCase {
         var events: [TransmitAudioEvent] { lock.withLock { _events } }
         /// The play number each event in `events` named.
         var plays: [Int] { lock.withLock { _plays } }
+
+        private var _received: [[Float]] = []
+        private var _receiveEvents: [ReceiveAudioEvent] = []
+        func addReceived(_ samples: [Float]) { lock.withLock { _received.append(samples) } }
+        func add(_ event: ReceiveAudioEvent) { lock.withLock { _receiveEvents.append(event) } }
+        /// Each delivery of receive audio, in order.
+        var received: [[Float]] { lock.withLock { _received } }
+        var receiveEvents: [ReceiveAudioEvent] { lock.withLock { _receiveEvents } }
     }
 
     /// A clock the test moves by hand.
@@ -137,6 +145,8 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.driver.onStateChange = { [reports = rig.reports] in reports.add($0) }
         rig.driver.onKeyerSpeedChange = { [reports = rig.reports] in reports.add($0) }
         rig.driver.onTransmitAudioEvent = { [reports = rig.reports] in reports.add($0, $1) }
+        rig.driver.onReceiveAudio = { [reports = rig.reports] in reports.addReceived($0) }
+        rig.driver.onReceiveAudioEvent = { [reports = rig.reports] in reports.add($0) }
         addTeardownBlock { [driver = rig.driver] in driver.stop() }
         return rig
     }
@@ -1177,7 +1187,8 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(rig.transport.clientTexts, ["cw_macros_speed;"], "nothing is asked once nothing is missing")
     }
 
-    /// `audio_start` also starts the receive audio coming this way.
+    /// `audio_start` also starts the receive audio coming this way. With the
+    /// pane not asking for it, it is dropped, and a malformed block too.
     func testReceiveAudioFramesAreDiscarded() {
         let rig = readyDriver()
         rig.driver.transmitAudio(clip, play: 1)
@@ -1232,6 +1243,249 @@ final class TCIRadioDriverTests: XCTestCase {
             rig.driver.stopTransmitAudio()
         }
         XCTAssertEqual(rig.driver.transmitAudioTranscript.count, 120)
+    }
+
+    // MARK: Receive audio for the built-in RTTY modem (ReceiveAudioCapable)
+
+    /// An `RX_AUDIO_STREAM` block in a binary frame, as the server sends it.
+    private func rx(receiver: UInt32 = 1, sampleRate: UInt32 = 48_000, format: UInt32 = 3,
+                    channels: UInt32 = 2, _ samples: [Float]) -> Data {
+        MockTCITransport.serverFrame(.binary, TCIAudioFrameTests.rxBlock(
+            receiver: receiver, sampleRate: sampleRate, format: format, channels: channels, samples: samples))
+    }
+
+    private static let stereo: [Float] = [0.1, -0.1, 0.2, -0.2]
+
+    /// Article 11: a receive stream may open without a key, but only when
+    /// the pane asks — never because the link came up. And a block the
+    /// server sends unasked is not delivered.
+    func testNothingIsAskedForOnConnect() {
+        let rig = connectedDriver()
+        rig.transport.serverSends(text: Self.initialState)
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        for text in rig.transport.clientTexts {
+            XCTAssertFalse(text.hasPrefix("audio_start"), "'\(text)' was sent with nothing asking for it")
+            XCTAssertFalse(text.hasPrefix("audio_samplerate"), "'\(text)' was sent with nothing asking for it")
+        }
+        XCTAssertEqual(rig.reports.received, [])
+        XCTAssertEqual(rig.reports.receiveEvents, [])
+    }
+
+    /// TCI 2.1 4.3: `AUDIO_SAMPLERATE` sets this client's audio rate,
+    /// `AUDIO_START:<receiver>` starts its audio. The receiver is the one
+    /// followed — receiver 1, which has focus in the initial state.
+    func testStartingReceiveAsksForAudioOnTheFollowedReceiver() {
+        let rig = readyDriver()
+        XCTAssertEqual(rig.driver.receiveSampleRate, 48_000)
+        rig.driver.startReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_samplerate:48000;", "audio_start:1;"])
+        rig.driver.startReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_samplerate:48000;", "audio_start:1;"],
+                       "a second start changes nothing")
+        XCTAssertEqual(rig.reports.receiveEvents, [], "started is said when audio arrives, not when asked for")
+    }
+
+    func testReceiveFramesAreDelivered() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        let asked = rig.transport.clientFrames.count
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        XCTAssertEqual(rig.reports.received, [[0.1, 0.2]], "two channels: the first of each pair")
+        XCTAssertEqual(rig.reports.receiveEvents, [.started])
+        rig.transport.serverSends(raw: rx(channels: 1, [0.3, 0.4]))
+        XCTAssertEqual(rig.reports.received, [[0.1, 0.2], [0.3, 0.4]])
+        XCTAssertEqual(rig.reports.receiveEvents, [.started], "started once")
+        XCTAssertEqual(rig.transport.clientFrames.count, asked, "receive audio is not answered")
+    }
+
+    func testFramesForAnotherReceiverAreDropped() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(receiver: 0, Self.stereo))
+        XCTAssertEqual(rig.reports.received, [])
+        XCTAssertEqual(rig.reports.receiveEvents, [])
+        rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo))
+        XCTAssertEqual(rig.reports.received, [[0.1, 0.2]])
+    }
+
+    /// Audio the app cannot read would reach the decoder as noise. The
+    /// operator is told what came instead, once; nothing is delivered, and
+    /// the stream is stopped.
+    func testAnUnusableFrameFailsWithWords() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(sampleRate: 44_100, Self.stereo))
+        let rate = "The TCI server sent receive audio in a form this app cannot read: 44100 Hz, float32, "
+            + "2 channels, 4 samples. The app reads 48000 Hz float32."
+        XCTAssertEqual(rig.reports.receiveEvents, [.failed(rate)])
+        XCTAssertEqual(rig.reports.received, [])
+        XCTAssertEqual(rig.transport.clientTexts.last, "audio_stop:1;")
+        rig.transport.serverSends(raw: rx(sampleRate: 44_100, Self.stereo))
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        XCTAssertEqual(rig.reports.receiveEvents, [.failed(rate)], "said once")
+        XCTAssertEqual(rig.reports.received, [], "nothing after the failure")
+
+        let other = readyDriver()
+        other.driver.startReceiveAudio()
+        other.transport.serverSends(raw: rx(format: 0, Self.stereo))
+        XCTAssertEqual(other.reports.receiveEvents, [.failed(
+            "The TCI server sent receive audio in a form this app cannot read: 48000 Hz, int16, "
+                + "2 channels, 4 samples. The app reads 48000 Hz float32.")])
+        XCTAssertEqual(other.reports.received, [])
+    }
+
+    /// Review focus 1. The pane keeps decoding after every message: the end
+    /// of a play unkeys and leaves the audio stream the pane is using.
+    func testAMessageEndingKeepsReceiveAudio() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        rig.transport.clearWritten()
+        rig.driver.transmitAudio(clip, play: 1)
+        for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        XCTAssertEqual(rig.transport.clientTexts,
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;", "trx:1,false;"],
+                       "unkeyed, and the audio left running")
+        rig.transport.serverSends(text: "trx:1,false;")
+        rig.transport.serverSends(raw: rx(channels: 1, [0.5]))
+        XCTAssertEqual(rig.reports.received.last, [0.5])
+        XCTAssertEqual(rig.reports.receiveEvents, [.started])
+    }
+
+    /// The present behaviour: a message with no receive wanted stops the
+    /// audio it started — also after the pane came and went.
+    func testAMessageWithNoReceiveStillStopsAudio() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.driver.stopReceiveAudio()
+        rig.transport.clearWritten()
+        rig.driver.transmitAudio(clip, play: 1)
+        for _ in 0..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.transport.clientTexts,
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;", "trx:1,false;",
+                        "audio_stop:1;"])
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+    }
+
+    /// The pane going mid-message must not take the audio out from under
+    /// the message; the stream stops when the message ends.
+    func testStoppingReceiveDuringAMessageLeavesTheMessage() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.driver.transmitAudio(clip, play: 1)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.clearWritten()
+        rig.driver.stopReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts, [], "no audio_stop while the message is going out")
+        XCTAssertEqual(rig.reports.receiveEvents, [.stopped])
+        for _ in 1..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        XCTAssertEqual(binaryFrames(rig.transport).count, Self.chronosForTheClip - 1)
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,false;", "audio_stop:1;"])
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        XCTAssertEqual(rig.reports.received, [])
+    }
+
+    /// Review focus 2. The audio follows the followed receiver — but not out
+    /// from under a message keyed on the old one: then it moves after it.
+    func testFocusMovingMovesTheAudio() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.clearWritten()
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_stop:1;", "audio_start:0;"])
+        rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo))
+        XCTAssertEqual(rig.reports.received, [], "the old receiver's audio is not decoded")
+        rig.transport.serverSends(raw: rx(receiver: 0, Self.stereo))
+        XCTAssertEqual(rig.reports.received, [[0.1, 0.2]])
+
+        rig.driver.transmitAudio(clip, play: 1)
+        rig.transport.serverSends(raw: chrono(receiver: 0))
+        rig.transport.clearWritten()
+        rig.transport.serverSends(text: "active_slice:1,B;")
+        XCTAssertEqual(rig.transport.clientTexts, [], "nothing moves while receiver 0 is keyed")
+        for _ in 1..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono(receiver: 0)) }
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:0,false;", "audio_stop:0;", "audio_start:1;"])
+        rig.transport.serverSends(raw: rx(receiver: 1, channels: 1, [0.9]))
+        XCTAssertEqual(rig.reports.received.last, [0.9])
+        XCTAssertEqual(rig.reports.receiveEvents, [.started])
+    }
+
+    func testTheServerClosingStopsReceive() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: Data([0x88, 0x00]))
+        XCTAssertEqual(rig.reports.receiveEvents, [.failed("The TCI server closed the connection.")])
+        let written = rig.transport.clientFrames.count
+        rig.driver.startReceiveAudio()
+        XCTAssertEqual(rig.reports.receiveEvents, [.failed("The TCI server closed the connection."),
+                                                   .failed("Not connected to the TCI server.")])
+        XCTAssertEqual(rig.transport.clientFrames.count, written, "nothing is written on a link that is down")
+
+        // A stream that stops making sense ends receive the same way.
+        let broken = readyDriver()
+        broken.driver.startReceiveAudio()
+        broken.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
+        XCTAssertEqual(broken.reports.receiveEvents, [.failed("The connection to the TCI server was lost.")])
+    }
+
+    func testStoppingReceiveStopsAudio() {
+        let rig = readyDriver()
+        rig.driver.stopReceiveAudio()
+        XCTAssertEqual(rig.transport.clientFrames, [], "stopping what was never started writes nothing")
+        XCTAssertEqual(rig.reports.receiveEvents, [])
+
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        rig.driver.stopReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_samplerate:48000;", "audio_start:1;", "audio_stop:1;"])
+        XCTAssertEqual(rig.reports.receiveEvents, [.started, .stopped])
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        XCTAssertEqual(rig.reports.received.count, 1, "nothing after the stop")
+        rig.driver.stopReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts.count, 3)
+        XCTAssertEqual(rig.reports.receiveEvents, [.started, .stopped])
+    }
+
+    /// Disconnecting stops the stream while the link can still carry it.
+    func testDisconnectStopsReceiveBeforeClosing() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.driver.stop()
+        XCTAssertEqual(rig.transport.clientMessages.suffix(2), [.text("audio_stop:1;"), .close])
+        XCTAssertEqual(rig.reports.receiveEvents, [.stopped])
+    }
+
+    /// A message with the pane showing goes out byte for byte as one without
+    /// it: the same three commands, the same answer to every request,
+    /// whatever receive audio arrives in between. Only the stream is left
+    /// running at the end.
+    func testAPlayWithReceiveOnIsAnsweredTheSame() {
+        let plain = readyDriver()
+        plain.driver.transmitAudio(clip, play: 7)
+        for _ in 0..<Self.chronosForTheClip { plain.transport.serverSends(raw: chrono()) }
+
+        let receiving = readyDriver()
+        receiving.driver.startReceiveAudio()
+        receiving.transport.serverSends(raw: rx(Self.stereo))
+        receiving.transport.clearWritten()
+        receiving.driver.transmitAudio(clip, play: 7)
+        for _ in 0..<Self.chronosForTheClip {
+            receiving.transport.serverSends(raw: rx(Self.stereo))
+            receiving.transport.serverSends(raw: chrono())
+        }
+
+        XCTAssertEqual(binaryFrames(receiving.transport), binaryFrames(plain.transport))
+        XCTAssertEqual(binaryFrames(plain.transport).count, Self.chronosForTheClip)
+        XCTAssertEqual(receiving.reports.events, plain.reports.events)
+        XCTAssertEqual(receiving.reports.plays, plain.reports.plays)
+        XCTAssertEqual(plain.transport.clientTexts,
+                       ["audio_samplerate:48000;", "audio_start:1;", "trx:1,true,tci;", "trx:1,false;",
+                        "audio_stop:1;"])
+        XCTAssertEqual(receiving.transport.clientTexts, Array(plain.transport.clientTexts.dropLast()))
+        XCTAssertEqual(receiving.reports.received.count, Self.chronosForTheClip + 1)
     }
 
     // MARK: Descriptor
