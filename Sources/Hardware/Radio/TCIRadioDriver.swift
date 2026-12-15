@@ -228,7 +228,17 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         /// Whether a block for another receiver has been noted in the
         /// transcript — once per stream, not once per block.
         var notedOtherReceiver = false
+        /// Blocks for other receivers since the stream started or last
+        /// moved, and whether one for `receiver` has come in that time.
+        var otherReceiverBlocks = 0
+        var heardFollowed = false
     }
+
+    /// Blocks for other receivers, with none for the one followed, after
+    /// which the stream is ended with words: about a second of 48 kHz audio
+    /// in AetherSDR-sized blocks (2048 samples, 4.3's default), and the
+    /// driver's own number.
+    static let otherReceiverBlockLimit = 50
 
     private var receive: ReceiveStream?
     private var receiveAudioHandler: (@Sendable ([Float]) -> Void)?
@@ -818,6 +828,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             let from = stream.receiver
             stream.receiver = target
             stream.notedOtherReceiver = false
+            stream.otherReceiverBlocks = 0
+            stream.heardFollowed = false
             receive = stream
             return (from, target)
         }
@@ -830,34 +842,52 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     /// An `RX_AUDIO_STREAM` block (3.4). Delivered as mono when the pane
     /// wants audio and the block is the followed receiver's; the first one
     /// delivered says `.started`. One the app cannot read ends the stream
-    /// with words, once.
+    /// with words, once. Blocks for another receiver are dropped; if
+    /// `otherReceiverBlockLimit` of them come and none for the receiver
+    /// followed, the stream is ended with words too, once.
+    ///
+    /// The block is read before the lock is taken — the decode is the
+    /// costly part, and pure; only the bookkeeping is done under it.
     private func receiveBlock(_ data: Data, header: TCIAudioFrame.Header) {
         enum Outcome {
             case drop
             case otherReceiver(following: Int)
+            case onlyOtherReceiver(following: Int, stop: Int?)
             case deliver([Float], first: Bool)
             case unusable(stop: Int?)
         }
+        let decoded = TCIAudioFrame.rxMono(data, header: header)
         let outcome: Outcome = lock.withLock {
             guard var stream = receive else { return .drop }
             guard header.receiver == UInt32(stream.receiver) else {
-                guard !stream.notedOtherReceiver else { return .drop }
+                stream.otherReceiverBlocks += 1
+                if !stream.heardFollowed, stream.otherReceiverBlocks >= Self.otherReceiverBlockLimit {
+                    receive = nil
+                    return .onlyOtherReceiver(following: stream.receiver,
+                                              stop: keyedPlayHoldsLocked(stream.receiver) ? nil : stream.receiver)
+                }
+                let first = !stream.notedOtherReceiver
                 stream.notedOtherReceiver = true
                 receive = stream
-                return .otherReceiver(following: stream.receiver)
+                return first ? .otherReceiver(following: stream.receiver) : .drop
             }
-            guard let mono = TCIAudioFrame.rxMono(data, header: header) else {
+            guard let mono = decoded else {
                 receive = nil
                 return .unusable(stop: keyedPlayHoldsLocked(stream.receiver) ? nil : stream.receiver)
             }
             let first = !stream.started
             stream.started = true
+            stream.heardFollowed = true
             receive = stream
             return .deliver(mono, first: first)
         }
         switch outcome {
         case .drop:
             break
+        case .onlyOtherReceiver(let following, let stop):
+            if let stop { sendVoice(TCIProtocol.audioStop(trx: stop)) }
+            receiveEnded("The TCI server is sending receive audio for receiver \(header.receiver), not receiver "
+                         + "\(following) which this app follows.")
         case .otherReceiver(let following):
             note("← receive audio for receiver \(header.receiver) while following \(following): dropped")
         case .deliver(let mono, let first):

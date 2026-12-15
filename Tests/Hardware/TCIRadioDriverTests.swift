@@ -1421,6 +1421,83 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(rig.reports.received, [[0.1, 0.2]])
     }
 
+    /// A server that stamps every block with another receiver's number
+    /// would starve the pane in silence. Fifty blocks for other receivers
+    /// and none for the one followed end the stream, in words, once.
+    func testAudioOnlyForAnotherReceiverFailsWithWords() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "active_slice:0,A;")
+        rig.driver.startReceiveAudio()
+        rig.transport.clearWritten()
+        for _ in 0..<49 { rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo)) }
+        XCTAssertEqual(rig.reports.receiveEvents, [], "49 blocks say nothing yet")
+        rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo))
+        XCTAssertEqual(rig.reports.receiveEvents, [.failed(
+            "The TCI server is sending receive audio for receiver 1, not receiver 0 which this app follows.")])
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_stop:0;"])
+        XCTAssertEqual(rig.reports.received, [])
+        for _ in 0..<60 { rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo)) }
+        rig.transport.serverSends(raw: rx(receiver: 0, Self.stereo))
+        XCTAssertEqual(rig.reports.receiveEvents.count, 1, "said once")
+        XCTAssertEqual(rig.reports.received, [], "the stream is over")
+    }
+
+    /// Blocks for another receiver among the followed one's are dropped and
+    /// nothing more: the followed one's flow, and nothing fails.
+    func testAStrayBlockForAnotherReceiverDoesNotFail() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        for _ in 0..<49 { rig.transport.serverSends(raw: rx(receiver: 0, Self.stereo)) }
+        for _ in 0..<60 {
+            rig.transport.serverSends(raw: rx(receiver: 1, Self.stereo))
+            rig.transport.serverSends(raw: rx(receiver: 0, Self.stereo))
+        }
+        XCTAssertEqual(rig.reports.received.count, 60)
+        XCTAssertEqual(rig.reports.receiveEvents, [.started])
+    }
+
+    /// A message still waiting to key has started no stream of its own:
+    /// stopping receive then stops the audio at once.
+    func testStoppingReceiveWhileAMessageWaitsToKeyStopsAudioAtOnce() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.driver.transmitAudio(clip, play: 1)
+        rig.transport.serverSends(raw: chrono())
+        rig.driver.transmitAudio(clip, play: 2)
+        rig.transport.clearWritten()
+        rig.driver.stopReceiveAudio()
+        XCTAssertEqual(rig.transport.clientTexts, ["audio_stop:1;"])
+        XCTAssertEqual(rig.reports.receiveEvents, [.stopped])
+    }
+
+    /// An unusable block while a keyed message holds the receiver ends
+    /// receive, and leaves the audio to the message until it unkeys.
+    func testAnUnusableBlockDuringAMessageLeavesTheAudioToIt() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.driver.transmitAudio(clip, play: 1)
+        rig.transport.serverSends(raw: chrono())
+        rig.transport.clearWritten()
+        rig.transport.serverSends(raw: rx(sampleRate: 44_100, Self.stereo))
+        XCTAssertEqual(rig.reports.receiveEvents.count, 1)
+        XCTAssertEqual(rig.transport.clientTexts, [], "no audio_stop under the message")
+        for _ in 1..<Self.chronosForTheClip { rig.transport.serverSends(raw: chrono()) }
+        XCTAssertEqual(rig.reports.events, [.started, .finished])
+        XCTAssertEqual(rig.transport.clientTexts, ["trx:1,false;", "audio_stop:1;"])
+    }
+
+    /// A stream started again says `.started` again.
+    func testStartedIsSaidAgainAfterAStopAndAStart() {
+        let rig = readyDriver()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        rig.driver.stopReceiveAudio()
+        rig.driver.startReceiveAudio()
+        rig.transport.serverSends(raw: rx(Self.stereo))
+        XCTAssertEqual(rig.reports.receiveEvents, [.started, .stopped, .started])
+        XCTAssertEqual(rig.reports.received.count, 2)
+    }
+
     /// Audio the app cannot read would reach the decoder as noise. The
     /// operator is told what came instead, once; nothing is delivered, and
     /// the stream is stopped.

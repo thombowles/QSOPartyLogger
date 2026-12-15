@@ -109,7 +109,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   of that complex stream is the audio — the driver takes it — nor what a
   second `AUDIO_START` on a running stream does, and AetherSDR's receive-audio
   code (which receiver number it stamps on a block) was not read; see
-  [`tci_sources.md`](research/tci_sources.md), *Receive audio*. The mode
+  [`tci_sources.md`](research/tci_sources.md), *Receive audio*. Ending the
+  stream with words after 50 blocks for another receiver and none for the
+  followed one is the driver's own rule, not the document's. The mode
   word `RTTY` selects `digl`, the document's own name, and the mark is
   stated as 2125 Hz below the reported dial there (2026-12-15). That is the
   app's own tones, from the design, not a claim of the document's. The

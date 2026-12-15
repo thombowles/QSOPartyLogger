@@ -656,8 +656,8 @@ reports one is taken as 0. Through AetherSDR on a Flex:
   processing (PROC, equaliser, compression) off for RTTY — anything there
   distorts the tones.
 
-**Not yet tried on the air**, any of it — and three choices in the receive
-path are open until a real signal settles them:
+**Not yet tried on the air**, any of it — and four questions in the receive
+path are open until the air settles them:
 
 - In `DIGL` the TCI document says a two-channel audio stream is "a complex
   signal", and does not say which channel is the audio. The app takes the
@@ -665,7 +665,13 @@ path are open until a real signal settles them:
 - Audio blocks stamped with a receiver number other than the slice the app
   follows are dropped. If AetherSDR stamps them otherwise, nothing reaches
   the pane, and the Phone tab's *Details — what the radio said* shows
-  `receive audio for receiver <n> while following <m>: dropped`, once.
+  `receive audio for receiver <n> while following <m>: dropped`, once. After
+  about a second of audio with none for the followed slice, the pane says *The
+  TCI server is sending receive audio for receiver <n>, not receiver <m>
+  which this app follows.*
+- Starting the pane while a message is going out sends the audio rate again
+  (the same 48 kHz) mid-transmission. The TCI document does not say whether
+  that disturbs the transmit audio.
 - A message sent while the pane shows asks for the audio stream again
   (`audio_start`) although it is already running — the same commands as a
   message with no pane. The TCI document does not say what a second start
@@ -1482,7 +1488,7 @@ What to expect:
   `RTTY` selects `DIGL` on the slice that has focus, the pane shows, and the
   frequency shown is the mark. The receive audio is TCI's own audio stream, which
   keys nothing, and messages go out as phone messages do. What to set in
-  AetherSDR for it, and the three choices still open until it is tried on
+  AetherSDR for it, and the questions still open until it is tried on
   the air, are under [RTTY with the built-in
   modem](#rtty-with-the-built-in-modem), *Over TCI*.
 
@@ -2373,7 +2379,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5144 unit tests**, none of which need hardware, a network or a microphone —
+**5149 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

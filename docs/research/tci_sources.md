@@ -103,12 +103,22 @@ air**):
   header has a `receiver` field (3.4) and the driver drops a block for any
   other receiver. AetherSDR's own receive-audio code was not read; its
   transmit requests carry the keyed number (above). If AetherSDR stamps
-  receive blocks otherwise, nothing reaches the pane and the transcript says
-  `receive audio for receiver <n> while following <m>: dropped`, once.
+  receive blocks otherwise, nothing reaches the pane: the transcript says
+  `receive audio for receiver <n> while following <m>: dropped`, once. After
+  50 such blocks with none for the followed receiver, the driver ends the
+  stream with "The TCI server is sending receive audio for receiver <n>, not
+  receiver <m> which this app follows." (50 is the driver's own number, about
+  a second at 4.3's default block size).
 - **What a second `AUDIO_START` on a stream already running does.** A play
   with the pane showing sends the same three commands as one without it, so
   the stream gets an `audio_start` it already has. The document does not say;
   the driver relies on it changing nothing.
+- **Whether `AUDIO_SAMPLERATE` sent again while transmitting disturbs the
+  transmit stream.** Starting receive while a message is going out sends
+  `audio_samplerate:48000;` — the rate already in force — and 4.3 says the
+  rate "applies to the receiver and the transmitter audio streams of this
+  client". The document does not say whether setting the same rate
+  mid-transmission resets or interrupts the `TX_CHRONO` requests.
 - **Nothing here was captured from a running server.** The receive blocks in
   `TCIRadioDriverTests` are built from 3.4's struct.
 
