@@ -643,9 +643,10 @@ final class EntryState {
 
     /// Revalidation for a v2-only contest (POTA): there is no exchange
     /// element to parse, so the status stays `.idle` and `canLog` is decided
-    /// by the layout; the dupe check runs the contest's own rule — the same
-    /// key the engine scores with, so the warning can never disagree with
-    /// the score (utcDay, perMyPark and all).
+    /// by the layout — and ESM's reading of the row, on the same terms, by
+    /// `EntryFlow.esmExchangeState`; the dupe check runs the contest's own
+    /// rule — the same key the engine scores with, so the warning can never
+    /// disagree with the score (utcDay, perMyPark and all).
     func revalidate(
         contest: ContestDefinition,
         log: ContestLog,
