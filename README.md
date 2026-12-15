@@ -562,8 +562,10 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   it is off them. The badge reads **On tune** within 10 Hz, **Receiving** while
   audio is arriving, or says in so many words why nothing is being decoded: no
   receive audio from this radio, still waiting for the radio's audio, or the
-  radio's own reason for refusing the stream (hover for all of it). The
-  decoder follows a signal up to 60 Hz off; your transmit frequency never moves
+  radio's own reason for refusing the stream (hover for all of it). A stream
+  the radio refused or broke off is not asked for again by itself: the reason
+  stays until the pane goes and comes back (another mode, then `RTTY`) or the
+  radio is connected again. The decoder follows a signal up to 60 Hz off; your transmit frequency never moves
   by itself. **⇧⌘T (Align)** retunes the radio so the signal sits on the
   markers — the mark moved by the offset shown, to the hertz. It does nothing
   with no signal, while a message is on the air (any QSY would stop it), or
@@ -2371,7 +2373,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5142 unit tests**, none of which need hardware, a network or a microphone —
+**5144 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

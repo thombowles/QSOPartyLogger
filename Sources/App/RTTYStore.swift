@@ -161,6 +161,10 @@ final class RTTYStore {
 
     @ObservationIgnored private var finder: RTTYCallFinder?
     @ObservationIgnored private var source: (any ReceiveAudioCapable)?
+    /// The radio whose stream last failed, while the pane has stayed shown
+    /// on it: not started again until the pane goes or the radio changes,
+    /// so a radio that always fails is not asked again on every update.
+    @ObservationIgnored private var failedSource: ObjectIdentifier?
     @ObservationIgnored private var pipeline: RTTYReceivePipeline?
     /// Counts the streams started; each one's callbacks carry its number, so
     /// a late word from a stream let go is recognised and dropped.
@@ -185,17 +189,24 @@ final class RTTYStore {
     /// Follow the pane. `showing` false stops the stream and empties the
     /// calls heard; true with a radio that hands over its receive audio
     /// starts it (once — the same radio again changes nothing); true without
-    /// one shows `reason`. Keys nothing.
+    /// one shows `reason`. A radio whose stream failed is not started again
+    /// while the pane stays shown on it: its words stay on show until the
+    /// pane goes and comes back, or the radio changes. Keys nothing.
     func update(showing: Bool, radio: (any ReceiveAudioCapable)?, reason: String?) {
         guard showing else {
             if status != .hidden {
                 Self.log.notice("pane hidden: \(reason ?? "not in RTTY", privacy: .public)")
             }
             detach()
+            failedSource = nil
             status = .hidden
             clearHeard()
             heardAtHz = nil
             return
+        }
+        if let failed = failedSource {
+            if let radio, ObjectIdentifier(radio) == failed { return }
+            failedSource = nil
         }
         guard let radio else {
             detach()
@@ -267,7 +278,8 @@ final class RTTYStore {
             Self.log.notice("receive audio stopped by the radio")
             release(status: Self.stoppedReason)
         case .failed(let reason):
-            Self.log.notice("receive audio failed: \(reason, privacy: .public)")
+            Self.log.notice("receive audio failed: \(reason, privacy: .public) — not started again until the pane is shown again or the radio changes")
+            failedSource = source.map { ObjectIdentifier($0) }
             release(status: reason)
         }
     }

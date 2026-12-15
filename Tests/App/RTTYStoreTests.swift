@@ -241,6 +241,41 @@ final class RTTYStoreTests: XCTestCase {
         XCTAssertNil(driver.onReceiveAudio)
     }
 
+    /// A stream the radio failed is not started again by the next update
+    /// with the same radio: a server that always sends what the app cannot
+    /// use would otherwise fail again on every one. The words stay on show.
+    func testAFailedStreamIsNotRestartedOnEveryUpdate() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        driver.onReceiveAudioEvent?(.failed("The TCI server sent receive audio in a form this app cannot read"))
+        await drainMain()
+        for _ in 0..<3 {
+            store.update(showing: true, radio: driver, reason: nil)
+        }
+        XCTAssertEqual(driver.receiveStarts, 1)
+        XCTAssertEqual(store.status, .notReady("The TCI server sent receive audio in a form this app cannot read"))
+        XCTAssertNil(driver.onReceiveAudio)
+    }
+
+    /// What can fix it starts it again: the pane hidden and shown, or
+    /// another radio.
+    func testAFailedStreamStartsAgainWhenThePaneIsShownAgain() async {
+        let driver = Driver()
+        let store = receiving(driver)
+        driver.onReceiveAudioEvent?(.failed("no"))
+        await drainMain()
+        store.update(showing: false, radio: nil, reason: "the radio is not in the data mode RTTY uses on it")
+        store.update(showing: true, radio: driver, reason: nil)
+        XCTAssertEqual(driver.receiveStarts, 2)
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+
+        driver.onReceiveAudioEvent?(.failed("no"))
+        await drainMain()
+        let other = Driver()
+        store.update(showing: true, radio: other, reason: nil)
+        XCTAssertEqual(other.receiveStarts, 1, "another radio is started")
+    }
+
     /// A start cut off by a disconnect: `.stopped` with no `.started`.
     func testAStopWithNoStartBeforeItIsAccepted() async {
         let driver = Driver()
