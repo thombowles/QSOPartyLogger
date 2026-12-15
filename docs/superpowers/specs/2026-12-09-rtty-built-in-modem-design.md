@@ -336,6 +336,12 @@ radio.
 - A second F-key during a message is queued and sent when the first ends.
   `playRecording` replaces the clip in flight today ("a voice keyer
   interrupts"), so the queue is new, and RTTY-only.
+- **Amended 2026-12-15 — each transmit-audio event names its play** (left
+  open by stage 1; done). `transmitAudio(_:play:)` takes the caller's number
+  and every event carries it back, so a late `.stopped` or `.finished` from
+  the message before — a repeat CQ, a queued F-key — is ignored rather than
+  ending the message on the air. `RadioController` issues the numbers (one
+  counter for recordings and RTTY) and logs each event it drops (`voice`).
 - **RTTY readiness is its own**, not the phone path's: its own level setting
   and its own ready/not-ready status, so a missing phone recording device or
   a phone PTT choice never disables RTTY on a stream radio. On sound-card

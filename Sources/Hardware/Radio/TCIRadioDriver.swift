@@ -71,7 +71,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
 
     var onStateChange: (@Sendable (RadioState) -> Void)?
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
-    var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)?
+    var onTransmitAudioEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)?
     var onProgramTransmitLost: (@Sendable (String) -> Void)?
 
     /// What the operator is told when the server answers a key held for a
@@ -145,6 +145,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     /// A phone message on its way out.
     private struct Play {
         let id: Int
+        /// The caller's number for this play, carried out with every event.
+        let number: Int
         /// The receiver that was keyed — held for the whole play, so the one
         /// unkeyed is the one keyed wherever the focus goes meanwhile.
         let receiver: Int
@@ -405,7 +407,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
                 sendVoice(TCIProtocol.key(trx: broken.play.receiver, on: false), via: broken.transport)
                 sendVoice(TCIProtocol.audioStop(trx: broken.play.receiver), via: broken.transport)
             }
-            fail("The connection to the TCI server was lost.")
+            fail("The connection to the TCI server was lost.", play: broken.play.number)
         }
     }
 
@@ -426,7 +428,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
                 return (takePlayLocked(), programKey)
             }
             closeLink()
-            if ended != nil { fail("The TCI server closed the connection.") }
+            if let ended { fail("The TCI server closed the connection.", play: ended.number) }
             if held != nil {
                 note("key for a linked program lost: the TCI server closed the connection")
                 onProgramTransmitLost?("The TCI server closed the connection.")
@@ -621,7 +623,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     /// connection as its audio source, and wait to be asked for audio.
     /// Nothing is streamed until the server asks. A second call while one is
     /// in flight replaces it.
-    func transmitAudio(_ audio: VoiceAudio) {
+    func transmitAudio(_ audio: VoiceAudio, play number: Int) {
         stopTransmitAudio()
         note(String(format: "play requested: %.2f s of audio at %.0f Hz", audio.duration, audio.sampleRate))
 
@@ -632,13 +634,13 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         let started: Play? = lock.withLock {
             guard link == .up else { return nil }
             playSerial += 1
-            let new = Play(id: playSerial, receiver: focused ?? 0, samples: samples,
+            let new = Play(id: playSerial, number: number, receiver: focused ?? 0, samples: samples,
                            keySent: !unkeyIsPendingLocked())
             play = new
             return new
         }
         guard let started else {
-            fail("Not connected to the TCI server.")
+            fail("Not connected to the TCI server.", play: number)
             return
         }
         if started.keySent {
@@ -665,7 +667,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         // A play still waiting to key has keyed nothing.
         if ended.keySent { unkey(ended.receiver) }
         note("stopped by the operator")
-        onTransmitAudioEvent?(.stopped)
+        onTransmitAudioEvent?(ended.number, .stopped)
     }
 
     /// Whether an unkey the driver wrote is still unconfirmed and recent
@@ -709,7 +711,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
                  + "\(header.length) samples, \(header.channels) channels")
             unkey(current.receiver)
             fail("The TCI server asked for audio this app does not send (\(header.sampleRate) Hz, "
-                 + "format \(header.format), \(header.channels) channels).")
+                 + "format \(header.format), \(header.channels) channels).", play: current.number)
             return
         }
         let frames = Int(header.length / header.channels)
@@ -733,12 +735,12 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         if isFirst {
             note("← first audio request: \(header.sampleRate) Hz, float32, \(header.length) samples, "
                  + "\(header.channels) channels — streaming")
-            onTransmitAudioEvent?(.started)
+            onTransmitAudioEvent?(current.number, .started)
         }
         if isLast {
             unkey(current.receiver)
             note("sent \(current.blocks) audio blocks; unkeyed")
-            onTransmitAudioEvent?(.finished)
+            onTransmitAudioEvent?(current.number, .finished)
         }
     }
 
@@ -814,7 +816,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             fail(ended.blocks == 0
                  ? "The TCI server refused to key. In AetherSDR, check that the TX stream is Selected in DAX "
                     + "Audio and that nothing else is transmitting."
-                 : "Transmit ended at the radio before the message finished.")
+                 : "Transmit ended at the radio before the message finished.", play: ended.number)
         }
     }
 
@@ -875,7 +877,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             unkey(ended.receiver)
             fail(ended.blocks == 0
                  ? "The TCI server did not start the transmit audio stream."
-                 : "The TCI server stopped asking for audio before the message finished.")
+                 : "The TCI server stopped asking for audio before the message finished.", play: ended.number)
         }
     }
 
@@ -899,10 +901,11 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
         note("→ \(text)")
     }
 
-    /// The play is over and the radio is not keyed by it: say why.
-    private func fail(_ reason: String) {
+    /// The play numbered `play` is over and the radio is not keyed by it:
+    /// say why.
+    private func fail(_ reason: String, play: Int) {
         note("failed: \(reason)")
-        onTransmitAudioEvent?(.failed(reason))
+        onTransmitAudioEvent?(play, .failed(reason))
     }
 
     /// One line in the path's own log — timestamped, capped, readable from

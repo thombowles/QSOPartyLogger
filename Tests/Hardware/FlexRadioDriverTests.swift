@@ -864,8 +864,14 @@ final class FlexRadioDriverTests: XCTestCase {
     final class Events: @unchecked Sendable {
         private let lock = NSLock()
         private var stored: [TransmitAudioEvent] = []
+        private var numbers: [Int] = []
         var all: [TransmitAudioEvent] { lock.withLock { stored } }
+        /// The play number each event named, where the test recorded it.
+        var plays: [Int] { lock.withLock { numbers } }
         func append(_ e: TransmitAudioEvent) { lock.withLock { stored.append(e) } }
+        func append(_ play: Int, _ e: TransmitAudioEvent) {
+            lock.withLock { stored.append(e); numbers.append(play) }
+        }
     }
 
     /// A driver started against the mock, with the prologue, an active TX
@@ -935,8 +941,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testFirstPlaySetsUpTheStreamThenKeysStreamsAndUnkeys() {
         let (driver, transport, udp) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         XCTAssertEqual(transport.commands,
                        ["client udpport 51234", "dax audio set 1 slice=0 tx=1", "stream create type=dax_tx"])
         XCTAssertTrue(events.all.isEmpty, "nothing keyed before the radio confirms")
@@ -970,8 +976,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testClaimIsSentOnceEvenWhenTheStatusArrivesFirst() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         transport.feed("S1A2B3C4|stream 0x84000001 type=dax_tx client_handle=0x1A2B3C4 tx=0\n")
         transport.reply(to: FlexRadioDriver.cmdStreamCreateDAXTX, code: "0", message: "0x84000001")
         XCTAssertEqual(transport.commands.filter { $0 == "stream set 0x84000001 tx=1" }.count, 1)
@@ -987,8 +993,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testClaimIsSentEvenWhenTheRadioAlreadyMarksOurStreamTX() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         transport.feed("S1A2B3C4|stream 0x84000001 type=dax_tx client_handle=0x1A2B3C4 tx=1\n")
         waitForTerminal(events)
         let commands = transport.commands
@@ -1006,15 +1012,15 @@ final class FlexRadioDriverTests: XCTestCase {
     func testSecondPlaySkipsTheSetup() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
 
         transport.clearWritten()
         let second = Events()
-        driver.onTransmitAudioEvent = { second.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { second.append($1) }
+        driver.transmitAudio(clip, play: 1)
         waitForTerminal(second)
         XCTAssertEqual(transport.commands, ["transmit set dax=1", "xmit 1", "xmit 0", "transmit set dax=0"])
         XCTAssertEqual(second.all, [.started, .finished])
@@ -1028,8 +1034,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, _) = connectedDriver()
         transport.feed("S0|transmit dax=1\n")
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
@@ -1043,8 +1049,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testDAXReportedOffIsSelectedAndPutBack() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
@@ -1065,8 +1071,8 @@ final class FlexRadioDriverTests: XCTestCase {
         transport.feed("S0|slice 0 in_use=1 RF_frequency=14.250000 mode=USB active=1 tx=1 dax=0\n")
         transport.clearWritten()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         let keying = transport.commands.filter { $0.hasPrefix("xmit") || $0.hasPrefix("transmit set dax") }
@@ -1083,8 +1089,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
         let events = Events()
         let started = expectation(description: "started")
-        driver.onTransmitAudioEvent = { events.append($0); if $0 == .started { started.fulfill() } }
-        driver.transmitAudio(longClip)
+        driver.onTransmitAudioEvent = { events.append($1); if $1 == .started { started.fulfill() } }
+        driver.transmitAudio(longClip, play: 1)
         confirmStream(transport)
         wait(for: [started], timeout: 3)
         driver.stopTransmitAudio()
@@ -1126,8 +1132,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, _) = connectedDriver()
         transport.feed("S0|slice 0 mode=RTTY dax=1 rtty_mark=2125 rtty_shift=170\n")
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
@@ -1141,8 +1147,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testThePlaysKeyRepliesAreNoted() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         transport.reply(to: "xmit 1", code: "00000000", message: "")
@@ -1162,8 +1168,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
         let events = Events()
         let started = expectation(description: "started")
-        driver.onTransmitAudioEvent = { events.append($0); if $0 == .started { started.fulfill() } }
-        driver.transmitAudio(longClip)
+        driver.onTransmitAudioEvent = { events.append($1); if $1 == .started { started.fulfill() } }
+        driver.transmitAudio(longClip, play: 1)
         confirmStream(transport)
         wait(for: [started], timeout: 3)
         transport.reply(to: "xmit 1", code: "50000042", message: "")
@@ -1188,8 +1194,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
         let first = Events()
         let firstStarted = expectation(description: "first started")
-        driver.onTransmitAudioEvent = { first.append($0); if $0 == .started { firstStarted.fulfill() } }
-        driver.transmitAudio(longClip)
+        driver.onTransmitAudioEvent = { first.append($1); if $1 == .started { firstStarted.fulfill() } }
+        driver.transmitAudio(longClip, play: 1)
         confirmStream(transport)
         wait(for: [firstStarted], timeout: 3)
         let firstKey = try XCTUnwrap(transport.seq(of: "xmit 1"))
@@ -1202,14 +1208,38 @@ final class FlexRadioDriverTests: XCTestCase {
         let second = Events()
         let secondEvent = expectation(description: "second's first event")
         secondEvent.assertForOverFulfill = false
-        driver.onTransmitAudioEvent = { second.append($0); secondEvent.fulfill() }
-        driver.transmitAudio(longClip)
+        driver.onTransmitAudioEvent = { second.append($1); secondEvent.fulfill() }
+        driver.transmitAudio(longClip, play: 1)
         wait(for: [secondEvent], timeout: 3)
         XCTAssertEqual(second.all, [.started], "the play in progress is not failed")
         XCTAssertEqual(Array(transport.commands.dropFirst(sentBefore)), ["transmit set dax=1", "xmit 1"],
                        "nothing extra is sent")
         let transcript = driver.transmitAudioTranscript.joined(separator: "\n")
         XCTAssertTrue(transcript.contains("R\(firstKey)|50000042|  (xmit 1, an earlier play)"), transcript)
+        driver.stopTransmitAudio()
+        driver.stop()
+    }
+
+    /// Every event names the play it is about: the `.stopped` of a play a
+    /// new one displaced carries the displaced play's number, and the new
+    /// play's events carry its own.
+    func testAPlayDisplacedByANewOneReportsItsOwnNumber() {
+        let (driver, transport, _) = connectedDriver()
+        let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
+        let events = Events()
+        let firstStarted = expectation(description: "play 1 started")
+        let secondStarted = expectation(description: "play 2 started")
+        driver.onTransmitAudioEvent = { play, event in
+            events.append(play, event)
+            if event == .started { (play == 1 ? firstStarted : secondStarted).fulfill() }
+        }
+        driver.transmitAudio(longClip, play: 1)
+        confirmStream(transport)
+        wait(for: [firstStarted], timeout: 3)
+        driver.transmitAudio(longClip, play: 2)
+        wait(for: [secondStarted], timeout: 3)
+        XCTAssertEqual(events.all, [.started, .stopped, .started])
+        XCTAssertEqual(events.plays, [1, 1, 2])
         driver.stopTransmitAudio()
         driver.stop()
     }
@@ -1235,7 +1265,7 @@ final class FlexRadioDriverTests: XCTestCase {
     func testTXSliceWithADAXChannelUsesItWithoutReassigning() {
         let (driver, transport, _) = connectedDriver()
         transport.feed("S0|slice 0 dax=3\n")
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         XCTAssertTrue(transport.commands.contains("dax audio set 3 tx=1"))
         XCTAssertFalse(transport.commands.contains { $0.contains("slice=") })
         driver.stop()
@@ -1244,8 +1274,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testRefusedStreamNeverKeysAndReportsTheCode() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         transport.reply(to: FlexRadioDriver.cmdStreamCreateDAXTX, code: "50000064", message: "")
         XCTAssertEqual(events.all, [.failed("The radio refused the transmit audio stream (0x50000064 — no UDP port registered).")])
         XCTAssertFalse(transport.commands.contains("xmit 1"))
@@ -1256,8 +1286,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, _) = connectedDriver()
         driver.streamConfirmTimeout = 0.2
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         transport.reply(to: FlexRadioDriver.cmdStreamCreateDAXTX, code: "0", message: "0x84000001")
         // No `tx=1` status ever arrives.
         waitForTerminal(events, timeout: 2)
@@ -1272,8 +1302,8 @@ final class FlexRadioDriverTests: XCTestCase {
         let longClip = VoiceAudio(sampleRate: 24_000, samples: [Float](repeating: 0.1, count: 24_000 * 3))
         let events = Events()
         let started = expectation(description: "started")
-        driver.onTransmitAudioEvent = { events.append($0); if $0 == .started { started.fulfill() } }
-        driver.transmitAudio(longClip)
+        driver.onTransmitAudioEvent = { events.append($1); if $1 == .started { started.fulfill() } }
+        driver.transmitAudio(longClip, play: 1)
         confirmStream(transport)
         wait(for: [started], timeout: 3)
         driver.stopTransmitAudio()
@@ -1295,8 +1325,8 @@ final class FlexRadioDriverTests: XCTestCase {
             let (driver, transport, udp) = connectedDriver()
             if daxAlreadyOn { transport.feed("S0|transmit dax=1\n") }
             let events = Events()
-            driver.onTransmitAudioEvent = { events.append($0) }
-            driver.transmitAudio(clip)
+            driver.onTransmitAudioEvent = { events.append($1) }
+            driver.transmitAudio(clip, play: 1)
             transport.beforeWriting("xmit 1") { driver.stopTransmitAudio() }
             confirmStream(transport)
             usleep(100_000)
@@ -1328,8 +1358,8 @@ final class FlexRadioDriverTests: XCTestCase {
     func testStopDuringSetupReportsStoppedAndNeverKeys() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         driver.stopTransmitAudio()
         XCTAssertEqual(events.all, [.stopped])
         confirmStream(transport)                       // arrives late
@@ -1340,7 +1370,7 @@ final class FlexRadioDriverTests: XCTestCase {
 
     func testStopRemovesTheStreamAndClosesTheSocket() {
         let (driver, transport, udp) = connectedDriver()
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         transport.reply(to: FlexRadioDriver.cmdStreamCreateDAXTX, code: "0", message: "0x84000001")
         driver.stop()
         XCTAssertTrue(transport.commands.contains("stream remove 0x84000001"))
@@ -1350,13 +1380,13 @@ final class FlexRadioDriverTests: XCTestCase {
     func testStreamRemovedByTheRadioIsRecreatedOnTheNextPlay() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
-        driver.transmitAudio(clip)
+        driver.onTransmitAudioEvent = { events.append($1) }
+        driver.transmitAudio(clip, play: 1)
         confirmStream(transport)
         waitForTerminal(events)
         transport.feed("S1A2B3C4|stream 0x84000001 removed\n")
         transport.clearWritten()
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         XCTAssertEqual(transport.commands, ["stream create type=dax_tx"], "no second udpport or claim, one new create")
         driver.stop()
     }
@@ -1364,9 +1394,9 @@ final class FlexRadioDriverTests: XCTestCase {
     func testAnotherClientsStreamIsNotOurs() {
         let (driver, transport, _) = connectedDriver()
         let events = Events()
-        driver.onTransmitAudioEvent = { events.append($0) }
+        driver.onTransmitAudioEvent = { events.append($1) }
         driver.streamConfirmTimeout = 0.3
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         transport.feed("S1A2B3C5|stream 0x84000009 type=dax_tx client_handle=0x1A2B3C5 tx=1\n")
         usleep(50_000)
         XCTAssertFalse(transport.commands.contains("xmit 1"), "someone else's stream must not key us")
@@ -1966,7 +1996,7 @@ final class FlexRadioDriverTests: XCTestCase {
         driver.startReceiveAudio()
         transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
         transport.clearWritten()
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         XCTAssertEqual(transport.commands, ["dax audio set 1 tx=1", "stream create type=dax_tx"])
         driver.stopTransmitAudio()
         driver.stop()
@@ -1974,7 +2004,7 @@ final class FlexRadioDriverTests: XCTestCase {
 
     func testTransmitThenReceiveShareOneSocketAndOnePort() {
         let (driver, transport, _, events) = receiveRig(dax: 1)
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         driver.stopTransmitAudio()
         transport.clearWritten()
         driver.startReceiveAudio()
@@ -1994,7 +2024,7 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, _, events) = receiveRig(dax: 0)
         driver.startReceiveAudio()
         transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         XCTAssertTrue(transport.commands.contains("dax audio set 1 tx=1"), "\(transport.commands)")
         driver.stopTransmitAudio()
         transport.clearWritten()
@@ -2009,7 +2039,7 @@ final class FlexRadioDriverTests: XCTestCase {
         let (driver, transport, _, _) = receiveRig(dax: 0)
         driver.startReceiveAudio()
         transport.reply(to: Self.rxCreate1, code: "0", message: "0x04000009")
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         driver.stopTransmitAudio()
         transport.clearWritten()
         transport.feed("S0|stream 0x04000009 removed\n")
@@ -2019,7 +2049,7 @@ final class FlexRadioDriverTests: XCTestCase {
 
     func testReceiveAfterATransmitClaimAssignedTheChannelUsesItAndGivesNothingBack() {
         let (driver, transport, _, _) = receiveRig(dax: 0)
-        driver.transmitAudio(clip)
+        driver.transmitAudio(clip, play: 1)
         XCTAssertEqual(transport.commands,
                        ["client udpport 51234", "dax audio set 1 slice=0 tx=1", "stream create type=dax_tx"],
                        "the transmit path alone, as before")

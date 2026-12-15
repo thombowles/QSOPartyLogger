@@ -82,7 +82,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
     var onStateChange: (@Sendable (RadioState) -> Void)?
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
-    var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)?
+    var onTransmitAudioEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)?
     var onProgramTransmitLost: (@Sendable (String) -> Void)?
 
     /// The key held for a linked program (under `lock`). `seq` is its
@@ -128,6 +128,9 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     private static let transcriptCap = 120
     /// The clip waiting for the stream to be confirmed, or in flight.
     private var pendingClip: VoiceAudio?
+    /// The caller's number for the latest play, carried out with every event
+    /// about it.
+    private var playNumber = 0
     private var streamer: FlexDAXStreamer?
     private var isStreaming = false
     private var restoreDAXOffAfterPlay = false
@@ -1120,10 +1123,11 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     /// claim, `stream create` — and waits for the radio to confirm the
     /// stream is ours and marked `tx=1` before anything is keyed. A second
     /// call while one is in flight replaces it.
-    func transmitAudio(_ audio: VoiceAudio) {
+    func transmitAudio(_ audio: VoiceAudio, play number: Int) {
         stopTransmitAudio()
         let (needsSocket, needsClaim, needsStream): (Bool, Bool, Bool) = lock.withLock {
             pendingClip = audio
+            playNumber = number
             return (udp == nil, !daxTXSourceClaimed, daxStreamID == nil)
         }
         note(String(format: "play requested: %.2f s of audio at %.0f Hz", audio.duration, audio.sampleRate))
@@ -1185,6 +1189,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         let hadPending = pendingClip != nil
         let restore = restoreDAXOffAfterPlay
         let running = streamer
+        let stopped = playNumber
         // The stopped play's key-down reply, if still out, is its own.
         if let key = playKeySeq { earlierPlayReplies[key] = "xmit 1" }
         playKeySeq = nil
@@ -1200,7 +1205,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             if restore { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
         }
         note("stopped by the operator")
-        onTransmitAudioEvent?(.stopped)
+        onTransmitAudioEvent?(stopped, .stopped)
     }
 
     // MARK: A key for a linked program (ProgramTransmitCapable)
@@ -1291,7 +1296,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         note(String(format: "← R%d|%08X|%@  (%@)%@", reply.seq, reply.code, reply.message,
                     isKey ? "xmit 1" : "xmit 0", meaning))
         guard isKey, reply.code != 0 else { return true }
-        struct Ended { let running: FlexDAXStreamer?; let restore: Bool }
+        struct Ended { let running: FlexDAXStreamer?; let restore: Bool; let number: Int }
         let ended: Ended? = lock.withLock {
             guard isStreaming else { return nil }
             defer {
@@ -1300,7 +1305,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
                 streamer = nil
                 restoreDAXOffAfterPlay = false
             }
-            return Ended(running: streamer, restore: restoreDAXOffAfterPlay)
+            return Ended(running: streamer, restore: restoreDAXOffAfterPlay, number: playNumber)
         }
         // The play already ended (finished or stopped): nothing to stop.
         guard let ended else { return true }
@@ -1308,7 +1313,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         if ended.restore { sendVoiceCommand(Self.cmdTransmitDAX(false)) }
         let text = Self.programKeyRefusedText(code: reply.code)
         note("failed: \(text)")
-        onTransmitAudioEvent?(.failed(text))
+        onTransmitAudioEvent?(ended.number, .failed(text))
         return true
     }
 
@@ -1432,6 +1437,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
         confirmTimer?.cancel()
         confirmTimer = nil
         isStreaming = true
+        let number = playNumber
         retirePlayRepliesLocked()
         let daxReported = transmitDAXOn
         let daxWasOn = daxReported == true
@@ -1489,7 +1495,7 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
             packets,
             onFirstPacket: { [weak self] in
                 self?.note("first packet sent")
-                self?.onTransmitAudioEvent?(.started)
+                self?.onTransmitAudioEvent?(number, .started)
             },
             onFinished: { [weak self] in
                 guard let self else { return }
@@ -1513,21 +1519,23 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
                 }
                 self.sendPlayUnkey()
                 if restore { self.sendVoiceCommand(Self.cmdTransmitDAX(false)) }
-                self.onTransmitAudioEvent?(.finished)
+                self.onTransmitAudioEvent?(number, .finished)
             }
         )
     }
 
     /// Nothing was keyed, or it has already been unkeyed: report and clear.
+    /// Reported under the latest play's number — the one waiting to stream.
     private func fail(_ reason: String) {
-        lock.withLock {
+        let number: Int = lock.withLock {
             pendingClip = nil
             pendingStreamCreateSeq = nil
             confirmTimer?.cancel()
             confirmTimer = nil
+            return playNumber
         }
         note("failed: \(reason)")
-        onTransmitAudioEvent?(.failed(reason))
+        onTransmitAudioEvent?(number, .failed(reason))
     }
 
     // MARK: The session's UDP socket (both directions)

@@ -22,7 +22,7 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         }
         var onStateChange: (@Sendable (RadioState) -> Void)?
         var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
-        var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)?
+        var onTransmitAudioEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)?
         var transmitAudioTranscript: [String] = []
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
@@ -30,6 +30,8 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         var transmitSampleRate = 24_000.0
         var calls: [Call] = []
         var clips: [VoiceAudio] = []
+        /// The number the app gave each play, in order.
+        var plays: [Int] = []
         var keyed = false
         var frequencies: [Int] = []
         var modes: [String] = []
@@ -40,25 +42,28 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         func setMode(rawMode: String) { modes.append(rawMode) }
         func setKeyerSpeed(wpm: Int) {}
 
-        func transmitAudio(_ audio: VoiceAudio) {
+        func transmitAudio(_ audio: VoiceAudio, play: Int) {
             calls.append(.transmit)
             clips.append(audio)
+            plays.append(play)
             keyed = true
         }
 
         /// As the real driver: a stop with something in flight unkeys, then
-        /// reports `.stopped`; with nothing in flight it says nothing.
+        /// reports `.stopped` under the stopped play's number; with nothing
+        /// in flight it says nothing.
         func stopTransmitAudio() {
             calls.append(.stopTransmit)
             guard keyed else { return }
             keyed = false
-            onTransmitAudioEvent?(.stopped)
+            onTransmitAudioEvent?(plays.last ?? 0, .stopped)
         }
 
-        /// What the radio reports. A terminal event comes after the unkey.
+        /// What the radio reports about the latest play. A terminal event
+        /// comes after the unkey.
         func emit(_ event: TransmitAudioEvent) {
             if event != .started { keyed = false }
-            onTransmitAudioEvent?(event)
+            onTransmitAudioEvent?(plays.last ?? 0, event)
         }
     }
 
@@ -369,13 +374,45 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         XCTAssertTrue(r.driver.keyed)
     }
 
+    /// A repeat CQ or a queued F-key: the message before ends, the next goes
+    /// out, and a `.stopped` from the one before reaches the app only now.
+    /// It is that message's, not the one on the air: the message on the air
+    /// keeps going and the one queued behind it still goes.
+    func testALateStopFromTheMessageBeforeDoesNotEndTheNext() async {
+        let r = rig()
+        r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)              // A
+        r.radio.sendRTTY("W6ABC 599 TX TX", settings: r.settings)          // B, queued
+        r.driver.emit(.finished)                                            // A ends, B goes
+        await settle { r.driver.calls.count == 2 }
+        XCTAssertEqual(r.driver.calls, [.transmit, .transmit], "precondition: B is on the air")
+        r.radio.sendRTTY("TU KE5CW", settings: r.settings)                 // C, queued behind B
+        XCTAssertTrue(r.radio.rttyHasQueued, "precondition: C waits")
+
+        // A's own late `.stopped`, under A's number.
+        XCTAssertEqual(r.driver.plays.count, 2)
+        XCTAssertNotEqual(r.driver.plays[0], r.driver.plays[1], "each message has its own number")
+        r.driver.onTransmitAudioEvent?(r.driver.plays[0], .stopped)
+        await settle { !r.radio.rttyIsSending }
+        XCTAssertTrue(r.radio.rttyIsSending, "B is still sending")
+        XCTAssertTrue(r.store.isTransmitting, "the pane is still paused for B")
+        XCTAssertTrue(r.radio.rttyHasQueued, "C is not dropped")
+        XCTAssertEqual(r.radio.nowSending, "W6ABC 599 TX TX")
+
+        // B's real end: C goes.
+        r.driver.emit(.finished)
+        await settle { r.driver.calls.count == 3 }
+        XCTAssertEqual(r.driver.calls, [.transmit, .transmit, .transmit])
+        XCTAssertEqual(r.driver.clips.last, expectedClip("TU KE5CW", r))
+    }
+
     /// The race the final review found: a message ends by itself, its driver
     /// clears its play — so a stop finds nothing in flight — and the next
-    /// message starts before the old play's `.finished` reaches the app. That
-    /// `.finished` is stamped when it is emitted, so it carries the new
-    /// message's generation and ends the app's bookkeeping while the new
-    /// message is keyed. Esc must still reach the stream and take it down.
-    func testEscReachesTheStreamAfterALateFinishedEndedTheNewMessage() async {
+    /// message starts before the old play's `.finished` reaches the app.
+    /// That `.finished` used to be stamped when it was emitted, and so ended
+    /// the new message's bookkeeping while it was keyed; it now names the old
+    /// play and is ignored. Either way Esc must reach the stream and take it
+    /// down.
+    func testEscReachesTheStreamAfterALateFinishedFromTheMessageBefore() async {
         let r = rig()
         r.radio.sendRTTY("CQ KE5CW CQ", settings: r.settings)
         // The first play has ended in the driver; its `.finished` is not out yet.
@@ -383,8 +420,8 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         r.radio.abortTransmission(settings: r.settings)        // an F-key's abort: nothing in flight
         r.radio.sendRTTY("W6ABC 599 TX TX", settings: r.settings)
         XCTAssertTrue(r.driver.keyed, "precondition: the new message is keyed")
-        // The old play's `.finished`, stamped now — with the new generation.
-        r.driver.onTransmitAudioEvent?(.finished)
+        // The old play's `.finished`, arriving now, under the old play's number.
+        r.driver.onTransmitAudioEvent?(r.driver.plays[0], .finished)
         await settle { !r.radio.rttyIsSending }
         XCTAssertTrue(r.driver.keyed, "precondition: the radio still sends the new message")
 

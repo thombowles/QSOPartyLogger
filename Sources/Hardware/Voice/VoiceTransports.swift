@@ -57,10 +57,17 @@ protocol AudioStreamTransmitCapable: RadioDriver {
     /// The rate the radio wants samples at. The caller resamples to it.
     var transmitSampleRate: Double { get }
     /// Key the radio, put `audio` on the air, unkey. One at a time: a second
-    /// call while one is in flight stops the first.
-    func transmitAudio(_ audio: VoiceAudio)
+    /// call while one is in flight stops the first. `play` is the caller's
+    /// number for this message; every event about it carries that number
+    /// back.
+    func transmitAudio(_ audio: VoiceAudio, play: Int)
+    /// Stops the play in flight; its `.stopped` carries its own number.
     func stopTransmitAudio()
-    var onTransmitAudioEvent: (@Sendable (TransmitAudioEvent) -> Void)? { get set }
+    /// Every event names the play it is about — including the `.stopped` of
+    /// a play a new call displaced, and a `.failed` raised inside
+    /// `transmitAudio` itself — so a late event from the message before
+    /// cannot be taken for the one on the air.
+    var onTransmitAudioEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)? { get set }
     /// What the driver said and heard on this path, most recent last — the
     /// commands it sent, the replies and status lines it acted on, packet
     /// counts, and each event. Shown to the operator on request so a

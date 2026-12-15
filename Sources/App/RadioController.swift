@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 
 /// Where the radio link stands, as one value the radio bar can render.
 /// Top-level (not nested in `RadioController`) so nonisolated UI helpers can
@@ -73,18 +74,6 @@ enum RTTYSendEnd: Equatable, Sendable {
     /// Failed, stopped by the radio or by this side, never started, or the
     /// wait was cancelled.
     case notFinished
-}
-
-/// A play generation the network voice path's driver thread can read when it
-/// stamps an event. Top-level, not nested: a type nested in a `@MainActor`
-/// class inherits the isolation, and this must be touched off the actor.
-private final class PlayGenerationBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored = 0
-    var value: Int {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
-    }
 }
 
 /// Glue between the hardware layer and SwiftUI: connection lifecycle, live
@@ -264,14 +253,14 @@ final class RadioController {
     /// path's own flag, so an abort can end it without touching the radio's
     /// DVR bookkeeping.
     private var recordingIsPlaying = false
-    /// Bumped per play; a terminal event stamped with an older generation
-    /// belongs to a play that was replaced and is ignored.
+    /// Bumped per play — recordings and RTTY share the one counter. It is the
+    /// number the network path is given with each play and names in each
+    /// event, so an event from a play that was replaced — a late `.stopped`
+    /// or `.finished` from the message before — is ignored.
     private var recordingGeneration = 0
-    /// The generation the network path is playing for, readable from the
-    /// driver's thread: its events are stamped at emission, so a `.stopped`
-    /// the driver reports synchronously while a new play replaces the old
-    /// one carries the old generation and cannot end the new one.
-    private let networkGeneration = PlayGenerationBox()
+    /// The line said when an event names a play that is not the one in
+    /// flight.
+    private static let voiceEventLog = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "voice")
     private var sendingClearTask: Task<Void, Never>?
     /// Which path owns `nowSending`, so the CW timer and the radio's real
     /// end-of-playback signal cannot clear each other's badge.
@@ -284,8 +273,8 @@ final class RadioController {
     /// newer state.
     private var badgeBeforeVoiceClaim: (text: String?, isVoice: Bool)?
 
-    // RTTY on the air — the same stream and the same generation-stamped
-    // events a recording uses (`recordingDidReport`); see the RTTY extension.
+    // RTTY on the air — the same stream and the same events, each naming
+    // its play's generation, a recording uses (`recordingDidReport`); see the RTTY extension.
 
     /// True from `sendRTTY` until the message on the air, and any queued
     /// behind it, has ended — by the radio's own terminal event, or a stop.
@@ -424,11 +413,9 @@ final class RadioController {
         // before `start()` for the same reason the voice callbacks are.
         transmitControl = newDriver as? any TransmitControlCapable
         if let streaming = newDriver as? any AudioStreamTransmitCapable {
-            let generation = networkGeneration
-            streaming.onTransmitAudioEvent = { [weak self] event in
-                // Stamped here, on the driver's thread, before the hop.
-                let stamp = generation.value
-                Task { @MainActor [weak self] in self?.recordingDidReport(event, generation: stamp) }
+            // Each event names its play: the number this side gave it.
+            streaming.onTransmitAudioEvent = { [weak self] play, event in
+                Task { @MainActor [weak self] in self?.recordingDidReport(event, generation: play) }
             }
             streamer = streaming
         }
@@ -959,8 +946,7 @@ final class RadioController {
                 recordingDidReport(.failed(error.localizedDescription), generation: generation)
                 return
             }
-            networkGeneration.value = generation
-            streamer.transmitAudio(forRadio)
+            streamer.transmitAudio(forRadio, play: generation)
             refreshVoiceLog()
             return
         }
@@ -980,18 +966,25 @@ final class RadioController {
         }
     }
 
-    /// One event from whichever path is playing, stamped with the generation
-    /// of the play it belongs to. An event from a play that was since
-    /// replaced is ignored, so it cannot clear the badge the new play owns.
+    /// One event from whichever path is playing, naming the generation of
+    /// the play it belongs to. An event from a play that was since replaced
+    /// is ignored, so it cannot clear the badge the new play owns.
     func recordingDidReport(_ event: TransmitAudioEvent, generation: Int) {
         refreshVoiceLog()
-        // The same stream carries RTTY: an event stamped with the RTTY
-        // message's generation is that message's.
+        // The same stream carries RTTY: an event naming the RTTY message's
+        // generation is that message's.
         if let rtty = rttyGeneration, generation == rtty {
             rttyDidReport(event)
             return
         }
-        guard isConnected, recordingIsPlaying, generation == recordingGeneration else { return }
+        guard isConnected, recordingIsPlaying, generation == recordingGeneration else {
+            let inFlight = rttyGeneration ?? (recordingIsPlaying ? recordingGeneration : nil)
+            Self.voiceEventLog.notice("""
+                ignored \(String(describing: event), privacy: .public) for play \(generation, privacy: .public): \
+                play in flight is \(inFlight.map(String.init) ?? "none", privacy: .public)
+                """)
+            return
+        }
         switch event {
         case .started:
             break
@@ -1036,9 +1029,10 @@ final class RadioController {
     /// on top of that would buy nothing.
     ///
     /// The radio's audio stream is stopped on every Esc, whatever this side's
-    /// bookkeeping says: a terminal event from a play that already ended can
-    /// arrive after the next play began, carrying the new play's generation,
-    /// and end the bookkeeping while the radio is still keyed. The driver's
+    /// bookkeeping says. Each event names its play, so a late one from the
+    /// play before can no longer end the bookkeeping of the one on the air;
+    /// the stop stays unconditional so that Esc never depends on that
+    /// bookkeeping being right. The driver's
     /// stop is a no-op when nothing is in flight, and a `.stopped` it reports
     /// for a play nobody here is tracking is ignored (`recordingDidReport`).
     func abortTransmission(settings: AppSettings) {
@@ -1428,8 +1422,7 @@ extension RadioController {
         let seconds = String(format: "%.2f", clip.duration), rate = Int(clip.sampleRate)
         let levelText = String(format: "%.2f", gain)
         RTTYStore.log.notice("send: \(text.count, privacy: .public) characters, \(seconds, privacy: .public) s of tones at \(rate, privacy: .public) Hz, level \(levelText, privacy: .public)")
-        networkGeneration.value = generation
-        streamer.transmitAudio(clip)
+        streamer.transmitAudio(clip, play: generation)
         refreshVoiceLog()
         return true
     }
