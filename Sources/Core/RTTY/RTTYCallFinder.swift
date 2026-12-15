@@ -132,8 +132,11 @@ struct RTTYCallFinder {
 
     /// A base call — a one- or two-character prefix (letters, or a letter
     /// and a digit either way round) or a figure and two letters (`3DA0RU`),
-    /// one or two digits, one to four letters — with a portable part of one to four letters or figures
-    /// before it, after it, or both (`VE3/W1AW/P`).
+    /// one or two digits, one to four letters — with a portable part of one
+    /// to four letters or figures before it, after it, or both
+    /// (`VE3/W1AW/P`). The figure-and-two-letters prefix is never a report
+    /// with cut figures (`[1-5]NN`), so `5NN5NN` and `5NN1TX` are not calls;
+    /// a real 5N call (`5N9XYZ`) is one through the two-character prefix.
     private func isShapedCall(_ word: String) -> Bool {
         let parts = word.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count <= 3, let base = parts.firstIndex(where: Self.isBaseCall) else { return false }
@@ -145,7 +148,7 @@ struct RTTYCallFinder {
 
     // Compiled once: the finder runs on the main actor for every word of
     // every update, up to four times a second.
-    private static let baseCallPattern = pattern(#"^([A-Z]{1,2}|[A-Z][0-9]|[0-9][A-Z]|[0-9][A-Z]{2})[0-9]{1,2}[A-Z]{1,4}$"#)
+    private static let baseCallPattern = pattern(#"^([A-Z]{1,2}|[A-Z][0-9]|[0-9][A-Z]|(?![1-5]NN)[0-9][A-Z]{2})[0-9]{1,2}[A-Z]{1,4}$"#)
     private static let exchangePattern = pattern(#"^([0-9]{1,4}|[1-5][0-9N]{2})$"#)
 
     private static func pattern(_ source: String) -> NSRegularExpression {

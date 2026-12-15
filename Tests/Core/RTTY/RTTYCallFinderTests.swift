@@ -104,6 +104,26 @@ final class RTTYCallFinderTests: XCTestCase {
         }
     }
 
+    /// A report with cut figures run into a serial or a state is not a call
+    /// through the figure-and-two-letters prefix, though 5N is Nigeria and
+    /// the country file would accept it.
+    func testARunTogetherCutReportIsNotACall() {
+        let first = calls("TU 5NN5NN 001", entity: { _ in true })
+        XCTAssertFalse(first.contains("5NN5NN"), "\(first)")
+        let second = calls("K5ZD 5NN1TX 5NN1TX", entity: { _ in true })
+        XCTAssertFalse(second.contains("5NN1TX"), "\(second)")
+        // A call sent once beside a run-together report is in no context
+        // the finder knows (`5NN1TX` is not shaped like the exchange), so
+        // the call beside it is pinned sent twice: the report sent twice
+        // does not take its place.
+        XCTAssertEqual(calls("K5ZD K5ZD 5NN1TX 5NN1TX", entity: { _ in true }), ["K5ZD"])
+    }
+
+    /// A real Nigerian call is still heard, through the two-character prefix.
+    func testANigerianCallIsStillHeard() {
+        XCTAssertEqual(calls("CQ RU 5N9XYZ 5N9XYZ CQ", entity: { $0.hasPrefix("5N") }), ["5N9XYZ"])
+    }
+
     func testACallFollowedByTheExchangeIsFound() {
         XCTAssertEqual(calls("W1AW 599 CT"), ["W1AW"])
     }
