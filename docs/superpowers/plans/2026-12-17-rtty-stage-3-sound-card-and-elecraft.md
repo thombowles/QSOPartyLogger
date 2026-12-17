@@ -10,6 +10,21 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-rtty-built-in-modem-design.md` — "Receive audio" (Sound card bullet), "Transmit" (last-but-one bullet: sound-card radios share the output device, not the level), "The mark frequency" (Elecraft and QMX bullets), "The Elecraft radios' own modem (after the Roundup)", "Commits, in order" (last paragraph), "Open risks" 9 and 10, "Left to the builder" (poll rate for `TB`).
 
+## Order of execution (amended 2026-12-17, operator: "do K3 last")
+
+The operator will bench all three — a KX2 (Digirig with the KX2 cable set), a
+QMX, and a K3 (USB-C to DB9 for CAT, audio wiring still to be worked out with
+him) — and wants the K3 last. Tasks are therefore run in this order, numbers
+unchanged: **1, 2, 3, 4, 5** (radio-free and the sound card), **7** (QMX),
+**8, 9, 10, 11** (the text modem, radio-free and the shared Elecraft wire),
+**13** (KX3 / KX2 — the radio's own modem), then **6** (K3 / K3S with the
+app's modem) and **12** (K3 / K3S — the radio's own modem). Task 13 was
+written to follow Task 12: whatever Task 12 was to add to code the two
+Elecraft drivers share is built in Task 11 or Task 13 instead, and Task 12
+then consumes it. The K3's default path (question 4 below) is not decided
+until Task 12. Working out each radio's cabling with the operator, from the
+maker's manuals, is part of that radio's bench gate.
+
 ## Global Constraints
 
 - `docs/CONSTITUTION.md` governs. Article 1: every CAT byte, mode digit and statement about what a radio's displayed frequency means cites a banked source with revision and fetch date, or is written `verified: partial` with the open question named. Nothing from memory. Banked today: `docs/research/k3_programmers_reference_g5.txt` (Rev. G5, fetched 2026-08-09), `docs/research/k3_owners_d10_voice_excerpts.txt` (voice and LINE IN only), `docs/research/kx2_owners_b2_excerpts.txt`, `docs/research/kx3_owners_c5_excerpts.txt`, `docs/research/qmx_cat_1_04_004.txt` (full), `docs/research/qmx_operation_1_04_004_excerpts.txt` (five passages only). Anything else is "to bank before code".
