@@ -1700,6 +1700,13 @@ Open, and named in the note with the bench steps that settle each one:
 - Whether `KY` text in FSK D leaves at 45.45 baud or at the keyer speed. G5
   heads `KY` "CW or CW-to-DATA Keying from Text". A message's bound allows
   the larger of the two times, armed again on each sign of progress.
+- The `KY` buffer's size, and whether `RX;` or a mode change empties it
+  (question 11, the K3 review's I2, 2026-12-17). So a mode change
+  mid-message is claimed only to stop the app handing over more, and is
+  answered with `RX;` alone: `KY ^D;` is not written to a radio that has
+  left FSK D, G5 saying of `^D` only "use with CW-to-DATA". The start
+  deadline runs from the first packet (the K3 review's K2); a first packet
+  that never goes fails with what the radio said.
 
 ## Radio protocols — QMX RTTY, heard (2026-12-17)
 

@@ -342,6 +342,11 @@ final class KXTextModemTests: XCTestCase {
             let due = lock.withLock { Array(_jobs[range]) }
             due.forEach { $0.work() }
         }
+        /// The jobs of `delay` among those asked for at these places, in order.
+        func run(delay: TimeInterval, in range: Range<Int>) {
+            let due = lock.withLock { _jobs[range].filter { abs($0.delay - delay) < 0.000_1 } }
+            due.forEach { $0.work() }
+        }
         func runAll() {
             let all = lock.withLock { _jobs }
             all.forEach { $0.work() }
@@ -737,25 +742,39 @@ final class KXTextModemTests: XCTestCase {
     }
 
     /// Review Focus 4: the operator turns the band switch to CW mid-message.
-    /// What is still queued would go out as CW; it is dropped instead, the
-    /// radio is told to receive, and the send says why it failed. Replies are
-    /// fed in the order the radio gives them.
+    /// What is still queued here would go out as CW; it is dropped instead,
+    /// the radio is told to receive, and the send says why it failed.
+    /// Replies are fed in the order the radio gives them. What the radio
+    /// already holds is open (kx_rtty.md).
+    ///
+    /// Only `RX;`, never the terminate `KY ^D;` Esc writes: the radio has
+    /// left FSK D, and the driver writes modem `KY` only while the radio
+    /// reports FSK D. G5 calls `KY` "CW or CW-to-DATA Keying from Text" and
+    /// says of `^D` only "Quickly terminates transmission; use with
+    /// CW-to-DATA" — nothing of what a `KY` holding it does in CW mode, where
+    /// a KX keys `KY` text as CW. `RX;` "Terminates transmit in all modes"
+    /// (G5).
     func testLeavingTheModeMidMessageDropsTheRestAndWritesNoKY() {
         let (driver, transport, _, heard) = startedKX2()
         put(transport)
         driver.sendText(sixtyCharacters, play: 6)
         release(transport)
         transport.inject("TQ1;")
+        let beforeLeaving = transport.writtenExcludingPolls
         // The poll: IF (now CW), KS, IC, then KY — no DT outside DATA.
         transport.inject(ifReply(mode: "3"))
         transport.inject("KS020;")
         transport.inject("KY0;")
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, transport.writtenExcludingPolls)
-        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+        XCTAssertEqual(String(transport.writtenExcludingPolls.dropFirst(beforeLeaving.count)), "RX;",
+                       "RX; alone")
+        XCTAssertFalse(transport.allWritten.contains("\u{04}"), "no terminate in a KY")
         XCTAssertEqual(heard.events.map(\.play), [6, 6])
         guard case .failed(let words) = heard.events.last?.event else { return XCTFail("\(heard.events)") }
         XCTAssertTrue(words.contains("mode"), words)
+        // What the app did, not what the radio sent: what it holds is open.
+        XCTAssertTrue(words.hasSuffix("nothing more was handed to it."), words)
     }
 
     /// The same, when the sub-mode changes and the mode does not — in the
@@ -951,6 +970,48 @@ final class KXTextModemTests: XCTestCase {
         later.run(delay: ElecraftKXDriver.textStartDeadline)
         XCTAssertEqual(transport.writtenExcludingPolls, "")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+    }
+
+    /// The K3 review's K2: "never started" is four polls of the first
+    /// packet, not of the key. A first packet handed over late is not failed
+    /// by a deadline armed before it went; the one armed when it went still
+    /// fails a radio that never keys.
+    func testTheStartDeadlineRunsFromTheFirstPacket() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 18)
+        let armedAtTheKey = 0..<later.count
+        release(transport)
+        XCTAssertEqual(packets(transport.allWritten), ["CQ KE5CW"])
+        let afterThePacket = transport.writtenExcludingPolls
+        later.run(delay: ElecraftKXDriver.textStartDeadline, in: armedAtTheKey)
+        XCTAssertEqual(heard.events.map(\.event), [], "the packet went after that deadline was armed")
+        XCTAssertEqual(transport.writtenExcludingPolls, afterThePacket, "and nothing was written")
+        let armedAtThePacket = armedAtTheKey.upperBound..<later.count
+        later.run(delay: ElecraftKXDriver.textStartDeadline, in: armedAtThePacket)
+        XCTAssertEqual(heard.events.map(\.play), [18])
+        XCTAssertEqual(heard.events.last?.event, .failed("The radio took the text and did not transmit."))
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+    }
+
+    /// The K3 review's K2: before the first packet the reason says what the
+    /// radio did say — its buffer full, FSK D with no room said, or no fresh
+    /// mode read (an `IF` and a `DT` after it) at all.
+    func testANeverStartedMessageSaysWhatTheRadioSaid() {
+        for (replies, reason) in [
+            ([ifReply(mode: "6"), "DT2;", "KY1;"], "The radio's text buffer stayed full; nothing was sent."),
+            ([ifReply(mode: "6"), "DT2;"],
+             "The radio was in FSK D but did not say it had room for the text; nothing was sent."),
+            ([], "The radio did not confirm it was in FSK D; nothing was sent."),
+        ] {
+            let (driver, transport, later, heard) = startedKX2()
+            put(transport)
+            driver.sendText("CQ KE5CW", play: 19)
+            replies.forEach { transport.inject($0) }
+            later.run(delay: ElecraftKXDriver.textStartDeadline)
+            XCTAssertEqual(packets(transport.allWritten), [], reason)
+            XCTAssertEqual(heard.events.map(\.event), [.failed(reason)])
+        }
     }
 
     /// Review Important 2: the bound is the larger of the code's own time —

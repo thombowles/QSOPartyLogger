@@ -1309,11 +1309,16 @@ There is nothing to wire and no sound card to choose.**
   characters or fewer. The radio keys itself. Each packet, the first among
   them, goes only after the radio has answered a fresh mode read (`IF;DT;KY;`)
   asked after the packet before it — a poll already on its way when a
-  packet went counts for nothing — so a mode change mid-message lets at most
-  the packet already handed over out in the new mode.
+  packet went counts for nothing — so after a mode change mid-message the
+  app hands over nothing more. What the radio already holds is open: how
+  much its buffer takes is not in the programmer's reference, so a whole
+  message may already be in it.
 - **Esc** sends the radio's end-of-text (`^D`) and `RX;`.
 - **When a message ends.** It ends when the radio says its buffer is empty
-  and it is back in receive, each asked after the last packet went. If it never keys, or stays keyed well past the
+  and it is back in receive, each asked after the last packet went. If it
+  never keys (2 s after its first packet; a first packet that never goes
+  fails 2 s after the send, saying whether the radio's buffer stayed full or
+  its mode was not confirmed), or stays keyed well past the
   time its characters take, it is stopped and the radio bar says why. "The
   time its characters take" is the longer of 45.45 baud (shifts counted) and
   CW at the radio's keyer speed, counted again from each sign of progress —
@@ -1323,9 +1328,13 @@ There is nothing to wire and no sound card to choose.**
   the radio decoded before it, and is dropped rather than shown as new.
 - **Characters.** The radio is handed only letters, figures, the space and
   `/ ? . , -`, and the Messages editor names anything else as left out.
-- **CW and RTTY never mix.** CW is not sent while the radio is in DATA, and a
-  message never goes out partly as CW. If the radio leaves FSK D mid-message,
-  the rest is dropped and the send reports why. *Known limit:* until the
+- **CW and RTTY.** CW is not sent while the radio is in DATA, and a
+  message's text is handed over only in FSK D. If the radio leaves FSK D
+  mid-message, the app hands it nothing more, writes `RX;` (not the `^D`
+  Esc sends, which would go in a `KY` to a radio no longer in FSK D), and
+  the send reports why. **Whether the radio still sends text it already
+  holds — as CW, if it is now in CW — is open**, and on the bench list.
+  *Known limit:* until the
   radio's first answer after connecting (about 0.2 s) the app does not know
   its mode, so CW sent in that moment to a radio left in FSK D goes out as
   RTTY.
@@ -1337,8 +1346,8 @@ what is still open, is in
 [`docs/research/kx_rtty.md`](docs/research/kx_rtty.md) (`verified: partial`):
 how a message ends, whether `^D` jumps the queue, which characters go, whether
 the radio echoes its own text, what the dial shows in FSK D, whether ALT MD
-reads as DATA-REV, and whether `KY` text goes at 45.45 baud or at the keyer
-speed.
+reads as DATA-REV, whether `KY` text goes at 45.45 baud or at the keyer
+speed, and the `KY` buffer's size and what empties it.
 
 **QRP Labs QMX+ / QMX** over its USB serial port — the whole series, since they
 share one CAT manual. Same live frequency, mode and TX polling. The rig has no
@@ -2833,7 +2842,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5442 unit tests**, none of which need hardware, a network or a microphone —
+**5444 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -33,14 +33,14 @@ Written 2026-12-17 for `ElecraftKXDriver`'s `TextModemCapable` conformance.
 | The modem's mode is DATA (`IF` mode digit 6) with `DT2`, and nothing else | In DATA-REV (`IF` mode digit 9) the relation is withheld with *The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select DATA again, or set MENU:ALT MD back to normal on the radio.*, no text is handed over, and a message on the air fails | G5 `MD`: "6 (DATA) … or 9 (DATA-REV)"; note 2: "The norm/rev conditions for the K3's data sub-modes are handled in two pairs at present: DATA A/PSK D, and AFSK A/FSK D". `IF`'s `m` is "operating mode (see MD command)". `MD6` selects DATA normal. KX2 B2: "The sideband can be reversed (MENU:ALT MD)". Whether ALT MD reads as 9 is open question 8 |
 | The decode is read only while the RTTY pane shows | `TB;` is added to the poll. The first reply after the pane asks is dropped: it holds what the radio decoded before the pane showed | G5 `TB`: "TBtrrs; … rr is the count of received CW/data characters available (00-40) … After the K3 responds to a TB command, it clears the RX count to zero". G5 gives no other way to empty the buffer, so reading it once is the flush |
 | Keyed or not | `TQ;` is added to the poll while a message is out. Its last answer is forgotten when the message ends, however it ends | G5 `TQ`: "TQ0;/TQ1;", "the preferred way to check RX/TX status". A `TQ1;` kept after `TQ;` left the poll would hold back every decode after it (review, Important 1) |
-| Text goes out as data | `KY <up to 24>;`, then `IF;DT;KY;` when more is queued. A message's first packet waits for `IF;DT;KY;` too. A packet is released only by an `IF`, then a `DT`, then a `KY0;`, each the answer to a query written after the packet before it: the session places every reply by the query it answers (`ElecraftReply`), and a poll already on its way when a packet went releases nothing, however late it is answered | G5 `TT`: "see the KY <text>; command for sending ASCII data as CW, RTTY, or PSK31"; G5 `KY`: "0 to 24 characters". The pacing is CW's (`kx_cw_keying.md`). The fresh read is Review Focus 4: when the operator changes mode mid-message, at most the packet already handed over goes out in the new mode |
+| Text goes out as data | `KY <up to 24>;`, then `IF;DT;KY;` when more is queued. A message's first packet waits for `IF;DT;KY;` too. A packet is released only by an `IF`, then a `DT`, then a `KY0;`, each the answer to a query written after the packet before it: the session places every reply by the query it answers (`ElecraftReply`), and a poll already on its way when a packet went releases nothing, however late it is answered | G5 `TT`: "see the KY <text>; command for sending ASCII data as CW, RTTY, or PSK31"; G5 `KY`: "0 to 24 characters". The pacing is CW's (`kx_cw_keying.md`). The fresh read is Review Focus 4: when the operator changes mode mid-message, the app hands over nothing more. **What the radio already holds is not known** (question 11): packets go as fast as `KYn` says "not full", and the buffer's size is not banked, so a whole message may already be in the radio |
 | `TX;` is never written for text | — | G5 `TX`: "Applies to all modes except direct data, i.e. FSK-D and PSK-D … TX command is ignored in these modes" |
 | Started | the first `TQ1;`, or a `TB` with `t > 0` | G5 `TB`: "t is the count of buffered CW/data characters remaining to be sent (from KY packets)"; KX2 B2: VOX is always on in FSK-D |
 | Finished | after the start, with every packet handed over: a `TB` with `t = 0`, then `TQ0;`, both asked after the last packet. A `TB000;` or `TQ0;` the radio gave before the last packet reached it ends nothing (review Important 1) | G5 `TB` and `TQ`. KX2 B2: "a 4-second 'idle time' … each time you stop sending. At the end of this period, the receiver is re-enabled." |
 | Esc | the queue is dropped, then `KY \u{04};RX;`, and `.stopped` is reported once | G5 `KY`: "^D (EOT, ASCII 04) Quickly terminates transmission; use with CW-to-DATA"; G5 `RX`: "Terminates transmit in all modes" |
-| Never started within 4 polls (2 s) of the send | `RX;`, then `.failed("The radio took the text and did not transmit.")` — or, when the radio never answered the mode read the first packet waits for, `.failed("The radio did not confirm it was in FSK D; nothing was sent.")` | Plan Task 12 |
+| Never started within 4 polls (2 s) of the first packet | `RX;`, then `.failed("The radio took the text and did not transmit.")`. A first packet that has not gone 2 s after the send fails too, with what the radio said: `.failed("The radio's text buffer stayed full; nothing was sent.")`, `…was in FSK D but did not say it had room for the text…`, or `…did not confirm it was in FSK D…` | Plan Task 12; armed from the first packet since the K3 review's K2 (2026-12-17) |
 | Never ended | `KY \u{04};RX;`, then `.failed`, once the text not yet seen to leave has had its time plus 10 s. That time is the larger of the code's own (45.45 baud, 7.5 bits a character, every FIGS and LTRS shift counted) and the CW time at the radio's last `KS` (8 WPM until it reports one). The bound is armed again from now each time the message is seen to move: a packet handed over, or `TB`'s `t` changing. A `t` asked before the last packet reached the radio only keeps or raises what the radio is taken to hold, so the bound never forgets a packet (review Important 1) | Review Focus 5, and review Important 2. The 10 s margin covers the 4 s idle time, the 2 s start deadline and the polls. `t` "can be 0-9; if there are more than 9 … t will be 9" (G5), so at 9 the driver counts everything handed over and not yet seen to leave. Which rate the radio keeps is open question 9 |
-| Leaving FSK D mid-message, or going to DATA-REV | the rest is dropped, `RX;` is written, then `.failed` naming the mode | Review Focus 4. Each packet is also checked against a fresh mode before it is handed over |
+| Leaving FSK D mid-message, or going to DATA-REV | what is still here is dropped, `RX;` alone is written, then `.failed` naming the mode and saying *nothing more was handed to it* | Review Focus 4. Each packet is also checked against a fresh mode before it is handed over. Not `KY ^D;` first, as Esc writes: modem `KY` is written only while the radio reports FSK D, and G5 says of `^D` only "Quickly terminates transmission; use with CW-to-DATA" — nothing of a `KY` holding it in CW, where a KX keys `KY` text as CW. Whether `RX;` empties the buffer is question 11 |
 | CW is never handed over in DATA, and never while modem text is queued | — | G5 `KY` ^D "use with CW-to-DATA": in DATA, `KY` text goes out as data |
 | CW sent before the first `IF` | handed over as CW is anywhere: until the first `IF` the driver does not know the radio is in DATA | Known limit (review M6). The first `IF` comes 0.2 s after connecting. A radio left in FSK D sends such CW as RTTY |
 | One end per message | Every end (Esc, the bound, the start deadline, the mode, the radio's own) is decided, written and reported under one lock, once; a timer carries its message's own count and ends no other | Review M1 and M2 |
@@ -113,6 +113,15 @@ road, so `selectTextModem` changes nothing.
    (`IF` mode 9) is refused with the remedy (type RTTY again, or set ALT MD
    back), and question 8 says whether it would report it. Bench: leave FSK
    D reversed, select DATA A, type `RTTY`, and read `IF;`'s mode digit.
+11. **The `KY` buffer: how much it holds, and what empties it** (the K3
+    review's I2, 2026-12-17). G5 gives only "KYn; where n is 0 (CW text
+    buffer not full) or 1 (buffer full)" and `TB`'s count, which stops at 9;
+    no size. Nor does it say whether `RX;` or a mode change purges buffered
+    `KY` text, or whether the radio then keys it in the new mode — as CW,
+    if the new mode is CW. Until the bench says, a mode change mid-message
+    may put up to a whole message on the air in the new mode; the app hands
+    over nothing more, writes `RX;`, and claims no more than that. Bench
+    step 9.
 
 ## KX2 bench (dummy load; the operator's word)
 
@@ -159,7 +168,10 @@ Each step settles one open question:
    lines), and tap MODE to CW in its first second. Note whether anything goes
    out as CW after the tap, and how many characters of RTTY follow it. The
    app should hand over nothing after the next mode read, and fail the
-   message with *The radio left the mode its modem sends in…*.
+   message with *The radio left the mode its modem sends in (FSK D)
+   mid-message; nothing more was handed to it.* (question 11: how much the
+   radio sends after the tap, and as what, is what this step measures — one
+   packet of 24 characters, or the rest of the message).
 10. **Question 9.** Set the keyer speed to 15 WPM (`KS015;` or the knob).
     Send a 100-character message. Time it with a stopwatch from key-down to
     the TX LED going out, and note whether the app says *finished* or

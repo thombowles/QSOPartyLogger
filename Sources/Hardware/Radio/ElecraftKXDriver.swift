@@ -196,8 +196,9 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     /// ends `IF;DT;KY;`, and in DATA the poll asks `DT;` before `KY;`. A
     /// reply to a query written before the last packet — a poll already on
     /// its way — releases nothing, however late it arrives. So when the
-    /// operator changes mode mid-message, at most the packet already handed
-    /// over goes out in the new one.
+    /// operator changes mode mid-message the app hands over nothing more.
+    /// What the radio already holds — its `KY` buffer's size is not banked,
+    /// nor whether `RX;` or the mode change purges it — is open (kx_rtty.md).
     private func pump() {
         sequence.lock()
         defer { sequence.unlock() }
@@ -222,9 +223,11 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         let more = !pendingChunks.isEmpty
         awaitingBuffer = more
         var bound: (generation: Int, arm: Int, delay: TimeInterval)?
+        var firstPacket = false
         if modem, var current = textPlay {
             ifSincePacket = false
             freshModeRead = false
+            firstPacket = current.handedOver.isEmpty
             current.handedOver += chunk
             current.radioHolds += chunk.count
             current.boundArm += 1
@@ -237,6 +240,10 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         // Under `sequence`, so no reply is read before the place is known.
         if modem { lock.withLock { packetPlace = place } }
         if let bound { armBound(generation: bound.generation, arm: bound.arm, delay: bound.delay) }
+        // "Never started" counts from the first packet the radio took.
+        if firstPacket, let generation = bound?.generation {
+            self.after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
+        }
     }
 
     /// What follows a modem packet with more behind it: the mode, then the
@@ -287,8 +294,11 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     // its conservative side here.
 
     /// Never started this long after the first packet: the radio took the
-    /// text and did not key. Four polls. In FSK D "VOX is always ON" (KX2
-    /// B2), so a packet keys the radio at once.
+    /// text and did not key. Four polls, armed when the first packet goes
+    /// (the K3 review's K2). In FSK D "VOX is always ON" (KX2 B2), so a
+    /// packet keys the radio at once. The same length from the key, for a
+    /// first packet that never goes: the reason then says what the radio
+    /// did say.
     static let textStartDeadline: TimeInterval = 4 * ElecraftSession.pollInterval
 
     /// What a message may run past its characters' own time: the KX's
@@ -404,6 +414,9 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         var radioHolds = 0
         /// Which arming of the bound is current; an older one does nothing.
         var boundArm = 0
+        /// The last `KY` asked after the key, before the first packet could
+        /// go, said full: the reason if none ever does.
+        var fullBeforeFirstPacket = false
     }
     private var textPlay: TextPlay?
 
@@ -492,7 +505,7 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         updateExtraPoll()
         let place = session.write(Self.cmdFreshModeThenRoom)
         lock.withLock { packetPlace = place }
-        after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
+        after(Self.textStartDeadline) { [weak self] in self?.firstPacketDeadlinePassed(generation: generation) }
         armBound(generation: generation, arm: 0, delay: bound)
     }
 
@@ -547,11 +560,24 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         after(delay) { [weak self] in self?.boundPassed(generation: generation, arm: arm) }
     }
 
+    /// Four polls after the first packet went, and still not keyed.
     private func startDeadlinePassed(generation: Int) {
-        endText(generation: generation, write: ElecraftProtocol.cmdReceive, if: { !$0.started }) { play in
-            .failed(play.handedOver.isEmpty
-                ? "The radio did not confirm it was in FSK D; nothing was sent."
-                : "The radio took the text and did not transmit.")
+        endText(generation: generation, write: ElecraftProtocol.cmdReceive, if: { !$0.started }) { _ in
+            .failed("The radio took the text and did not transmit.")
+        }
+    }
+
+    /// Four polls after the key, and no packet has gone: what the radio
+    /// said since — its buffer full, FSK D (an `IF` and a `DT` after it)
+    /// with no room said, or no fresh mode read at all. A packet that has
+    /// gone leaves this to the deadline armed with it.
+    private func firstPacketDeadlinePassed(generation: Int) {
+        let confirmed = lock.withLock { freshModeRead }
+        endText(generation: generation, write: ElecraftProtocol.cmdReceive,
+                if: { !$0.started && $0.handedOver.isEmpty }) { play in
+            .failed(play.fullBeforeFirstPacket ? "The radio's text buffer stayed full; nothing was sent."
+                : confirmed ? "The radio was in FSK D but did not say it had room for the text; nothing was sent."
+                : "The radio did not confirm it was in FSK D; nothing was sent.")
         }
     }
 
@@ -579,10 +605,16 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     }
 
     /// After the mode or the sub-mode changed. A modem message out of FSK D
-    /// fails, and what is left of it is dropped — it would otherwise go out
-    /// in whatever the radio is in now. CW left queued in DATA is dropped —
-    /// it would otherwise go out as data. Either way the radio is told to
-    /// receive.
+    /// fails, and what is left of it here is dropped — it would otherwise go
+    /// out in whatever the radio is in now. CW left queued in DATA is
+    /// dropped — it would otherwise go out as data. Either way the radio is
+    /// told to receive: `RX;` alone, which "Terminates transmit in all
+    /// modes" (G5). Not the `KY ^D;` Esc writes first: the radio is no
+    /// longer in FSK D, modem `KY` is written only there, and G5 says of
+    /// `^D` only "Quickly terminates transmission; use with CW-to-DATA" —
+    /// not what a `KY` holding it does in CW, where a KX keys `KY` text as
+    /// CW. Whether the radio still sends text it already holds is open
+    /// (kx_rtty.md), so the words claim only what the app did.
     private func checkTextAgainstMode() {
         sequence.lock()
         defer { sequence.unlock() }
@@ -596,8 +628,8 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         lock.unlock()
         let modemOut = endText(write: ElecraftProtocol.cmdReceive, if: { _ in !self.inFSKDLocked }) { _ in
             .failed(reversed
-                ? "The radio went to DATA REV mid-message, which turns FSK D over; the rest was not sent."
-                : "The radio left the mode its modem sends in (FSK D) mid-message; the rest was not sent.")
+                ? "The radio went to DATA REV mid-message, which turns FSK D over; nothing more was handed to it."
+                : "The radio left the mode its modem sends in (FSK D) mid-message; nothing more was handed to it.")
         }
         if !modemOut, cwOut {
             session.write(ElecraftProtocol.cmdReceive)
@@ -792,7 +824,14 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
             // interval later — without this driver spinning on the port.
             // For the modem, room asked about before the last packet says
             // nothing of the room after it; CW's queue is as it always was.
-            let cw = lock.withLock { queueOwner == .cw }
+            // Before any modem packet went, the last answer is kept: full is
+            // the reason a message that never starts gives.
+            let cw = lock.withLock {
+                if afterPacket, queueOwner == .modem, textPlay?.handedOver.isEmpty == true {
+                    textPlay?.fullBeforeFirstPacket = full
+                }
+                return queueOwner == .cw
+            }
             if !full, afterPacket || cw { pump() }
             return
         }
