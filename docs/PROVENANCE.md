@@ -1740,3 +1740,40 @@ driver: Article 11 keys a radio that has `TransmitControlCapable` for a
 linked program through that, and the controller already did
 (`RadioController.keyRelay`), so it would have been a second path nothing
 called. The bytes WSJT-X's transmit produces are unchanged.
+
+## Radio protocols — Elecraft RTTY: the K3 with this app's modem, AFSK A (2026-12-17)
+
+`ElecraftK3Driver` is `RTTYTonesCapable`: the K3 in DATA with the AFSK A
+sub-mode, heard through LINE OUT into a sound card and sent this app's tones
+into LINE IN, keyed with the `TX;`/`RX;` recordings already use.
+**verified: partial** — not tried on the air; the table, the open questions
+and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
+
+- **Programmer's Reference, Rev. G5** (banked in full): `DT` "0 (DATA A),
+  1 (AFSK A), 2 (FSK D), or 3 (PSK D)", "Use DT only when the transceiver is
+  in DATA mode" — `RTTY` is `MD6;DT1;`, and a linked program's `DIGI` is
+  `MD6;DT0;` (it was `MD6;`); `IF` field `d`, "K3 Extended RSP format (K31):
+  DATA sub-mode, if applicable", read at index 34 — and "Basic RSP format:
+  always 0", why `K31;` is asked again on the first `IF`; `MD` "9
+  (DATA-REV)", withheld; `TX` "Applies to all modes except direct data, i.e.
+  FSK-D and PSK-D … the TX command is ignored in these modes", why FSK D and
+  PSK D are withheld.
+- **K3 Owner's Manual, Rev. D10**
+  ([`k3_owners_d10_data_excerpts.txt`](research/k3_owners_d10_data_excerpts.txt)):
+  AFSK A "The VFO displays the RTTY mark frequency, and LSB is “normal”" —
+  the relation `.markIsDial(audio: .lower)` and the tones 2125 / 2295; DATA A
+  "displays the suppressed-carrier frequency"; LINE OUT "Normally, the left
+  channel is main receiver audio … post-AGC but pre-AF-gain" — so on a K3 the
+  first channel the capture decodes is the main receiver; `CONFIG:LIN OUT`,
+  `MAIN:MIC SEL`, and setting the MIC level by the ALC meter in AFSK A.
+- **K3S Owner's Manual, Rev. A1**
+  ([`k3s_owners_a1_data_excerpts.txt`](research/k3s_owners_a1_data_excerpts.txt)):
+  the USB port's "line-level audio input/output (audio is digitized by the
+  KIO3B’s USB interface)", with `CONFIG:RS232` on USB. Described in the
+  README from the manual alone; no K3S tried.
+
+Not banked, and said so: whether the mark/shift setting ("Hold PITCH to view
+and change the received mark tone and shift") can be read over CAT — G5 has
+no such command — and whether 2125 Hz is among its choices (D10 names only
+"The lowest mark tone selection (915 Hz)"). The README asks for mark 2125,
+shift 170. `ElecraftProtocol` and the KX driver are unchanged.

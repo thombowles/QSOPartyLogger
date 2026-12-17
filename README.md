@@ -500,8 +500,9 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   radio bar, on the band map, in every contact logged, in every spot sent and
   in the CQ memory (⌘J) is the **mark**. On a Flex in its `RTTY` mode the
   radio shows the mark itself, so the number in the app is the number in
-  SmartSDR (or AetherSDR, over TCI), with no arithmetic; in `DIGL` — on a
-  Flex or over TCI — the mark is 2125 Hz below the dial.
+  SmartSDR (or AetherSDR, over TCI), with no arithmetic; so it is on a K3 in
+  AFSK A, whose VFO "displays the RTTY mark frequency" (Owner's Manual D10);
+  in `DIGL` — on a Flex or over TCI — the mark is 2125 Hz below the dial.
   Every way the app tunes the radio — a typed QSY, a spot or band-map click,
   ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the frequency that puts the mark
   there. Outside RTTY nothing changes: the frequency is the dial, as before.
@@ -739,9 +740,9 @@ stepping pauses, so a device only stepped past — the Mac's own microphone
 among them — is never opened on the way, and macOS is not prompted for it.
 A device chosen but unplugged keeps its place as *Not connected*, in this
 menu and in **Radio audio out** alike, and both menus follow devices as they
-are plugged in and out. Today the QMX is the radio heard this way (through
-its own USB sound card); the K3 and K3S are each wired up in their own
-commit. The capture is the app's, not the
+are plugged in and out. Today the QMX (through its own USB sound card) and
+the K3 (its LINE OUT into a sound card — see *RTTY through a K3*) are the
+radios heard this way. The capture is the app's, not the
 radio driver's: it opens only while the pane shows, keys nothing, and is never
 the Mac's default input, because the Mac's microphone is never the radio.
 **Unplugged and plugged back in** (a USB codec pulled, a hub reset), the pane
@@ -784,9 +785,11 @@ the old rate folds into what the decoder hears — unproven on the air. The
 app asks no device for a rate, so this happens only when the rate is changed
 under it. **Only the device's first channel is decoded** — a
 stereo line output may carry two receivers, and mixing them would hand the
-decoder two signals. *Not yet confirmed:* nothing banked says which channel a
-radio's line output puts its main receiver on, so the first channel is a
-choice, not a fact (`verified: partial`). macOS asks for microphone access the
+decoder two signals. On a K3 that is the main receiver: "Normally, the left
+channel is main receiver audio" (Owner's Manual D10). *Not yet confirmed* for
+any other radio: nothing banked says which channel its line output puts its
+main receiver on, so the first channel is a choice, not a fact (`verified:
+partial`). macOS asks for microphone access the
 first time a sound card is opened, for recordings and RTTY alike.
 
 #### Sending RTTY
@@ -803,7 +806,8 @@ opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a te
 
 **Through a sound card.** A radio with no audio stream of its own that states
 its RTTY tones (the QMX, untried on the air — see *Playing recordings and
-RTTY tones through a QMX*; each other radio comes in its own commit) is sent
+RTTY tones through a QMX*; the K3 in AFSK A, untried on the air — see *RTTY
+through a K3*; each other radio comes in its own commit) is sent
 the tones the way a phone recording goes to it: played into the **Radio audio
 out** device, keyed by **PTT** — *Radio command* keys it over CAT for the
 tones, with the recordings' lead of silence before them and 100 ms after;
@@ -878,10 +882,11 @@ as a space does, and no other control character is shown.
   anything else. The keys go blank and the line under them says why: no radio,
   *This radio takes no RTTY tones from this Mac.* (a radio with neither its
   own network audio stream nor stated tones and a way to key it through a
-  sound card — the K3 and K3S until their own commit), no radio
+  sound card), no radio
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
-  on it — on a QMX, Digi mode on the upper sideband. A radio whose driver
+  on it — on a QMX, Digi mode on the upper sideband; on a K3, DATA with the
+  AFSK A sub-mode, not DATA REV. A radio whose driver
   refuses tones not yet proven on the air (none does today) says so in its
   own words — after any setting on the radio it needs changed first, which
   is said first — and is sent no tones by any key — not by *Radio command*,
@@ -1267,7 +1272,9 @@ county grid groups by contest and then by state.
 **Elecraft K3 / K3S** over serial at 4800–38400 baud, with live frequency, mode
 and TX polling, and the band stamped onto each QSO. The app asks which model
 answered and what options are fitted, so it knows how many voice memories the
-rig actually has before it offers you any.
+rig actually has before it offers you any. RTTY goes through a sound card with
+the app's modem, in AFSK A — see *RTTY through a K3* (not yet tried on the
+air).
 
 **Elecraft KX3 / KX2** over the ACC jack, at the same rates and with the same
 live polling and the same two on-board voice memories. They are a separate
@@ -1535,6 +1542,47 @@ headphone jack, into LINE IN.
 The K3S, KX3 and KX2 route computer audio differently; their manuals name the
 jack and the menu, and the app's side is the same. The radio's own recorder is
 still one setting away — *Phone messages play from: The radio's voice memories*.
+
+### RTTY through a K3
+
+**Not yet tried on the air** (`verified: partial`;
+[`docs/research/k3_rtty.md`](docs/research/k3_rtty.md)). The app's modem
+hears the K3 through a sound card and sends it tones the same way, in the
+DATA mode's **AFSK A** sub-mode, keyed over CAT as recordings are. CAT stays
+on the RS-232 port (a USB-to-DB9 adapter does).
+
+1. **Wiring** (Owner's Manual D10). The K3's **LINE OUT** to the sound card's
+   input: "Normally, the left channel is main receiver audio … post-AGC but
+   pre-AF-gain", and the app decodes only the first (left) channel. The sound
+   card's output to the K3's **LINE IN**, as for recordings.
+2. **On the K3:** `MAIN:MIC SEL` to **LINE IN**; `CONFIG:LIN OUT` around 10
+   ("settings above 10 are usually not necessary, and can in some cases cause
+   overloading"). Hold **PITCH** in AFSK A and choose **mark 2125 Hz, shift
+   170 Hz** — the app's tones are 2125 / 2295 Hz and it cannot read the
+   setting over CAT, so it takes it on trust. Leave the sideband normal (no
+   **REV**).
+3. **In the app:** Messages → **RTTY** (`⇧⌘Y`): the sound card's input as
+   **Radio audio in**, its output as **Radio audio out**, **PTT** on *Radio
+   command*. Type `RTTY` in the call field: the app sends `MD6;DT1;` — DATA,
+   then AFSK A — and the pane shows.
+4. **Level:** send a test (`⌥⌘T`) into a dummy load and set the RTTY level so
+   the ALC meter barely moves — D10's audio-shift modes need "the MIC level
+   [set] while watching the ALC meter".
+
+**The frequency shown is the mark** — in AFSK A "The VFO displays the RTTY mark
+frequency, and LSB is “normal”" (D10). The pane withholds itself, with the
+reason in the radio bar, in FSK D, PSK D and DATA A (*This app's RTTY tones
+need the radio's AFSK A data mode. Type RTTY in the call field to select
+it.* — in FSK D and PSK D the K3 ignores `TX;`) and in DATA REV (*The radio is
+in DATA REV, which turns the tones over. Type RTTY in the call field to select
+the normal sense.*). The sub-mode is read from the radio's own reply, so turning
+VFO B under DATA MD is followed. WSJT-X's data mode is now DATA A (`MD6;DT0;`),
+so FT8 after RTTY is not left in AFSK A.
+
+The **K3S** has a USB sound card of its own — "line-level audio input/output
+(audio is digitized by the KIO3B's USB interface)" (K3S Owner's Manual A1) —
+which would be chosen as both devices with `CONFIG:RS232` on **USB**. That is
+from the manual only; no K3S has been tried.
 
 ### Keying a KX2 or KX3
 
@@ -2678,7 +2726,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5352 unit tests**, none of which need hardware, a network or a microphone —
+**5365 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -17,7 +17,16 @@ import Foundation
 /// over CAT — `TransmitControlCapable`, `TX;`/`RX;` (Programmer's Reference
 /// G5: "Same as activating PTT or using the XMIT switch"). The radio's own
 /// recorder remains the option: `VoiceMessageCapable` plays its memories.
-final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlCapable, @unchecked Sendable {
+///
+/// RTTY with this app's modem (`RTTYTonesCapable`, Article 11 as amended
+/// 2026-12-09): the radio in DATA, sub-mode AFSK A, heard through LINE OUT
+/// and sent as tones into LINE IN, keyed by the same `TX;`/`RX;`. In AFSK A
+/// "The VFO displays the RTTY mark frequency, and LSB is “normal”" (Owner's
+/// Manual D10, Data Modes), so the dial is the mark. The sub-mode is `IF`'s
+/// field `d` under `K31` (G5). The radio's own modem — FSK D over `KY`/`TB`
+/// — is a later road beside this one, not a fallback from it.
+final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlCapable, RTTYTonesCapable,
+    @unchecked Sendable {
 
     static let baudRates = ElecraftProtocol.baudRates
 
@@ -68,6 +77,11 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     /// window is far narrower than the first — the link has already answered by
     /// then — so a third attempt buys little for the polling it costs.
     private var askedOptionsAfterFirstIF = false
+    /// `IF`'s mode digit as the radio sent it. `parseIF` maps DATA (6) and
+    /// DATA-REV (9) to the same RTTY, so the digit is kept to tell them apart.
+    private var lastModeDigit: Character?
+    /// `IF`'s field `d`; nil before an `IF` long enough to carry it.
+    private var lastSubMode: DataSubMode?
 
     // MARK: Lifecycle
 
@@ -94,6 +108,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         bankConfirmAttempts = 0
         bankToggleRequested = false
         askedOptionsAfterFirstIF = false
+        lastModeDigit = nil
+        lastSubMode = nil
         lock.unlock()
     }
 
@@ -113,8 +129,26 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     func setMode(rawMode: String) {
         let freq = lock.withLock { lastState?.frequencyHz ?? 14_000_000 }
-        guard let cmd = ElecraftProtocol.cmdSetMode(rawMode: rawMode, frequencyHz: freq) else { return }
+        guard let cmd = Self.cmdSetMode(rawMode: rawMode, frequencyHz: freq) else { return }
         session.write(cmd)
+    }
+
+    /// The family's mode bytes, with the data sub-mode after `MD6;` for the
+    /// two modes that need one — "Use DT only when the transceiver is in
+    /// DATA mode" (G5 `DT`), so the mode goes first. `RTTY` is AFSK A, the
+    /// sub-mode this app's tones are made for; `DIGI` (a linked program,
+    /// WSJT-X) is DATA A, "used in most cases" (D10), so FT8 after RTTY is not
+    /// left in the RTTY sub-mode. Every other mode is the family's, byte for
+    /// byte.
+    static func cmdSetMode(rawMode: String, frequencyHz: Int) -> String? {
+        guard let cmd = ElecraftProtocol.cmdSetMode(rawMode: rawMode, frequencyHz: frequencyHz) else {
+            return nil
+        }
+        switch rawMode.uppercased() {
+        case "RTTY": return cmd + ElecraftProtocol.cmdSetDataSubMode(.afskA)
+        case "DIGI": return cmd + ElecraftProtocol.cmdSetDataSubMode(.dataA)
+        default: return cmd
+        }
     }
 
     /// Sets the radio's own keyer speed — the paddles and the front-panel
@@ -132,6 +166,75 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     /// stops a memory, so an abort needs no second command.
     func setTransmit(_ on: Bool) {
         session.write(on ? ElecraftProtocol.cmdTransmit : ElecraftProtocol.cmdReceive)
+    }
+
+    // MARK: RTTY — heard and sent through a sound card (RTTYTonesCapable)
+    //
+    // This is the whole of the app's-modem road on this radio. The radio's
+    // own modem, when it comes, is chosen beside it (`selectTextModem`), and
+    // `selectTextModem(false)` is exactly this.
+
+    /// The data sub-modes, as `DT` and `IF`'s `d` name them — "0 (DATA A),
+    /// 1 (AFSK A), 2 (FSK D), or 3 (PSK D)" (G5). The family's one enum.
+    typealias DataSubMode = ElecraftDataSubMode
+
+    /// `IF`'s field `d`, at index 34: "K3 Extended RSP format (K31): DATA
+    /// sub-mode, if applicable (0=DATA A, 1=AFSK A, 2= FSK D, 3=PSK D)" (G5).
+    /// nil for a reply too short to carry it, or a digit G5 does not name.
+    static func dataSubMode(inIF response: String) -> DataSubMode? {
+        let chars = Array(response)
+        guard chars.count >= 35, chars[0] == "I", chars[1] == "F",
+              let digit = chars[34].wholeNumberValue else { return nil }
+        return DataSubMode(rawValue: digit)
+    }
+
+    /// The tones for AFSK A, whose "LSB is “normal”" (D10): on the lower
+    /// sideband the lower audio tone is the higher radio frequency, so the
+    /// mark is 2125 Hz and the space 2295 Hz. The radio's mark/shift setting
+    /// ("Hold PITCH to view and change the received mark tone and shift",
+    /// D10) cannot be read over CAT, so the README asks for 2125 / 170
+    /// (`docs/research/k3_rtty.md`, `verified: partial`).
+    var rttyTones: RTTYTones { .lowerSideband }
+
+    /// AFSK A: "The VFO displays the RTTY mark frequency" (D10).
+    var rttyDialRelation: RTTYDialRelation? {
+        lock.withLock {
+            lastModeDigit == K3Mode.data.rawValue && lastSubMode == .afskA ? .markIsDial(audio: .lower) : nil
+        }
+    }
+
+    /// Said in DATA with any sub-mode but AFSK A. In FSK D and PSK D the
+    /// radio ignores `TX;` — "Applies to all modes except direct data, i.e.
+    /// FSK-D and PSK-D" (G5) — so tones would be played into a radio in
+    /// receive; in DATA A the dial is "the suppressed-carrier frequency"
+    /// (D10), not the mark.
+    static let rttyNeedsAFSKAReason =
+        "This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it."
+
+    /// Said in DATA-REV (`MD` "9 (DATA-REV)", G5), which in AFSK A is the
+    /// upper sideband: the tones would go out turned over. Typing RTTY sends
+    /// `MD6;`, DATA in its normal sense.
+    static let rttyDataReverseReason =
+        "The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select the normal sense."
+
+    /// Said in DATA before an `IF` long enough to carry its sub-mode.
+    static let rttySubModeUnknownReason =
+        "The K3 has not said which data sub-mode it is in, so the RTTY mark is not known. "
+        + "Type RTTY in the call field to select AFSK A."
+
+    var rttyUnreadyReason: String? {
+        lock.withLock {
+            switch lastModeDigit {
+            case K3Mode.dataReverse.rawValue: Self.rttyDataReverseReason
+            case K3Mode.data.rawValue:
+                switch lastSubMode {
+                case .afskA: nil
+                case nil: Self.rttySubModeUnknownReason
+                default: Self.rttyNeedsAFSKAReason
+                }
+            default: nil
+            }
+        }
     }
 
     // MARK: Voice memories
@@ -208,9 +311,16 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     private func handle(response: String) {
         if let state = ElecraftProtocol.parseIF(response) {
+            // `parseIF` read the mode digit at [29]; the sub-mode is [34].
+            // A change in either changes what `rttyDialRelation` states, so
+            // it is reported as a state change though `RadioState` is equal.
+            let digit = Array(response)[29]
+            let subMode = Self.dataSubMode(inIF: response)
             lock.lock()
-            let changed = state != lastState
+            let changed = state != lastState || digit != lastModeDigit || subMode != lastSubMode
             lastState = state
+            lastModeDigit = digit
+            lastSubMode = subMode
             lock.unlock()
             if changed {
                 onStateChange?(state)
@@ -219,7 +329,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             let needsOptions = !askedOptionsAfterFirstIF
             askedOptionsAfterFirstIF = true
             lock.unlock()
-            if needsOptions { session.write(ElecraftProtocol.cmdPollOptions) }
+            // The setup at `start` can arrive before the radio is listening.
+            // A lost `K31;` leaves `d` "always 0" (G5, Basic RSP format) for
+            // the session, so it is asked again with `OM;`, once.
+            if needsOptions { session.write(ElecraftProtocol.cmdExtendedMode + ElecraftProtocol.cmdPollOptions) }
             return
         }
         if let om = ElecraftProtocol.parseOM(response) {

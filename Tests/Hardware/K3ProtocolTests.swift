@@ -71,7 +71,8 @@ final class MockSerialTransport: SerialTransport, @unchecked Sendable {
 final class K3ProtocolTests: XCTestCase {
 
     /// Build a spec-exact IF response: `IF[f]*****+yyyyrx*00tmvspbd1*;`
-    func ifResponse(freqHz: Int, tx: Bool = false, modeDigit: Character = "3") -> String {
+    func ifResponse(freqHz: Int, tx: Bool = false, modeDigit: Character = "3",
+                    subMode: Character = "0") -> String {
         String(format: "IF%011d", freqHz)   // [0-12]
             + "     "                        // [13-17] 5 blanks
             + "+0000"                        // [18-22] RIT sign+offset
@@ -84,7 +85,7 @@ final class K3ProtocolTests: XCTestCase {
             + "0"                            // [31] scan
             + "0"                            // [32] split
             + "0"                            // [33] b
-            + "0"                            // [34] data sub-mode
+            + String(subMode)                // [34] data sub-mode (K31)
             + "1"                            // [35]
             + " ;"                           // [36-37]
     }
@@ -838,6 +839,170 @@ final class K3ProtocolTests: XCTestCase {
         playingDriver.onVoicePlaybackChange = { playingReported.append($0) }
         playingTransport.injectBytes(icBytes(playing: true, bank: 1))
         XCTAssertEqual(playingReported, [true], "nil→true is still new information")
+    }
+
+    // MARK: RTTY with the app's modem — AFSK A through a sound card
+
+    /// G5 `IF`, field `d`: "K3 Extended RSP format (K31): DATA sub-mode, if
+    /// applicable (0=DATA A, 1=AFSK A, 2= FSK D, 3=PSK D)" — index 34.
+    func testTheDataSubModeIsReadFromIF() {
+        let expected: [Character: ElecraftK3Driver.DataSubMode] = [
+            "0": .dataA, "1": .afskA, "2": .fskD, "3": .pskD,
+        ]
+        for (digit, subMode) in expected {
+            let reply = ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: digit)
+            XCTAssertEqual(ElecraftK3Driver.dataSubMode(inIF: reply), subMode, "d = \(digit)")
+        }
+        let short = String(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "1").prefix(31))
+        XCTAssertNil(ElecraftK3Driver.dataSubMode(inIF: short), "31 characters carry no d")
+        XCTAssertNil(ElecraftK3Driver.dataSubMode(inIF: ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "7")))
+        XCTAssertNil(ElecraftK3Driver.dataSubMode(inIF: "KS020;"))
+    }
+
+    /// `MD6;` is DATA; `DT1;` is AFSK A — "Use DT only when the transceiver
+    /// is in DATA mode", so the mode goes first.
+    func testRTTYSelectsDataThenAFSKA() {
+        let (driver, transport) = startedK3()
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
+    }
+
+    /// WSJT-X's `DIGI` would otherwise be left in the RTTY sub-mode.
+    func testTheLinkedProgramsDataModeIsDataAAgain() {
+        let (driver, transport) = startedK3()
+        driver.setMode(rawMode: "DIGI")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
+    }
+
+    func testCWAndSidebandsAreSentAsBefore() {
+        let cases: [(String, Int, String)] = [
+            ("CW", 14_040_000, "MD3;"), ("USB", 7_200_000, "MD2;"), ("LSB", 14_200_000, "MD1;"),
+            ("SSB", 7_200_000, "MD1;"), ("SSB", 14_200_000, "MD2;"), ("AM", 14_200_000, "MD5;"),
+            ("FM", 29_600_000, "MD4;"),
+        ]
+        for (mode, hz, bytes) in cases {
+            XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: mode, frequencyHz: hz), bytes, mode)
+            XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: mode, frequencyHz: hz), bytes, mode)
+        }
+        XCTAssertNil(ElecraftK3Driver.cmdSetMode(rawMode: "???", frequencyHz: 14_000_000))
+    }
+
+    /// D10, Data Modes: "AFSK A also uses Audio-shift transmit, but is
+    /// optimized for RTTY. The VFO displays the RTTY mark frequency, and LSB
+    /// is “normal”."
+    func testInAFSKATheFrequencyShownIsTheMark() {
+        let (driver, transport) = startedK3()
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "1"))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(driver.rttyTones, RTTYTones(mark: 2125, space: 2295))
+        XCTAssertNil(driver.rttyUnreadyReason)
+    }
+
+    /// G5 `TX`: "Applies to all modes except direct data, i.e. FSK-D and
+    /// PSK-D … the TX command is ignored in these modes" — the app would play
+    /// a message into a radio in receive.
+    func testInFSKDTheAppsTonesAreWithheldWithTheReason() {
+        let (driver, transport) = startedK3()
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "2"))
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.rttyNeedsAFSKAReason)
+        XCTAssertEqual(
+            ElecraftK3Driver.rttyNeedsAFSKAReason,
+            "This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it."
+        )
+    }
+
+    /// DATA A's VFO "displays the suppressed-carrier frequency" (D10), so
+    /// the mark is not the dial there.
+    func testInDataATheyAreWithheld() {
+        let (driver, transport) = startedK3()
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "0"))
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.rttyNeedsAFSKAReason)
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "3"))
+        XCTAssertNil(driver.rttyDialRelation, "PSK D")
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.rttyNeedsAFSKAReason)
+    }
+
+    /// G5 `MD`: "9 (DATA-REV)"; note 2 pairs AFSK A with FSK D for norm/rev.
+    func testInDataRevTheyAreWithheld() {
+        let (driver, transport) = startedK3()
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "9", subMode: "1"))
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(
+            driver.rttyUnreadyReason,
+            "The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select the normal sense."
+        )
+    }
+
+    func testOutsideDataThereIsNoRelationAndNoReason() {
+        let (driver, transport) = startedK3()
+        XCTAssertNil(driver.rttyDialRelation, "nothing read yet")
+        XCTAssertNil(driver.rttyUnreadyReason)
+        for digit: Character in ["3", "2", "1"] {
+            transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: digit, subMode: "1"))
+            XCTAssertNil(driver.rttyDialRelation, "mode \(digit)")
+            XCTAssertNil(driver.rttyUnreadyReason, "mode \(digit)")
+        }
+    }
+
+    /// A `K31;` lost at start makes `d` read 0 — "Basic RSP format: always
+    /// 0" — for the whole session, so it is asked again where `OM;` is.
+    func testExtendedModeIsAskedAgainOnTheFirstIF() {
+        let driver = ElecraftK3Driver()
+        let transport = MockSerialTransport()
+        driver.start(transport: transport)
+        addTeardownBlock { driver.stop() }
+        transport.clearWritten()
+
+        transport.inject(ifResponse(freqHz: 14_042_000))
+        XCTAssertEqual(transport.allWritten.components(separatedBy: "K31;").count - 1, 1)
+        XCTAssertTrue(transport.allWritten.contains("OM;"))
+
+        transport.clearWritten()
+        transport.inject(ifResponse(freqHz: 14_043_000))
+        XCTAssertFalse(transport.allWritten.contains("K31;"), "asked more than once")
+    }
+
+    /// An `IF` of 31 to 34 characters still gives a frequency and mode, but
+    /// no `d`: nothing is stated, and nothing traps.
+    func testAnIFTooShortToCarryTheSubModeStatesNothing() {
+        let (driver, transport) = startedK3()
+        let short = String(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "1").prefix(33)) + ";"
+        transport.inject(short)
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNotNil(driver.rttyUnreadyReason, "in DATA with the sub-mode unknown, the operator is told")
+    }
+
+    /// The operator turns VFO B under DATA MD: AFSK A, then FSK D. The
+    /// frequency and mode are unchanged, so the state change is the
+    /// sub-mode's, and the app must hear of it.
+    func testTheRelationFollowsTheRadio() {
+        let (driver, transport) = startedK3()
+        nonisolated(unsafe) var changes = 0
+        driver.onStateChange = { _ in changes += 1 }
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "1"))
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(changes, 1)
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "1"))
+        XCTAssertEqual(changes, 1, "nothing changed")
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "6", subMode: "2"))
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(changes, 2, "the sub-mode's change is reported")
+        transport.inject(ifResponse(freqHz: 14_085_000, modeDigit: "9", subMode: "2"))
+        XCTAssertEqual(changes, 3, "DATA to DATA-REV is reported")
+    }
+
+    /// Connecting writes nothing new (Article 11): the setup is the family's.
+    func testConnectingWritesOnlyTheFamilysSetup() {
+        let driver = ElecraftK3Driver()
+        let transport = MockSerialTransport()
+        driver.start(transport: transport)
+        addTeardownBlock { driver.stop() }
+        XCTAssertTrue(transport.allWritten.hasPrefix(ElecraftProtocol.setupCommands))
+        XCTAssertFalse(transport.allWritten.contains("TX;"))
+        XCTAssertFalse(transport.allWritten.contains("MD"))
+        XCTAssertFalse(transport.allWritten.contains("DT"))
     }
 }
 
