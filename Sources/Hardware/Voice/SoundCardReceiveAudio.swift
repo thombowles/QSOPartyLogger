@@ -88,8 +88,9 @@ enum AudioInputError: LocalizedError {
 /// stopping for another device's sake, or this device's rate moving, opens
 /// the capture again and says nothing; samples arriving at a rate other than
 /// the one promised at `init` are converted to it, so the decoder built for
-/// that rate goes on decoding. A failed source is not retried here: the app
-/// builds a new one to try again.
+/// that rate goes on decoding. More than `reopenLimit` reopens in
+/// `reopenWindow` seconds is a failure. A failed source is not retried here:
+/// it says so (`hasFailed`), and the app builds a new one to try again.
 final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
 
     static let notConnectedReason = "The audio device for the radio's receive audio is not connected."
@@ -137,10 +138,27 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         set { lock.withLock { _onReceiveAudioEvent = newValue } }
     }
 
+    /// More reopens than this within `reopenWindow` seconds is a capture that
+    /// cannot settle: it fails, in words, rather than chop the decoding.
+    static let reopenLimit = 3
+    static let reopenWindow: TimeInterval = 10
+
+    private let clock: @Sendable () -> TimeInterval
+    /// When the running capture was reopened, within the last window.
+    private var reopenTimes: [TimeInterval] = []
+    private var _hasFailed = false
+
+    /// Whether the last capture failed and has not been started again — what
+    /// the app asks when the device list changes with this device still on
+    /// it, so a source that failed for good is replaced by a new one.
+    var hasFailed: Bool { lock.withLock { _hasFailed } }
+
     /// Reads the device's rate; opens nothing.
-    init(deviceUID: String, input: any AudioInput = EngineAudioInput()) {
+    init(deviceUID: String, input: any AudioInput = EngineAudioInput(),
+         clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         self.deviceUID = deviceUID
         self.input = input
+        self.clock = clock
         receiveSampleRate = input.sampleRate(deviceUID: deviceUID) ?? Self.absentDeviceRate
     }
 
@@ -156,6 +174,8 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             guard case .idle = state else { return nil }
             generation += 1
             state = .starting(generation)
+            reopenTimes = []
+            _hasFailed = false
             return generation
         }
         guard let id else { return }
@@ -198,7 +218,11 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
                 onSamples: { [weak self] samples in self?.deliver(samples, from: id) },
                 onChange: { [weak self] change in self?.changed(change, from: id) })
         } catch {
-            fail(id, Self.words(for: error, reopening: reopening), log: error.localizedDescription)
+            // A reopen that fails because the device is leaving as it is
+            // opened: it went away, whatever the engine called it.
+            let gone = reopening && input.sampleRate(deviceUID: deviceUID) == nil
+            fail(id, gone ? Self.wentAwayReason : Self.words(for: error, reopening: reopening),
+                 log: error.localizedDescription + (gone ? " — and the device is no longer listed" : ""))
             return
         }
         let converter = rate == receiveSampleRate ? nil : StreamResampler(from: rate, to: receiveSampleRate)
@@ -240,6 +264,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         let current: Bool = lock.withLock {
             guard case .starting(id) = state else { return false }
             state = .idle
+            _hasFailed = true
             return true
         }
         guard current else { return }
@@ -286,19 +311,41 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         }
     }
 
-    /// Open the capture again on the same device, under a new number.
+    /// Open the capture again on the same device, under a new number — at
+    /// most `reopenLimit` times in `reopenWindow` seconds. One more is a
+    /// capture that cannot settle (an engine that reconfigures itself as
+    /// soon as it starts): it fails in words, and the log says why, rather
+    /// than chop the decoding with restarts the pane never explains.
     private func reopen(from id: Int, because change: AudioInputChange) {
-        let next: Int? = lock.withLock {
-            guard case .running(id) = state else { return nil }
+        enum Outcome { case stale, gaveUp(Int), reopen(Int) }
+        let now = clock()
+        let outcome: Outcome = lock.withLock {
+            guard case .running(id) = state else { return .stale }
+            reopenTimes.removeAll { now - $0 >= Self.reopenWindow }
+            guard reopenTimes.count < Self.reopenLimit else {
+                state = .idle
+                resampler = nil
+                _hasFailed = true
+                return .gaveUp(reopenTimes.count)
+            }
+            reopenTimes.append(now)
             generation += 1
             state = .starting(generation)
             resampler = nil
-            return generation
+            return .reopen(generation)
         }
-        guard let next else { return }
-        Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) — reopening")
-        input.stop()
-        open(next, reopening: true)
+        switch outcome {
+        case .stale:
+            return
+        case .gaveUp(let count):
+            input.stop()
+            Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) after \(count, privacy: .public) reopens in \(Int(Self.reopenWindow), privacy: .public) s — giving up, capture stopped")
+            report(.failed(Self.couldNotOpenReason))
+        case .reopen(let next):
+            Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) — reopening")
+            input.stop()
+            open(next, reopening: true)
+        }
     }
 
     /// Once per capture: a second word, or one from a capture let go, is
@@ -309,6 +356,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             case .running(id), .starting(id):
                 state = .idle
                 resampler = nil
+                _hasFailed = true
                 return true
             default:
                 return false
@@ -329,6 +377,15 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
 /// interpolation, carrying its place across blocks, so the blocks a device
 /// happens to deliver in change nothing. Enough for RTTY's tones, which sit
 /// near 2 kHz, far below either rate's limit. Used from one thread at a time.
+///
+/// Known limit: there is no anti-alias filter. The app asks a device for no
+/// rate — the rate promised is the device's own when the source was built —
+/// so conversion happens only when the device opens, or is changed, at
+/// another rate afterwards (in Audio MIDI Setup, or by another program).
+/// Where that rate is higher (48 kHz raised to 96 kHz, 44.1 kHz to 48 kHz)
+/// this converts down, and whatever the device carries above half the
+/// promised rate folds into the audio the decoder hears. A radio's receive
+/// audio holds little there, but that is unproven on the air.
 final class StreamResampler: @unchecked Sendable {
     /// Input samples per output sample.
     private let step: Double

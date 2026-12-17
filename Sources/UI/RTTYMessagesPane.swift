@@ -50,15 +50,40 @@ struct RTTYMessagesPane: View {
     }
 }
 
+/// The rows of a device picker on the RTTY tab: *Not chosen*, each device
+/// listed, and a device chosen but not listed (unplugged) kept in its place by
+/// its UID as *Not connected*, so the picker never shows a blank.
+enum RTTYDevicePicker {
+    struct Row: Hashable {
+        let uid: String?
+        let label: String
+    }
+
+    static func rows(devices: [AudioDevice], chosen: String?) -> [Row] {
+        var rows = [Row(uid: nil, label: "Not chosen")] + devices.map { Row(uid: $0.uid, label: $0.name) }
+        if let chosen, !devices.contains(where: { $0.uid == chosen }) {
+            rows.append(Row(uid: chosen, label: "Not connected"))
+        }
+        return rows
+    }
+}
+
 /// The RTTY tab's "Radio audio in": the sound-card input a radio with no
 /// audio stream of its own is heard through. "Not chosen" until chosen —
 /// never the Mac's default input. Shown only for such a radio. From the
 /// keyboard, ⌥⌘I steps to the next device (and round to "Not chosen"); with
-/// Full Keyboard Access, Tab reaches the menu too.
+/// Full Keyboard Access, Tab reaches the menu too. The choice is put to use
+/// once stepping rests (`RadioController.rttyInputDeviceDidChange`), so a
+/// device stepped past — the Mac's own microphone among them — is never
+/// opened on the way. The list follows devices plugged in and out.
 struct RTTYAudioInRow: View {
     @Bindable var settings: AppSettings
     let radio: RadioController
     @State private var devices: [AudioDevice] = []
+    @State private var deviceWatch: AnyObject?
+
+    /// The key that steps the input.
+    static let stepShortcut = KeyboardShortcut("i", modifiers: [.command, .option])
 
     /// The device after `uid` in `devices`, nil after the last (Not chosen);
     /// from Not chosen, or a device no longer listed, the first.
@@ -67,51 +92,57 @@ struct RTTYAudioInRow: View {
         return i + 1 < devices.count ? devices[i + 1].uid : nil
     }
 
+    /// What ⌥⌘I does: the chosen input steps to the next device.
+    static func step(_ settings: AppSettings, devices: [AudioDevice]) {
+        settings.rttyInputDeviceUID = next(after: settings.rttyInputDeviceUID, in: devices)
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             Picker("Radio audio in", selection: $settings.rttyInputDeviceUID) {
-                Text("Not chosen").tag(String?.none)
-                ForEach(devices) { device in
-                    Text(device.name).tag(String?.some(device.uid))
-                }
-                // A device chosen but unplugged keeps its place, by its UID.
-                if let uid = settings.rttyInputDeviceUID, !devices.contains(where: { $0.uid == uid }) {
-                    Text("Not connected").tag(String?.some(uid))
+                ForEach(RTTYDevicePicker.rows(devices: devices, chosen: settings.rttyInputDeviceUID), id: \.self) { row in
+                    Text(row.label).tag(row.uid)
                 }
             }
             .frame(maxWidth: 360)
             .help("The sound-card input the radio's receive audio is wired to — never the Mac's microphone "
                   + "(⌥⌘I steps through them)")
-            .onChange(of: settings.rttyInputDeviceUID) { radio.refreshRTTYPath(settings: settings) }
+            .onChange(of: settings.rttyInputDeviceUID) { radio.rttyInputDeviceDidChange(settings: settings) }
             Button("Next input") {
                 devices = AudioDevices.inputDevices()
-                settings.rttyInputDeviceUID = Self.next(after: settings.rttyInputDeviceUID, in: devices)
+                Self.step(settings, devices: devices)
             }
-            .keyboardShortcut("i", modifiers: [.command, .option])
+            .keyboardShortcut(Self.stepShortcut)
             .buttonStyle(.plain)
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
         }
-        .onAppear { devices = AudioDevices.inputDevices() }
+        .onAppear {
+            devices = AudioDevices.inputDevices()
+            deviceWatch = radio.watchAudioDevices { devices = AudioDevices.inputDevices() }
+        }
+        .onDisappear { deviceWatch = nil }
     }
 }
 
 /// On the RTTY tab of a sound-card radio, the output device and PTT its tones
 /// go out with — the very settings the Phone tab's recordings use, shown here
 /// too (design 2026-12-09, "Transmit": the output device is shared with phone
-/// and the level is not). The lead is set on the Phone tab.
+/// and the level is not). The lead is set on the Phone tab. The list follows
+/// devices plugged in and out; one chosen but unplugged shows as *Not
+/// connected*.
 struct RTTYAudioOutRow: View {
     @Bindable var settings: AppSettings
     let radio: RadioController
     @State private var devices: [AudioDevice] = []
+    @State private var deviceWatch: AnyObject?
 
     var body: some View {
         HStack(spacing: 12) {
             Picker("Radio audio out", selection: $settings.voiceOutputDeviceUID) {
-                Text("Not chosen").tag(String?.none)
-                ForEach(devices) { device in
-                    Text(device.name).tag(String?.some(device.uid))
+                ForEach(RTTYDevicePicker.rows(devices: devices, chosen: settings.voiceOutputDeviceUID), id: \.self) { row in
+                    Text(row.label).tag(row.uid)
                 }
             }
             .frame(maxWidth: 260)
@@ -125,7 +156,16 @@ struct RTTYAudioOutRow: View {
             .help("How the radio is keyed around the tones — the same choice as phone recordings")
             .onChange(of: settings.voicePTT) { radio.refreshVoicePath(settings: settings) }
         }
-        .onAppear { devices = AudioDevices.outputDevices() }
+        .onAppear {
+            devices = AudioDevices.outputDevices()
+            // The output plugged back in: listed again, and the path ready
+            // again — `resolveOutputDevice` reads the list as it is now.
+            deviceWatch = radio.watchAudioDevices {
+                devices = AudioDevices.outputDevices()
+                radio.refreshVoicePath(settings: settings)
+            }
+        }
+        .onDisappear { deviceWatch = nil }
     }
 }
 

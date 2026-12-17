@@ -74,9 +74,6 @@ final class RadioControllerRTTYSendTests: XCTestCase {
         s.radioID = "elecraft-k3"
         s.portPath = "/dev/null"
         s.voiceOutputDeviceUID = nil
-        // Pinned: on a radio with no stream RTTY now takes the recordings'
-        // path, which VOX left here by another test would change.
-        s.voicePTT = .radioCommand
         s.rttyLevel = 0.25
         return s
     }

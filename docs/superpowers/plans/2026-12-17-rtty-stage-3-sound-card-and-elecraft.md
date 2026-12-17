@@ -101,14 +101,15 @@ Structural (Article 4): no radio's bytes change; `FlexRadioDriverTests` and `TCI
   - `final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable` — `init(deviceUID: String, input: any AudioInput = EngineAudioInput())`; `receiveSampleRate` is the device's rate read at `init` (48 000 when the device is absent, so a pipeline can still be built and the start then fails with words).
   - `final class EngineAudioInput: AudioInput` — `AVAudioEngine` input tap on the chosen device, the first channel only, and `AVAudioEngineConfigurationChange` reported through `onLost`. Not unit-tested, like `EngineAudioOutput`.
   - `AudioDevices.inputSampleRate(uid: String) -> Double?` (`kAudioDevicePropertyNominalSampleRate`; reads a property, opens nothing).
-  - Failure words: `"The audio device for the radio's receive audio is not connected."`, `"The radio's receive audio device changed its sample rate (<n> Hz, was <m>). Show the pane again to use it."`, `"The radio's receive audio device went away."`
+  - Failure words: `"The audio device for the radio's receive audio is not connected."`, ~~`"The radio's receive audio device changed its sample rate (<n> Hz, was <m>). Show the pane again to use it."`~~, `"The radio's receive audio device went away."`
+    > **Amended 2026-12-17 (review fixes, commit 4e5bec1).** The sample-rate sentence is struck: a rate other than the one promised no longer fails. The capture restarts on a rate change and converts whatever rate the device delivers to the rate promised at `init` (`StreamResampler`), so decoding carries on with nothing for the operator to do. The test below became `testARateOtherThanTheOnePromisedIsConvertedToIt`.
 
 Before code: the first-channel choice. A stereo line output may carry two receivers; mixing them would hand the decoder two signals. Nothing banked says what a K3's LINE OUT carries on each channel (Task 6 banks it). Until then the choice is `verified: partial`, stated in the file's header comment and the README.
 
 - [ ] `testStartingOpensTheChosenDeviceOnceAndReportsStarted` — one `start` on the fake with the UID given; `.started` once; a second `startReceiveAudio()` does nothing.
 - [ ] `testSamplesAreDeliveredAsTheyArrive`.
 - [ ] `testAMissingDeviceFailsWithWords` — the fake throws; `.failed` with the first string above; nothing delivered.
-- [ ] `testARateOtherThanTheOnePromisedFailsWithWords` — the fake reports 44 100 at `init` and returns 48 000 from `start`: `.failed` naming both, the fake stopped, nothing delivered.
+- [ ] ~~`testARateOtherThanTheOnePromisedFailsWithWords` — the fake reports 44 100 at `init` and returns 48 000 from `start`: `.failed` naming both, the fake stopped, nothing delivered.~~ (Struck 2026-12-17: capture now restarts and converts — see the amendment above.)
 - [ ] `testADeviceThatGoesAwayFailsOnceAndStopsTheCapture` (Review Focus 1) — the fake calls `onLost`: one `.failed`, `stop` called on the fake, later samples dropped.
 - [ ] `testStoppingStopsTheCaptureAndReportsStopped`; stopping when not started does neither.
 - [ ] `testNothingOpensAtInit` — building the source calls only `sampleRate(deviceUID:)`.

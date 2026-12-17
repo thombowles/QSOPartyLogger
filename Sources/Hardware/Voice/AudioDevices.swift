@@ -25,6 +25,14 @@ enum AudioDevices {
         allDeviceIDs().first { self.uid(of: $0) == uid }
     }
 
+    /// CoreAudio's number for the input device with this UID, nil when it is
+    /// absent or has no input. Re-enumerating a device (a replug) gives it a
+    /// new number. Reads properties; opens nothing.
+    static func inputDeviceID(uid: String) -> AudioDeviceID? {
+        guard let id = deviceID(uid: uid), channelCount(id, input: true) > 0 else { return nil }
+        return id
+    }
+
     /// The nominal sample rate of the input device with this UID, nil when it
     /// is absent or has no input. Reads a property; opens nothing.
     static func inputSampleRate(uid: String) -> Double? {

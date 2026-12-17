@@ -364,6 +364,10 @@ final class RadioControllerRTTYTests: XCTestCase {
     /// The Mac's audio device list, as the test has it.
     final class FakeDevices {
         var present: Set<String> = []
+        /// The number CoreAudio gives a present device; 1 unless set — a
+        /// device enumerated again (a replug) gets a new one.
+        var ids: [String: UInt32] = [:]
+        func id(of uid: String) -> UInt32? { present.contains(uid) ? ids[uid] ?? 1 : nil }
         var built: [String] = []
         var watches = 0
         var onChange: (@MainActor @Sendable () -> Void)?
@@ -398,7 +402,7 @@ final class RadioControllerRTTYTests: XCTestCase {
             devices.built.append(uid)
             return make?(uid) ?? SoundCardReceiveAudio(deviceUID: uid, input: SoundCardReceiveAudioTests.FakeInput())
         }
-        radio.audioInputIsPresent = { devices.present.contains($0) }
+        radio.audioInputDeviceID = { devices.id(of: $0) }
         radio.watchAudioDevices = { onChange in
             devices.watches += 1
             devices.onChange = onChange
@@ -556,6 +560,135 @@ final class RadioControllerRTTYTests: XCTestCase {
         }
         await store.settle()
         XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
+    /// What the pane does: offer the radio's source whenever it changes.
+    private func follow(_ store: RTTYStore, _ radio: RadioController) {
+        store.update(showing: radio.rttyPaneShows, source: radio.rttyReceiveSource,
+                     reason: radio.rttyPaneShows ? radio.rttyReceiveUnreadyReason : radio.rttyPaneHiddenReason)
+    }
+
+    /// The store hears of a failure through the main queue.
+    private func drainMain() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async { done.resume() }
+        }
+    }
+
+    /// Review Important 3, scenario B: the capture fails (here a reopen
+    /// that could not open) while the device never leaves the list. The next
+    /// change to the list — any device coming or going — builds a new source,
+    /// and the pane hears again.
+    func testASourceThatFailedWithItsDeviceListedIsBuiltAgainOnTheNextListChange() async throws {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        let store = RTTYStore()
+        follow(store, radio)
+        XCTAssertEqual(input.starts.count, 1)
+
+        input.rateAtStart = nil
+        input.failure = NSError(domain: "com.apple.coreaudio.avfaudio", code: -10868)
+        input.change(.engineReconfigured)
+        await drainMain()
+        follow(store, radio)
+        XCTAssertEqual(store.status, .notReady(SoundCardReceiveAudio.couldNotOpenReason))
+        XCTAssertEqual(input.starts.count, 2, "the reopen was tried, and failed")
+
+        input.rateAtStart = 48_000
+        devices.present = ["codec", "headphones"]
+        devices.change()
+        follow(store, radio)
+        XCTAssertEqual(devices.built, ["codec", "codec"], "a new source for the failed one")
+        XCTAssertEqual(input.starts.count, 3, "and the pane starts it")
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+
+        // Working again, a further change builds nothing.
+        devices.present = ["codec"]
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec", "codec"])
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
+    /// Review Important 3, scenario A: a fast hub reset, both list callbacks
+    /// read after the device is back — it is never seen absent, but it comes
+    /// back under a new number. That is a new source.
+    func testADeviceBackUnderANewNumberIsBuiltAgainWithoutBeingSeenGone() {
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices)
+        defer { radio.disconnect() }
+        devices.ids["codec"] = 2
+        devices.change()
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec", "codec"], "once, for the new number")
+    }
+
+    // MARK: ⌥⌘I stepping (review Minor 8)
+
+    /// Settles the picker by hand: the blocks the controller asked to run
+    /// once stepping rests.
+    final class Settles {
+        var pending: [@MainActor @Sendable () -> Void] = []
+        @MainActor func fireAll() { let all = pending; pending = []; all.forEach { $0() } }
+    }
+
+    private func stepping(_ radio: RadioController, _ settings: AppSettings, through uids: [String?],
+                          store: RTTYStore, settles: Settles) {
+        for uid in uids {
+            settings.rttyInputDeviceUID = uid
+            radio.rttyInputDeviceDidChange(settings: settings)
+            follow(store, radio)
+        }
+    }
+
+    /// Stepping with the pane hidden opens nothing — the capture opens only
+    /// while the pane shows (Article 11) — and builds only the device it
+    /// settles on.
+    func testSteppingThroughInputsWithThePaneHiddenOpensNothing() {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        let devices = FakeDevices()
+        devices.present = ["mic", "a", "b"]
+        let settings = soundCardSettings(uid: nil)
+        let radio = connected(to: TonesOnlyDriver(), settings: settings, devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        let settles = Settles()
+        radio.rttyInputSettle = { settles.pending.append($0) }
+        radio.digitalRawMode = "FT8"
+        XCTAssertFalse(radio.rttyPaneShows, "precondition: the pane is hidden")
+        let store = RTTYStore()
+        stepping(radio, settings, through: ["mic", "a", "b"], store: store, settles: settles)
+        settles.fireAll()
+        follow(store, radio)
+        XCTAssertEqual(input.starts, [], "nothing opened")
+        XCTAssertEqual(devices.built, ["b"], "only the device it settled on")
+    }
+
+    /// With the pane showing, stepping past the Mac's microphone to a codec
+    /// opens only the codec, once stepping rests — never each device passed.
+    func testSteppingWithThePaneShowingOpensOnlyTheDeviceItSettlesOn() {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        let devices = FakeDevices()
+        devices.present = ["mic", "a", "b"]
+        let settings = soundCardSettings(uid: nil)
+        let radio = connected(to: TonesOnlyDriver(), settings: settings, devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        let settles = Settles()
+        radio.rttyInputSettle = { settles.pending.append($0) }
+        let store = RTTYStore()
+        follow(store, radio)
+        stepping(radio, settings, through: ["mic", "a", "b"], store: store, settles: settles)
+        XCTAssertEqual(input.starts, [], "nothing while stepping")
+        settles.fireAll()
+        follow(store, radio)
+        XCTAssertEqual(input.starts, ["b"])
+        XCTAssertEqual(devices.built, ["b"])
         store.update(showing: false, source: nil, reason: "test over")
     }
 

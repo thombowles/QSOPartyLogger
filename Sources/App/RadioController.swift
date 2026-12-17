@@ -227,9 +227,19 @@ final class RadioController {
     /// hand in a fake; the app builds a capture that opens nothing until the
     /// pane starts it.
     var makeSoundCardReceive: (String) -> any ReceiveAudioSource = { SoundCardReceiveAudio(deviceUID: $0) }
-    /// Whether an input device with this UID is present now. Tests inject;
-    /// the app asks CoreAudio.
-    var audioInputIsPresent: (String) -> Bool = { uid in AudioDevices.inputDevices().contains { $0.uid == uid } }
+    /// The number CoreAudio gives the input device with this UID now, nil
+    /// when it is absent. A device enumerated again — a replug, a hub reset —
+    /// comes back under a new number. Tests inject; the app asks CoreAudio.
+    var audioInputDeviceID: (String) -> UInt32? = { AudioDevices.inputDeviceID(uid: $0) }
+    /// Runs `settled` on the main actor once the input picker has rested —
+    /// ⌥⌘I steps past devices faster than any of them should be opened.
+    /// Tests run it by hand.
+    var rttyInputSettle: (@escaping @MainActor @Sendable () -> Void) -> Void = { settled in
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(RadioController.rttyInputSettleMs)) {
+            MainActor.assumeIsolated { settled() }
+        }
+    }
+    nonisolated static let rttyInputSettleMs = 400
     /// Starts watching the Mac's list of audio devices; `onChange` runs on
     /// the main actor after each change, for as long as the returned token
     /// is held. Tests hand in one they fire by hand.
@@ -238,11 +248,15 @@ final class RadioController {
     }
     /// The sound-card source for the connected radio, nil when it has none.
     private(set) var soundCardSource: (any ReceiveAudioSource)?
-    /// The device it was built for, and whether that device was present when
-    /// last looked at — a return is a new source.
+    /// The device it was built for.
     @ObservationIgnored private var soundCardUID: String?
-    @ObservationIgnored private var soundCardDeviceWasPresent = false
+    /// The device's number when the list was last looked at; nil when it
+    /// was absent. A return, or a new number, is a new source.
+    @ObservationIgnored private var soundCardDeviceID: UInt32?
     @ObservationIgnored private var audioDeviceWatch: AnyObject?
+    /// Counts changes to the chosen input; only the latest settles.
+    @ObservationIgnored private var rttyInputStep = 0
+    @ObservationIgnored private var rttyInputSettings: AppSettings?
     /// The device chosen, as of the last refresh.
     private(set) var rttyInputDeviceChosen = false
 
@@ -1261,8 +1275,12 @@ extension RadioController {
         "Choose the radio's receive audio device — Messages (⇧⌘Y), RTTY tab."
 
     /// The connected radio states its RTTY tones and hands over no audio
-    /// stream: it is heard through a sound card the operator picks, and the
-    /// RTTY tab offers the pick.
+    /// stream: it is heard through a sound card the operator picks, and its
+    /// tones are sent through one. The one predicate for that radio — the
+    /// RTTY tab's device rows and the send road (`rttyStatus`, where the
+    /// radio takes no transmit stream) both read it, so a radio with a
+    /// receive stream never sends through the Mac's sound card, and a radio
+    /// that does is always shown its rows.
     var rttyHearsThroughASoundCard: Bool {
         isConnected && driver is any RTTYTonesCapable && !(driver is any ReceiveAudioCapable)
     }
@@ -1295,18 +1313,47 @@ extension RadioController {
         }
     }
 
-    /// The device list changed: the chosen device arriving, where it was
-    /// absent when last looked at, is a new source. Anything else — another
-    /// device coming or going — changes nothing here (the source says for
-    /// itself when its own device goes).
+    /// The device list changed. With the chosen device listed, a new source
+    /// is built when it was absent at the last look, when it is listed under
+    /// a new number (enumerated again — a replug or hub reset whose removal
+    /// was never seen), or when the current source's capture has failed.
+    /// Recovery never depends on having seen the device gone. Anything else —
+    /// another device coming or going with this one working — changes
+    /// nothing here (the source says for itself when its own device goes).
     func audioDevicesDidChange() {
         guard let uid = soundCardUID else { return }
-        let present = audioInputIsPresent(uid)
-        let returned = present && !soundCardDeviceWasPresent
-        soundCardDeviceWasPresent = present
-        guard returned else { return }
-        RTTYStore.log.notice("sound card \(uid, privacy: .public) is back: a new receive source")
+        let id = audioInputDeviceID(uid)
+        let seen = soundCardDeviceID
+        soundCardDeviceID = id
+        guard let id else { return }
+        let why: String
+        if seen == nil {
+            why = "is back"
+        } else if seen != id {
+            why = "is listed under a new number (\(seen ?? 0) → \(id))"
+        } else if (soundCardSource as? SoundCardReceiveAudio)?.hasFailed == true {
+            why = "is listed and its capture had failed"
+        } else {
+            return
+        }
+        RTTYStore.log.notice("sound card \(uid, privacy: .public) \(why, privacy: .public): a new receive source")
         buildSoundCardSource(uid)
+    }
+
+    /// The chosen input changed — the picker, or ⌥⌘I stepping through the
+    /// list. The path follows once the choice has rested
+    /// (`rttyInputSettle`), so a device only stepped past is never built for,
+    /// and with the pane showing never opened: the Mac's microphone, passed
+    /// on the way to a codec, is not asked for.
+    func rttyInputDeviceDidChange(settings: AppSettings) {
+        rttyInputStep += 1
+        let step = rttyInputStep
+        rttyInputSettings = settings
+        rttyInputSettle { [weak self] in
+            guard let self, self.rttyInputStep == step, let settings = self.rttyInputSettings else { return }
+            self.rttyInputSettings = nil
+            self.refreshRTTYPath(settings: settings)
+        }
     }
 
     /// The new source is built before the old one is let go.
@@ -1314,13 +1361,13 @@ extension RadioController {
         let source = makeSoundCardReceive(uid)
         soundCardSource = source
         soundCardUID = uid
-        soundCardDeviceWasPresent = audioInputIsPresent(uid)
+        soundCardDeviceID = audioInputDeviceID(uid)
     }
 
     fileprivate func dropSoundCardSource() {
         soundCardSource = nil
         soundCardUID = nil
-        soundCardDeviceWasPresent = false
+        soundCardDeviceID = nil
         audioDeviceWatch = nil
     }
 
@@ -1420,7 +1467,7 @@ extension RadioController {
         if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
         if streamer == nil {
-            guard driver is any RTTYTonesCapable else { return .notReady(reason: Self.rttyNoStreamReason) }
+            guard rttyHearsThroughASoundCard else { return .notReady(reason: Self.rttyNoStreamReason) }
             switch voicePathStatus {
             case .readyOverDevice: break
             case .notReady(let reason): return .notReady(reason: reason)

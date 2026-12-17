@@ -81,7 +81,7 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         let radio = RadioController()
         radio.makeDriver = { _ in driver }
         radio.resolveOutputDevice = { $0 == "codec" ? "USB Audio CODEC" : nil }
-        radio.audioInputIsPresent = { _ in false }
+        radio.audioInputDeviceID = { _ in nil }
         radio.watchAudioDevices = { _ in NSObject() }
         let players = Players()
         radio.makeVoicePlayer = {
@@ -145,6 +145,23 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         let r = rig(VOXOnlyDriver())
         XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: "This radio takes no RTTY tones from this Mac."))
         XCTAssertEqual(RadioController.rttyNoStreamReason, "This radio takes no RTTY tones from this Mac.")
+    }
+
+    /// Review Minor 4: one predicate decides the sound-card road, for the
+    /// send as for the RTTY tab's rows. A radio that hands over its receive
+    /// audio but takes no transmit stream is not a sound-card radio: with
+    /// VOX and an output chosen it still takes no tones through the Mac's
+    /// sound card, and the tab shows it no device rows.
+    func testARadioThatHandsOverItsReceiveAudioNeverSendsThroughASoundCard() {
+        let settings = makeSettings()
+        settings.voicePTT = .vox
+        let driver = RadioControllerRTTYTests.RTTYDriver()
+        driver.rttyDialRelation = .markBelowDial(hz: 2125)
+        let r = rig(driver, settings: settings)
+        XCTAssertFalse(r.radio.rttyHearsThroughASoundCard, "no rows on the RTTY tab")
+        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: RadioController.rttyNoStreamReason))
+        r.radio.sendRTTY("CQ", settings: r.settings)
+        XCTAssertTrue(r.players.all.isEmpty, "nothing played through the Mac")
     }
 
     // MARK: Sending
@@ -212,6 +229,54 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         XCTAssertEqual(second.leadMs, 300, "the lead in force when it was asked for")
         XCTAssertFalse(r.radio.rttyHasQueued)
         XCTAssertTrue(r.radio.rttyIsSending)
+    }
+
+    /// Review Minor 9: the queued message keeps the output device and PTT,
+    /// not only the lead, in force when its key was pressed.
+    func testAQueuedSendKeepsTheDeviceAndPTTItWasAskedWith() async throws {
+        let driver = CATDriver()
+        let r = rig(driver)
+        r.radio.sendRTTY("CQ", settings: r.settings)
+        r.radio.sendRTTY("TU", settings: r.settings)        // asked for: codec, over CAT
+        r.settings.voiceOutputDeviceUID = "other"
+        r.settings.voicePTT = .vox
+        r.players.last?.onEvent?(.finished)
+        await settle { r.players.all.count == 2 }
+        let second = try XCTUnwrap(r.players.last?.plays.first)
+        XCTAssertEqual(second.deviceUID, "codec", "the output in force when it was asked for")
+        XCTAssertTrue(second.keysRadio, "keyed over CAT, as asked for")
+        r.players.last?.keyRadio?(true)
+        XCTAssertEqual(driver.keys, [true])
+    }
+
+    /// Review Minor 9: the player fails on this road (the output device
+    /// gone, or the watchdog finding it so). The radio is unkeyed — the
+    /// player does that before it reports — the waiting message is dropped,
+    /// the radio bar says why, and whoever waits (repeat CQ) moves on.
+    func testAPlayerFailureEndsTheMessageDropsTheQueueAndSaysWhy() async throws {
+        let driver = CATDriver()
+        let r = rig(driver)
+        r.radio.sendRTTY("CQ", settings: r.settings)
+        r.radio.sendRTTY("TU", settings: r.settings)
+        let player = try XCTUnwrap(r.players.last)
+        player.keyRadio?(true)
+        player.onEvent?(.started)
+        let waiting = Task { await r.radio.waitUntilRTTYIdle() }
+        await settle { false }
+        // What VoicePlayer does on a failure: unkey, then report.
+        player.keyRadio?(false)
+        player.onEvent?(.failed(VoicePlayer.outputLostReason))
+        let end = await waiting.value
+        XCTAssertEqual(end, .notFinished)
+        XCTAssertEqual(driver.keys, [true, false])
+        XCTAssertFalse(r.radio.rttyIsSending)
+        XCTAssertFalse(r.radio.rttyHasQueued, "the waiting message is dropped")
+        XCTAssertFalse(r.store.isTransmitting, "the pane decodes again")
+        XCTAssertNil(r.radio.nowSending)
+        XCTAssertEqual(r.players.all.count, 1, "the waiting message never played")
+        XCTAssertEqual(r.radio.lastError?.summary, "RTTY message not sent")
+        XCTAssertEqual(r.radio.lastError?.detail,
+                       "The RTTY message did not go out, and the radio is unkeyed: The radio's audio output went away.")
     }
 
     func testEscStopsThePlayerAndEmptiesTheQueue() throws {

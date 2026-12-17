@@ -23,6 +23,9 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         /// Fired from inside `start`, before it returns — a change that
         /// arrives while the capture is still opening.
         var changeDuringStart: AudioInputChange?
+        /// The device leaves the list as `start` is tried — gone between the
+        /// look that found it and the open.
+        var vanishOnStart = false
         private(set) var rateQueries: [String] = []
         private(set) var starts: [String] = []
         private(set) var stops = 0
@@ -37,6 +40,7 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         func start(deviceUID: String, onSamples: @escaping @Sendable ([Float]) -> Void,
                    onChange: @escaping @Sendable (AudioInputChange) -> Void) throws -> Double {
             lock.withLock { starts.append(deviceUID) }
+            if vanishOnStart { rateAtInit = nil }
             guard let rateAtStart else { throw failure }
             lock.withLock {
                 self.onSamples = onSamples
@@ -304,6 +308,110 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         input.change(.engineReconfigured)
         XCTAssertEqual(reports.events, [.started, .failed(SoundCardReceiveAudio.wentAwayReason)])
         XCTAssertEqual(input.starts.count, 1)
+    }
+
+    /// The reopen after a change fails because the device is leaving as it
+    /// is opened: it went away — not "could not be opened".
+    func testAReopenThatFailsAsTheDeviceGoesSaysItWentAway() {
+        let input = FakeInput()
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        input.rateAtStart = nil
+        input.failure = NSError(domain: "com.apple.coreaudio.avfaudio", code: -10868)
+        input.vanishOnStart = true
+        input.change(.engineReconfigured)
+        XCTAssertEqual(input.starts.count, 2, "it was tried again")
+        XCTAssertEqual(reports.events, [.started, .failed(SoundCardReceiveAudio.wentAwayReason)])
+        XCTAssertTrue(source.hasFailed)
+    }
+
+    /// A reopen that fails with the device still listed could not be opened.
+    func testAReopenThatFailsWithTheDeviceListedCouldNotBeOpened() {
+        let input = FakeInput()
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        input.rateAtStart = nil
+        input.failure = NSError(domain: "com.apple.coreaudio.avfaudio", code: -10868)
+        input.change(.engineReconfigured)
+        XCTAssertEqual(reports.events, [.started, .failed(SoundCardReceiveAudio.couldNotOpenReason)])
+    }
+
+    /// Review Important 2: an engine that keeps reconfiguring itself is
+    /// reopened at most three times in ten seconds; the next change fails the
+    /// capture in words, stops it, and is logged — no restart storm.
+    func testACaptureThatKeepsReopeningGivesUpInWords() {
+        let input = FakeInput()
+        let now = Clock()
+        let source = SoundCardReceiveAudio(deviceUID: "codec", input: input, clock: { now.t })
+        let reports = Reports()
+        source.onReceiveAudioEvent = { reports.add($0) }
+        source.onReceiveAudio = { reports.add($0) }
+        source.startReceiveAudio()
+        for t in [0.5, 1.0, 1.5] {
+            now.t = t
+            input.change(.engineReconfigured)
+        }
+        XCTAssertEqual(input.starts.count, 4, "three reopens")
+        XCTAssertEqual(reports.events, [.started])
+        XCTAssertFalse(source.hasFailed)
+        now.t = 2.0
+        input.change(.engineReconfigured)
+        XCTAssertEqual(input.starts.count, 4, "not a fourth")
+        XCTAssertEqual(input.stops, 4, "the capture is stopped")
+        XCTAssertEqual(reports.events, [.started, .failed(SoundCardReceiveAudio.couldNotOpenReason)])
+        XCTAssertTrue(source.hasFailed)
+        input.deliver([0.1])
+        XCTAssertEqual(reports.samples, [])
+        // Started again (the pane shown again), it has its full allowance.
+        source.startReceiveAudio()
+        XCTAssertFalse(source.hasFailed)
+        now.t = 2.5
+        input.change(.engineReconfigured)
+        XCTAssertEqual(input.starts.count, 6)
+        XCTAssertEqual(reports.events.last, .started)
+    }
+
+    /// Reopens spread out over time are each fine: the window slides.
+    func testReopensSpreadOverTimeAreNotAStorm() {
+        let input = FakeInput()
+        let now = Clock()
+        let source = SoundCardReceiveAudio(deviceUID: "codec", input: input, clock: { now.t })
+        let reports = Reports()
+        source.onReceiveAudioEvent = { reports.add($0) }
+        source.startReceiveAudio()
+        for t in stride(from: 4.0, through: 40.0, by: 4.0) {
+            now.t = t
+            input.change(.engineReconfigured)
+        }
+        XCTAssertEqual(input.starts.count, 11)
+        XCTAssertEqual(reports.events, [.started])
+    }
+
+    /// Whether the capture failed, as the app reads it on a device-list
+    /// change: set by a failure, cleared by a start.
+    func testAFailureIsRememberedUntilTheNextStart() {
+        let input = FakeInput()
+        let (source, _) = make(input)
+        XCTAssertFalse(source.hasFailed)
+        source.startReceiveAudio()
+        input.change(.deviceGone)
+        XCTAssertTrue(source.hasFailed)
+        source.startReceiveAudio()
+        XCTAssertFalse(source.hasFailed)
+        input.rateAtStart = nil
+        source.stopReceiveAudio()
+        source.startReceiveAudio()
+        XCTAssertTrue(source.hasFailed, "a start that fails")
+    }
+
+    /// A clock the test turns.
+    final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _t: TimeInterval = 0
+        var t: TimeInterval {
+            get { lock.withLock { _t } }
+            set { lock.withLock { _t = newValue } }
+        }
     }
 
     /// A change heard while the capture was still opening is looked at once

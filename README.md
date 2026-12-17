@@ -226,7 +226,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet (except while an RTTY message is on the air or waiting: then Esc in a sheet stops the message and leaves the sheet open, and the next Esc closes it) — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet. With the RTTY pane showing it then also lets go of a call picked in the calls heard, and the held text appears |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
-| `⌥⌘I` | In the RTTY tab, for a radio heard through a sound card: step **Radio audio in** to the next input device, and after the last back to *Not chosen* |
+| `⌥⌘I` | In the RTTY tab, for a radio heard through a sound card: step **Radio audio in** to the next input device, and after the last back to *Not chosen* — the device is used once stepping pauses, so one stepped past is never opened |
 | `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it, and the editor stays open |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
@@ -723,15 +723,23 @@ you pick: Messages → **RTTY** (`⇧⌘Y`), **Radio audio in**, beside Run / Se
 chosen*, and until you choose one the pane says *Choose the radio's receive
 audio device — Messages (⇧⌘Y), RTTY tab.* From the keyboard `⌥⌘I` steps to
 the next input device and, after the last, back to *Not chosen* (with Full
-Keyboard Access, `Tab` reaches the menu too). A device chosen but unplugged
-keeps its place as *Not connected*. No radio states its tones this way yet —
+Keyboard Access, `Tab` reaches the menu too). The device is put to use once
+stepping pauses, so a device only stepped past — the Mac's own microphone
+among them — is never opened on the way, and macOS is not prompted for it.
+A device chosen but unplugged keeps its place as *Not connected*, in this
+menu and in **Radio audio out** alike, and both menus follow devices as they
+are plugged in and out. No radio states its tones this way yet —
 the K3, K3S and QMX are each wired up in their own commit — so today the row
 never shows. The capture is the app's, not the
 radio driver's: it opens only while the pane shows, keys nothing, and is never
 the Mac's default input, because the Mac's microphone is never the radio.
 **Unplugged and plugged back in** (a USB codec pulled, a hub reset), the pane
 says the device went away; when it is listed again the app hears it again by
-itself — no reconnecting the radio, no leaving and re-entering RTTY.
+itself — no reconnecting the radio, no leaving and re-entering RTTY. That
+does not depend on the app having seen it gone: the next change to the Mac's
+device list builds the capture anew whenever the device is listed under a new
+number (enumerated again, as a fast hub reset does), or is listed but its
+capture had failed.
 When the capture cannot run the pane says why, in one of these sentences, and
 the capture stops (the device's own name and CoreAudio's detail go to the
 log, category `rtty`):
@@ -743,7 +751,9 @@ log, category `rtty`):
   listening.*
 - *The device chosen for the radio's receive audio has no input — choose the
   one the radio's audio goes into.*
-- *The radio's receive audio device could not be opened.* — anything else.
+- *The radio's receive audio device could not be opened.* — anything else,
+  including a capture that had to be reopened more than three times in ten
+  seconds (see below).
 - *This app may not hear audio inputs. Allow it in System Settings › Privacy &
   Security › Microphone, then show the pane again.* (or, where a profile or
   Screen Time restricts it, that audio inputs are restricted on this Mac).
@@ -751,8 +761,15 @@ log, category `rtty`):
 Anything else that changes under the capture is not a loss: another device
 appearing (headphones connecting), or the device's sample rate being changed
 (in Audio MIDI Setup or by another program), reopens the capture by itself
-and decoding carries on; audio at a rate other than the one the device had
-when the pane opened is converted to it. **Only the device's first channel is decoded** — a
+and decoding carries on — up to three times in ten seconds; a capture that
+keeps being reopened is stopped with *could not be opened* rather than left
+to chop the decoding. Audio at a rate other than the one the device had
+when the pane opened is converted to it. *Known limit:* that conversion is
+linear with no anti-alias filter, so where the device's rate was raised
+after the pane opened (48 kHz to 96 kHz, say) whatever it carries above half
+the old rate folds into what the decoder hears — unproven on the air. The
+app asks no device for a rate, so this happens only when the rate is changed
+under it. **Only the device's first channel is decoded** — a
 stereo line output may carry two receivers, and mixing them would hand the
 decoder two signals. *Not yet confirmed:* nothing banked says which channel a
 radio's line output puts its main receiver on, so the first channel is a
@@ -783,7 +800,16 @@ tones go at the RTTY level, never the phone level. A message waiting behind
 another goes with the output, PTT and lead in force when its key was
 pressed. With no output chosen the keys go blank with *Choose the radio's
 audio output in Messages → Phone.*; the phone source setting and the
-microphone play no part.
+microphone play no part. Only a radio heard through a sound card is sent
+through one — a radio that hands over its receive audio never has its tones
+played through the Mac, whatever the Phone tab holds. **If the output device
+goes away mid-message** and the Mac never says the last sample left, the app
+ends the message itself a second after it should have ended: the tones stop,
+the radio is unkeyed, a waiting message is dropped, Repeat CQ pauses, and the
+radio bar says *RTTY message not sent* — *The radio's audio output went
+away.* (A phone recording played through a sound card is ended the same way.)
+A missing output device is named in those words without its system ID, which
+goes to the log.
 
 - **While a message goes out** the pane stops decoding and adds no call heard,
   the message appears behind `›`, and the TX badge shows it. Decoding resumes
@@ -1318,7 +1344,10 @@ carry the audio, and the driver decides which:
 - **Through a sound card** (Elecraft): the Mac plays into an audio device you
   pick — the radio's USB codec or an interface into its line input — and keys
   the radio over CAT (`TX;`/`RX;`) with an adjustable lead, or leaves keying
-  to VOX. See *Playing recordings through a K3* below.
+  to VOX. See *Playing recordings through a K3* below. If the device goes
+  away mid-clip and the Mac never says the clip ended, the app ends it itself
+  a second after it should have: the radio is unkeyed and the radio bar says
+  *Voice message not sent* — *The radio's audio output went away.*
 - **Over the network** (Flex): the app streams the audio to the radio itself and
   keys it for each message. Nothing to wire; see *Connecting a Flex* — or, for
   a radio reached through AetherSDR, *Connecting through AetherSDR (TCI)*,
@@ -2477,7 +2506,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5209 unit tests**, none of which need hardware, a network or a microphone —
+**5228 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

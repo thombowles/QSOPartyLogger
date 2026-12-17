@@ -110,6 +110,35 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNil(RTTYAudioInRow.next(after: nil, in: []))
     }
 
+    /// Review Minor 9: ⌥⌘I is the key, and pressing it steps the setting the
+    /// picker shows — the same step the static above computes.
+    func testOptionCommandIStepsTheChosenInput() throws {
+        XCTAssertEqual(RTTYAudioInRow.stepShortcut, KeyboardShortcut("i", modifiers: [.command, .option]))
+        let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        let devices = [AudioDevice(uid: "a", name: "Codec A"), AudioDevice(uid: "b", name: "Codec B")]
+        RTTYAudioInRow.step(settings, devices: devices)
+        XCTAssertEqual(settings.rttyInputDeviceUID, "a")
+        RTTYAudioInRow.step(settings, devices: devices)
+        XCTAssertEqual(settings.rttyInputDeviceUID, "b")
+        RTTYAudioInRow.step(settings, devices: devices)
+        XCTAssertNil(settings.rttyInputDeviceUID)
+    }
+
+    /// Review Minor 8: both pickers on the RTTY tab keep a device that is
+    /// chosen but unplugged in place, as *Not connected* — never a blank.
+    func testBothDevicePickersShowAChosenAbsentDeviceAsNotConnected() {
+        let devices = [AudioDevice(uid: "a", name: "Codec A")]
+        XCTAssertEqual(RTTYDevicePicker.rows(devices: devices, chosen: "gone").map(\.label),
+                       ["Not chosen", "Codec A", "Not connected"])
+        XCTAssertEqual(RTTYDevicePicker.rows(devices: devices, chosen: "gone").last?.uid, "gone")
+        XCTAssertEqual(RTTYDevicePicker.rows(devices: devices, chosen: "a").map(\.label), ["Not chosen", "Codec A"])
+        XCTAssertEqual(RTTYDevicePicker.rows(devices: devices, chosen: nil).map(\.label), ["Not chosen", "Codec A"])
+        XCTAssertNil(RTTYDevicePicker.rows(devices: [], chosen: nil).first?.uid)
+    }
+
     /// With the device rows showing — a radio heard through a sound card, its
     /// input on the Run / S&P row, its output and PTT on the tab row —
     /// the RTTY tab still keeps the floor, every row noted.
@@ -125,7 +154,7 @@ final class RTTYMessagesPaneTests: XCTestCase {
         settings.portPath = "/dev/null"
         let radio = RadioController()
         radio.makeDriver = { _ in RadioControllerRTTYTests.TonesOnlyDriver() }
-        radio.audioInputIsPresent = { _ in false }
+        radio.audioInputDeviceID = { _ in nil }
         radio.watchAudioDevices = { _ in NSObject() }
         radio.connect(settings: settings)
         defer { radio.disconnect() }
