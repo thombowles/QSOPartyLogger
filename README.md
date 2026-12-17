@@ -1588,9 +1588,13 @@ sound card. Typing `RTTY` sends `MD6;DT2;MD6;` — DATA, then **FSK D**, then
 DATA again, which sets FSK D's own norm/rev pair to normal (G5 `MD`, note 2:
 "The norm/rev conditions for the K3's data sub-modes are handled in two pairs
 at present"). On the
-radio: hold **DATA MD** and check the data rate on VFO A is **45**; hold
-**TEXT DEC** and select **ON** (a **T** appears under the DATA icon — the app
-does not turn decode on); hold **PITCH** and choose mark 2125, shift 170.
+radio: hold **DATA MD** and check the data rate on VFO A is **45** (the 45/75
+bps choice is the K3S manual's, Rev. A1; the K3's own manual says only that
+the rate shows on VFO A, so 45 is unconfirmed on a K3); hold **TEXT DEC** and
+select **ON** (a **T** appears under the DATA icon — the app does not turn
+decode on). No **PITCH** setting is asked for on this road: the radio's own
+modem makes and reads the tones, and the dial is taken as the mark whatever
+mark is chosen; choose shift 170, contest RTTY's.
 The pane's messages go to the radio as text in packets of 24 characters or
 fewer, each only after a fresh mode read (`IF;KY;`) asked after the packet
 before it, and the radio keys
@@ -1598,7 +1602,11 @@ itself — the app never writes `TX;` for them. The decode is read with `TB;`,
 only while the pane shows (never `TT1;`, which a P3 between the Mac and the
 radio would break). A message ends when the radio's buffer is empty and it is
 back in receive, each asked after the last packet went — the K3 idles keyed "for about 4 seconds" after the last
-character (D10), so the end is read late by that much. Esc sends the radio's
+character (D10), so the end is read late by that much. A message the radio
+has not keyed 2 s after its first packet fails with `RX;`; one whose first
+packet never goes fails 2 s after the key with what the radio said — its
+text buffer stayed full, it was in FSK D but gave no room, or it never
+confirmed FSK D. Esc sends the radio's
 end-of-text (`^D`) and `RX;`. The radio is handed only letters, figures, the
 space and `/ ? . , -`. Outside FSK D the pane withholds itself with *The
 radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select
@@ -2825,7 +2833,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5440 unit tests**, none of which need hardware, a network or a microphone —
+**5442 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

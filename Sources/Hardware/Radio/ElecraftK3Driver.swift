@@ -417,9 +417,11 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     }
 
     /// Never started this long after the first packet: the radio took the
-    /// text and did not key. Four polls. In FSK D a `KY` packet is itself
-    /// the transmit — "just hit the paddle, send a message, or use a
-    /// KY<text> packet" (G5 `TX`).
+    /// text and did not key. Four polls, armed when the first packet goes
+    /// (review K2). In FSK D a `KY` packet is itself the transmit — "just
+    /// hit the paddle, send a message, or use a KY<text> packet" (G5 `TX`).
+    /// The same length from the key, for a first packet that never goes:
+    /// the reason then says what the radio did say.
     static let textStartDeadline: TimeInterval = 4 * ElecraftSession.pollInterval
 
     /// What a message may run past its characters' own time: the K3's data
@@ -514,6 +516,9 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         var radioHolds = 0
         /// Which arming of the bound is current; an older one does nothing.
         var boundArm = 0
+        /// A `KY1;` asked after the key — the radio's buffer full — has come
+        /// before the first packet could go: the reason if none ever does.
+        var fullBeforeFirstPacket = false
     }
     private var textPlay: TextPlay?
 
@@ -603,7 +608,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         updateExtraPoll()
         let place = session.write(Self.cmdFreshModeThenRoom)
         lock.withLock { packetPlace = place }
-        after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
+        after(Self.textStartDeadline) { [weak self] in self?.firstPacketDeadlinePassed(generation: generation) }
         armBound(generation: generation, arm: 0, delay: bound)
     }
 
@@ -645,6 +650,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         let more = !pendingChunks.isEmpty
         awaitingBuffer = more
         ifSincePacket = false
+        let first = current.handedOver.isEmpty
         current.handedOver += chunk
         current.radioHolds += chunk.count
         current.boundArm += 1
@@ -655,6 +661,11 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         // Under `sequence`, so no reply is read before the place is known.
         lock.withLock { packetPlace = place }
         armBound(generation: bound.0, arm: bound.1, delay: bound.2)
+        // "Never started" counts from the first packet the radio took.
+        if first {
+            let generation = bound.0
+            after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
+        }
     }
 
     /// The one way a message ends. Under `sequence`, the play is checked
@@ -697,11 +708,24 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         after(delay) { [weak self] in self?.boundPassed(generation: generation, arm: arm) }
     }
 
+    /// Four polls after the first packet went, and still not keyed.
     private func startDeadlinePassed(generation: Int) {
-        endText(generation: generation, write: ElecraftProtocol.cmdReceive, if: { !$0.started }) { play in
-            .failed(play.handedOver.isEmpty
-                ? "The radio did not confirm it was in FSK D; nothing was sent."
-                : "The radio took the text and did not transmit.")
+        endText(generation: generation, write: ElecraftProtocol.cmdReceive, if: { !$0.started }) { _ in
+            .failed("The radio took the text and did not transmit.")
+        }
+    }
+
+    /// Four polls after the key, and no packet has gone: what the radio
+    /// said since — its buffer full, FSK D with no room said, or no fresh
+    /// mode read at all. A packet that has gone leaves this to the deadline
+    /// armed with it.
+    private func firstPacketDeadlinePassed(generation: Int) {
+        let confirmed = lock.withLock { ifSincePacket }
+        endText(generation: generation, write: ElecraftProtocol.cmdReceive,
+                if: { !$0.started && $0.handedOver.isEmpty }) { play in
+            .failed(play.fullBeforeFirstPacket ? "The radio's text buffer stayed full; nothing was sent."
+                : confirmed ? "The radio was in FSK D but did not say it had room for the text; nothing was sent."
+                : "The radio did not confirm it was in FSK D; nothing was sent.")
         }
     }
 
@@ -962,7 +986,13 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             // Room: hand over the next packet. Full: wait — `KY;` rides on
             // the poll while a message is out, so a wait always ends. Room
             // asked about before the last packet says nothing of the room
-            // after it.
+            // after it. Before any packet went, the last answer is kept: full
+            // is the reason a message that never starts gives.
+            if afterPacket {
+                lock.withLock {
+                    if textPlay?.handedOver.isEmpty == true { textPlay?.fullBeforeFirstPacket = full }
+                }
+            }
             if !full, afterPacket { pump() }
             return
         }

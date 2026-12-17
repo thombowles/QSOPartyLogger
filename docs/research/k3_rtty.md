@@ -143,7 +143,7 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
 | `TX;` is never written for text | — | G5 `TX` (lines 1253–1257): "Applies to all modes except direct data, i.e. FSK-D and PSK-D. (In these cases, just hit the paddle, send a message, or use a KY<text> packet …)" |
 | Started on `TQ1;` or a `TB` count above 0 | `TQ;` | G5 `TQ` (lines 1234–1238) |
 | Ended when the count is 0, every packet handed over, and `TQ0;` — both asked after the last packet | — | D10 (lines 301–304): "Whenever you pause, the K3 will remain in a data idle state for about 4 seconds before dropping" — an empty buffer while still keyed is not the end. A `TB000;` or `TQ0;` the radio gave before the last packet reached it ends nothing (review Important 1) |
-| Never started 2 s after the first packet: fails | `RX;` | Four polls |
+| Never started 2 s after the first packet: fails | `RX;` | Four polls, armed when the first packet goes (review K2). A first packet that has not gone 2 s after the key fails too, with what the radio said: *The radio's text buffer stayed full*, *…was in FSK D but did not say it had room…*, or *…did not confirm it was in FSK D…* — "nothing was sent" in each |
 | Still keyed past its time: stopped, fails | `KY ^D;RX;` | The larger of 45.45 baud (shifts counted) and CW at the last `KS` (8 WPM before one is read), plus 10 s, armed again from each sign of progress. A `TB` count asked before the last packet only keeps or raises what the radio is taken to hold, so the bound never forgets a packet (review Important 1). G5 `KY`: "^D (EOT, ASCII 04) Quickly terminates transmission; use with CW-to-DATA" |
 | Esc | `KY ^D;RX;` | as above |
 | Characters handed over | letters, figures, space, `/ ? . , -` | G5 `KY` maps `( + = % * !` to prosigns and gives `< > @` meanings of their own; `=` is BT, which D10 says "is not transmitted as data" but extends the idle |
@@ -190,8 +190,10 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
 1. Connect the app (Elecraft K3 / K3S, the RS-232 port, 38400). Messages ›
    RTTY: *RTTY is sent and read by* **The radio's own modem**.
 2. Type `RTTY`. The radio should show DATA, FSK D (hold DATA MD), 45 bps on
-   VFO A. Hold **TEXT DEC** and select **ON**: a **T** appears below the
-   DATA icon (D10). Hold PITCH: 2125 / 170.
+   VFO A (the 45/75 choice is A1's, the K3S manual's; note what a K3
+   offers). Hold **TEXT DEC** and select **ON**: a **T** appears below the
+   DATA icon (D10). Hold PITCH: shift 170; this road needs no particular
+   mark — note the marks offered (question 10).
 3. Tune a known RTTY signal. The pane should fill with what the radio's own
    decode shows on VFO B (question 10 if it does not).
 4. Into a dummy load at low power, send F1 with a 60-character message. Copy

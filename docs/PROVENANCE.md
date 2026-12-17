@@ -1859,8 +1859,15 @@ open questions 5–13 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
 - **K3S Owner's Manual, Rev. A1**
   ([`k3s_owners_a1_data_excerpts.txt`](research/k3s_owners_a1_data_excerpts.txt)):
   "Use VFO A to choose a data rate for AFSK A/FSK D (45/75 bps)" — 45 is
-  assumed; ". . - - " (IMmediately exit) "is not transmitted as data" — not
+  assumed, and unconfirmed for the K3, whose D10 says only that "The DATA MD
+  display also shows the data speed in bps on VFO A" (review K5; the README
+  says so); ". . - - " (IMmediately exit) "is not transmitted as data" — not
   used.
+- **The start deadline** (review K2, 2026-12-17): four polls from the first
+  packet, not from the key; a first packet that never goes fails four polls
+  after the key with what the radio said (`KY1;` asked after the key — the
+  buffer full; a fresh `IF` in FSK D with no room; or no fresh mode read).
+  No source sets the four polls; it is this app's.
 
 Not banked, and said so: how a message ends in FSK D (`TQ` and `TB`'s `t`
 through the idle), whether `^D` jumps a full buffer, which characters `KY`

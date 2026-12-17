@@ -27,6 +27,11 @@ final class K3TextModemTests: XCTestCase {
             let due = lock.withLock { Array(_jobs[range]) }
             due.forEach { $0.work() }
         }
+        /// The jobs of `delay` among those armed in `range`, in order.
+        func run(delay: TimeInterval, in range: Range<Int>) {
+            let due = lock.withLock { _jobs[range].filter { abs($0.delay - delay) < 0.000_1 } }
+            due.forEach { $0.work() }
+        }
         func runAll() {
             let all = lock.withLock { _jobs }
             all.forEach { $0.work() }
@@ -661,6 +666,48 @@ final class K3TextModemTests: XCTestCase {
         later.run(delay: ElecraftK3Driver.textStartDeadline)
         XCTAssertEqual(transport.writtenExcludingPolls, "")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+    }
+
+    /// Review K2: "never started" is four polls of the first packet, not of
+    /// the key. A first packet handed over late — the radio's room slow to
+    /// come — is not failed by a deadline armed before it went; the one
+    /// armed when it went still fails a radio that never keys.
+    func testTheStartDeadlineRunsFromTheFirstPacket() {
+        let (driver, transport, later, heard) = startedK3()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 18)
+        let armedAtTheKey = 0..<later.count
+        release(transport)
+        XCTAssertEqual(packets(transport.allWritten), ["CQ KE5CW"])
+        let afterThePacket = transport.writtenExcludingPolls
+        later.run(delay: ElecraftK3Driver.textStartDeadline, in: armedAtTheKey)
+        XCTAssertEqual(heard.events.map(\.event), [], "the packet went after that deadline was armed")
+        XCTAssertEqual(transport.writtenExcludingPolls, afterThePacket, "and nothing was written")
+        let armedAtThePacket = armedAtTheKey.upperBound..<later.count
+        later.run(delay: ElecraftK3Driver.textStartDeadline, in: armedAtThePacket)
+        XCTAssertEqual(heard.events.map(\.play), [18])
+        XCTAssertEqual(heard.events.last?.event, .failed("The radio took the text and did not transmit."))
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+    }
+
+    /// Review K2: before the first packet the reason says what the radio
+    /// did say. In FSK D with its buffer full (a stopped message's text
+    /// still in it, say) it is the buffer, not the mode; in FSK D with no
+    /// room said, that; with no fresh mode read at all, the mode.
+    func testANeverStartedMessageSaysWhatTheRadioSaid() {
+        for (replies, reason) in [
+            ([ifReply(mode: "6"), "KY1;"], "The radio's text buffer stayed full; nothing was sent."),
+            ([ifReply(mode: "6")], "The radio was in FSK D but did not say it had room for the text; nothing was sent."),
+            ([], "The radio did not confirm it was in FSK D; nothing was sent."),
+        ] {
+            let (driver, transport, later, heard) = startedK3()
+            put(transport)
+            driver.sendText("CQ KE5CW", play: 19)
+            replies.forEach { transport.inject($0) }
+            later.run(delay: ElecraftK3Driver.textStartDeadline)
+            XCTAssertEqual(packets(transport.allWritten), [], reason)
+            XCTAssertEqual(heard.events.map(\.event), [.failed(reason)])
+        }
     }
 
     /// The KX review's Important 2, not repeated: the larger of the code's
