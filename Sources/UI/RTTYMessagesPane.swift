@@ -97,6 +97,38 @@ struct RTTYAudioInRow: View {
     }
 }
 
+/// On the RTTY tab of a sound-card radio, the output device and PTT its tones
+/// go out with — the very settings the Phone tab's recordings use, shown here
+/// too (design 2026-12-09, "Transmit": the output device is shared with phone
+/// and the level is not). The lead is set on the Phone tab.
+struct RTTYAudioOutRow: View {
+    @Bindable var settings: AppSettings
+    let radio: RadioController
+    @State private var devices: [AudioDevice] = []
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Picker("Radio audio out", selection: $settings.voiceOutputDeviceUID) {
+                Text("Not chosen").tag(String?.none)
+                ForEach(devices) { device in
+                    Text(device.name).tag(String?.some(device.uid))
+                }
+            }
+            .frame(maxWidth: 260)
+            .help("Where the tones go — the same output as phone recordings (Messages → Phone)")
+            .onChange(of: settings.voiceOutputDeviceUID) { radio.refreshVoicePath(settings: settings) }
+            Picker("PTT", selection: $settings.voicePTT) {
+                Text("Radio command").tag(VoicePTTMode.radioCommand)
+                Text("VOX").tag(VoicePTTMode.vox)
+            }
+            .frame(maxWidth: 220)
+            .help("How the radio is keyed around the tones — the same choice as phone recordings")
+            .onChange(of: settings.voicePTT) { radio.refreshVoicePath(settings: settings) }
+        }
+        .onAppear { devices = AudioDevices.outputDevices() }
+    }
+}
+
 /// The RTTY tab's transmit controls, on the editor's bottom row: the level,
 /// and "Send a test" — `RYRYRYRY` and the station's call, through the same
 /// `sendRTTY` an F-key uses, so what it proves is the F-keys' path. Disabled,

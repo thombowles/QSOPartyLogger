@@ -143,18 +143,24 @@ struct MessagesEditor: View {
                     .foregroundStyle(.secondary)
             }
 
-            Picker("", selection: $editClass) {
-                Text("CW").tag(ModeClass.cw)
-                Text("Phone").tag(ModeClass.phone)
-                Text("RTTY").tag(ModeClass.digital)
+            // On the RTTY tab of a sound-card radio, the output device and PTT
+            // it shares with Phone sit on this row, and its input device on
+            // the next: rows of their own would push the tab past the
+            // editor's floor (`RTTYMessagesPaneTests`).
+            HStack(spacing: 16) {
+                Picker("", selection: $editClass) {
+                    Text("CW").tag(ModeClass.cw)
+                    Text("Phone").tag(ModeClass.phone)
+                    Text("RTTY").tag(ModeClass.digital)
+                }
+                .pickerStyle(.segmented)
+                .help("CW messages are text the app keys. Phone messages are recordings made here, "
+                      + "or the radio's own voice memories. RTTY messages are text (⇧⌘V opens Phone, ⇧⌘Y RTTY).")
+                if editClass == .digital, radio.rttyHearsThroughASoundCard {
+                    RTTYAudioOutRow(settings: settings, radio: radio)
+                }
             }
-            .pickerStyle(.segmented)
-            .help("CW messages are text the app keys. Phone messages are recordings made here, "
-                  + "or the radio's own voice memories. RTTY messages are text (⇧⌘V opens Phone, ⇧⌘Y RTTY).")
 
-            // On the RTTY tab of a radio heard through a sound card, its
-            // input device shares this row: a row of its own would push the
-            // tab past the editor's floor (`RTTYMessagesPaneTests`).
             HStack(spacing: 16) {
                 Picker("", selection: $editMode) {
                     ForEach(OperatingMode.allCases, id: \.self) { mode in

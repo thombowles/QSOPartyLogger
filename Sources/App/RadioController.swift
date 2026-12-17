@@ -311,8 +311,12 @@ final class RadioController {
     /// events are the ones `recordingDidReport` hands to RTTY.
     @ObservationIgnored private var rttyGeneration: Int?
     /// The one message waiting for the one on the air to end; a newer one
-    /// replaces it. Its level is the one in force when it was asked for.
-    @ObservationIgnored private var rttyQueued: (text: String, level: Double)?
+    /// replaces it. Its level, and on a sound-card radio its output, PTT and
+    /// lead, are the ones in force when it was asked for.
+    @ObservationIgnored private var rttyQueued: (text: String, level: Double, out: RTTYSoundCardOut)?
+    /// The player of the RTTY message on the air through a sound card — its
+    /// own handle, so the recordings' bookkeeping never ends an RTTY message.
+    @ObservationIgnored private var rttyPlayer: (any VoicePlaying)?
     /// Tests only; nil in the app. Every way the path stops being ready
     /// today also stops RTTY and empties the queue first, so the queued
     /// start's own readiness check cannot otherwise be reached in a test.
@@ -1379,12 +1383,24 @@ extension RadioController {
 
 // MARK: RTTY — sending
 
+/// Where a sound-card RTTY message goes and how it is keyed — the phone
+/// recordings' output device, PTT choice and lead, shared with them (design
+/// 2026-12-09, "Transmit": the output device is shared with phone and the
+/// level is not), as they stood when the message was asked for.
+struct RTTYSoundCardOut: Equatable, Sendable {
+    let deviceUID: String?
+    let ptt: VoicePTTMode
+    let leadMs: Int
+}
+
 /// An RTTY message is tones this app makes (`RTTYSender`), handed to the
-/// radio's own audio stream — the road a recording takes, with the driver's
-/// own lead, key and unkey (design 2026-12-09, "Transmit"; Article 11 as
-/// amended 2026-12-09). Chosen, never fallen back to: when the path is not
-/// ready nothing is sent at all. Nothing here keys on connect or because the
-/// pane opened; only `sendRTTY` puts anything on the air.
+/// radio the road a recording takes (design 2026-12-09, "Transmit"; Article
+/// 11 as amended 2026-12-09): the radio's own audio stream, with the
+/// driver's own lead, key and unkey; or, on a radio with no stream, a sound
+/// card, keyed around the tones as a recording is — over CAT, or by VOX.
+/// Chosen, never fallen back to: when the path is not ready nothing is sent
+/// at all. Nothing here keys on connect or because the pane opened; only
+/// `sendRTTY` puts anything on the air.
 ///
 /// The stops: Esc, leaving RTTY (the digital mode, the WSJT-X link, the
 /// radio leaving its data mode — the pane going), a QSY or mode command, a
@@ -1394,16 +1410,23 @@ extension RadioController {
 extension RadioController {
 
     nonisolated static let rttyNoRadioReason = "No radio connected."
-    nonisolated static let rttyNoStreamReason =
-        "This radio takes no RTTY tones from this Mac — in this build they go only over a radio's "
-        + "own network audio stream."
+    nonisolated static let rttyNoStreamReason = "This radio takes no RTTY tones from this Mac."
 
-    /// Whether `sendRTTY` would send — the radio's audio stream, the station
-    /// in RTTY with the pane showing — and if not, why.
+    /// Whether `sendRTTY` would send — the radio's audio stream, or on a
+    /// radio with none that states its tones the recordings' sound-card path
+    /// ready; the station in RTTY with the pane showing — and if not, why.
+    /// The phone source setting and the microphone are never consulted.
     var rttyStatus: RTTYPathStatus {
         if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
-        guard streamer != nil else { return .notReady(reason: Self.rttyNoStreamReason) }
+        if streamer == nil {
+            guard driver is any RTTYTonesCapable else { return .notReady(reason: Self.rttyNoStreamReason) }
+            switch voicePathStatus {
+            case .readyOverDevice: break
+            case .notReady(let reason): return .notReady(reason: reason)
+            case .unsupported, .readyOverNetwork: return .notReady(reason: Self.rttyNoStreamReason)
+            }
+        }
         let mode = digitalRawMode.uppercased()
         guard mode == "RTTY" else {
             return .notReady(reason: "The station's digital mode is \(mode) — type RTTY to send RTTY.")
@@ -1447,12 +1470,14 @@ extension RadioController {
             return
         }
         let level = AppSettings.boundedRTTYLevel(settings.rttyLevel)
+        let out = RTTYSoundCardOut(deviceUID: settings.voiceOutputDeviceUID, ptt: settings.voicePTT,
+                                   leadMs: settings.voicePTTLeadMs)
         observeTerminationIfNeeded()
         if rttyGeneration != nil {
             if let waiting = rttyQueued {
                 RTTYStore.log.notice("queued message of \(waiting.text.count, privacy: .public) characters replaced")
             }
-            rttyQueued = (text, level)
+            rttyQueued = (text, level, out)
             RTTYStore.log.notice("queued: \(text.count, privacy: .public) characters, behind the message on the air")
             return
         }
@@ -1460,7 +1485,7 @@ extension RadioController {
         // has on the air.
         endRelayedTransmit()
         stopMessagesOnTheAir()
-        if !startRTTY(text, level: level) { endRTTY() }
+        if !startRTTY(text, level: level, out: out) { endRTTY() }
     }
 
     /// Wait until no RTTY is on the air or waiting, and say how it ended:
@@ -1500,15 +1525,20 @@ extension RadioController {
     /// The store in use: the window's, else the app's one.
     private var rttyStoreInUse: RTTYStore { rttyStore ?? RTTYStore.shared }
 
-    /// Make the clip and hand it to the stream. The tones are made at the
-    /// stream's own rate (no converter in between) with the radio's tones,
-    /// at `level` of full scale. False when there is no stream to take it.
-    private func startRTTY(_ text: String, level: Double) -> Bool {
-        guard let streamer, let tones = (driver as? any RTTYTonesCapable)?.rttyTones else { return false }
+    /// Make the clip and hand it to the stream, or on a radio with none to a
+    /// sound-card player. The tones are made with the radio's tones at
+    /// `level` of full scale, at the stream's own rate (no converter in
+    /// between) or at the rate recordings are made at, which the player
+    /// plays to `out`'s device at gain 1 — the level is in the clip, never
+    /// the phone level — keyed over CAT when `out` says so, with `out`'s lead
+    /// and a 100 ms tail. False when there is neither road.
+    private func startRTTY(_ text: String, level: Double, out: RTTYSoundCardOut) -> Bool {
+        guard let tones = (driver as? any RTTYTonesCapable)?.rttyTones else { return false }
         let gain = Float(AppSettings.boundedRTTYLevel(level))
-        let clip = RTTYSender.clip(for: text, sampleRate: streamer.transmitSampleRate, tones: tones)
-            .scaled(by: gain)
+        let clipRate = streamer?.transmitSampleRate ?? AudioFileIO.recordingSampleRate
+        let clip = RTTYSender.clip(for: text, sampleRate: clipRate, tones: tones).scaled(by: gain)
         guard !clip.isEmpty else { return false }
+        guard streamer != nil || voicePathStatus.isReady else { return false }
         recordingGeneration += 1
         let generation = recordingGeneration
         rttyGeneration = generation
@@ -1524,9 +1554,24 @@ extension RadioController {
         store.noteSent(shown, at: store.now())
         let seconds = String(format: "%.2f", clip.duration), rate = Int(clip.sampleRate)
         let levelText = String(format: "%.2f", gain)
-        RTTYStore.log.notice("send: \(text.count, privacy: .public) characters, \(seconds, privacy: .public) s of tones at \(rate, privacy: .public) Hz, level \(levelText, privacy: .public)")
-        streamer.transmitAudio(clip, play: generation)
-        refreshVoiceLog()
+        let road = streamer == nil ? "a sound card" : "the radio's stream"
+        RTTYStore.log.notice("send: \(text.count, privacy: .public) characters, \(seconds, privacy: .public) s of tones at \(rate, privacy: .public) Hz, level \(levelText, privacy: .public), through \(road, privacy: .public)")
+        if let streamer {
+            streamer.transmitAudio(clip, play: generation)
+            refreshVoiceLog()
+            return true
+        }
+        // The sound card, keyed as `playRecording` keys a recording.
+        let player = makeVoicePlayer()
+        rttyPlayer = player
+        var keyRadio: (@Sendable (Bool) -> Void)?
+        if out.ptt == .radioCommand, let control = transmitControl {
+            keyRadio = { on in control.setTransmit(on) }
+        }
+        player.play(clip, deviceUID: out.deviceUID, gain: 1, keyRadio: keyRadio,
+                    leadMs: out.leadMs, tailMs: 100) { [weak self] event in
+            Task { @MainActor [weak self] in self?.recordingDidReport(event, generation: generation) }
+        }
         return true
     }
 
@@ -1552,7 +1597,8 @@ extension RadioController {
             RTTYStore.log.notice("finished; the queued message starts")
             rttyQueued = nil
             rttyGeneration = nil
-            if !startRTTY(next.text, level: next.level) { endRTTY() }
+            rttyPlayer = nil
+            if !startRTTY(next.text, level: next.level, out: next.out) { endRTTY() }
         case .stopped:
             let dropped = rttyQueued == nil ? "" : "; queued message dropped"
             RTTYStore.log.notice("aborted: the radio stopped it\(dropped, privacy: .public)")
@@ -1573,6 +1619,7 @@ extension RadioController {
     /// from the radio's own end of the last message.
     private func endRTTY(_ end: RTTYSendEnd = .notFinished) {
         rttyGeneration = nil
+        rttyPlayer = nil
         rttyQueued = nil
         let wasSending = rttyIsSending
         rttyIsSending = false
@@ -1595,7 +1642,11 @@ extension RadioController {
         let dropped = rttyQueued != nil
         rttyGeneration = nil
         rttyQueued = nil
-        if wasOnAir { streamer?.stopTransmitAudio() }
+        if wasOnAir {
+            streamer?.stopTransmitAudio()
+            // The player unkeys before it reports, and that report is stale.
+            rttyPlayer?.stop()
+        }
         endRTTY()
         let droppedText = dropped ? "; queued message dropped" : ""
         RTTYStore.log.notice("aborted: \(reason, privacy: .public)\(droppedText, privacy: .public)")

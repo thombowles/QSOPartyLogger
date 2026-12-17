@@ -110,7 +110,8 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNil(RTTYAudioInRow.next(after: nil, in: []))
     }
 
-    /// With the device row showing — a radio heard through a sound card —
+    /// With the device rows showing — a radio heard through a sound card, its
+    /// input on the Run / S&P row, its output and PTT on the tab row —
     /// the RTTY tab still keeps the floor, every row noted.
     func testWithTheDeviceRowTheRTTYTabKeepsTheFloor() throws {
         let folder = FileManager.default.temporaryDirectory

@@ -771,6 +771,20 @@ described under [Connecting a Flex](#connecting-a-flex) — the same checks appl
 if it keys and nothing is heard). Nothing keys on connect, or because the pane
 opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a test** (`⌥⌘T`) sends.
 
+**Through a sound card.** A radio with no audio stream of its own that states
+its RTTY tones (none does yet — each radio comes in its own commit) is sent
+the tones the way a phone recording goes to it: played into the **Radio audio
+out** device, keyed by **PTT** — *Radio command* keys it over CAT for the
+tones, with the recordings' lead of silence before them and 100 ms after;
+*VOX* leaves the keying to the radio. Output, PTT and lead are the Phone
+tab's, shared with recordings (the RTTY tab shows the output and PTT too, on
+its top row; the lead is set on the Phone tab); the **level is not** — the
+tones go at the RTTY level, never the phone level. A message waiting behind
+another goes with the output, PTT and lead in force when its key was
+pressed. With no output chosen the keys go blank with *Choose the radio's
+audio output in Messages → Phone.*; the phone source setting and the
+microphone play no part.
+
 - **While a message goes out** the pane stops decoding and adds no call heard,
   the message appears behind `›`, and the TX badge shows it. Decoding resumes
   at the radio's own end of the message.
@@ -790,13 +804,14 @@ opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a te
   finish on the air — it failed, the radio or a stop took it off, or the path
   was not ready to send it — pauses the repeat rather than trying again, and
   a failure's reason stays in the radio bar; F1 starts it again.
-- **Not ready, nothing is sent** — never CW, never the phone path, never
+- **Not ready, nothing is sent** — never CW, never a phone recording, never
   anything else. The keys go blank and the line under them says why: no radio,
-  a radio that takes no RTTY tones from this Mac (in this build only a radio
-  with its own network audio stream does, so not the K3 family or the QMX
-  yet), the digital mode is not RTTY, the WSJT-X link is running, or the radio
-  is not in the data mode RTTY uses on it. Enter is then the plain log key it
-  is in the other digital modes.
+  *This radio takes no RTTY tones from this Mac.* (a radio with neither its
+  own network audio stream nor stated tones and a way to key it through a
+  sound card — the K3 family and the QMX until their own commits), no radio
+  audio output chosen on a sound-card radio, the digital mode is not RTTY,
+  the WSJT-X link is running, or the radio is not in the data mode RTTY uses
+  on it. Enter is then the plain log key it is in the other digital modes.
 - **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
   messages), and the line under them says so. Before this build they keyed
   the CW message.
@@ -2462,7 +2477,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5196 unit tests**, none of which need hardware, a network or a microphone —
+**5209 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
