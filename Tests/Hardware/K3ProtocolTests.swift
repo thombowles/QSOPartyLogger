@@ -909,6 +909,24 @@ final class ElecraftTextWireTests: XCTestCase {
         XCTAssertEqual(collected.all.last, "TB000;")
     }
 
+    /// Review 11-1: G5 gives `rr` as "the count of received CW/data
+    /// characters available (00-40)". A header promising more is noise — a
+    /// line that lost bytes, or never was a text reply — and is read as
+    /// having no count: cut at its first semicolon, so it cannot hold the
+    /// replies behind it hostage while 99 characters fail to arrive.
+    func testACountAboveFortyIsNoCount() {
+        let (_, transport, collected) = session()
+        transport.inject("TB099X;" + ifReply + "TQ0;")
+        XCTAssertEqual(collected.all, ["TB099X;", ifReply, "TQ0;"])
+        XCTAssertNil(ElecraftProtocol.parseTB("TB099X;"))
+
+        XCTAssertNil(ElecraftProtocol.textReplyCount(Array("TB041".unicodeScalars)))
+        XCTAssertEqual(ElecraftProtocol.textReplyCount(Array("TB940".unicodeScalars)), 40, "the top of the range")
+        let forty = String(repeating: "R", count: 40), fortyOne = String(repeating: "R", count: 41)
+        XCTAssertEqual(ElecraftProtocol.parseTB("TB040" + forty + ";")?.text, forty)
+        XCTAssertNil(ElecraftProtocol.parseTB("TB041" + fortyOne + ";"))
+    }
+
     /// Replies without a count are cut at their own semicolon, as before.
     func testOtherRepliesAreCutAsBefore() {
         let (_, transport, collected) = session()
@@ -925,11 +943,14 @@ final class ElecraftTextWireTests: XCTestCase {
         XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands)
         session.setExtraPoll(ElecraftProtocol.cmdPollText)
         XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands + "TB;")
-        let polled = expectation(description: "the extra poll goes out")
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.9) {
-            if transport.allWritten.contains(ElecraftProtocol.pollCommands + "TB;") { polled.fulfill() }
+        // Review 11-2: looked for until a deadline, not once at a fixed
+        // moment, so a poll a starved runner delivers late still counts.
+        let deadline = Date().addingTimeInterval(5)
+        while !transport.allWritten.contains(ElecraftProtocol.pollCommands + "TB;"), Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
         }
-        wait(for: [polled], timeout: 2)
+        XCTAssertTrue(transport.allWritten.contains(ElecraftProtocol.pollCommands + "TB;"),
+                      "the extra poll goes out: \(transport.allWritten)")
         session.setExtraPoll("")
         XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands)
     }

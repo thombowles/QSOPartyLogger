@@ -211,12 +211,22 @@ enum ElecraftProtocol {
     /// alone — nil unless the scalars begin `TB` and three digits. What
     /// `ElecraftSession` reads to know where a text reply ends. `TBX` (the
     /// KX's transmitted-text read) and anything else is nil.
+    ///
+    /// G5 gives `rr` as "the count of received CW/data characters available
+    /// (00-40)". A header promising more is not a text reply — a line that
+    /// lost bytes, or noise — and has no count: the session then cuts it at
+    /// its first semicolon, so it cannot hold the replies behind it while
+    /// characters that will never come fail to arrive.
     static func textReplyCount(_ scalars: some Collection<Unicode.Scalar>) -> Int? {
         let head = Array(scalars.prefix(textReplyHeaderLength))
         guard head.count == textReplyHeaderLength, head[0] == "T", head[1] == "B",
               head[2...].allSatisfy({ (0x30...0x39).contains($0.value) }) else { return nil }
-        return Int(head[3].value - 0x30) * 10 + Int(head[4].value - 0x30)
+        let count = Int(head[3].value - 0x30) * 10 + Int(head[4].value - 0x30)
+        return count <= maxReceivedTextCount ? count : nil
     }
+
+    /// The most received characters a `TB` reply carries: "(00-40)" (G5).
+    static let maxReceivedTextCount = 40
 
     /// `TQ0;` (receive) or `TQ1;` (transmit). "TQ1 will be returned even
     /// during pseudo-transmit conditions such as TX TEST" (Pgmrs Ref G5).
