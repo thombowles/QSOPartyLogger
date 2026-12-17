@@ -14,6 +14,15 @@ enum ElecraftModel: Equatable, Sendable {
     var isKX: Bool { self == .kx2 || self == .kx3 }
 }
 
+/// The data sub-modes `DT` names — "0 (DATA A), 1 (AFSK A), 2 (FSK D), or
+/// 3 (PSK D)" (Pgmrs Ref G5).
+enum ElecraftDataSubMode: Int, Equatable, Sendable {
+    case dataA = 0
+    case afskA = 1
+    case fskD = 2
+    case pskD = 3
+}
+
 /// The Elecraft CAT protocol itself: the byte strings the family speaks, and
 /// the parsers for what it says back. ASCII commands terminated with `;`,
 /// 38400-8N1 by default.
@@ -91,7 +100,157 @@ enum ElecraftProtocol {
         return digit.map { "MD\($0);" }
     }
 
+    // MARK: Text — the radios' own CW/data modem (pure builders, unit tested)
+
+    /// `TB;` — "Received Text Read/Transmit Text Count; GET only" (Pgmrs Ref
+    /// G5). Read by `parseTB`, cut from the stream by its count in
+    /// `ElecraftSession`.
+    static let cmdPollText = "TB;"
+    /// `TQ;` — "the preferred way to check RX/TX status since it requires far
+    /// fewer bytes than an IF response" (Pgmrs Ref G5).
+    static let cmdPollTransmit = "TQ;"
+    /// `KY` carrying EOT — "^D (EOT, ASCII 04) Quickly terminates transmission;
+    /// use with CW-to-DATA" (Pgmrs Ref G5, `KY`).
+    static let cmdEndOfText = "KY \u{04};"
+    /// `KY;` GET — "KYn; where n is 0 (CW text buffer not full) or 1 (buffer
+    /// full)" (Pgmrs Ref G5).
+    static let cmdPollBuffer = "KY;"
+    /// `DT;` GET — the data sub-mode.
+    static let cmdPollDataSubMode = "DT;"
+
+    /// "`KY*[text];` where `*` is normally a BLANK and `[text]` is 0 to 24
+    /// characters" (Pgmrs Ref G5).
+    static let maxTextCharacters = 24
+
+    /// **Always the blank form, never `KYW`.** G5: "If `*` is a W (for
+    /// 'wait'), processing of any following host commands will be delayed
+    /// until the current message has been sent … e.g., KS (keyer speed)."
+    /// Deferring a speed change is exactly what Article 11 forbids, so the
+    /// wait form is not merely unused here — it must never be built.
+    static func cmdSendText(_ chunk: String) -> String { "KY \(chunk);" }
+
+    /// `DTn;` — "0 (DATA A), 1 (AFSK A), 2 (FSK D), or 3 (PSK D)" (Pgmrs Ref
+    /// G5). "Use DT only when the transceiver is in DATA mode; otherwise, the
+    /// returned value may not be valid."
+    static func cmdSetDataSubMode(_ subMode: ElecraftDataSubMode) -> String {
+        "DT\(subMode.rawValue);"
+    }
+
+    /// Cut a message into packets the radio will accept whole.
+    ///
+    /// Breaks on the last space inside the window when there is one, and keeps
+    /// that space at the end of the chunk it closes — a break that dropped it
+    /// would run two words together on the air. A single word longer than a
+    /// packet has to be cut somewhere, and is cut at the limit rather than
+    /// discarded. (Moved here from `ElecraftKXDriver.chunks`, which still
+    /// names it, so the K3's modem cuts its packets exactly as a KX does.)
+    static func kyChunks(for text: String) -> [String] {
+        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !cleaned.isEmpty else { return [] }
+
+        var remaining = Substring(cleaned)
+        var chunks: [String] = []
+        while !remaining.isEmpty {
+            guard remaining.count > maxTextCharacters else {
+                chunks.append(String(remaining))
+                break
+            }
+            let windowEnd = remaining.index(remaining.startIndex, offsetBy: maxTextCharacters)
+            let window = remaining[remaining.startIndex..<windowEnd]
+            let breakAt = window.lastIndex(of: " ").map { remaining.index(after: $0) } ?? windowEnd
+            chunks.append(String(remaining[remaining.startIndex..<breakAt]))
+            remaining = remaining[breakAt...]
+        }
+        return chunks
+    }
+
+    /// The characters `KY` reads as something other than text to send, from
+    /// G5's `KY` entry: the six prosigns ("( KN + AR = BT % AS * SK ! VE"),
+    /// `<` ("Puts the K3 into TX TEST mode"), `>` ("Returns the K3 to TX
+    /// NORM mode"), `@` ("normally terminates any CW message"), and `;`, which
+    /// ends the packet itself.
+    static let modemCommandCharacters: Set<Character> = ["(", "+", "=", "%", "*", "!", "<", ">", "@", ";"]
+
+    /// Text as the radio's modem may be handed it: upper case, with every
+    /// command character above and every control character (EOT among them,
+    /// "Quickly terminates transmission") left out. A message can then never
+    /// put the radio in TX TEST, end itself early, or run into the command
+    /// after it.
+    static func modemText(_ text: String) -> String {
+        String(text.uppercased().filter { character in
+            !modemCommandCharacters.contains(character)
+                && !character.unicodeScalars.contains { $0.properties.generalCategory == .control }
+        })
+    }
+
     // MARK: Response parsing (pure — unit tested)
+
+    /// `TBtrrs;` — "t is the count of buffered CW/data characters remaining to
+    /// be sent (from KY packets); rr is the count of received CW/data
+    /// characters available (00-40), and s is the corresponding
+    /// variable-length receive text string … the response is TB000;" (Pgmrs
+    /// Ref G5). Nil unless exactly `rr` characters and the closing semicolon
+    /// follow the count — "semicolons … can appear in the text string", so the
+    /// count, not the first `;`, is where the text ends.
+    static func parseTB(_ response: String) -> (pending: Int, text: String)? {
+        // Counted in scalars, one per byte as the session decodes them (ISO
+        // Latin-1): a received CR LF is two characters to the radio but one
+        // Swift `Character`.
+        let scalars = Array(response.unicodeScalars)
+        guard let count = textReplyCount(scalars),
+              scalars.count == textReplyHeaderLength + count + 1, scalars.last == ";" else { return nil }
+        var text = String.UnicodeScalarView()
+        text.append(contentsOf: scalars[textReplyHeaderLength..<(textReplyHeaderLength + count)])
+        return (pending: Int(scalars[2].value - 0x30), text: String(text))
+    }
+
+    /// `TB` and its three digits: `t`, then `rr`.
+    static let textReplyHeaderLength = 5
+
+    /// The received-text count `rr` of a `TB` reply, read from its header
+    /// alone — nil unless the scalars begin `TB` and three digits. What
+    /// `ElecraftSession` reads to know where a text reply ends. `TBX` (the
+    /// KX's transmitted-text read) and anything else is nil.
+    static func textReplyCount(_ scalars: some Collection<Unicode.Scalar>) -> Int? {
+        let head = Array(scalars.prefix(textReplyHeaderLength))
+        guard head.count == textReplyHeaderLength, head[0] == "T", head[1] == "B",
+              head[2...].allSatisfy({ (0x30...0x39).contains($0.value) }) else { return nil }
+        return Int(head[3].value - 0x30) * 10 + Int(head[4].value - 0x30)
+    }
+
+    /// `TQ0;` (receive) or `TQ1;` (transmit). "TQ1 will be returned even
+    /// during pseudo-transmit conditions such as TX TEST" (Pgmrs Ref G5).
+    static func parseTQ(_ response: String) -> Bool? {
+        switch response {
+        case "TQ0;": false
+        case "TQ1;": true
+        default: nil
+        }
+    }
+
+    /// `DTn;` → the data sub-mode.
+    static func parseDT(_ response: String) -> ElecraftDataSubMode? {
+        let chars = Array(response)
+        guard chars.count == 4, response.hasPrefix("DT"), chars[3] == ";",
+              let digit = chars[2].wholeNumberValue else { return nil }
+        return ElecraftDataSubMode(rawValue: digit)
+    }
+
+    /// True when the radio says its CW buffer is full. Nil for anything that
+    /// is not a `KY` status — including the bare `KY;` a driver itself
+    /// writes, which is three characters and must never be read as an answer.
+    ///
+    /// K2 extended mode adds a third value, 2, meaning the buffer is empty
+    /// *and* the previous string has finished sending; it is read the same way
+    /// as 0 here, because both mean "there is room".
+    static func parseKY(_ response: String) -> Bool? {
+        guard response.hasPrefix("KY"), response.count >= 4 else { return nil }
+        switch Array(response)[2] {
+        case "0", "2": return false
+        case "1": return true
+        default: return nil
+        }
+    }
 
     /// `IF[f]*****+yyyyrx*00tmvspbd1*;` — freq at [2..12], TX flag at 28, mode at 29.
     static func parseIF(_ response: String) -> RadioState? {

@@ -93,6 +93,17 @@ cannot both be right, and guessing which is a parser that silently never matches
 So the driver paces on `KY;`, whose response is unambiguous, and does not parse
 `TBX`. **Open question — re-check against the next revision.**
 
+**Where these now live (2026-12-17).** The `KY` builders, `parseKY` and the
+24-character packet cutter moved from `ElecraftKXDriver` to
+`ElecraftProtocol` (`cmdSendText`, `cmdPollBuffer`, `parseKY`, `kyChunks`), so
+the K3's own data modem cuts its packets exactly as a KX does; the KX driver
+keeps its old names as forwards and its bytes on the wire are unchanged
+(`KXProtocolTests` passes unedited). Beside them: `TB` (received text, read by
+its `rr` count, because G5 says its text "can" hold semicolons — the session
+cuts that reply by the count, not at the first `;`), `TQ`, `DT` and the EOT
+packet `KY ^D;`. `TBX` is still not parsed: a reply beginning `TBX` has no
+count digits, so the session cuts it at its first `;` as before.
+
 ## KX2-specific commands in the Programmer's Reference
 
 Source 1's Table 1 marks `(*)` "not functionally applicable to KX3/KX2" and

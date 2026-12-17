@@ -91,63 +91,15 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
 
     // MARK: CW — the radio's own keyer (pure builders, unit tested)
 
-    /// "`KY*[text];` where `*` is normally a BLANK and `[text]` is 0 to 24
-    /// characters" (Pgmrs Ref G5).
-    static let maxTextCharacters = 24
+    // The builders, the parser and the packet cutter live in
+    // `ElecraftProtocol` now, where the K3's modem reaches them too; these
+    // names are the KX's, kept so its tests and its bytes are unchanged.
 
-    /// **Always the blank form, never `KYW`.** G5: "If `*` is a W (for
-    /// 'wait'), processing of any following host commands will be delayed
-    /// until the current message has been sent … e.g., KS (keyer speed)."
-    /// Deferring a speed change is exactly what Article 11 forbids, so the
-    /// wait form is not merely unused here — it must never be built.
-    static func cmdSendText(_ chunk: String) -> String { "KY \(chunk);" }
-
-    /// `KY;` GET — "KYn; where n is 0 (CW text buffer not full) or 1 (buffer
-    /// full)."
-    static let cmdPollBuffer = "KY;"
-
-    /// True when the radio says its CW buffer is full. Nil for anything that
-    /// is not a `KY` status — including the bare `KY;` this driver itself
-    /// writes, which is three characters and must never be read as an answer.
-    ///
-    /// K2 extended mode adds a third value, 2, meaning the buffer is empty
-    /// *and* the previous string has finished sending; it is read the same way
-    /// as 0 here, because both mean "there is room".
-    static func parseKY(_ response: String) -> Bool? {
-        guard response.hasPrefix("KY"), response.count >= 4 else { return nil }
-        switch Array(response)[2] {
-        case "0", "2": return false
-        case "1": return true
-        default: return nil
-        }
-    }
-
-    /// Cut a message into packets the radio will accept whole.
-    ///
-    /// Breaks on the last space inside the window when there is one, and keeps
-    /// that space at the end of the chunk it closes — a break that dropped it
-    /// would run two words together on the air. A single word longer than a
-    /// packet has to be cut somewhere, and is cut at the limit rather than
-    /// discarded.
-    static func chunks(for text: String) -> [String] {
-        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !cleaned.isEmpty else { return [] }
-
-        var remaining = Substring(cleaned)
-        var chunks: [String] = []
-        while !remaining.isEmpty {
-            guard remaining.count > maxTextCharacters else {
-                chunks.append(String(remaining))
-                break
-            }
-            let windowEnd = remaining.index(remaining.startIndex, offsetBy: maxTextCharacters)
-            let window = remaining[remaining.startIndex..<windowEnd]
-            let breakAt = window.lastIndex(of: " ").map { remaining.index(after: $0) } ?? windowEnd
-            chunks.append(String(remaining[remaining.startIndex..<breakAt]))
-            remaining = remaining[breakAt...]
-        }
-        return chunks
-    }
+    static let maxTextCharacters = ElecraftProtocol.maxTextCharacters
+    static func cmdSendText(_ chunk: String) -> String { ElecraftProtocol.cmdSendText(chunk) }
+    static let cmdPollBuffer = ElecraftProtocol.cmdPollBuffer
+    static func parseKY(_ response: String) -> Bool? { ElecraftProtocol.parseKY(response) }
+    static func chunks(for text: String) -> [String] { ElecraftProtocol.kyChunks(for: text) }
 
     func sendInternalKeyerText(_ text: String) {
         let chunks = Self.chunks(for: text)

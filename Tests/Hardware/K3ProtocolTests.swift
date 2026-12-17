@@ -827,3 +827,184 @@ final class K3ProtocolTests: XCTestCase {
         XCTAssertEqual(playingReported, [true], "nil→true is still new information")
     }
 }
+
+/// The wire both Elecraft drivers share, for the radios' own data modem
+/// (Article 13's `TextModemCapable` row): `TB`'s received text is read by its
+/// count, because "semicolons—which are legal for text decode in some data
+/// modes—can appear in the text string" (Pgmrs Ref G5, `TB`). Neither driver
+/// polls `TB` yet, so no radio's bytes change here: `K3ProtocolTests` and
+/// `KXProtocolTests` pass with their transcripts as they were.
+final class ElecraftTextWireTests: XCTestCase {
+
+    /// A session on a mock transport, every response it cuts collected.
+    private final class Collected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _all: [String] = []
+        var all: [String] { lock.withLock { _all } }
+        func add(_ response: String) { lock.withLock { _all.append(response) } }
+    }
+
+    private func session() -> (ElecraftSession, MockSerialTransport, Collected) {
+        let session = ElecraftSession(queueLabel: "org.b5n.QSOPartyLogger.test.elecraft-text")
+        let transport = MockSerialTransport()
+        let collected = Collected()
+        session.start(transport: transport, setup: "", pollCommands: ElecraftProtocol.pollCommands) {
+            collected.add($0)
+        }
+        addTeardownBlock { session.stop() }
+        return (session, transport, collected)
+    }
+
+    /// A spec-exact 38-character `IF` reply, laid out as
+    /// `K3ProtocolTests.ifResponse` lays it out: 14.085 MHz, DATA, receive.
+    private let ifReply = String(format: "IF%011d", 14_085_000)
+        + "     " + "+0000" + "0" + "0" + " 00" + "0" + "6" + "0" + "0" + "0" + "0" + "0" + "1" + " ;"
+
+    // MARK: The session cuts a text reply by its count
+
+    func testATextReplyHoldingASemicolonIsOneResponse() {
+        let (_, transport, collected) = session()
+        transport.inject("TB003A;B;" + ifReply)
+        XCTAssertEqual(collected.all, ["TB003A;B;", ifReply])
+    }
+
+    func testATextReplySplitAcrossReadsWaitsForItsCount() {
+        let (_, transport, collected) = session()
+        transport.inject("TB005CQ;")
+        XCTAssertEqual(collected.all, [], "five characters promised, three come: not yet a response")
+        transport.inject("R")
+        XCTAssertEqual(collected.all, [])
+        transport.inject("U;" + ifReply)
+        XCTAssertEqual(collected.all, ["TB005CQ;RU;", ifReply])
+        // A reply split inside its count digits waits too.
+        transport.inject("TB0")
+        transport.inject("02;;;")
+        XCTAssertEqual(collected.all.last, "TB002;;;")
+    }
+
+    /// A reply whose count promises more than came — a truncated line, the
+    /// next response running into it — is cut where a reply without a count
+    /// would be, and the response behind it survives; nothing grows past the
+    /// 4096-character guard.
+    func testATruncatedCountIsDroppedNotGrown() {
+        let (_, transport, collected) = session()
+        transport.inject("TB040ABC;" + ifReply)
+        XCTAssertEqual(collected.all, ["TB040ABC;", ifReply])
+        XCTAssertNil(ElecraftProtocol.parseTB(collected.all[0]), "a count the text does not meet is no reply")
+        // A flood with no terminator is still dropped, and the link recovers.
+        transport.inject(String(repeating: "X", count: ElecraftSession.maxBufferedCharacters + 10))
+        transport.inject("TB000;")
+        XCTAssertEqual(collected.all.last, "TB000;")
+    }
+
+    /// Replies without a count are cut at their own semicolon, as before.
+    func testOtherRepliesAreCutAsBefore() {
+        let (_, transport, collected) = session()
+        transport.inject("TQ1;KY0;TBX00;TB0X;")
+        XCTAssertEqual(collected.all, ["TQ1;", "KY0;", "TBX00;", "TB0X;"])
+    }
+
+    // MARK: The extra poll
+
+    /// Nothing is added to the poll until a driver asks; what it adds rides
+    /// on each poll, and clearing it gives the poll back as it was.
+    func testTheExtraPollRidesOnEachPollAndCanBeCleared() {
+        let (session, transport, _) = session()
+        XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands)
+        session.setExtraPoll(ElecraftProtocol.cmdPollText)
+        XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands + "TB;")
+        let polled = expectation(description: "the extra poll goes out")
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.9) {
+            if transport.allWritten.contains(ElecraftProtocol.pollCommands + "TB;") { polled.fulfill() }
+        }
+        wait(for: [polled], timeout: 2)
+        session.setExtraPoll("")
+        XCTAssertEqual(session.pollString, ElecraftProtocol.pollCommands)
+    }
+
+    // MARK: Parsers and builders (Pgmrs Ref G5)
+
+    func testParseTB() throws {
+        let empty = try XCTUnwrap(ElecraftProtocol.parseTB("TB000;"))
+        XCTAssertEqual(empty.pending, 0)
+        XCTAssertEqual(empty.text, "")
+        // "CQ CQ DE W1AW" is 13 characters: C,Q,space,C,Q,space,D,E,space,W,1,A,W.
+        let full = try XCTUnwrap(ElecraftProtocol.parseTB("TB913CQ CQ DE W1AW;"))
+        XCTAssertEqual(full.pending, 9)
+        XCTAssertEqual(full.text, "CQ CQ DE W1AW")
+        XCTAssertNil(ElecraftProtocol.parseTB("TB912CQ CQ DE W1AW;"), "a count one short of the text")
+        let semicolons = try XCTUnwrap(ElecraftProtocol.parseTB("TB003A;B;"))
+        XCTAssertEqual(semicolons.text, "A;B")
+        XCTAssertNil(ElecraftProtocol.parseTB("TB0X;"))
+        XCTAssertNil(ElecraftProtocol.parseTB("TB00;"))
+        XCTAssertNil(ElecraftProtocol.parseTB("TBX00;"), "the KX's transmitted-text read is not this")
+        XCTAssertNil(ElecraftProtocol.parseTB("TB002AB"), "no closing semicolon")
+        XCTAssertNil(ElecraftProtocol.parseTB("IF;"))
+    }
+
+    func testParseTQ() {
+        XCTAssertEqual(ElecraftProtocol.parseTQ("TQ0;"), false)
+        XCTAssertEqual(ElecraftProtocol.parseTQ("TQ1;"), true)
+        XCTAssertNil(ElecraftProtocol.parseTQ("TQ2;"))
+        XCTAssertNil(ElecraftProtocol.parseTQ("TQ;"))
+        XCTAssertNil(ElecraftProtocol.parseTQ("TB000;"))
+    }
+
+    /// `DTn;` — "0 (DATA A), 1 (AFSK A), 2 (FSK D), or 3 (PSK D)".
+    func testTheDataSubModeIsSetAndRead() {
+        XCTAssertEqual(ElecraftProtocol.cmdSetDataSubMode(.dataA), "DT0;")
+        XCTAssertEqual(ElecraftProtocol.cmdSetDataSubMode(.afskA), "DT1;")
+        XCTAssertEqual(ElecraftProtocol.cmdSetDataSubMode(.fskD), "DT2;")
+        XCTAssertEqual(ElecraftProtocol.cmdSetDataSubMode(.pskD), "DT3;")
+        XCTAssertEqual(ElecraftProtocol.cmdPollDataSubMode, "DT;")
+        XCTAssertEqual(ElecraftProtocol.parseDT("DT2;"), .fskD)
+        XCTAssertEqual(ElecraftProtocol.parseDT("DT1;"), .afskA)
+        XCTAssertNil(ElecraftProtocol.parseDT("DT4;"))
+        XCTAssertNil(ElecraftProtocol.parseDT("DT;"))
+        XCTAssertNil(ElecraftProtocol.parseDT("TB000;"))
+    }
+
+    func testTheTextCommandsAreTheReferencesBytes() {
+        XCTAssertEqual(ElecraftProtocol.cmdPollText, "TB;")
+        XCTAssertEqual(ElecraftProtocol.cmdPollTransmit, "TQ;")
+        // "^D (EOT, ASCII 04) Quickly terminates transmission".
+        XCTAssertEqual(Array(ElecraftProtocol.cmdEndOfText.utf8), [0x4B, 0x59, 0x20, 0x04, 0x3B])
+        XCTAssertEqual(ElecraftProtocol.cmdSendText("CQ TEST"), "KY CQ TEST;")
+        XCTAssertEqual(ElecraftProtocol.cmdPollBuffer, "KY;")
+        XCTAssertEqual(ElecraftProtocol.parseKY("KY0;"), false)
+        XCTAssertEqual(ElecraftProtocol.parseKY("KY1;"), true)
+        XCTAssertNil(ElecraftProtocol.parseKY("KY;"), "the bare query is never an answer")
+    }
+
+    /// Text for the modem: upper case, and nothing `KY` reads as a command —
+    /// `<` "Puts the K3 into TX TEST mode", `>`, `@`, the six prosign
+    /// characters, a semicolon that would end the packet, a control
+    /// character (EOT among them) — so a message can never switch the radio
+    /// into TX TEST, end itself early, or run into the next command.
+    func testModemTextNeverCarriesTestModeOrASemicolon() {
+        XCTAssertEqual(ElecraftProtocol.modemText("cq ru <de> ke5cw; @k ( + = % * !"), "CQ RU DE KE5CW K      ")
+        XCTAssertEqual(ElecraftProtocol.modemText("A\u{04}B\rC\nD\tE"), "ABCDE")
+        for forbidden in ["<", ">", "@", ";", "(", "+", "=", "%", "*", "!", "\u{04}"] {
+            XCTAssertFalse(ElecraftProtocol.modemText("X\(forbidden)Y").contains(forbidden), forbidden)
+        }
+        XCTAssertEqual(ElecraftProtocol.modemText("599 TX 0123456789 /?-.,'"), "599 TX 0123456789 /?-.,'")
+    }
+
+    // MARK: Packets, from their new home
+
+    /// `KY` packets are cut in `ElecraftProtocol` now, where the K3's modem can
+    /// reach them; `KXProtocolTests`' chunk tests still pass unedited through
+    /// the KX driver's name for the same function, so its packets — and its
+    /// bytes on the wire — are the ones they were.
+    func testThePacketsAreCutWhereBothDriversReachThem() {
+        for text in ["CQ TEST", "CQ TEST DE KE5CW KE5CW TEST", String(repeating: "X", count: 60),
+                     "A B C D E F G H I J K L M N O P", "  599 tx  ", ""] {
+            XCTAssertEqual(ElecraftProtocol.kyChunks(for: text), ElecraftKXDriver.chunks(for: text), text)
+        }
+        XCTAssertEqual(ElecraftProtocol.maxTextCharacters, 24, "\"[text] is 0 to 24 characters\"")
+        XCTAssertEqual(
+            ElecraftProtocol.kyChunks(for: "CQ TEST DE KE5CW KE5CW TEST"),
+            ["CQ TEST DE KE5CW KE5CW ", "TEST"]
+        )
+    }
+}

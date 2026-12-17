@@ -27,8 +27,10 @@ final class ElecraftSession: @unchecked Sendable {
     private let pollQueue: DispatchQueue
     private var transport: (any SerialTransport)?
     private var pollTimer: (any DispatchSourceTimer)?
-    private var rxBuffer = ""
+    private var rxBuffer = String.UnicodeScalarView()
     private var onResponse: (@Sendable (String) -> Void)?
+    private var basePoll = ""
+    private var extraPoll = ""
 
     init(queueLabel: String) {
         pollQueue = DispatchQueue(label: queueLabel, qos: .userInitiated)
@@ -48,6 +50,7 @@ final class ElecraftSession: @unchecked Sendable {
         lock.lock()
         self.transport = transport
         self.onResponse = onResponse
+        basePoll = pollCommands
         lock.unlock()
 
         transport.onReceive = { [weak self] data in
@@ -58,7 +61,8 @@ final class ElecraftSession: @unchecked Sendable {
         let timer = DispatchSource.makeTimerSource(queue: pollQueue)
         timer.schedule(deadline: .now() + Self.firstPollDelay, repeating: Self.pollInterval)
         timer.setEventHandler { [weak self] in
-            self?.write(pollCommands)
+            guard let self else { return }
+            self.write(self.pollString)
         }
         timer.resume()
         lock.lock()
@@ -74,8 +78,22 @@ final class ElecraftSession: @unchecked Sendable {
         pollTimer = nil
         transport = nil
         onResponse = nil
-        rxBuffer = ""
+        rxBuffer = String.UnicodeScalarView()
+        basePoll = ""
+        extraPoll = ""
         lock.unlock()
+    }
+
+    /// Commands a driver adds to every poll, after its own — `TB;` while its
+    /// radio's modem is read. Empty until a driver asks; the session itself
+    /// never decides to poll anything.
+    func setExtraPoll(_ commands: String) {
+        lock.withLock { extraPoll = commands }
+    }
+
+    /// What the timer writes: the driver's poll, then any extra.
+    var pollString: String {
+        lock.withLock { basePoll + extraPoll }
     }
 
     func write(_ text: String) {
@@ -92,22 +110,53 @@ final class ElecraftSession: @unchecked Sendable {
     /// bit always set, and decoding those as UTF-8 would mangle them. Latin-1
     /// maps every byte to exactly one scalar in 0x00...0xFF, which is what
     /// `ElecraftProtocol.parseIC` reads.
+    ///
+    /// The buffer is kept as scalars, one per byte, because a `TB` reply is
+    /// cut by a count of bytes (see `endOfNextResponse`).
     private func ingest(_ data: Data) {
         guard let text = String(data: data, encoding: .isoLatin1) else { return }
         lock.lock()
-        rxBuffer += text
+        rxBuffer.append(contentsOf: text.unicodeScalars)
         var responses: [String] = []
-        while let separator = rxBuffer.firstIndex(of: ";") {
-            responses.append(String(rxBuffer[..<separator]) + ";")
-            rxBuffer = String(rxBuffer[rxBuffer.index(after: separator)...])
+        while let end = Self.endOfNextResponse(in: rxBuffer) {
+            responses.append(String(String.UnicodeScalarView(rxBuffer[..<end])))
+            rxBuffer = String.UnicodeScalarView(rxBuffer[end...])
         }
         // Guard against garbage floods with no terminator.
-        if rxBuffer.count > Self.maxBufferedCharacters { rxBuffer = "" }
+        if rxBuffer.count > Self.maxBufferedCharacters { rxBuffer = String.UnicodeScalarView() }
         let deliver = onResponse
         lock.unlock()
 
         for response in responses {
             deliver?(response)
         }
+    }
+
+    /// Where the first complete response in `buffer` ends (just past its
+    /// `;`), or nil while it is still arriving.
+    ///
+    /// Every response ends at its first `;` — except a `TB` reply, whose text
+    /// may hold semicolons: "Since an RX count is provided, semicolons—which
+    /// are legal for text decode in some data modes—can appear in the text
+    /// string. A terminating semicolon is still provided as a check" (Pgmrs
+    /// Ref G5, `TB`). So a buffer that begins `TB` and three digits ends
+    /// `5 + rr` bytes in, at that checking semicolon; it waits until they
+    /// have come. If the byte there is not a semicolon the count was not the
+    /// radio's (a truncated line, noise), and the reply is cut at its first
+    /// `;` like any other, so the response behind it is not swallowed.
+    static func endOfNextResponse(in buffer: String.UnicodeScalarView) -> String.UnicodeScalarView.Index? {
+        let header = ElecraftProtocol.textReplyHeaderLength
+        let head = Array(buffer.prefix(header))
+        if head.count < header, head.count >= 2, head[0] == "T", head[1] == "B",
+           head[2...].allSatisfy({ (0x30...0x39).contains($0.value) }) {
+            return nil      // a text reply's count is still arriving
+        }
+        if let count = ElecraftProtocol.textReplyCount(buffer) {
+            let checkAt = header + count
+            guard buffer.count > checkAt else { return nil }
+            let check = buffer.index(buffer.startIndex, offsetBy: checkAt)
+            if buffer[check] == ";" { return buffer.index(after: check) }
+        }
+        return buffer.firstIndex(of: ";").map { buffer.index(after: $0) }
     }
 }
