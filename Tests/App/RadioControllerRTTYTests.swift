@@ -237,7 +237,8 @@ final class RadioControllerRTTYTests: XCTestCase {
         defer { radio.disconnect() }
         XCTAssertTrue(radio.rttyPaneShows)
         XCTAssertEqual(driver.receiveStarts, 0)
-        XCTAssertTrue(radio.receiveAudioSource === driver)
+        XCTAssertEqual(radio.rttyReceiveSource?.key,
+                       RTTYStore.Source.audio(driver, tones: .lowerSideband).key)
     }
 
     // MARK: A change of meaning is not a QSY

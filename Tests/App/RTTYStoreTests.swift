@@ -17,7 +17,7 @@ final class RTTYStoreTests: XCTestCase {
     private func receiving(_ driver: Driver, lists: RTTYCallLists = RTTYCallLists(myCall: "KE5CW")) -> RTTYStore {
         let store = RTTYStore()
         store.callLists = lists
-        store.update(showing: true, radio: driver, reason: nil)
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         return store
     }
 
@@ -57,15 +57,57 @@ final class RTTYStoreTests: XCTestCase {
         XCTAssertNotNil(driver.onReceiveAudio)
         XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
         // The same radio again: nothing new.
-        store.update(showing: true, radio: driver, reason: nil)
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         XCTAssertEqual(driver.receiveStarts, 1)
         XCTAssertEqual(driver.receiveStops, 0)
+    }
+
+    /// The tones belong to the source as it is offered: the same object with
+    /// other tones is a new receiver, stopped and started again, listening
+    /// for the new ones.
+    func testTheSameSourceWithOtherTonesIsAttachedAgain() {
+        let driver = Driver()
+        let store = receiving(driver)
+        store.update(showing: true, source: .audio(driver, tones: RTTYTones(mark: 2295, space: 2125)), reason: nil)
+        XCTAssertEqual(driver.receiveStops, 1)
+        XCTAssertEqual(driver.receiveStarts, 2)
+        XCTAssertEqual(store.tones.mark, 2295)
+    }
+
+    /// Receive audio that comes from no radio at all — a sound card, say.
+    private final class FakeAudio: ReceiveAudioSource, @unchecked Sendable {
+        let receiveSampleRate = 48_000.0
+        var onReceiveAudio: (@Sendable ([Float]) -> Void)?
+        var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)?
+        var starts = 0
+        func startReceiveAudio() { starts += 1 }
+        func stopReceiveAudio() {}
+    }
+
+    func testASourceThatIsNotARadioIsHeard() async {
+        let audio = FakeAudio()
+        XCTAssertFalse((audio as AnyObject) is any RadioDriver)
+        let store = RTTYStore()
+        store.callLists = RTTYCallLists(myCall: "KE5CW")
+        store.update(showing: true, source: .audio(audio, tones: .lowerSideband), reason: nil)
+        XCTAssertEqual(audio.starts, 1)
+        let rate = audio.receiveSampleRate
+        let samples = RTTYSender.clip(for: "CQ RU K5ZD K5ZD CQ", sampleRate: rate).samples
+            + RTTYBench.noise(VoiceAudio.silence(seconds: 2, sampleRate: rate), snrDB: 10, seed: 7).samples
+        var n = 0
+        while n < samples.count {
+            audio.onReceiveAudio?(Array(samples[n..<min(samples.count, n + 1024)]))
+            n += 1024
+        }
+        await store.settle()
+        XCTAssertEqual(store.lines.count, 1)
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
     }
 
     func testAHiddenPaneStartsNothing() {
         let driver = Driver()
         let store = RTTYStore()
-        store.update(showing: false, radio: driver, reason: "the station's digital mode is FT8")
+        store.update(showing: false, source: .audio(driver, tones: .lowerSideband), reason: "the station's digital mode is FT8")
         XCTAssertEqual(store.status, .hidden)
         XCTAssertEqual(driver.receiveStarts, 0)
         XCTAssertNil(driver.onReceiveAudio)
@@ -73,7 +115,7 @@ final class RTTYStoreTests: XCTestCase {
 
     func testThePaneWithoutReceiveAudioSaysWhy() {
         let store = RTTYStore()
-        store.update(showing: true, radio: nil, reason: nil)
+        store.update(showing: true, source: nil, reason: nil)
         XCTAssertEqual(store.status, .notReady(RTTYStore.noReceiveAudioReason))
     }
 
@@ -194,7 +236,7 @@ final class RTTYStoreTests: XCTestCase {
         send("CQ RU K5ZD K5ZD CQ", to: driver)
         await store.settle()
         XCTAssertFalse(store.heard.isEmpty)
-        store.update(showing: false, radio: nil, reason: "the station's digital mode is FT8")
+        store.update(showing: false, source: nil, reason: "the station's digital mode is FT8")
         XCTAssertEqual(driver.receiveStops, 1)
         XCTAssertNil(driver.onReceiveAudio)
         XCTAssertNil(driver.onReceiveAudioEvent)
@@ -217,14 +259,14 @@ final class RTTYStoreTests: XCTestCase {
         radio.driverDidReportState(RadioState(frequencyHz: 14_087_125, rawMode: "RTTY",
                                               isTransmitting: false, dataSideband: .lower))
         let store = RTTYStore()
-        store.update(showing: radio.rttyPaneShows, radio: radio.receiveAudioSource, reason: nil)
+        store.update(showing: radio.rttyPaneShows, source: radio.rttyReceiveSource, reason: nil)
         XCTAssertEqual(driver.receiveStarts, 1)
         send("CQ RU K5ZD K5ZD CQ", to: driver)
         await store.settle()
         XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
 
         radio.disconnect()
-        store.update(showing: radio.rttyPaneShows, radio: radio.receiveAudioSource,
+        store.update(showing: radio.rttyPaneShows, source: radio.rttyReceiveSource,
                      reason: radio.rttyPaneHiddenReason)
         XCTAssertEqual(driver.receiveStops, 1)
         XCTAssertEqual(store.status, .hidden)
@@ -250,7 +292,7 @@ final class RTTYStoreTests: XCTestCase {
         driver.onReceiveAudioEvent?(.failed("The TCI server sent receive audio in a form this app cannot read"))
         await drainMain()
         for _ in 0..<3 {
-            store.update(showing: true, radio: driver, reason: nil)
+            store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         }
         XCTAssertEqual(driver.receiveStarts, 1)
         XCTAssertEqual(store.status, .notReady("The TCI server sent receive audio in a form this app cannot read"))
@@ -264,15 +306,15 @@ final class RTTYStoreTests: XCTestCase {
         let store = receiving(driver)
         driver.onReceiveAudioEvent?(.failed("no"))
         await drainMain()
-        store.update(showing: false, radio: nil, reason: "the radio is not in the data mode RTTY uses on it")
-        store.update(showing: true, radio: driver, reason: nil)
+        store.update(showing: false, source: nil, reason: "the radio is not in the data mode RTTY uses on it")
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         XCTAssertEqual(driver.receiveStarts, 2)
         XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
 
         driver.onReceiveAudioEvent?(.failed("no"))
         await drainMain()
         let other = Driver()
-        store.update(showing: true, radio: other, reason: nil)
+        store.update(showing: true, source: .audio(other, tones: .lowerSideband), reason: nil)
         XCTAssertEqual(other.receiveStarts, 1, "another radio is started")
     }
 
@@ -285,7 +327,7 @@ final class RTTYStoreTests: XCTestCase {
         await drainMain()
         XCTAssertEqual(store.status, .notReady(RTTYStore.stoppedReason))
         // Showing again on the same radio starts it again.
-        store.update(showing: true, radio: driver, reason: nil)
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         XCTAssertEqual(driver.receiveStarts, 2)
     }
 
@@ -294,8 +336,8 @@ final class RTTYStoreTests: XCTestCase {
         let driver = Driver()
         let store = receiving(driver)
         let old = driver.onReceiveAudioEvent
-        store.update(showing: false, radio: nil, reason: "left RTTY")
-        store.update(showing: true, radio: driver, reason: nil)
+        store.update(showing: false, source: nil, reason: "left RTTY")
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
         old?(.failed("stale"))
         await drainMain()
         XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))

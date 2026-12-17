@@ -88,18 +88,17 @@ enum ReceiveAudioEvent: Equatable, Sendable {
     case failed(String)
 }
 
-/// A radio that hands the app its receive audio over its own connection, for
-/// the built-in RTTY modem to decode (Article 11, "RTTY", as amended
-/// 2026-12-09).
+/// Receive audio for the built-in RTTY modem to decode, from wherever it
+/// comes: a radio's own connection (`ReceiveAudioCapable`) or a sound card
+/// the operator picked, which belongs to the app and not to a driver
+/// (Article 11, "RTTY", as amended 2026-12-09 and 2026-12-17).
 ///
 /// A receive stream is not a transmission and keys nothing: opening one sends
 /// no key, no `TX;`, no audio the other way. Nothing starts on connect; the
 /// app starts it when the operator is in RTTY and the pane shows
 /// (`startReceiveAudio()`), and stops it when the pane goes or the radio
-/// disconnects (`stopReceiveAudio()`). Nothing transmits. Conform in the driver, where the radio can hand over
-/// its receive audio, and nothing in the app layer names the radio
-/// (Article 10).
-protocol ReceiveAudioCapable: RadioDriver {
+/// disconnects (`stopReceiveAudio()`). Nothing transmits.
+protocol ReceiveAudioSource: AnyObject {
     /// The rate of the samples delivered, in Hz. The receiver resamples to
     /// its own.
     var receiveSampleRate: Double { get }
@@ -115,6 +114,12 @@ protocol ReceiveAudioCapable: RadioDriver {
     /// a `.failed` text is shown to the operator as it stands.
     var onReceiveAudioEvent: (@Sendable (ReceiveAudioEvent) -> Void)? { get set }
 }
+
+/// A radio that hands the app its receive audio over its own connection, for
+/// the built-in RTTY modem to decode (Article 11, "RTTY", as amended
+/// 2026-12-09). Conform in the driver, where the radio can hand over its
+/// receive audio, and nothing in the app layer names the radio (Article 10).
+protocol ReceiveAudioCapable: RadioDriver, ReceiveAudioSource {}
 
 /// What the radio's reported frequency means while it is in the data mode
 /// RTTY uses on it, for tones this app makes.

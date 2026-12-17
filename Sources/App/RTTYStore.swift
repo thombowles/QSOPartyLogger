@@ -160,11 +160,14 @@ final class RTTYStore {
     @ObservationIgnored var now: () -> Date = { Date() }
 
     @ObservationIgnored private var finder: RTTYCallFinder?
-    @ObservationIgnored private var source: (any ReceiveAudioCapable)?
-    /// The radio whose stream last failed, while the pane has stayed shown
-    /// on it: not started again until the pane goes or the radio changes,
-    /// so a radio that always fails is not asked again on every update.
-    @ObservationIgnored private var failedSource: ObjectIdentifier?
+    @ObservationIgnored private var source: (any ReceiveAudioSource)?
+    /// The key of the source attached (`Source.key`): the same key again
+    /// changes nothing.
+    @ObservationIgnored private var sourceKey: AnyHashable?
+    /// The source whose stream last failed, while the pane has stayed shown
+    /// on it: not started again until the pane goes or the source changes,
+    /// so a source that always fails is not asked again on every update.
+    @ObservationIgnored private var failedSource: AnyHashable?
     @ObservationIgnored private var pipeline: RTTYReceivePipeline?
     /// Counts the streams started; each one's callbacks carry its number, so
     /// a late word from a stream let go is recognised and dropped.
@@ -186,13 +189,36 @@ final class RTTYStore {
 
     // MARK: Showing and the stream
 
+    /// Where the pane's text comes from, as the caller offers it.
+    enum Source {
+        /// Receive audio — a radio's own stream or a sound card — and the
+        /// tones to listen for, which the caller states: the store does not
+        /// ask its source for them.
+        case audio(any ReceiveAudioSource, tones: RTTYTones)
+
+        /// The object's identity and the tones: the same object offered
+        /// with other tones is another receiver.
+        var key: AnyHashable {
+            switch self {
+            case .audio(let source, let tones):
+                AnyHashable(AudioKey(object: ObjectIdentifier(source), mark: tones.mark, space: tones.space))
+            }
+        }
+
+        private struct AudioKey: Hashable {
+            let object: ObjectIdentifier
+            let mark: Double
+            let space: Double
+        }
+    }
+
     /// Follow the pane. `showing` false stops the stream and empties the
-    /// calls heard; true with a radio that hands over its receive audio
-    /// starts it (once — the same radio again changes nothing); true without
-    /// one shows `reason`. A radio whose stream failed is not started again
-    /// while the pane stays shown on it: its words stay on show until the
-    /// pane goes and comes back, or the radio changes. Keys nothing.
-    func update(showing: Bool, radio: (any ReceiveAudioCapable)?, reason: String?) {
+    /// calls heard; true with a source starts it (once — the same source,
+    /// by `Source.key`, again changes nothing); true without one shows
+    /// `reason`. A source whose stream failed is not started again while
+    /// the pane stays shown on it: its words stay on show until the pane
+    /// goes and comes back, or the source changes. Keys nothing.
+    func update(showing: Bool, source offered: Source?, reason: String?) {
         guard showing else {
             if status != .hidden {
                 Self.log.notice("pane hidden: \(reason ?? "not in RTTY", privacy: .public)")
@@ -205,10 +231,10 @@ final class RTTYStore {
             return
         }
         if let failed = failedSource {
-            if let radio, ObjectIdentifier(radio) == failed { return }
+            if let offered, offered.key == failed { return }
             failedSource = nil
         }
-        guard let radio else {
+        guard let offered else {
             detach()
             let text = reason ?? Self.noReceiveAudioReason
             if status != .notReady(text) {
@@ -217,16 +243,17 @@ final class RTTYStore {
             }
             return
         }
-        if let source, ObjectIdentifier(source) == ObjectIdentifier(radio), pipeline != nil { return }
+        if sourceKey == offered.key, pipeline != nil { return }
         detach()
-        attach(radio)
+        switch offered {
+        case .audio(let audio, let tones):
+            attach(audio, tones: tones, key: offered.key)
+        }
     }
 
-    private func attach(_ radio: any ReceiveAudioCapable) {
-        var radio = radio
-        let tones = (radio as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
+    private func attach(_ audio: any ReceiveAudioSource, tones: RTTYTones, key: AnyHashable) {
         self.tones = tones
-        let rate = radio.receiveSampleRate
+        let rate = audio.receiveSampleRate
         let pipeline = RTTYReceivePipeline(sampleRate: rate, tones: tones, bins: Self.spectrumBins,
                                            publishInterval: Self.publishInterval)
         streamCount += 1
@@ -236,18 +263,19 @@ final class RTTYStore {
                 MainActor.assumeIsolated { self?.apply(update, from: id) }
             }
         }
-        radio.onReceiveAudio = { [pipeline] samples in pipeline.feed(samples) }
-        radio.onReceiveAudioEvent = { [weak self] event in
+        audio.onReceiveAudio = { [pipeline] samples in pipeline.feed(samples) }
+        audio.onReceiveAudioEvent = { [weak self] event in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.receiveAudioDidReport(event, from: id) }
             }
         }
         pipeline.setPaused(isTransmitting)
-        source = radio
+        source = audio
+        sourceKey = key
         self.pipeline = pipeline
         status = .notReady(Self.waitingReason)
         Self.log.notice("pane shown; receive audio starting at \(rate, privacy: .public) Hz, mark \(tones.mark, privacy: .public) Hz, space \(tones.space, privacy: .public) Hz")
-        radio.startReceiveAudio()
+        audio.startReceiveAudio()
         startStallTimer()
     }
 
@@ -256,13 +284,14 @@ final class RTTYStore {
     private func detach() {
         pipeline?.stop()
         pipeline = nil
-        if var source {
+        if let source {
             source.onReceiveAudio = nil
             source.onReceiveAudioEvent = nil
             source.stopReceiveAudio()
             Self.log.notice("receive audio stopped by the app")
         }
         source = nil
+        sourceKey = nil
         stopStallTimer()
         resetTuning()
     }
@@ -279,7 +308,7 @@ final class RTTYStore {
             release(status: Self.stoppedReason)
         case .failed(let reason):
             Self.log.notice("receive audio failed: \(reason, privacy: .public) — not started again until the pane is shown again or the radio changes")
-            failedSource = source.map { ObjectIdentifier($0) }
+            failedSource = sourceKey
             release(status: reason)
         }
     }
@@ -288,11 +317,12 @@ final class RTTYStore {
     private func release(status reason: String) {
         pipeline?.stop()
         pipeline = nil
-        if var source {
+        if let source {
             source.onReceiveAudio = nil
             source.onReceiveAudioEvent = nil
         }
         source = nil
+        sourceKey = nil
         stopStallTimer()
         resetTuning()
         clearHeard()

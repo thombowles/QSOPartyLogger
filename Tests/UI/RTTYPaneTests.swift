@@ -27,7 +27,7 @@ final class RTTYPaneTests: XCTestCase {
         let without = minimum(of: MainView(document: LogDocument(), rttyStore: hidden))
 
         let showing = RTTYStore()
-        showing.update(showing: true, radio: nil, reason: "No receive audio")
+        showing.update(showing: true, source: nil, reason: "No receive audio")
         for i in 0..<40 { showing.noteSent("CQ RU KE5CW KE5CW CQ \(i)", at: Date()) }
         let with = minimum(of: MainView(document: LogDocument(), rttyStore: showing))
         XCTAssertNotEqual(showing.status, .hidden, "the pane was there to be measured")
@@ -54,7 +54,7 @@ final class RTTYPaneTests: XCTestCase {
     /// The pane alone folds into the pane's 560-point floor.
     func testThePaneFitsThePaneFloor() {
         let store = RTTYStore()
-        store.update(showing: true, radio: nil, reason: "The radio refused the receive stream, at some length")
+        store.update(showing: true, source: nil, reason: "The radio refused the receive stream, at some length")
         let pane = RTTYPane(store: store, radio: RadioController(), status: { _ in .unworked })
         XCTAssertLessThanOrEqual(minimum(of: pane).width, 560 - 24)
     }

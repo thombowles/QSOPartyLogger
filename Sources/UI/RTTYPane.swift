@@ -137,16 +137,16 @@ struct RTTYPaneSlot: View {
         }
     }
 
-    private var sourceKey: ObjectIdentifier? {
-        radio.receiveAudioSource.map { ObjectIdentifier($0) }
+    private var sourceKey: AnyHashable? {
+        radio.rttyReceiveSource?.key
     }
 
     /// The store follows the radio: the pane shows, the stream starts or
     /// stops, and why is logged.
     private func follow() {
         let shows = radio.rttyPaneShows
-        let source = shows ? radio.receiveAudioSource : nil
-        store.update(showing: shows, radio: source,
+        let source = shows ? radio.rttyReceiveSource : nil
+        store.update(showing: shows, source: source,
                      reason: shows ? nil : radio.rttyPaneHiddenReason)
         store.setTransmitting(radio.isTransmitting)
         store.tuned(toHz: radio.reportedFrequencyHz, toleranceHz: qsyToleranceHz)

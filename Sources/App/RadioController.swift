@@ -1212,9 +1212,13 @@ extension RadioController {
         return rttyDialRelation
     }
 
-    /// The connected radio's receive audio, when its driver can hand it over.
-    var receiveAudioSource: (any ReceiveAudioCapable)? {
-        driver as? any ReceiveAudioCapable
+    /// Where the RTTY pane hears from: the connected radio's receive audio,
+    /// when its driver can hand it over, with the tones the driver states
+    /// (the lower-sideband pair when it states none). Nil otherwise.
+    var rttyReceiveSource: RTTYStore.Source? {
+        guard let audio = driver as? any ReceiveAudioCapable else { return nil }
+        let tones = (driver as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
+        return .audio(audio, tones: tones)
     }
 
     /// The mark, from the dial the radio reports.
