@@ -57,14 +57,6 @@ enum RepeatCQPolicy {
         }
     }
 
-    /// Whether the loop goes on after a pass. A pass that found nothing to
-    /// send — the path withheld since the loop started — pauses it (armed;
-    /// F1 starts it again) rather than wait out the interval and try again
-    /// in silence. The message row's notice says why the keys are silent.
-    static func goesOn(afterAPassThatSent sent: Bool) -> Bool {
-        sent
-    }
-
     /// What flipping the toggle does.
     enum OnToggle: Equatable {
         /// On: the mode is armed and nothing goes on the air — F1, the CQ

@@ -2448,8 +2448,9 @@ struct MainView: View {
                 // state, and the mapping may have been edited between repeats.
                 let outgoing = flow.transmission(at: 0, context: operatingContext)
                 // Nothing to send — the path withheld since the loop began:
-                // pause, armed, rather than loop in silence; the row says why.
-                guard RepeatCQPolicy.goesOn(afterAPassThatSent: outgoing != .silent) else {
+                // pause, armed (F1 starts it again), rather than wait out the
+                // interval and try again in silence; the row says why.
+                guard outgoing != .silent else {
                     // A task already replaced or cancelled pauses nothing.
                     if !Task.isCancelled { pauseRepeat() }
                     return

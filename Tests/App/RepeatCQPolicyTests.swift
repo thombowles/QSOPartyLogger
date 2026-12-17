@@ -102,13 +102,4 @@ final class RepeatCQPolicyTests: XCTestCase {
         XCTAssertFalse(RepeatCQPolicy.loopCanRun(connected: false, modeClass: .cw, phoneKeysReady: true,
                                                  isRTTY: false, rttyReady: true))
     }
-
-    /// A pass that found nothing to send — the path withheld since the loop
-    /// started — pauses the loop (armed; F1 starts it again) instead of
-    /// waiting out the interval and trying again in silence. The row's
-    /// notice says why the keys are silent.
-    func testAPassThatSendsNothingPausesTheLoop() {
-        XCTAssertTrue(RepeatCQPolicy.goesOn(afterAPassThatSent: true))
-        XCTAssertFalse(RepeatCQPolicy.goesOn(afterAPassThatSent: false))
-    }
 }

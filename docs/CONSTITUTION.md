@@ -545,7 +545,8 @@ Therefore:
 > sound-card message found that nothing checked the radio's mode before a
 > recording was played to it: the Phone tab's play-to-radio, or a recording
 > resolved while the radio was in CW or a data mode, keyed the radio and sent
-> speech into a mode that is not phone — on every sound-card radio, not one.
+> speech into a mode that is not phone — on every radio that takes a
+> recording, over a sound card or the radio's own audio stream alike, not one.
 > The operator chose the remedy in three words, "Build the gate": a recording
 > keys only while the radio reports a voice mode. The article's principle is
 > unchanged — the app never keys a radio it has not been asked to key, and

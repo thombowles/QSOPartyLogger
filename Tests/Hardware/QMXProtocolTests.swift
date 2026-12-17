@@ -915,8 +915,14 @@ final class QMXKeyedAroundAMessageTests: XCTestCase {
         XCTAssertEqual(r.out.started.count, 1, "no lead without a key")
         r.out.completion?(true)
         RadioControllerRecordingTests.inAVoiceMode(r.radio)  // a recording keys only in a voice mode
+        let writtenBefore = r.qmx.mock.written.count
         r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.1, 0.2]), caption: "CQ",
                               settings: r.settings)
+        // The recording was played — VOX keys on the audio itself — and
+        // nothing of it was written to the radio: no key, no unkey, no byte
+        // but the session's own poll (`IF;…`), whose timer may fire meanwhile.
+        XCTAssertEqual(r.out.started.count, 2, "the recording went to the output")
+        XCTAssertEqual(r.qmx.mock.written.dropFirst(writtenBefore).filter { !$0.hasPrefix("IF;") }, [])
         XCTAssertEqual(r.qmx.keying, [])
     }
 
