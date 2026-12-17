@@ -197,6 +197,7 @@
 		3A976D07B7F1EBE679273F29 /* ContestScoreboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCEC2C56A26CA5E774EAE1D7 /* ContestScoreboard.swift */; };
 		3B706043DB68EA2CD4806C0C /* AdvisorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98AB9C7110E1F087E71F6A58 /* AdvisorTests.swift */; };
 		3B85ED64E0AABE02A6BD20C5 /* swpc_f107_cm_flux_2026-08-09.json in Resources */ = {isa = PBXBuildFile; fileRef = 26120DE41ED0E944E1F984FA /* swpc_f107_cm_flux_2026-08-09.json */; };
+		3B9679E5094FDC960BEE0E70 /* ElecraftReplyOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6DE5268F5D610A836F985A /* ElecraftReplyOrderTests.swift */; };
 		3BC4CAB316F58AE4894DDB41 /* ExchangeElementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A6CD38D36F93D879D6A6C8 /* ExchangeElementTests.swift */; };
 		3BE9C47F0CF9E0AC8134E7FD /* DupeCheckerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4CFCAA1F93033279C3D7CF /* DupeCheckerTests.swift */; };
 		3CB5FBA489EFFACEE3A57BB1 /* RadioControllerConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96F76D3F0F364CAA514E629 /* RadioControllerConnectionTests.swift */; };
@@ -1334,6 +1335,7 @@
 		D9D222FC07C47B321835C0B0 /* SeasonStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonStats.swift; sourceTree = "<group>"; };
 		DA035235CEAD8BCA61F95DCE /* RTTYExchangeReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYExchangeReader.swift; sourceTree = "<group>"; };
 		DA5E27E442F21DB53D12923E /* AdvisorPreferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvisorPreferenceTests.swift; sourceTree = "<group>"; };
+		DA6DE5268F5D610A836F985A /* ElecraftReplyOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElecraftReplyOrderTests.swift; sourceTree = "<group>"; };
 		DADDF90FEE7A00731E365B94 /* NoLocationExchangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoLocationExchangeTests.swift; sourceTree = "<group>"; };
 		DB2B1C39FF387014B80984B2 /* HamQTHXML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HamQTHXML.swift; sourceTree = "<group>"; };
 		DB374D27C23DB9AA6B34190D /* BandMapBoltTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapBoltTests.swift; sourceTree = "<group>"; };
@@ -2136,6 +2138,7 @@
 				862F0943C96CE6E802D95471 /* AudioFileIOTests.swift */,
 				323B49E1E225DDF4B6C3377B /* AudioResamplerTests.swift */,
 				D1E1360204AB093D08447987 /* CWKeyerTests.swift */,
+				DA6DE5268F5D610A836F985A /* ElecraftReplyOrderTests.swift */,
 				EF7C1CB7B7489F141839D18E /* FlexDAXPacketizerTests.swift */,
 				9FBEB434114457D69D1718C4 /* FlexDAXStreamerTests.swift */,
 				E544AF9D2BD44EEFEC54BDF6 /* FlexRadioDriverTests.swift */,
@@ -2796,6 +2799,7 @@
 				3BE9C47F0CF9E0AC8134E7FD /* DupeCheckerTests.swift in Sources */,
 				8EFDAB5657D6CD9559CD07AC /* DupeRuleScopeTests.swift in Sources */,
 				42B6C4082ADCB9C21449B015 /* DupeRuleTests.swift in Sources */,
+				3B9679E5094FDC960BEE0E70 /* ElecraftReplyOrderTests.swift in Sources */,
 				8F567A2E5719915CBF4E612A /* EngineEquivalenceTests.swift in Sources */,
 				DC3C004EC76AAD6F3D5B94BF /* EntryClassTests.swift in Sources */,
 				3E4CB50A4A38D69CDDF3CB6A /* EntryCommandTests.swift in Sources */,

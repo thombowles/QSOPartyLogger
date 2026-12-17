@@ -11,6 +11,22 @@ import Foundation
 ///
 /// `@unchecked Sendable` behind a lock, like every driver here: the poll timer
 /// fires on its own queue and the transport calls back on another.
+/// One complete response, and where the query it answers stands in the order
+/// queries were written (`ElecraftSession.write`'s place). `query` is nil
+/// when no query of its kind was owed a reply — nothing this session wrote
+/// asked for it.
+struct ElecraftReply: Sendable, Equatable {
+    let text: String
+    let query: Int?
+
+    /// Whether this answers a query written with or after the write whose
+    /// place is `place` — what the radio said after that write reached it.
+    /// A reply nothing asked for is not known to be older, and counts.
+    func isAfter(_ place: Int) -> Bool {
+        query.map { $0 > place } ?? true
+    }
+}
+
 final class ElecraftSession: @unchecked Sendable {
 
     /// How often the radio is asked for its state. Fast enough for the band
@@ -24,16 +40,29 @@ final class ElecraftSession: @unchecked Sendable {
     static let maxBufferedCharacters = 4096
 
     private let lock = NSLock()
+    /// Held across a whole write — counting its queries and handing it to the
+    /// port — so the order queries are counted in is the order they reach
+    /// the radio, whichever thread (the poll timer, a driver) writes. Taken
+    /// before `lock`, never inside it.
+    private let writeLock = NSLock()
     private let pollQueue: DispatchQueue
+    private let clock: @Sendable () -> TimeInterval
     private var transport: (any SerialTransport)?
     private var pollTimer: (any DispatchSourceTimer)?
     private var rxBuffer = String.UnicodeScalarView()
-    private var onResponse: (@Sendable (String) -> Void)?
+    private var onReply: (@Sendable (ElecraftReply) -> Void)?
     private var basePoll = ""
     private var extraPoll = ""
+    /// How many answered queries have been written since `start`.
+    private var queriesWritten = 0
+    /// Each answered query still owed a reply, by its two letters, oldest
+    /// first: its place in the order written, and when.
+    private var owed: [String: [(place: Int, at: TimeInterval)]] = [:]
 
-    init(queueLabel: String) {
+    init(queueLabel: String,
+         clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         pollQueue = DispatchQueue(label: queueLabel, qos: .userInitiated)
+        self.clock = clock
     }
 
     /// Attach to an open transport, write `setup` once, and begin polling.
@@ -47,17 +76,36 @@ final class ElecraftSession: @unchecked Sendable {
         pollCommands: String,
         onResponse: @escaping @Sendable (String) -> Void
     ) {
+        start(transport: transport, setup: setup, pollCommands: pollCommands) { reply in
+            onResponse(reply.text)
+        }
+    }
+
+    /// As `start(…onResponse:)`, but each response comes with the place of
+    /// the query it answers (`ElecraftReply`). `polls: false` leaves the
+    /// timer off — a test then writes each poll itself (`pollNow`), so what
+    /// the radio is asked, and when, is the test's to say.
+    func start(
+        transport: any SerialTransport,
+        setup: String,
+        pollCommands: String,
+        polls: Bool = true,
+        onReply: @escaping @Sendable (ElecraftReply) -> Void
+    ) {
         lock.lock()
         self.transport = transport
-        self.onResponse = onResponse
+        self.onReply = onReply
         basePoll = pollCommands
+        queriesWritten = 0
+        owed = [:]
         lock.unlock()
 
         transport.onReceive = { [weak self] data in
             self?.ingest(data)
         }
-        transport.write(setup)
+        write(setup)
 
+        guard polls else { return }
         let timer = DispatchSource.makeTimerSource(queue: pollQueue)
         timer.schedule(deadline: .now() + Self.firstPollDelay, repeating: Self.pollInterval)
         timer.setEventHandler { [weak self] in
@@ -77,10 +125,12 @@ final class ElecraftSession: @unchecked Sendable {
         pollTimer?.cancel()
         pollTimer = nil
         transport = nil
-        onResponse = nil
+        onReply = nil
         rxBuffer = String.UnicodeScalarView()
         basePoll = ""
         extraPoll = ""
+        queriesWritten = 0
+        owed = [:]
         lock.unlock()
     }
 
@@ -96,12 +146,77 @@ final class ElecraftSession: @unchecked Sendable {
         lock.withLock { basePoll + extraPoll }
     }
 
-    func write(_ text: String) {
-        currentTransport()?.write(text)
+    /// Write `text`, and return its place: how many answered queries were
+    /// written before it. A reply whose `query` is above that place answers
+    /// a query written with `text` or after it — so a driver can tell a
+    /// reply the radio made after `text` reached it from one it made
+    /// before (the radio answers in the order it was asked).
+    @discardableResult
+    func write(_ text: String) -> Int {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        lock.lock()
+        guard let transport else {
+            let place = queriesWritten
+            lock.unlock()
+            return place
+        }
+        let place = queriesWritten
+        let now = clock()
+        forgetUnansweredLocked(now: now)
+        for kind in Self.answeredQueries(in: text) {
+            queriesWritten += 1
+            owed[kind, default: []].append((queriesWritten, now))
+        }
+        lock.unlock()
+        transport.write(text)
+        return place
     }
 
-    private func currentTransport() -> (any SerialTransport)? {
-        lock.withLock { transport }
+    /// Write the poll now, as the timer does; returns its place (`write`).
+    @discardableResult
+    func pollNow() -> Int {
+        write(pollString)
+    }
+
+    /// The queries this family writes that the radio answers, each with a
+    /// reply that begins with its own two letters (G5: `IF`, `KS`, `IC`,
+    /// `OM`, `DT`, `KY`, `TB`, `TQ` are each GET with an RSP of that name).
+    /// A set — `MD6;`, `KY text;`, `TX;`, `K31;` — has no reply, and is not
+    /// counted.
+    static let answeredQueryKinds: Set<String> = ["IF", "KS", "IC", "OM", "DT", "KY", "TB", "TQ"]
+
+    /// The answered queries in `text`, in order: each command that is
+    /// exactly one of `answeredQueryKinds` and nothing more.
+    static func answeredQueries(in text: String) -> [String] {
+        text.split(separator: ";", omittingEmptySubsequences: true)
+            .map(String.init)
+            .filter { answeredQueryKinds.contains($0) }
+    }
+
+    /// A query owed a reply this long is taken as lost — a garbled or
+    /// refused (`?;`) reply is never matched — so one lost reply cannot
+    /// make every later one look older than it is. A K3 answers in well
+    /// under one poll interval.
+    static let unansweredAfter: TimeInterval = 3
+
+    /// Precondition: `lock` is held.
+    private func forgetUnansweredLocked(now: TimeInterval) {
+        for (kind, queue) in owed {
+            let kept = queue.filter { now - $0.at < Self.unansweredAfter }
+            owed[kind] = kept.isEmpty ? nil : kept
+        }
+    }
+
+    /// The place of the query `response` answers: the oldest owed query of
+    /// its kind. nil for a response no query of that kind is owed (or of a
+    /// kind not counted). Precondition: `lock` is held.
+    private func placeOfQueryLocked(answeredBy response: String) -> Int? {
+        let kind = String(response.prefix(2))
+        guard Self.answeredQueryKinds.contains(kind), var queue = owed[kind], !queue.isEmpty else { return nil }
+        let first = queue.removeFirst()
+        owed[kind] = queue.isEmpty ? nil : queue
+        return first.place
     }
 
     /// Accumulate bytes and emit whole responses.
@@ -117,18 +232,21 @@ final class ElecraftSession: @unchecked Sendable {
         guard let text = String(data: data, encoding: .isoLatin1) else { return }
         lock.lock()
         rxBuffer.append(contentsOf: text.unicodeScalars)
-        var responses: [String] = []
+        var replies: [ElecraftReply] = []
+        let now = clock()
+        forgetUnansweredLocked(now: now)
         while let end = Self.endOfNextResponse(in: rxBuffer) {
-            responses.append(String(String.UnicodeScalarView(rxBuffer[..<end])))
+            let response = String(String.UnicodeScalarView(rxBuffer[..<end]))
+            replies.append(ElecraftReply(text: response, query: placeOfQueryLocked(answeredBy: response)))
             rxBuffer = String.UnicodeScalarView(rxBuffer[end...])
         }
         // Guard against garbage floods with no terminator.
         if rxBuffer.count > Self.maxBufferedCharacters { rxBuffer = String.UnicodeScalarView() }
-        let deliver = onResponse
+        let deliver = onReply
         lock.unlock()
 
-        for response in responses {
-            deliver?(response)
+        for reply in replies {
+            deliver?(reply)
         }
     }
 
