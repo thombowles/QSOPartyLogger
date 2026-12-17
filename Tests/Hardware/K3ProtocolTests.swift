@@ -245,6 +245,29 @@ final class K3ProtocolTests: XCTestCase {
         driver.stop()
     }
 
+    /// The recordings gate (2026-12-17) through the driver's own `IF`
+    /// parsing: G5 `MD` digits 1 (LSB), 2 (USB), 4 (FM) and 5 (AM) are
+    /// voice modes, where a recording keys — the operator's SSB on a K3
+    /// exactly as before — and 3 (CW), 6 (DATA), 7 (CW-REV) and 9
+    /// (DATA-REV) are not. The mode read is VFO A's; in SPLIT the K3
+    /// transmits on VFO B, which the app does not read (the README says so).
+    func testTheModesAK3ReportsReachTheRecordingsGate() {
+        for (digit, mode, voice) in [("1", "LSB", true), ("2", "USB", true), ("4", "FM", true), ("5", "AM", true),
+                                     ("3", "CW", false), ("6", "RTTY", false), ("7", "CW", false),
+                                     ("9", "RTTY", false)] {
+            let mock = MockSerialTransport()
+            let driver = ElecraftK3Driver(polls: false)
+            nonisolated(unsafe) var received: RadioState?
+            driver.onStateChange = { received = $0 }
+            driver.start(transport: mock)
+            mock.inject(ifResponse(freqHz: 14_250_000, modeDigit: Character(digit)))
+            XCTAssertEqual(received?.rawMode, mode, "MD\(digit)")
+            XCTAssertEqual(RadioController.recordingModeReason(rawMode: received?.rawMode) == nil, voice,
+                           "MD\(digit)")
+            driver.stop()
+        }
+    }
+
     func testDriverDeduplicatesUnchangedState() {
         let mock = MockSerialTransport()
         let driver = ElecraftK3Driver()
