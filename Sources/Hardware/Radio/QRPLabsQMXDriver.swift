@@ -36,7 +36,13 @@ import Foundation
 ///   "Command RX; immediately puts the radio into receive mode". Nothing else
 ///   in the app sends either: CW is keyed on DTR, and the driver offers no
 ///   path for a recording.
-final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Sendable {
+///
+/// **RTTY is heard, not sent** (`RTTYTonesCapable`). In Digi mode on the
+/// upper sideband the app hears the radio through its USB sound card, chosen
+/// as the RTTY tab's "Radio audio in", and the mark is 2295 Hz above the
+/// dial. Sending tones into it waits for a bench (`rttySendRefusal`); see
+/// `docs/research/qmx_rtty.md`.
+final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapable, @unchecked Sendable {
 
     /// The CAT link is a USB Virtual COM port, where the rate is decoration:
     /// "the baud rate 9600 is unimportant because it is irrelevant to the USB
@@ -58,6 +64,10 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Se
     var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
     private var lastState: RadioState?
     private var lastWPM: Int?
+    /// The mode digit of the last `IF`, and the sideband the last `Q1` read —
+    /// both nil until the radio has said, and forgotten on `stop()`.
+    private var lastMode: QMXMode?
+    private var lastSideband: DataSideband?
 
     /// Called only for a key asked for with no port open. This driver does
     /// not report a radio that leaves transmit under the key: the one sign of
@@ -110,14 +120,18 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Se
         transport = nil
         lastState = nil
         lastWPM = nil
+        lastMode = nil
+        lastSideband = nil
         rxBuffer = ""
         lock.unlock()
         keyedPort?.write(Self.cmdReceive)
     }
 
     private func poll() {
-        // IF = freq/mode/TX; KS = keyer speed (bidirectional speed sync).
-        currentTransport()?.write(Self.cmdPollIF + Self.cmdPollKS)
+        // IF = freq/mode/TX; KS = keyer speed (bidirectional speed sync);
+        // Q1 = the sideband Digi mode is on, which decides where the RTTY
+        // mark is.
+        currentTransport()?.write(Self.cmdPollIF + Self.cmdPollKS + Self.cmdPollSideband)
     }
 
     private func currentTransport() -> (any SerialTransport)? {
@@ -129,6 +143,10 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Se
     static let cmdPollIF = "IF;"
     static let cmdPollKS = "KS;"
     static let cmdAutoInfoOff = "AI0;"
+    /// "Q1: Get/Set Sideband … Get: Get sideband; 0 = USB, 1 = LSB" (CAT
+    /// manual). Only ever asked, never set: "Q1" with a value would change
+    /// the radio's setting for the session.
+    static let cmdPollSideband = "Q1;"
     /// "Command TX; immediately puts the radio into transmit mode. It is
     /// equivalent to TQ1;" (CAT manual, `TX`).
     static let cmdTransmit = "TX;"
@@ -258,6 +276,77 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Se
         return Int(digits)
     }
 
+    /// `Q10;` → upper, `Q11;` → lower: "Get sideband; 0 = USB, 1 = LSB".
+    /// Anything else — an empty or longer value, another Q command's reply,
+    /// an error — is not a sideband, and changes nothing.
+    static func parseQ1(_ response: String) -> DataSideband? {
+        switch response {
+        case "Q10;": .upper
+        case "Q11;": .lower
+        default: nil
+        }
+    }
+
+    /// The state to report: in Digi mode (`MD` "6 (FSK)") it carries the
+    /// sideband last read, so a change of sideband alone is a change of
+    /// state; in every other mode, none.
+    static func withSideband(_ state: RadioState, mode: QMXMode?, sideband: DataSideband?) -> RadioState {
+        var state = state
+        state.dataSideband = mode == .fsk ? sideband : nil
+        return state
+    }
+
+    // MARK: RTTY — heard through the radio's sound card (RTTYTonesCapable)
+
+    /// The amateur convention puts the mark on the higher radio frequency
+    /// (design 2026-12-09). On the upper sideband the higher audio tone is
+    /// the higher frequency — "The actual transmission RF frequency is the
+    /// USB Dial frequency plus the specified audio frequency" (CAT manual,
+    /// `TA`) — so the mark is the higher tone of the standard pair.
+    static let rttyUpperTones = RTTYTones(mark: 2295, space: 2125)
+
+    /// Said while Digi mode is on the lower sideband, or the radio is in FSK
+    /// Reverse. The menu and setting are the operating manual's own words
+    /// (Digi menu, "Sideband": "Normally Upper Sideband (USB) is used for
+    /// all digital modes, and is the default setting").
+    static let rttyUpperSidebandReason =
+        "This app's RTTY uses the radio's Digi mode on the upper sideband. "
+        + "On the QMX set Digi menu › Sideband to USB, and use Digi mode, not FSK Reverse."
+
+    /// Said in Digi mode before the radio has answered `Q1;`.
+    static let rttySidebandUnknownReason =
+        "The QMX has not said which sideband its Digi mode is on, so the RTTY mark is not known."
+
+    /// Why no tones go to a QMX by any key yet.
+    static let rttyNotYetSentReason =
+        "Sending RTTY through a QMX is not tried on the air yet — it is heard only."
+
+    var rttyTones: RTTYTones { Self.rttyUpperTones }
+
+    var rttyDialRelation: RTTYDialRelation? {
+        lock.withLock {
+            lastMode == .fsk && lastSideband == .upper
+                ? .markAboveDial(hz: Int(Self.rttyUpperTones.mark)) : nil
+        }
+    }
+
+    var rttyUnreadyReason: String? {
+        lock.withLock {
+            switch lastMode {
+            case .fskReverse: Self.rttyUpperSidebandReason
+            case .fsk:
+                switch lastSideband {
+                case .upper: nil
+                case .lower: Self.rttyUpperSidebandReason
+                case nil: Self.rttySidebandUnknownReason
+                }
+            default: nil
+            }
+        }
+    }
+
+    var rttySendRefusal: String? { Self.rttyNotYetSentReason }
+
     // MARK: RX plumbing
 
     private func ingest(_ data: Data) {
@@ -279,14 +368,35 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, @unchecked Se
     }
 
     private func handle(response: String) {
-        if let state = Self.parseIF(response) {
+        if let parsed = Self.parseIF(response) {
+            // parseIF read the mode digit at [29], so it is there.
+            let mode = QMXMode(rawValue: Array(response)[29])
             lock.lock()
+            lastMode = mode
+            let state = Self.withSideband(parsed, mode: mode, sideband: lastSideband)
             let changed = state != lastState
             lastState = state
             lock.unlock()
             if changed {
                 onStateChange?(state)
             }
+            return
+        }
+        if let sideband = Self.parseQ1(response) {
+            // The sideband alone can move the mark without the IF changing,
+            // so a change in it is a new state for the app to read.
+            lock.lock()
+            lastSideband = sideband
+            var report: RadioState?
+            if let last = lastState {
+                let state = Self.withSideband(last, mode: lastMode, sideband: sideband)
+                if state != last {
+                    lastState = state
+                    report = state
+                }
+            }
+            lock.unlock()
+            if let report { onStateChange?(report) }
             return
         }
         if let wpm = Self.parseKS(response) {

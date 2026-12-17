@@ -137,7 +137,7 @@ final class RadioRegistryTests: XCTestCase {
         let receiving = RadioRegistry.all.filter { $0.makeDriver() is any ReceiveAudioCapable }.map(\.id)
         XCTAssertEqual(receiving, ["flex-6000", "tci"])
         let stating = RadioRegistry.all.filter { $0.makeDriver() is any RTTYTonesCapable }.map(\.id)
-        XCTAssertEqual(stating, ["flex-6000", "tci"])
+        XCTAssertEqual(stating, ["qrplabs-qmx", "flex-6000", "tci"])
     }
 
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make

@@ -18,6 +18,112 @@ session at the same time as a Digi mode software program such as WSJT-X is conne
 using one COM port for CAT control of the transceiver.
 Additionally the USB connection is used during bootloader mode, when the QMX appears for
 
+---- lines 1515-1617: Digi menu — VOX, the rise and fall thresholds, minimum cycles and samples (100 measurements a second), discard, TX shift ----
+
+   5.11      Digi menu
+
+This menu contains settings relevant to the PC/QMX interface during Digital mode operations.
+
+
+
+
+  VOX
+  OFF
+If you want to use VOX (Voice Operated Transmission) then set this parameter to ON. Any
+incoming audio from the PC will then operate the Transmit/Receive switch and be transmitted.
+When the audio stops, QMX will switch back to Receive automatically. The problem with this is
+that any system sounds on your PC, if the PC is configured to deliver these to the QMX USB
+sound card, will operate the transmitter and be transmitted.
+The default setting “OFF” requires a CAT command from the PC host application (WSJT-X for
+example) in order to enable the transmitter. This is discussed in this manual in the section on
+setting up WSJT-X for QMX
+
+
+
+                           QMX operating manual; firmware 1_04_004                          37
+If you wish to use software that does not support CAT Transmit/Receive switching, this may be
+one reason why you would want to enable VOX.
+If using VOX, you will also need to disable the CAT timeout feature (see below).
+The Voice Operated Transmit (VOX) function is not normally used. Normally you will wish
+to connect WSJT-X (for example) via CAT to the QMX Virtual COM serial port.
+
+
+
+
+  Rise threshold
+  80
+This is a percentage signal level of maximum, above which the transmitter will be keyed down
+(switched on). Its purpose is to ignore very low amplitude audio signals at the start of a raised
+cosine keying envelope, whose audio tone could be decoded inaccurately due to quantization
+error. This is discussed further in the Design section of this manual in the Audio Frequency
+Analysis section. The default value of 80% should be fine for all purposes. The value should not
+be set too close to 99%, since higher frequency audio where the number of samples per cycle is
+small, may not contain a value sufficient to trigger this threshold in every cycle.
+
+
+
+
+  Fall threshold
+  60
+This is a percentage signal level of maximum, below which the transmitter will be keyed up
+(switched off). Its purpose is to ignore very low amplitude audio signals at the end of a raised
+cosine keying envelope, whose audio tone could be decoded inaccurately due to quantization
+error. This is discussed further in the Design section of this manual in the Audio Frequency
+Analysis section. The default value of 60% should be fine for all purposes. The value should not
+exceed (or be close to) the Rise threshold parameter, otherwise the transmitter will be repeatedly
+keyed on and off falsely.
+
+
+
+
+  Minimum cycles
+  01
+This parameter specifies the minimum number of audio cycles to use, in the measurement of
+audio cycle period, for audio frequency calculation. This parameter is used in conjunction with the
+Minimum samples parameter: both conditions must be satisfied in order for an audio frequency
+measurement to be completed. This parameter is discussed further in the Design section of this
+manual in the Audio Frequency Analysis section. The default value of 1 should be fine for all
+purposes.
+
+
+
+
+                           QMX operating manual; firmware 1_04_004                          38
+  Minimum samples
+  480
+This parameter specifies the minimum number of audio samples to use, in the measurement of
+audio cycle period, for audio frequency calculation. This parameter is used in conjunction with the
+QMX operating manual Minimum samples parameter: both conditions must be satisfied in order
+for an audio frequency measurement to be completed. This parameter is discussed further in the
+Design section of this manual in the Audio Frequency Analysis section. The default value of 480
+should be fine for all purposes.
+Bearing in mind that there are 48,000 audio samples per second, a value of 480 specifies a
+minimum 0.01 second audio measurement period. In other words, there will be 100 measurements
+of the audio frequency, per second, in this default configuration. This is sufficient to ensure that
+high audio frequencies are measured accurately. In the unlikely event that frequencies below
+100Hz need to be measured, the “Minimum cycles” value (1) will ensure that a longer
+measurement period is used, to measure one cycle.
+
+
+
+
+  Discard samples
+  1
+This parameter specifies the number of audio cycles (zero crossings) which are ignored, when
+audio is first detected. The reason for this parameter is that in conjunction with the “Rise threshold”
+parameter, it can be seen that the first audio cycle after the threshold is passed, is not a complete
+cycle. The following zero crossing therefore needs to be discarded because its period
+measurement will be too short. The default value of 1 should be fine for all purposes.
+
+
+
+
+  TX shift thrshld
+  0
+Specifies the number of milliHz that the detected audio signal during transmit must change before
+the Si5351A is reconfigured to transmit the new value. It can normally be left at zero. For modes
+like FT8 it doesn’t make any difference. For modes such as FST4W with very slow transmit cycles
+
 ---- lines 1618-1632: Digi interface menu — Sideband ----
 
 and very narrow tone spacing, this parameter should be lower or zero if possible.
@@ -35,6 +141,81 @@ This setting determines the demodulation sideband in DiGi mode. Normally Upper S
 between LSB and USB.
 
 
+
+---- lines 1660-1679: SSB menu — Input: the SSB exciter's audio source ----
+
+  Input
+  Ext. mic
+Choose the audio to be routed to the SSB exciter for transmission. The available choices are:
+   •   Ext. mic: External microphone plugged into the paddle port (refer to mic wiring section in
+       the “Connections” section of the manual).
+   •   USB: The QMX built-in USB soundcard receiving audio from a host PC, for example for Digi
+       modes
+   •   Two-tone: A high performance two-tone intermodulation test signal generator within QMX
+       (standard 700 + 1900 Hz tones).
+   •   Auto: In the automatic mode, audio is always routed from the external microphone
+       (equivalent to setting “Ext. mic”), unless the transceiver is switched into transmit by a TX; or
+       TQ1; CAT command. If a CAT command initiated transmit, it is assumed that the operator
+       wishes to use the computer to supply the audio for the SSB exciter, so audio is then routed
+       from the USB interface rather than the microphone and associated subsystems. When the
+
+
+
+                            QMX operating manual; firmware 1_04_004                            40
+       transceiver is switched back into receive mode, the default routing from the microphone is
+       reinstated.
+
+---- lines 2696-2705: Display — the mode characters, D for Digi mode ----
+
+  Mode as Char
+  NO
+This parameter controls whether the to show the mode character as a fancy custom bit-mapped
+graphic (setting is NO), or as a simple regular character (setting is YES). When set to YES, the
+displayed character in the mode position of the display is:
+C: CW
+D: Digi mode
+U: Upper sideband SSB
+L: Lower sideband SSB
+A: Amplitude modulation (AM)
+
+---- lines 3030-3037: IQ Mode — not for Digi mode programs ----
+
+  IQ Mode
+  DISABLED
+When IQ mode is enabled, the raw I and Q channels from the ADC are fed to the USB soundcard
+directly, without any demodulation. This is suitable for people wishing to experiment with using
+QMX as an SDR front end, with PC SDR software to demodulate I and Q channels.
+QMX to transmit and receive CW as normal; only the raw I and Q signals are streamed over the
+USB interface so that you may use PC SDR software as a panadapter for example.
+IQ Mode is not suitable for use with WSJT-X and other Digi mode programs.
+
+---- lines 3104-3106: The USB sound card's format ----
+
+Originally QMX presented itself (as did QDX before it) as a 24-bit Stereo 48ksps USB sound card
+and a single USB Virtual COM serial port. Both devices were presented on the same USB cable
+so in effect, QMX and QDX behave as a USB Hub device, with these two devices attached.
+
+---- lines 5213-5231: Input Analysis — 10 ms per row, 100 frequency measurements a second, and a tone change seen ----
+
+A fun and useful demonstration of the capabilities of QMX and the Input Analysis application, is to
+investigate the FT8 tone change transition. We know according to the WSJT-X documentation that
+to avoid splatter onto adjacent frequencies, WSJT-X makes a smooth transition between one tone
+symbol and the next. It’s nice to be able to check this using the Input Analysis screen.
+
+
+                             QMX operating manual; firmware 1_04_004                          130
+Here the screen width is 80Hz so each horizontal column is a 1 Hz bucket. The FT8 symbol
+change event is 2 tones (a frequency change of 12.5 Hz since the FT8 tone spacing is 6.25 Hz.
+The scroll rate is sped up the fastest rate, 10 ms per horizontal row (100 frequency measurements
+per second).
+We see clearly that at the moment the FT8 tone changes, the measured frequency smoothly
+changes in the expected way from one tone to the next.
+Note that an even smoother transition could be made, by setting the “Minimum samples”
+parameter to 240 samples – this would result in slightly lower accuracy measurement but a
+smoother transition in tones.
+We’re talking here about tradeoffs in different aspects of performance; either way the performance
+is excellent and QMX keeps up with the changes in input frequency! So this is a nice confirmation
+of the excellent performance characteristics of QMX.
 
 ---- lines 3890-3910: Digital modes — which mode for FSK signals ----
 

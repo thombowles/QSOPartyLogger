@@ -201,6 +201,7 @@ final class QMXProtocolTests: XCTestCase {
         let emitted = [
             QRPLabsQMXDriver.cmdPollIF,
             QRPLabsQMXDriver.cmdPollKS,
+            QRPLabsQMXDriver.cmdPollSideband,
             QRPLabsQMXDriver.cmdAutoInfoOff,
             QRPLabsQMXDriver.cmdSetFrequency(hz: 14_042_000),
             QRPLabsQMXDriver.cmdSetKeyerSpeed(wpm: 28),
@@ -502,6 +503,160 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertFalse(driver is any TransmitControlCapable)
         XCTAssertFalse(driver is any AudioStreamTransmitCapable)
         XCTAssertFalse(driver is any VoiceMessageCapable)
+    }
+
+    // MARK: RTTY — heard through the radio's sound card, the mark stated
+
+    /// A driver connected to a mock, with every state report collected.
+    private final class Reports: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _states: [RadioState] = []
+        var states: [RadioState] { lock.withLock { _states } }
+        func add(_ s: RadioState) { lock.withLock { _states.append(s) } }
+    }
+
+    private func connected() -> (QRPLabsQMXDriver, MockSerialTransport, Reports) {
+        let mock = MockSerialTransport()
+        let driver = QRPLabsQMXDriver()
+        let reports = Reports()
+        driver.onStateChange = { reports.add($0) }
+        driver.start(transport: mock)
+        addTeardownBlock { driver.stop() }
+        return (driver, mock, reports)
+    }
+
+    /// The mock delivers on its own queue; wait for the driver to catch up.
+    private func settle(_ condition: () -> Bool) {
+        for _ in 0..<100 where !condition() { Thread.sleep(forTimeInterval: 0.01) }
+    }
+
+    /// Design 2026-12-09: "QMX: upper sideband, so the mark is the higher
+    /// tone and mark = dial + mark tone". CAT manual, `TA`: "The actual
+    /// transmission RF frequency is the USB Dial frequency plus the
+    /// specified audio frequency"; `Q1` "Get sideband; 0 = USB, 1 = LSB".
+    func testInDigiOnTheUpperSidebandTheMarkIsAboveTheDial() {
+        let (driver, mock, reports) = connected()
+        mock.inject(ifResponse(freqHz: 14_080_000, modeDigit: "6"))
+        mock.inject("Q10;")
+        settle { reports.states.last?.dataSideband == .upper }
+        XCTAssertEqual(driver.rttyTones, RTTYTones(mark: 2295, space: 2125))
+        XCTAssertEqual(driver.rttyDialRelation, .markAboveDial(hz: 2295))
+        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertEqual(reports.states.last?.rawMode, "RTTY")
+        XCTAssertEqual(reports.states.last?.dataSideband, .upper,
+                       "the sideband is reported, so the app reads the relation again")
+        XCTAssertEqual(RadioController.markHz(dialHz: 14_080_000, relation: .markAboveDial(hz: 2295)), 14_082_295)
+    }
+
+    /// The relation is stated only in Digi mode: CW, USB, LSB and AM state
+    /// nothing, whatever the sideband reads.
+    func testOutsideDigiNothingIsStated() {
+        let (driver, mock, reports) = connected()
+        mock.inject("Q10;")
+        for (n, digit) in (["1", "2", "3", "5", "7"] as [Character]).enumerated() {
+            let hz = 14_080_000 + n * 1000
+            mock.inject(ifResponse(freqHz: hz, modeDigit: digit))
+            settle { reports.states.last?.frequencyHz == hz }
+            XCTAssertEqual(reports.states.last?.frequencyHz, hz, "mode \(digit) reported")
+            XCTAssertNil(driver.rttyDialRelation, "mode \(digit)")
+            XCTAssertNil(driver.rttyUnreadyReason, "mode \(digit)")
+            XCTAssertNil(reports.states.last?.dataSideband, "mode \(digit)")
+        }
+    }
+
+    func testTheSidebandIsAskedFor() {
+        let (_, mock, _) = connected()
+        settle { mock.allWritten.contains("Q1;") }
+        XCTAssertTrue(mock.allWritten.contains("IF;KS;Q1;"), "Q1 rides the poll")
+        XCTAssertEqual(QRPLabsQMXDriver.cmdPollSideband, "Q1;")
+        XCTAssertFalse(mock.allWritten.contains("\r"))
+        XCTAssertFalse(mock.allWritten.contains("\n"))
+    }
+
+    /// Lower sideband, or the radio's FSK Reverse (`MD` "9 (FSR/FSK
+    /// Reverse)"): the relation is withheld and the operator is told what to
+    /// set, in the operating manual's menu words (Digi menu, "Sideband").
+    func testOnTheLowerSidebandNothingIsStated() {
+        let (driver, mock, reports) = connected()
+        mock.inject(ifResponse(freqHz: 7_080_000, modeDigit: "6"))
+        mock.inject("Q11;")
+        settle { reports.states.last?.dataSideband == .lower }
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, QRPLabsQMXDriver.rttyUpperSidebandReason)
+        XCTAssertTrue(QRPLabsQMXDriver.rttyUpperSidebandReason.hasPrefix(
+            "This app's RTTY uses the radio's Digi mode on the upper sideband."))
+        XCTAssertTrue(QRPLabsQMXDriver.rttyUpperSidebandReason.contains("Sideband"))
+
+        // Back to the upper sideband: stated again, and reported.
+        mock.inject("Q10;")
+        settle { reports.states.last?.dataSideband == .upper }
+        XCTAssertEqual(driver.rttyDialRelation, .markAboveDial(hz: 2295))
+
+        // FSK Reverse, on either sideband: withheld.
+        mock.inject(ifResponse(freqHz: 7_080_000, modeDigit: "9"))
+        settle { driver.rttyDialRelation == nil }
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, QRPLabsQMXDriver.rttyUpperSidebandReason)
+    }
+
+    func testASidebandNeverReportedStatesNothing() {
+        let (driver, mock, reports) = connected()
+        mock.inject(ifResponse(freqHz: 14_080_000, modeDigit: "6"))
+        settle { !reports.states.isEmpty }
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNil(reports.states.last?.dataSideband)
+        XCTAssertEqual(driver.rttyUnreadyReason, QRPLabsQMXDriver.rttySidebandUnknownReason)
+
+        // A sideband read on one connection is not carried into the next.
+        mock.inject("Q10;")
+        settle { driver.rttyDialRelation != nil }
+        driver.stop()
+        let second = MockSerialTransport()
+        driver.start(transport: second)
+        second.inject(ifResponse(freqHz: 14_080_000, modeDigit: "6"))
+        settle { driver.rttyUnreadyReason != nil }
+        XCTAssertNil(driver.rttyDialRelation)
+    }
+
+    func testAMalformedSidebandReplyIsSurvived() {
+        let (driver, mock, reports) = connected()
+        mock.inject(ifResponse(freqHz: 14_080_000, modeDigit: "6"))
+        for junk in ["Q1;", "Q12;", "Q1X;", "Q100;", "?;", "Q9" + "0;"] { mock.inject(junk) }
+        mock.inject(ifResponse(freqHz: 14_081_000, modeDigit: "6"))
+        settle { reports.states.last?.frequencyHz == 14_081_000 }
+        XCTAssertNil(driver.rttyDialRelation, "nothing malformed is taken for a sideband")
+        XCTAssertEqual(reports.states.last?.frequencyHz, 14_081_000, "the next IF is still read")
+        mock.inject("Q10;")
+        settle { driver.rttyDialRelation != nil }
+        XCTAssertEqual(driver.rttyDialRelation, .markAboveDial(hz: 2295))
+        XCTAssertEqual(QRPLabsQMXDriver.parseQ1("Q10;"), .upper)
+        XCTAssertEqual(QRPLabsQMXDriver.parseQ1("Q11;"), .lower)
+        for junk in ["Q1;", "Q12;", "Q1X;", "Q100;", "?;", "Q90;", "IF;", ""] {
+            XCTAssertNil(QRPLabsQMXDriver.parseQ1(junk), junk)
+        }
+    }
+
+    /// Asking the sideband does not let SWR Tune in: an `IF` reporting 8
+    /// is still no state, and no RTTY relation.
+    func testSWRTuneIsStillNeverAMode() {
+        let (driver, mock, reports) = connected()
+        mock.inject("Q10;")
+        mock.inject(ifResponse(freqHz: 14_080_000, modeDigit: "8"))
+        mock.inject(ifResponse(freqHz: 14_082_000, modeDigit: "3"))
+        settle { reports.states.last?.frequencyHz == 14_082_000 }
+        XCTAssertFalse(reports.states.contains { $0.frequencyHz == 14_080_000 })
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNil(QRPLabsQMXDriver.parseIF(ifResponse(freqHz: 14_080_000, modeDigit: "8")))
+    }
+
+    /// Until sending through a QMX is tried on the air (plan Task 7b's
+    /// bench), the app sends it no tones by any key — and nothing here makes
+    /// a recording playable through it either.
+    func testTonesAreRefusedUntilSendingIsTriedOnTheAir() {
+        let driver = QRPLabsQMXDriver()
+        XCTAssertEqual(driver.rttySendRefusal, QRPLabsQMXDriver.rttyNotYetSentReason)
+        XCTAssertFalse((driver as any RadioDriver) is any ReceiveAudioCapable,
+                       "heard through the sound card the operator chooses, not a stream")
     }
 
     // MARK: Registry

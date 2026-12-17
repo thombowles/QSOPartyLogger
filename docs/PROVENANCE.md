@@ -1569,7 +1569,7 @@ and the mode token's case.
   or contest file carries the defaults: they reach a log through a fallback
   worked out from the contest's CQ word and the exchange its side sends.
 
-## Radio protocols — RTTY on the Elecraft radios and the QMX (sources banked, nothing built on them yet)
+## Radio protocols — RTTY on the Elecraft radios and the QMX (sources banked; the QMX built on them below)
 
 Fetched 2026-12-17 from the makers' own sites and sliced, never retyped, by
 [`gen_rtty_manual_excerpts.py`](research/gen_rtty_manual_excerpts.py), which
@@ -1592,7 +1592,13 @@ asserts a fingerprint in every passage:
 - **QMX operating manual, firmware 1_04_004** —
   [`qmx_operation_1_04_004_digi_excerpts.txt`](research/qmx_operation_1_04_004_digi_excerpts.txt):
   the USB sound card and serial port, Digi mode's sideband setting (upper by
-  default), and that FSK signals want Digi mode.
+  default), and that FSK signals want Digi mode. Extended 2026-12-17 (same
+  PDF, same script) with the rest of the Digi menu (VOX, the rise and fall
+  thresholds, "Minimum samples" — "there will be 100 measurements of the
+  audio frequency, per second" — discard, TX shift), the SSB menu's audio
+  input, the mode characters ("D: Digi mode"), IQ mode, the sound card's
+  format ("24-bit Stereo 48ksps"), and the Input Analysis demonstration of
+  100 frequency measurements a second.
 
 The CAT commands (`MD`, `DT`, `KY`, `TB`, `TT`, `TQ`) are in the Programmer's
 Reference, Rev. G5, banked in full already; G5 was still the current revision
@@ -1600,3 +1606,30 @@ on Elecraft's page on 2026-12-17. Not answered by any of these, and left to
 the bench: how a `KY` message ends in FSK D, which characters `KY` sends in
 RTTY, whether `TB` echoes sent text, and whether the mark and shift setting
 can be read over CAT.
+
+## Radio protocols — QMX RTTY, heard (2026-12-17)
+
+`QRPLabsQMXDriver` states RTTY tones and is heard through the QMX's own USB
+sound card, chosen as **Radio audio in**; nothing is sent to it. Each fact,
+and each open question, in [`qmx_rtty.md`](research/qmx_rtty.md),
+**verified: partial**:
+
+- **QMX CAT programming manual, firmware 1_04_004** (banked in full):
+  `Q1` "Get sideband; 0 = USB, 1 = LSB" — asked on every poll, never set;
+  `MD` "6 (FSK)… 9 (FSR/FSK Reverse)"; `TA` "The actual transmission RF
+  frequency is the USB Dial frequency plus the specified audio frequency" —
+  the sense the mark arithmetic rests on.
+- **QMX operating manual, firmware 1_04_004** (the excerpts above): Digi
+  menu "Sideband", "Normally Upper Sideband (USB) is used for all digital
+  modes" — the words the operator is shown on the lower sideband.
+- **The design (2026-12-09)**: "QMX: upper sideband, so the mark is the
+  higher tone and mark = dial + mark tone", so the tones are mark 2295 Hz,
+  space 2125 Hz, and the mark is 2295 Hz above the dial. The modem was shown
+  by test to send and read that way round (`RTTYMultiReceiverTests`).
+
+Open, and named in the research file: that `IF`'s mode digit 6 is what the
+radio's own display calls Digi mode; which of the sound card's two channels
+carries the receiver; and whether a QMX can send 45.45-baud RTTY at all
+from tones it measures about 100 times a second — the bench that sending
+waits for. No firmware after 1_04_004 was looked for (no network in this
+change).

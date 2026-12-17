@@ -88,8 +88,22 @@ MANUALS = {
         [
             (349, 358, "The USB connection — a sound card and a serial port",
              "USB sound card"),
+            (1515, 1617, "Digi menu — VOX, the rise and fall thresholds, minimum "
+             "cycles and samples (100 measurements a second), discard, TX shift",
+             "there will be 100 measurements"),
             (1618, 1632, "Digi interface menu — Sideband",
              "demodulation sideband in DiGi mode"),
+            (1660, 1679, "SSB menu — Input: the SSB exciter's audio source",
+             "The QMX built-in USB soundcard receiving audio"),
+            (2696, 2705, "Display — the mode characters, D for Digi mode",
+             "D: Digi mode"),
+            (3030, 3037, "IQ Mode — not for Digi mode programs",
+             "IQ Mode is not suitable"),
+            (3104, 3106, "The USB sound card's format",
+             "24-bit Stereo 48ksps USB sound card"),
+            (5213, 5231, "Input Analysis — 10 ms per row, 100 frequency "
+             "measurements a second, and a tone change seen",
+             "100 frequency measurements"),
             (3890, 3910, "Digital modes — which mode for FSK signals",
              "be sure to"),
             (4074, 4084, "The radio must be in DIGI mode to transmit",

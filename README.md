@@ -728,9 +728,9 @@ stepping pauses, so a device only stepped past — the Mac's own microphone
 among them — is never opened on the way, and macOS is not prompted for it.
 A device chosen but unplugged keeps its place as *Not connected*, in this
 menu and in **Radio audio out** alike, and both menus follow devices as they
-are plugged in and out. No radio states its tones this way yet —
-the K3, K3S and QMX are each wired up in their own commit — so today the row
-never shows. The capture is the app's, not the
+are plugged in and out. Today the QMX is the radio heard this way (through
+its own USB sound card); the K3 and K3S are each wired up in their own
+commit. The capture is the app's, not the
 radio driver's: it opens only while the pane shows, keys nothing, and is never
 the Mac's default input, because the Mac's microphone is never the radio.
 **Unplugged and plugged back in** (a USB codec pulled, a hub reset), the pane
@@ -789,7 +789,8 @@ if it keys and nothing is heard). Nothing keys on connect, or because the pane
 opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a test** (`⌥⌘T`) sends.
 
 **Through a sound card.** A radio with no audio stream of its own that states
-its RTTY tones (none does yet — each radio comes in its own commit) is sent
+its RTTY tones (none is sent to yet: the QMX is heard only, and each radio
+comes in its own commit) is sent
 the tones the way a phone recording goes to it: played into the **Radio audio
 out** device, keyed by **PTT** — *Radio command* keys it over CAT for the
 tones, with the recordings' lead of silence before them and 100 ms after;
@@ -834,11 +835,11 @@ goes to the log.
   anything else. The keys go blank and the line under them says why: no radio,
   *This radio takes no RTTY tones from this Mac.* (a radio with neither its
   own network audio stream nor stated tones and a way to key it through a
-  sound card — the K3 family and the QMX until their own commits), no radio
+  sound card — the K3 family until its own commits), no radio
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
-  on it. A radio heard whose sending is not yet proven on the air says so in
-  its own words, and is sent nothing by any key — not by *Radio command*, not
+  on it. A radio heard whose sending is not yet proven on the air (the QMX)
+  says so in its own words, and is sent nothing by any key — not by *Radio command*, not
   by *VOX* with an output chosen. Enter is then the plain log key it is in the
   other digital modes.
 - **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
@@ -1236,7 +1237,21 @@ transmission); what changes is that the radio does the element timing. See
 **QRP Labs QMX+ / QMX** over its USB serial port — the whole series, since they
 share one CAT manual. Same live frequency, mode and TX polling. The rig has no
 FM and its `MD8` is not a mode but SWR Tune, so nothing you can type into the
-mode field will key it into a tune-up.
+mode field will key it into a tune-up. **RTTY is heard, not sent**: in Digi
+mode on the upper sideband the app decodes the QMX through its own USB sound
+card, chosen as **Radio audio in** on the Messages editor's RTTY tab, and the
+frequency shown, logged and spotted is the mark, 2295 Hz above the radio's
+dial (the app reads the sideband with `Q1;` on every poll, and never sets
+it). On the lower sideband, or in FSK Reverse, the pane stays hidden and says
+*This app's RTTY uses the radio's Digi mode on the upper sideband. On the QMX
+set Digi menu › Sideband to USB, and use Digi mode, not FSK Reverse.* The
+F-keys send nothing to a QMX, by *Radio command* or by *VOX*, and say
+*Sending RTTY through a QMX is not tried on the air yet — it is heard only.*
+until a bench shows a QMX sends RTTY a second receiver can copy. Leave the
+QMX's IQ Mode off (it puts raw I and Q on the sound card, not audio). What
+rests on what, and what is still open, is in
+[`docs/research/qmx_rtty.md`](docs/research/qmx_rtty.md) (`verified:
+partial`).
 
 **FlexRadio 6000 / 8000** over TCP/IP (SmartSDR API, port 4992). Push-based
 slice status — no polling — with CW through the radio's CWX keyer,
@@ -2509,7 +2524,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5231 unit tests**, none of which need hardware, a network or a microphone —
+**5239 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
