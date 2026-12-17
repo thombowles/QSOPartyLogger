@@ -679,14 +679,18 @@ Through AetherSDR on a Flex:
   processing (PROC, equaliser, compression) off for RTTY — anything there
   distorts the tones.
 
-**Transmit over TCI through AetherSDR 26.12.2 comes out chopped — use the
-direct connection to transmit until AetherSDR fixes it.** Tried on the air
-2026-12-15 and 2026-12-17: an RTTY message and a phone recording alike reach
-the radio as 21 ms of audio, 21 ms of silence, about half of it missing.
-AetherSDR's DAX audio bridge feeds its transmit stream at the same time as
-the TCI audio (its log counts those blocks; AetherSDR issue #7827, open, fix
-not in 26.12.3), and the app, which answers every audio request, cannot work
-round it ([`docs/research/tci_sources.md`](docs/research/tci_sources.md)).
+**To transmit over TCI through AetherSDR, set its DAX Audio applet to *DAX:
+Disabled*** (and leave **TX stream: Selected**). With DAX enabled, AetherSDR
+26.12.2 chops every TCI transmission — an RTTY message and a phone recording
+alike reached the radio as 21 ms of audio, 21 ms of silence, about half of it
+missing (recorded 2026-12-15 and 2026-12-17). Its local DAX audio bridge
+feeds the transmit stream at the same time as the TCI audio (AetherSDR issue
+#7827, open, fix not in 26.12.3); the app answers every audio request and
+cannot work round it. With the bridge disabled the operator's transmission
+was clean (2026-12-17, by ear — no recording was measured). While DAX is
+disabled, programs that use the *AetherSDR DAX* and *AetherSDR TX* audio
+devices pass no audio, so turn it back on for those. The direct connection
+needs none of this ([`docs/research/tci_sources.md`](docs/research/tci_sources.md)).
 Selecting the mode and the pane showing were seen on the air (and found the
 two faults fixed above); a real signal's decode is still untried — and four
 questions in the receive path are open until the air

@@ -151,6 +151,16 @@ is the same fault is an inference from the log lines above.
 Nothing in the driver changes for it. **Not explained:** the operator saw no
 power out at all on those transmissions.
 
+**The way round it (2026-12-17):** AetherSDR's DAX Audio applet set to *DAX:
+Disabled*, with *TX stream: Selected* left as it is. AetherSDR's DAX page
+(`docs/user/docs/dax-virtual-audio.md`, main, read 2026-12-17): that button
+"starts or stops local virtual audio routing", the TX stream toggle "does
+not start or stop the local bridge", and "TCI and built-in audio sources can
+use the stream with the local bridge disabled." The operator then sent the
+1 kHz recording over TCI and reported it clean — by ear; no recording of
+that transmission was made or measured. That the bridge was the second
+source is therefore confirmed by the remedy working, not by a count.
+
 **Not read:** whether the two channels of a receive block are the same
 audio; which audio a receiver's stream is tapped from (the constructor's
 comment says the per-slice tap bypasses the speaker's gain and mute); the
