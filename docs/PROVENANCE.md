@@ -1823,7 +1823,7 @@ sub-mode, text handed over as `KY` packets and the decode read with `TB`,
 beside the app's AFSK A road and chosen, never fallen back to. **The radio's
 own modem is the default road** (design call 9); before this commit a K3 had
 only the app's road. **verified: partial** — not tried on the air; the table,
-open questions 5–12 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
+open questions 5–13 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
 
 - **Programmer's Reference, Rev. G5** (banked in full): `DT` "2 (FSK D)" —
   `RTTY` is `MD6;DT2;MD6;` on this road and `MD6;DT1;MD6;` on the app's; `IF` field
@@ -1865,8 +1865,12 @@ open questions 5–12 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
 Not banked, and said so: how a message ends in FSK D (`TQ` and `TB`'s `t`
 through the idle), whether `^D` jumps a full buffer, which characters `KY`
 sends in RTTY, whether `TB` echoes sent text, whether `KY` text goes at 45.45
-baud or at the keyer speed, whether the mark/shift is readable over CAT, and
-the K3S. The queue, its single end, the bound and the fresh-mode gate are
+baud or at the keyer speed, whether the mark/shift is readable over CAT, the
+`KY` buffer's size and whether `RX;` or a mode change empties it (question
+13, review I2: so a mode change mid-message is claimed only to stop the app
+handing over more, and is answered with `RX;` alone — `KY ^D;` is not written
+to a radio that has left FSK D, G5 saying of `^D` only "use with
+CW-to-DATA"), and the K3S. The queue, its single end, the bound and the fresh-mode gate are
 duplicated from `ElecraftKXDriver`, which is unchanged; a later `elecraft:`
 commit may fold the two. The tests' `MockSerialTransport.isPoll` now takes a
 poll with `TB;` and no `KY;` (the K3's, while the pane shows) as a poll.

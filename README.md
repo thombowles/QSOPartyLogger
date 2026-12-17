@@ -1604,14 +1604,19 @@ space and `/ ? . , -`. Outside FSK D the pane withholds itself with *The
 radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select
 it.*, and in DATA REV with *The radio is in DATA REV, which turns FSK D over.
 Type RTTY in the call field to select the normal sense.*; if the radio leaves
-FSK D mid-message, the rest is dropped and the send says why. **What the pane
+FSK D mid-message, the app hands it nothing more, writes `RX;` (never the
+`^D` Esc sends, which would go in a `KY` to a radio no longer in FSK D), and
+the send says why. **Whether the radio still sends text it already holds is
+open** — how much its `KY` buffer takes is not in the programmer's reference,
+nor whether `RX;` or the mode change empties it — so text already handed over
+may go out in the new mode, as CW if that is CW. **What the pane
 lacks on this road:** no dimmed characters, no tuning display and no Align;
 the frequency shown is the dial, taken as the mark ("FSK D is identical to
 AFSK A, except that Direct modulation is used", D10). Open, and on the bench
 list in the research note: how a message ends, whether `^D` jumps the queue,
 which characters go, whether the radio echoes its own text, whether `KY` text
 goes at 45.45 baud or at the keyer speed, whether the mark/shift can be read,
-and the K3S.
+the `KY` buffer's size and what empties it, and the K3S.
 
 **This app's modem, AFSK A.** The app's modem hears the K3 through a sound
 card and sends it tones the same way, in the DATA mode's **AFSK A** sub-mode,

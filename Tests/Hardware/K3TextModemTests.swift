@@ -511,9 +511,17 @@ final class K3TextModemTests: XCTestCase {
         }
     }
 
-    /// The operator taps MODE mid-message: what is still queued would go out
-    /// as CW. It is dropped, the radio is told to receive, and the send says
-    /// why — the same for DATA-REV.
+    /// The operator taps MODE mid-message: what is still queued here would
+    /// go out as CW. It is dropped, the radio is told to receive, and the
+    /// send says why — the same for DATA-REV. What the radio already holds
+    /// is open (k3_rtty.md, question 13).
+    ///
+    /// Only `RX;`, never the terminate `KY ^D;` Esc writes: the radio has
+    /// left FSK D, and the driver writes `KY` only while the radio reports
+    /// FSK D. G5 calls `KY` "CW or CW-to-DATA Keying from Text" and says of
+    /// `^D` only "Quickly terminates transmission; use with CW-to-DATA" —
+    /// nothing of what a `KY` packet holding it does in CW mode, where `KY`
+    /// text is keyed as CW. `RX;` "Terminates transmit in all modes" (G5).
     func testLeavingTheModeMidMessageDropsTheRestAndWritesNoKY() {
         for (mode, subMode, word) in [("3", "0", "FSK D"), ("9", "2", "DATA REV"), ("6", "1", "FSK D")] {
             let (driver, transport, _, heard) = startedK3()
@@ -521,15 +529,20 @@ final class K3TextModemTests: XCTestCase {
             driver.sendText(sixtyCharacters, play: 6)
             release(transport)
             transport.inject("TQ1;")
+            let beforeLeaving = transport.writtenExcludingPolls
             transport.inject(ifReply(mode: Character(mode), subMode: Character(subMode)))
             transport.inject("KS020;")
             transport.inject("KY0;")
             transport.inject("KY0;")
             XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "MD\(mode)")
-            XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+            XCTAssertEqual(String(transport.writtenExcludingPolls.dropFirst(beforeLeaving.count)), "RX;",
+                           "MD\(mode): RX; alone")
+            XCTAssertFalse(transport.allWritten.contains("\u{04}"), "MD\(mode): no terminate in a KY")
             XCTAssertEqual(heard.events.map(\.play), [6, 6], "MD\(mode)")
             guard case .failed(let words) = heard.events.last?.event else { return XCTFail("\(heard.events)") }
             XCTAssertTrue(words.contains(word), words)
+            // What the app did, not what the radio sent: what it holds is open.
+            XCTAssertTrue(words.hasSuffix("nothing more was handed to it."), words)
         }
     }
 

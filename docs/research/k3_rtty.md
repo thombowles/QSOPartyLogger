@@ -138,8 +138,8 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
 | The first `TB` after the pane shows is dropped | — | It holds what the radio decoded before; G5 gives no other way to empty it |
 | Nothing read while keyed, while a message of ours is out, or outside FSK D is shown as heard | — | Whether `TB` echoes sent text is open (question 8). In CW, `TB` is the CW decode |
 | Text goes as `KY` packets of 24 or fewer | `KY CQ TEST…;` | G5 `KY` (lines 669–673): "[text] is 0 to 24 characters"; the blank form, never `KYW` ("processing of any following host commands will be delayed … e.g., KS"). D10 (lines 107–109): "To send, insert text into a “KY” command (e.g., “KY CQ DE N6KR;”)" |
-| Each packet waits for an `IF` newer than the packet before it, then room | `IF;KY;` after each packet with more behind it | G5 `KY`: "KYn; where n is 0 (CW text buffer not full) or 1 (buffer full)". "Newer" is the answer to a query written after that packet: the session places every reply by the query it answers, since the radio answers in the order asked, and a poll already on its way when a packet went releases nothing (review Minor 3). So a mode change mid-message lets at most the packet already handed over out in the new mode |
-| Leaving FSK D (or going to DATA-REV) mid-message drops the rest and unkeys | `RX;` | G5 `RX` (lines 1083–1084): "Terminates transmit in all modes" |
+| Each packet waits for an `IF` newer than the packet before it, then room | `IF;KY;` after each packet with more behind it | G5 `KY`: "KYn; where n is 0 (CW text buffer not full) or 1 (buffer full)". "Newer" is the answer to a query written after that packet: the session places every reply by the query it answers, since the radio answers in the order asked, and a poll already on its way when a packet went releases nothing (review Minor 3). So after a mode change mid-message the app hands over nothing more. **What the radio already holds is not known** (question 13): packets go as fast as `KYn` says "not full", the buffer's size is not banked, so a whole message may already be in the radio |
+| Leaving FSK D (or going to DATA-REV) mid-message drops what is still here and unkeys; the send says *nothing more was handed to it* | `RX;` alone | G5 `RX` (lines 1083–1084): "Terminates transmit in all modes". Not `KY ^D;` first, as Esc writes: `KY` is written only while the radio reports FSK D, and G5 says of `^D` only "Quickly terminates transmission; use with CW-to-DATA" — nothing of a `KY` holding it in CW, where `KY` is "CW … Keying from Text" (`testLeavingTheModeMidMessageDropsTheRestAndWritesNoKY`). Whether `RX;` empties the buffer is question 13 |
 | `TX;` is never written for text | — | G5 `TX` (lines 1253–1257): "Applies to all modes except direct data, i.e. FSK-D and PSK-D. (In these cases, just hit the paddle, send a message, or use a KY<text> packet …)" |
 | Started on `TQ1;` or a `TB` count above 0 | `TQ;` | G5 `TQ` (lines 1234–1238) |
 | Ended when the count is 0, every packet handed over, and `TQ0;` — both asked after the last packet | — | D10 (lines 301–304): "Whenever you pause, the K3 will remain in a data idle state for about 4 seconds before dropping" — an empty buffer while still keyed is not the end. A `TB000;` or `TQ0;` the radio gave before the last packet reached it ends nothing (review Important 1) |
@@ -173,6 +173,17 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
     "This character is not transmitted as data") is reachable over `KY`. The
     driver does not use it; it waits out the 4-second idle.
 12. **The K3S.** Unbenched; the same commands are documented for it.
+13. **The `KY` buffer: how much it holds, and what empties it** (review I2,
+    2026-12-17). G5 gives only "KYn; where n is 0 (CW text buffer not full)
+    or 1 (buffer full)" and `TB`'s count, which stops at 9 ("if there are
+    more than 9 characters remaining to be sent, then t will be 9"); no
+    size. Nor does it say whether `RX;` ("Terminates transmit in all
+    modes") or a front-panel mode change purges buffered `KY` text, or
+    whether the radio then keys it out in the new mode — as CW from its
+    keyer, if the new mode is CW. Until the bench says, a mode change
+    mid-message may put up to a whole message on the air in the new mode;
+    the app hands over nothing more and writes `RX;`, and claims no more
+    than that.
 
 ### K3 bench — the radio's own modem (dummy load)
 
@@ -192,7 +203,18 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
    receiver (question 7; the app leaves out all but `/ ? . , -`).
 6. Start a long message and press Esc mid-way: note whether the radio stops at
    once (question 6).
-7. Mid-message, tap MODE to CW: the message stops with *…left FSK D…*; at most
-   one packet of text goes out as CW.
-8. Choose *This app's modem* and type `RTTY`: the radio goes to AFSK A
+7. Mid-message, tap MODE to CW: the message stops with *…left FSK D…;
+   nothing more was handed to it.* Note on the second receiver whether any
+   text goes out after the tap, and as what — RTTY, CW, nothing (question
+   13). If CW goes out, how much: one packet (24 characters), or the rest
+   of the message.
+8. Question 13, the buffer's size (the app does not log its writes, so
+   this is done by hand): disconnect the app, put the radio in FSK D into
+   the dummy load, and from a terminal on the RS-232 port at 38400 send
+   `KY ` packets of 24 characters, each followed by `KY;`, until the radio
+   answers `KY1;`. The characters sent before it are about what the buffer
+   holds. Then send `RX;` and note whether the radio stops at once or sends
+   what it holds first; repeat with a front-panel tap of MODE to CW in place
+   of `RX;`.
+9. Choose *This app's modem* and type `RTTY`: the radio goes to AFSK A
    (`DT1`), and the app's-modem bench above applies.

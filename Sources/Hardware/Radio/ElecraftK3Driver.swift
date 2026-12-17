@@ -619,8 +619,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     /// query written after that packet (`ElecraftReply`; the radio answers
     /// in the order asked). A poll already on its way when a packet went
     /// releases nothing, however late it is answered — so when the operator
-    /// changes mode mid-message at most the packet already handed over goes
-    /// out in the new one.
+    /// changes mode mid-message the app hands over nothing more. What the
+    /// radio already holds — its `KY` buffer's size is not banked, nor
+    /// whether `RX;` or the mode change purges it — is open (k3_rtty.md,
+    /// question 13).
     private func pump() {
         sequence.lock()
         defer { sequence.unlock() }
@@ -724,15 +726,22 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         session.setExtraPoll(extra)
     }
 
-    /// After an `IF`: a message out of FSK D fails, and what is left of it is
-    /// dropped — it would otherwise go out in whatever the radio is in now —
-    /// and the radio is told to receive.
+    /// After an `IF`: a message out of FSK D fails, and what is left of it
+    /// here is dropped — it would otherwise go out in whatever the radio is
+    /// in now — and the radio is told to receive: `RX;` alone, which
+    /// "Terminates transmit in all modes" (G5). Not the `KY ^D;` Esc writes
+    /// first: the radio is no longer in FSK D, `KY` is written only there,
+    /// and G5 says of `^D` only "Quickly terminates transmission; use with
+    /// CW-to-DATA" — not what a `KY` holding it does in CW, where `KY` text
+    /// is keyed as CW. Whether the radio still sends text it already holds
+    /// is open (k3_rtty.md, question 13), so the words claim only what the
+    /// app did.
     private func checkTextAgainstMode() {
         let reversed = lock.withLock { isDataReverseLocked }
         endText(write: ElecraftProtocol.cmdReceive, if: { _ in !self.inFSKDLocked }) { _ in
             .failed(reversed
-                ? "The radio went to DATA REV mid-message, which turns FSK D over; the rest was not sent."
-                : "The radio left FSK D, the mode its modem sends in, mid-message; the rest was not sent.")
+                ? "The radio went to DATA REV mid-message, which turns FSK D over; nothing more was handed to it."
+                : "The radio left FSK D, the mode its modem sends in, mid-message; nothing more was handed to it.")
         }
     }
 
