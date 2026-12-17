@@ -18,8 +18,9 @@ protocol TransmitControlCapable: RadioDriver, Sendable {
 /// program's audio device. Only the key crosses this link: no audio, no
 /// stream. For a radio whose phone messages go out as
 /// `AudioStreamTransmitCapable`, so that it still has exactly one path for a
-/// recording (Article 11), and for a radio with no path for a recording at
-/// all, which this does not give it one; a radio that is
+/// recording (Article 11) — every conforming driver today — and for a radio
+/// with no path for a recording at all, which this does not give it one
+/// (none is supported today; Article 11, amended 2026-12-17); a radio that is
 /// `TransmitControlCapable` is keyed for a linked program through that, and
 /// needs nothing here.
 ///

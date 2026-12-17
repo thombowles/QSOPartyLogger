@@ -463,8 +463,10 @@ Therefore:
   `ProgramTransmitCapable` (`setProgramTransmit`) — the key alone, for a
   program whose audio reaches the radio by its own road — on a radio whose
   own recordings go out as a stream, so that it still has exactly one path
-  for a recording, or on a radio with no path for a recording at all, which
-  this does not give it one. Where the interface reports a key the radio
+  for a recording (the radios that conform today are all of this kind), or
+  on a radio with no path for a recording at all, which this does not give
+  it one (none is supported today; the clause stays for the next).
+  Where the interface reports a key the radio
   refused or dropped, the driver reports it, and the app tells the linked
   program at once rather than let it transmit into a radio in receive. A
   radio with neither stays unkeyed, with the reason.
@@ -553,6 +555,17 @@ Therefore:
 > what goes on the air is what the operator expects — and the gate is
 > radio-free, in the app layer, read from the mode every driver already
 > reports.
+
+> **Amended 2026-12-17 (later the same day).** The final review of RTTY
+> stage 3 found the `ProgramTransmitCapable` clause above describing a radio
+> that no longer exists here. "A radio with no path for a recording at all"
+> was the one keyed for CW on a control line (R21, 2026-12-07); stage 3 gave
+> it a path for a recording — its sound card, keyed over CAT through
+> `TransmitControlCapable` — and with that it keys a linked program through
+> `TransmitControlCapable` too, and no longer conforms. The two drivers that
+> still conform both send their recordings as a stream. The rule is
+> unchanged and the protocol stays: the clause now says which kind of radio
+> conforms today, and keeps the other kind for a radio added later.
 
 #### RTTY: tones this app makes, or the radio's own modem
 
