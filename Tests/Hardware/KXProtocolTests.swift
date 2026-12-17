@@ -313,3 +313,519 @@ final class KXProtocolTests: XCTestCase {
         XCTAssertTrue(ElecraftKXDriver.pollCommands.contains("KS;"))
     }
 }
+
+// MARK: - The radio's own RTTY modem (Task 13)
+
+/// A KX's own modem, read and fed over the one CAT cable: `MD6;DT2;` selects
+/// FSK D, `KY` packets carry the text, `TB` reads the decode, `TQ` says
+/// whether it is keyed. Every byte is the Programmer's Reference Rev. G5's;
+/// what G5 and the owner's manuals leave open is named in
+/// `docs/research/kx_rtty.md`, and the driver takes the conservative side.
+final class KXTextModemTests: XCTestCase {
+
+    /// Work the driver asks to have run later, held until a test runs it.
+    private final class Later: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _jobs: [(delay: TimeInterval, work: @Sendable () -> Void)] = []
+        var delays: [TimeInterval] { lock.withLock { _jobs.map(\.delay) } }
+        func add(_ delay: TimeInterval, _ work: @escaping @Sendable () -> Void) {
+            lock.withLock { _jobs.append((delay, work)) }
+        }
+        /// Runs the jobs asked for with this delay, in order.
+        func run(delay: TimeInterval) {
+            let due = lock.withLock { _jobs.filter { abs($0.delay - delay) < 0.000_1 } }
+            due.forEach { $0.work() }
+        }
+        func runAll() {
+            let all = lock.withLock { _jobs }
+            all.forEach { $0.work() }
+        }
+    }
+
+    /// Every send event and every piece of received text.
+    private final class Heard: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _events: [(play: Int, event: TransmitAudioEvent)] = []
+        private var _text: [String] = []
+        private var _states = 0
+        var events: [(play: Int, event: TransmitAudioEvent)] { lock.withLock { _events } }
+        var text: [String] { lock.withLock { _text } }
+        var states: Int { lock.withLock { _states } }
+        func add(_ play: Int, _ event: TransmitAudioEvent) { lock.withLock { _events.append((play, event)) } }
+        func add(_ text: String) { lock.withLock { _text.append(text) } }
+        func addState() { lock.withLock { _states += 1 } }
+    }
+
+    private func startedKX2() -> (ElecraftKXDriver, MockSerialTransport, Later, Heard) {
+        let later = Later()
+        let heard = Heard()
+        let driver = ElecraftKXDriver(after: { later.add($0, $1) })
+        let transport = MockSerialTransport()
+        driver.onTextSendEvent = { heard.add($0, $1) }
+        driver.onTextReceived = { heard.add($0) }
+        driver.onStateChange = { _ in heard.addState() }
+        driver.start(transport: transport)
+        addTeardownBlock { driver.stop() }
+        transport.inject("OM A-F-------01;")
+        transport.clearWritten()
+        return (driver, transport, later, heard)
+    }
+
+    /// A spec-exact 38-character `IF` reply: 14.080 MHz, `mode`, receive.
+    private func ifReply(mode: Character, transmitting: Bool = false) -> String {
+        String(format: "IF%011d", 14_080_000) + "     " + "+0000" + "0" + "0" + " 00"
+            + (transmitting ? "1" : "0") + String(mode) + "00000" + "1" + " ;"
+    }
+
+    /// DATA, then the sub-mode the radio answers `DT;` with; the `OM;` the
+    /// first `IF` asks again is cleared away.
+    private func put(_ transport: MockSerialTransport, inData subMode: Character = "2") {
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("DT\(subMode);")
+        transport.clearWritten()
+    }
+
+    private func inCW(_ transport: MockSerialTransport) {
+        transport.inject(ifReply(mode: "3"))
+        transport.clearWritten()
+    }
+
+    /// The packets written, in order — `KY` followed by a space, which the
+    /// poll's bare `KY;` never is.
+    private func packets(_ written: String) -> [String] {
+        written.components(separatedBy: ";").filter { $0.hasPrefix("KY ") }.map { String($0.dropFirst(3)) }
+    }
+
+    private let sixtyCharacters = "CQ TEST CQ TEST DE KE5CW KE5CW KE5CW TEST CQ TEST KE5CW KE5"
+
+    // MARK: Selecting the mode
+
+    func testRTTYSelectsDataThenFSKD() {
+        let (driver, transport, _, _) = startedKX2()
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
+    }
+
+    /// WSJT-X's `DIGI` asks for the data mode it is already set up for; the
+    /// sub-mode it uses is the operator's, never this driver's to change.
+    func testTheLinkedProgramsDataModeIsUnchanged() {
+        let (driver, transport, _, _) = startedKX2()
+        driver.setMode(rawMode: "DIGI")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;")
+    }
+
+    /// This radio offers one RTTY road, its own modem: the choice writes
+    /// nothing and changes nothing.
+    func testSelectingTheAppsModemChangesNothing() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport)
+        let relation = driver.textModemDialRelation
+        driver.selectTextModem(false)
+        XCTAssertEqual(driver.textModemDialRelation, relation)
+        driver.selectTextModem(true)
+        XCTAssertEqual(driver.textModemDialRelation, relation)
+        XCTAssertEqual(transport.writtenExcludingPolls, "")
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
+    }
+
+    // MARK: Article 11 — nothing on connect
+
+    /// A guard: connecting writes the family's setup and its poll, nothing of
+    /// the modem — no mode, no `DT`, no `TB`, no `KY` packet, no `TX`.
+    func testConnectingTouchesNothingOfTheModem() {
+        let driver = ElecraftKXDriver(after: { _, _ in })
+        let transport = MockSerialTransport()
+        driver.start(transport: transport)
+        addTeardownBlock { driver.stop() }
+        XCTAssertEqual(transport.allWritten, ElecraftProtocol.setupCommands)
+        XCTAssertEqual(driver.pollString, ElecraftKXDriver.pollCommands)
+    }
+
+    /// G5: "Use DT only when the transceiver is in DATA mode; otherwise, the
+    /// returned value may not be valid." Whether a KX's `IF` carries the
+    /// sub-mode is not settled by the banked text, so `DT;` asks.
+    func testTheSubModeIsAskedForOnlyInData() {
+        let (driver, transport, _, _) = startedKX2()
+        inCW(transport)
+        XCTAssertFalse(driver.pollString.contains("DT;"))
+        transport.inject(ifReply(mode: "6"))
+        XCTAssertTrue(driver.pollString.contains("DT;"), driver.pollString)
+        transport.inject(ifReply(mode: "3"))
+        XCTAssertFalse(driver.pollString.contains("DT;"), driver.pollString)
+    }
+
+    func testNothingIsPolledForTextUntilAsked() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport)
+        XCTAssertFalse(driver.pollString.contains("TB;"))
+        driver.startTextReceive()
+        XCTAssertTrue(driver.pollString.contains("TB;"), driver.pollString)
+        XCTAssertEqual(transport.writtenExcludingPolls, "", "reading the modem writes nothing of its own")
+        driver.stopTextReceive()
+        XCTAssertFalse(driver.pollString.contains("TB;"), driver.pollString)
+        XCTAssertFalse(transport.allWritten.contains("TT1;"))
+    }
+
+    // MARK: The relation
+
+    func testInFSKDTheModemStatesTheMarkIsTheDial() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport, inData: "2")
+        XCTAssertEqual(driver.textModemDialRelation, .markIsDial(audio: nil))
+        XCTAssertNil(driver.textModemUnreadyReason)
+    }
+
+    func testOutsideFSKDTheModemIsWithheldWithTheReason() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport, inData: "1")
+        XCTAssertNil(driver.textModemDialRelation)
+        XCTAssertTrue(driver.textModemUnreadyReason?.contains("FSK D") ?? false,
+                      driver.textModemUnreadyReason ?? "nil")
+        inCW(transport)
+        XCTAssertNil(driver.textModemDialRelation)
+        XCTAssertTrue(driver.textModemUnreadyReason?.contains("FSK D") ?? false,
+                      driver.textModemUnreadyReason ?? "nil")
+    }
+
+    /// The relation follows `DT`, which is not part of the state; a change of
+    /// sub-mode is reported as a state so the app reads the relation again.
+    func testAChangeOfSubModeIsReported() {
+        let (_, transport, _, heard) = startedKX2()
+        put(transport, inData: "1")
+        let before = heard.states
+        transport.inject("DT2;")
+        XCTAssertEqual(heard.states, before + 1)
+        transport.inject("DT2;")
+        XCTAssertEqual(heard.states, before + 1, "the same sub-mode again is not news")
+    }
+
+    // MARK: Receiving
+
+    func testReceivedTextIsDelivered() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.startTextReceive()
+        transport.inject("TB005CQ RU;")
+        transport.inject("TB000;")
+        XCTAssertEqual(heard.text, ["CQ RU"])
+    }
+
+    func testATruncatedTextReplyIsSurvived() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.startTextReceive()
+        transport.inject("TB005CQ")
+        XCTAssertEqual(heard.text, [])
+        transport.inject(" RU;" + ifReply(mode: "6"))
+        XCTAssertEqual(heard.text, ["CQ RU"])
+        XCTAssertEqual(driver.textModemDialRelation, .markIsDial(audio: nil), "the IF after it still reads")
+    }
+
+    /// Whether `TB` returns this station's own text while it sends is open;
+    /// nothing read while keyed is taken as received.
+    func testTextReadWhileTransmittingIsNotTakenAsReceived() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.startTextReceive()
+        transport.inject("TQ1;")
+        transport.inject("TB003ABC;")
+        XCTAssertEqual(heard.text, [])
+        transport.inject("TQ0;")
+        transport.inject("TB002DE;")
+        XCTAssertEqual(heard.text, ["DE"])
+    }
+
+    /// In CW, `TB` is the CW decode — not RTTY, and not for the RTTY pane.
+    func testTextOutsideFSKDIsNotTakenAsRTTY() {
+        let (driver, transport, _, heard) = startedKX2()
+        inCW(transport)
+        driver.startTextReceive()
+        transport.inject("TB003ABC;")
+        XCTAssertEqual(heard.text, [])
+    }
+
+    // MARK: Sending
+
+    func testAMessageGoesOutInPacketsOfTwentyFourAsTheBufferDrains() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport)
+        XCTAssertEqual(sixtyCharacters.count, 59)
+        driver.sendText(sixtyCharacters, play: 3)
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1)
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("KY;"), "asks after the buffer")
+        transport.inject("KY1;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "a full buffer waits")
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 2)
+        transport.inject("KY0;")
+        let all = packets(transport.writtenExcludingPolls)
+        XCTAssertEqual(all.count, 3)
+        XCTAssertTrue(all.allSatisfy { $0.count <= 24 }, "\(all)")
+        XCTAssertEqual(all.joined(), sixtyCharacters)
+    }
+
+    func testTextIsRefusedOutsideTheModemsModeAndNoKYIsWritten() {
+        let (driver, transport, _, heard) = startedKX2()
+        inCW(transport)
+        driver.sendText("CQ TEST", play: 4)
+        put(transport, inData: "1")
+        driver.sendText("CQ TEST", play: 5)
+        XCTAssertFalse(transport.allWritten.contains("KY "), transport.allWritten)
+        XCTAssertEqual(heard.events.map(\.play), [4, 5])
+        for (_, event) in heard.events {
+            guard case .failed(let words) = event else { return XCTFail("\(event)") }
+            XCTAssertFalse(words.isEmpty)
+        }
+    }
+
+    /// Review Focus 4: the operator turns the band switch to CW mid-message.
+    /// What is still queued would go out as CW; it is dropped instead, the
+    /// radio is told to receive, and the send says why it failed.
+    func testLeavingTheModeMidMessageDropsTheRestAndWritesNoKY() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 6)
+        transport.inject("TQ1;")
+        transport.inject(ifReply(mode: "3"))
+        transport.inject("KY0;")
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, transport.writtenExcludingPolls)
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+        XCTAssertEqual(heard.events.map(\.play), [6, 6])
+        guard case .failed(let words) = heard.events.last?.event else { return XCTFail("\(heard.events)") }
+        XCTAssertTrue(words.contains("mode"), words)
+    }
+
+    /// The same, when the sub-mode changes and the mode does not.
+    func testLeavingFSKDMidMessageDropsTheRest() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 7)
+        transport.inject("DT1;")
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1)
+        guard case .failed = heard.events.last?.event else { return XCTFail("\(heard.events)") }
+    }
+
+    /// One queue: CW is refused while modem text is on its way, and modem
+    /// text is refused while CW is, so the two never share the radio's buffer.
+    func testAModemMessageAndCWNeverInterleave() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 8)
+        driver.sendInternalKeyerText("CW WORDS")
+        transport.inject("KY0;")
+        transport.inject("KY0;")
+        XCTAssertFalse(packets(transport.writtenExcludingPolls).joined().contains("CW WORDS"))
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).joined(), sixtyCharacters)
+
+        XCTAssertEqual(heard.events.count, 0, "\(heard.events)")
+
+        // CW part-sent when the mode turns to DATA: the CW left here is
+        // dropped there and then, so the modem's packets go out alone.
+        let (cwDriver, cwTransport, _, _) = startedKX2()
+        inCW(cwTransport)
+        cwDriver.sendInternalKeyerText(sixtyCharacters)
+        put(cwTransport)
+        cwDriver.sendText("RTTY WORDS", play: 9)
+        cwTransport.inject("KY0;")
+        cwTransport.inject("KY0;")
+        XCTAssertEqual(packets(cwTransport.writtenExcludingPolls), ["RTTY WORDS"])
+    }
+
+    /// In DATA, a `KY` packet goes out as data ("use with CW-to-DATA"): the
+    /// CW keys must never put text on the air as RTTY, nor a CW message left
+    /// queued when the mode changes.
+    func testCWIsNeverSentInTheDataMode() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport)
+        driver.sendInternalKeyerText("TEST")
+        XCTAssertEqual(transport.writtenExcludingPolls, "")
+
+        inCW(transport)
+        driver.sendInternalKeyerText(sixtyCharacters)
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1)
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, transport.writtenExcludingPolls)
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+    }
+
+    /// G5's `TX`: "TX command is ignored in these modes" (FSK D, PSK D).
+    func testTXIsNeverWrittenForText() {
+        let (driver, transport, later, _) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 10)
+        transport.inject("KY0;")
+        transport.inject("TQ1;")
+        driver.stopText()
+        later.runAll()
+        XCTAssertFalse(transport.allWritten.contains("TX;"), transport.allWritten)
+    }
+
+    // MARK: The end of a message
+
+    func testTheMessageEndsWhenTheCountIsZeroAndTheRadioIsInReceive() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 11)
+        transport.inject("TQ1;")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
+        XCTAssertEqual(heard.events.map(\.play), [11, 11])
+    }
+
+    func testACountAboveZeroIsAStart() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 12)
+        transport.inject("TB300;")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+    }
+
+    /// Replies to a poll written before the text was handed over say nothing
+    /// about the text.
+    func testAPollAnsweredBeforeTheTextDoesNotEndTheMessage() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 13)
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(heard.events.count, 0, "\(heard.events)")
+    }
+
+    /// A KX adds "a 4-second 'idle time' … each time you stop sending": the
+    /// buffer is empty but the radio is still keyed.
+    func testACountOfZeroWhileStillKeyedIsNotTheEnd() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 14)
+        transport.inject("TQ1;")
+        transport.inject("TB000;")
+        transport.inject("TQ1;")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
+    }
+
+    /// While packets are still queued here, an empty buffer is not the end.
+    func testAnEmptyBufferWithPacketsStillHereIsNotTheEnd() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 15)
+        transport.inject("TQ1;")
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+    }
+
+    func testAMessageThatNeverStartsFailsAndUnkeys() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 16)
+        XCTAssertTrue(later.delays.contains(ElecraftKXDriver.textStartDeadline), "\(later.delays)")
+        later.run(delay: ElecraftKXDriver.textStartDeadline)
+        XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
+        XCTAssertEqual(heard.events.map(\.play), [16])
+        XCTAssertEqual(heard.events.last?.event, .failed("The radio took the text and did not transmit."))
+    }
+
+    func testAStartedMessageIsNotFailedByTheStartDeadline() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 17)
+        transport.inject("TQ1;")
+        transport.clearWritten()
+        later.run(delay: ElecraftKXDriver.textStartDeadline)
+        XCTAssertEqual(transport.writtenExcludingPolls, "")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+    }
+
+    /// Review Focus 5: a message that never ends is bounded by how long its
+    /// characters take at 45.45 baud, plus the radio's idle time and a margin;
+    /// then the radio's own terminate, and the send fails with words.
+    func testAMessageThatNeverLeavesTransmitIsTerminatedAndFails() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 18)
+        let bound = ElecraftKXDriver.textBound(characters: 59)
+        XCTAssertEqual(bound, 59 * 7.5 / 45.45 + ElecraftKXDriver.textEndMargin, accuracy: 0.000_1)
+        XCTAssertGreaterThan(ElecraftKXDriver.textEndMargin, 4, "covers the radio's 4-second idle time")
+        XCTAssertTrue(later.delays.contains { abs($0 - bound) < 0.000_1 }, "\(later.delays)")
+        transport.inject("TQ1;")
+        transport.clearWritten()
+        later.run(delay: bound)
+        XCTAssertEqual(transport.writtenExcludingPolls, "KY \u{04};RX;")
+        XCTAssertEqual(heard.events.map(\.play), [18, 18])
+        guard case .failed(let words) = heard.events.last?.event else { return XCTFail("\(heard.events)") }
+        XCTAssertFalse(words.isEmpty)
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "nothing more is handed over")
+    }
+
+    func testAFinishedMessageIsNotFailedByItsBound() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ", play: 19)
+        transport.inject("TQ1;")
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        transport.clearWritten()
+        later.runAll()
+        XCTAssertEqual(transport.writtenExcludingPolls, "")
+        XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
+    }
+
+    // MARK: Esc
+
+    func testStopDropsTheQueueAndWritesEndOfTextThenRX() {
+        let (driver, transport, later, heard) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 20)
+        transport.inject("TQ1;")
+        transport.clearWritten()
+        driver.stopText()
+        XCTAssertEqual(transport.writtenExcludingPolls, "KY \u{04};RX;")
+        driver.stopText()
+        transport.inject("KY0;")
+        later.runAll()
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "KY \u{04};RX;")
+        XCTAssertEqual(heard.events.map(\.event), [.started, .stopped])
+        XCTAssertEqual(heard.events.map(\.play), [20, 20])
+    }
+
+    /// One at a time: a message asked for while another is on the air is
+    /// refused under its own number, and the one on the air goes on.
+    func testAPlayArrivingWhileOneIsOnTheAirIsRefusedUnderItsOwnNumber() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport)
+        driver.sendText("CQ KE5CW", play: 21)
+        driver.sendText("TU", play: 22)
+        XCTAssertEqual(heard.events.map(\.play), [22])
+        guard case .failed = heard.events.last?.event else { return XCTFail("\(heard.events)") }
+        transport.inject("TQ1;")
+        transport.inject("TB000;")
+        transport.inject("TQ0;")
+        XCTAssertEqual(heard.events.map(\.play), [22, 21, 21])
+        XCTAssertFalse(packets(transport.allWritten).joined().contains("TU"))
+    }
+
+    // MARK: What the modem is handed
+
+    /// Which characters `KY` sends in RTTY is open; the modem is handed only
+    /// letters, figures, the space and five marks both CW and Baudot carry.
+    func testTheModemIsHandedOnlyCharactersItCertainlySends() {
+        let (driver, transport, _, _) = startedKX2()
+        XCTAssertEqual(driver.textModemUnsendable(in: "cq de ke5cw/p 5nn? 1.5, -"), [])
+        XCTAssertEqual(driver.textModemUnsendable(in: "CQ! #1 (TEST) ;@<>"), ["!", "#", "(", ")", ";", "@", "<", ">"])
+        put(transport)
+        driver.sendText("CQ! #TEST", play: 23)
+        XCTAssertEqual(packets(transport.writtenExcludingPolls), ["CQ TEST"])
+    }
+}

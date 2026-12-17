@@ -828,8 +828,8 @@ goes to the log.
 
 **Through the radio's own modem.** A radio whose own modem takes text over
 CAT, sends it as RTTY itself and hands back what it reads is sent the text: no
-tones, no output device, no level, no PTT — the radio keys itself. (No radio
-has its modem wired yet; each comes in its own commit.) What goes is what the
+tones, no output device, no level, no PTT — the radio keys itself. (The KX3 / KX2 is the first radio wired this way —
+see *Elecraft KX3 / KX2* under radios; each other radio comes in its own commit.) What goes is what the
 pane shows behind `›`: upper case, without what RTTY cannot carry, and without
 any character that radio's modem is not handed — the note under an RTTY field
 in the Messages editor names those too (*The radio's modem won't send …*)
@@ -870,7 +870,7 @@ is no sound card to hear or send through. A radio heard but not proven to send
   anything else. The keys go blank and the line under them says why: no radio,
   *This radio takes no RTTY tones from this Mac.* (a radio with neither its
   own network audio stream nor stated tones and a way to key it through a
-  sound card — the K3 family until its own commits), no radio
+  sound card — the K3 and K3S until their own commit), no radio
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
   on it. A radio heard whose sending is not yet proven on the air (the QMX)
@@ -1270,6 +1270,38 @@ is a key *output* for driving an amplifier. Everything the app promises about
 CW survives that (speed still changes mid-message, Esc still stops the
 transmission); what changes is that the radio does the element timing. See
 *Keying a KX2 or KX3* below.
+
+**RTTY on a KX3 / KX2 uses the radio's own modem, over the same one CAT cable.
+There is nothing to wire and no sound card to choose.**
+
+- **The radio's side.** Typing `RTTY` sends `MD6;DT2;`, which puts the radio
+  in DATA with the FSK D sub-mode. That is the radio's own RTTY, which the
+  manuals give as a 170 Hz shift at 45 baud.
+- **Text decode.** Hold **TEXT** on the radio to turn it on; the app does not
+  turn it on for you.
+- **Sideband.** Leave `MENU:ALT MD` normal. The app cannot read it, and a
+  reversed sideband sends and reads inverted.
+- **Sending.** The pane's messages go to the radio as text, in packets of 24
+  characters or fewer. The radio keys itself.
+- **Esc** sends the radio's end-of-text (`^D`) and `RX;`.
+- **When a message ends.** It ends when the radio says its buffer is empty
+  and it is back in receive. If it never keys, or stays keyed well past the
+  time its characters take, it is stopped and the radio bar says why.
+- **Reading.** The app reads the radio's decode only while the RTTY pane
+  shows, and only in FSK D.
+- **Characters.** The radio is handed only letters, figures, the space and
+  `/ ? . , -`, and the Messages editor names anything else as left out.
+- **CW and RTTY never mix.** CW is not sent while the radio is in DATA, and a
+  message never goes out partly as CW. If the radio leaves FSK D mid-message,
+  the rest is dropped and the send reports why.
+- **What the pane lacks.** There are no dimmed characters, no tuning display
+  and no Align; the frequency shown is the radio's dial, taken as the mark.
+
+All of this is **not yet tried on the air**. What rests on which source, and
+what is still open, is in
+[`docs/research/kx_rtty.md`](docs/research/kx_rtty.md) (`verified: partial`):
+how a message ends, whether `^D` jumps the queue, which characters go, whether
+the radio echoes its own text, and what the dial shows in FSK D.
 
 **QRP Labs QMX+ / QMX** over its USB serial port — the whole series, since they
 share one CAT manual. Same live frequency, mode and TX polling. The rig has no
@@ -2567,7 +2599,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5293 unit tests**, none of which need hardware, a network or a microphone —
+**5325 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

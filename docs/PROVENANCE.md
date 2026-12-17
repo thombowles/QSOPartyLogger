@@ -1607,6 +1607,48 @@ the bench: how a `KY` message ends in FSK D, which characters `KY` sends in
 RTTY, whether `TB` echoes sent text, and whether the mark and shift setting
 can be read over CAT.
 
+## Radio protocols — KX3 / KX2 RTTY, the radio's own modem (2026-12-17)
+
+`ElecraftKXDriver` conforms to `TextModemCapable`. The radio sends and reads
+RTTY in DATA, sub-mode FSK D. The app hands it text over the one CAT cable and
+reads back the decode. There are no tones and no sound card. Every fact and
+every open question is in [`kx_rtty.md`](research/kx_rtty.md), which is
+**verified: partial**. The note was written without a radio, so none of it
+has been tried on the air.
+
+- **Programmer's Reference, Rev. G5**, banked in full. The bytes and the
+  wording behind them:
+  - `MD6;` then `DT2;` selects FSK D: "Use DT only when the transceiver is in
+    DATA mode". `DT;` is polled only there.
+  - `KY` packets of 0 to 24 characters carry the text. `TT` says "see the KY
+    <text>; command for sending ASCII data as CW, RTTY, or PSK31".
+  - `TB` gives the transmit count and the received text, and `TQ` says
+    keyed or not.
+  - `TX` "is ignored in these modes", so it is never written for text.
+  - Esc writes `^D` ("Quickly terminates transmission; use with CW-to-DATA")
+    and then `RX;` ("Terminates transmit in all modes").
+  - Whether a KX's `IF` carries the sub-mode is unsettled ("K3 \*"), so the
+    `IF` digit is not read.
+- **KX2 Owner's Manual, Rev. B2, and KX3 Owner's Manual, Rev. C5** — the data
+  excerpts banked above:
+  - FSK D: "Tap DATA … rotate OFS/B", and "Hold TEXT to turn on text decode".
+  - "170 Hz shift … 45 baud".
+  - The 4-second idle time after sending, which a message's bound allows for.
+  - "VOX is always ON in PSK-D and FSK-D modes" (KX2 B2 excerpt, line 146).
+
+Open, and named in the note with the bench steps that settle each one:
+
+- How a `KY` message ends in FSK D.
+- Whether `^D` jumps the queue.
+- Which characters `KY` sends in RTTY. The modem is handed only A–Z, 0–9,
+  space and `/ ? . , -`.
+- Whether `TB` echoes sent text. Nothing read while keyed is taken as
+  received.
+- Whether a KX's `IF` carries the sub-mode.
+- What the VFO shows in FSK D. It is taken to be the mark, as the manuals
+  say for AFSK A.
+- The `MENU:ALT MD` reversal, which cannot be read over CAT.
+
 ## Radio protocols — QMX RTTY, heard (2026-12-17)
 
 `QRPLabsQMXDriver` states RTTY tones and is heard through the QMX's own USB

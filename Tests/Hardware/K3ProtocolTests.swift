@@ -50,8 +50,20 @@ final class MockSerialTransport: SerialTransport, @unchecked Sendable {
     /// true, which is the difference between a test and a flake.
     var writtenExcludingPolls: String {
         lock.withLock {
-            written.filter { !Self.pollStrings.contains($0) }.joined()
+            written.filter { !Self.isPoll($0) }.joined()
         }
+    }
+
+    /// A poll string, or a KX's poll with the extras its modem adds — `DT;`
+    /// in DATA, `TB;` while the text is read, `TQ;` while a message is out.
+    static func isPoll(_ write: String) -> Bool {
+        if pollStrings.contains(write) { return true }
+        guard write.hasPrefix(ElecraftKXDriver.pollCommands) else { return false }
+        var rest = Substring(write.dropFirst(ElecraftKXDriver.pollCommands.count))
+        for extra in ["DT;", "TB;", "TQ;"] where rest.hasPrefix(extra) {
+            rest = rest.dropFirst(extra.count)
+        }
+        return rest.isEmpty
     }
 }
 
