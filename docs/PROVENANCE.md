@@ -1795,7 +1795,9 @@ and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
   2, "The norm/rev conditions for the K3's data sub-modes are handled in two
   pairs", so DATA after the sub-mode sets its own pair normal — review
   Minor 2, 2026-12-17), and a linked program's `DIGI` is
-  `MD6;DT0;` (it was `MD6;`); `IF` field `d`, "K3 Extended RSP format (K31):
+  `MD6;DT0;MD6;` (it was `MD6;`, then `MD6;DT0;`; the trailing `MD6;`, on the
+  same note-2 grounds, sets the DATA A/PSK D pair normal — fix 6 review,
+  Minor 3, 2026-12-17); `IF` field `d`, "K3 Extended RSP format (K31):
   DATA sub-mode, if applicable", read at index 34 — and "Basic RSP format:
   always 0", why `K31;` is asked again on the first `IF`, and written again
   (at most twice) when an `IF` asked after RTTY's `MD6;DT1;`/`DT2;` still

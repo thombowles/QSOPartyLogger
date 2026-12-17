@@ -29,11 +29,11 @@ and an external sound card.
 | Behaviour | Bytes | Source |
 | --- | --- | --- |
 | `RTTY` selects DATA, then AFSK A, then DATA again | `MD6;DT1;MD6;` | G5 `MD`: "6 (DATA)"; G5 `DT` (lines 477–483): "1 (AFSK A)", "Use DT only when the transceiver is in DATA mode" — so the mode goes first. G5 `MD` note 2 (lines 713–717): "DATA and DATA-REV select the data sub-mode that was last in effect on the present band … The norm/rev conditions for the K3's data sub-modes are handled in two pairs at present: DATA A/PSK D, and AFSK A/FSK D. E.g., if the radio is set up for DATA A mode, alternating between MD6 and MD9 will cause both DATA A and PSK D to be set to the same normal/reverse condition" — so the first `MD6;` sets normal the pair the band was last in (DATA A after FT8), and the `MD6;` after `DT1;` sets AFSK A/FSK D's (review Minor 2, 2026-12-17) |
-| `DIGI` (a linked program — WSJT-X) selects DATA, then DATA A | `MD6;DT0;` | G5 `DT`: "0 (DATA A)". D10 (excerpt lines 182–184): "DATA A (generic data mode, USB) is used in most cases". Without it FT8 after RTTY would be left in AFSK A. The KX driver's `DIGI` is unchanged (`MD6;`) |
+| `DIGI` (a linked program — WSJT-X) selects DATA, then DATA A, then DATA again | `MD6;DT0;MD6;` | G5 `DT`: "0 (DATA A)". D10 (excerpt lines 182–184): "DATA A (generic data mode, USB) is used in most cases". Without it FT8 after RTTY would be left in AFSK A. The trailing `MD6;` is RTTY's, on the same G5 `MD` note 2 (lines 713–717): after RTTY the first `MD6;` sets normal the AFSK A/FSK D pair, and `DT0;` would bring DATA A up in whatever sense its own pair was last left — reversed, FT8 sent and heard inverted; the second `MD6;` sets DATA A/PSK D normal (fix 6 review, Minor 3). The KX driver's `DIGI` is unchanged (`MD6;`) |
 | Every other mode | as before, byte for byte | `ElecraftProtocol.cmdSetMode` |
 | The sub-mode is read from `IF` | field `d`, index 34 | G5 `IF` (lines 611–633): "d … K3 Extended RSP format (K31): DATA sub-mode, if applicable (0=DATA A, 1=AFSK A, 2= FSK D, 3=PSK D)". A reply shorter than 35 characters gives no sub-mode |
 | `K31;` is asked again on the first `IF`, beside `OM;`, once | `K31;OM;` | G5 `K3` (lines 162–166): "K31, K3 Extended Mode: Enables all K3 command extensions". Under `K30`, `d` is "Basic RSP format: always 0", so a `K31;` lost at connect would read DATA A for the whole session. Nothing else is new on connect (Article 11) |
-| `K31;` is written again when RTTY's sub-mode still reads as DATA A | `K31;`, at most twice for each `RTTY` typed | Review Minor 1, the same G5 words: an `IF` asked after `MD6;DT1;` (or `DT2;`) that reads DATA with `d` 0 may be a radio in AFSK A (or FSK D) whose `K31;` was lost. Only an `IF` asked after the sub-mode was written is evidence; `DIGI` asks for DATA A, so is never doubted; nothing is written again without a mode asked for. Meanwhile the reason says *The K3 still reads DATA A after RTTY asked for AFSK A. Its replies may have stopped saying the sub-mode, so the app has asked for them again.*, and after the second, *…If the radio shows AFSK A, its replies are not saying the sub-mode: disconnect and connect the radio. If it shows DATA A, type RTTY in the call field.* — true either way, where *Type RTTY to select it* would not be |
+| `K31;` is written again when RTTY's sub-mode is still unsaid (DATA with `d` 0, or no `d`) | `K31;`, at most twice for each `RTTY` typed | Review Minor 1, the same G5 words: an `IF` asked after `MD6;DT1;` (or `DT2;`) that reads DATA with `d` 0 may be a radio in AFSK A (or FSK D) whose `K31;` was lost. Only an `IF` asked after the sub-mode was written is evidence; `DIGI` asks for DATA A, so is never doubted; nothing is written again without a mode asked for. An `IF` too short to carry `d` is doubted the same way. Meanwhile the reason says *The K3 has not said it is in AFSK A since RTTY asked for it. Its replies may have stopped saying the sub-mode, so the app has asked for them again.* — never that it "reads DATA A", which a short `IF` does not say (fix 6 review, Minor 2), and after the second, *…If the radio shows AFSK A, its replies are not saying the sub-mode: disconnect and connect the radio. If it shows DATA A, type RTTY in the call field.* — true either way, where *Type RTTY to select it* would not be |
 | The dial is the mark, in AFSK A | `.markIsDial(audio: .lower)` | D10 (excerpt lines 76–80): "AFSK A also uses Audio-shift transmit, but is optimized for RTTY. The VFO displays the RTTY mark frequency, and LSB is “normal”." |
 | The tones | mark 2125 Hz, space 2295 Hz (`RTTYTones.lowerSideband`) | On the lower sideband the lower audio tone is the higher radio frequency, so the mark is the lower tone. The 2125 / 170 setting is taken on trust: open question 1 |
 | Keyed over CAT | `TX;` … `RX;` | G5 `TX` (lines 1253–1257): "Same as activating PTT … Applies to all modes except direct data, i.e. FSK-D and PSK-D … the TX command is ignored in these modes". `RX`: "Terminates transmit in all modes" |
@@ -110,6 +110,9 @@ manual and says it is untried.
    (or run FT8), then type `RTTY`: the radio should come up in AFSK A with
    no REV, `IF;` mode digit 6 (question 3).
 7. Start WSJT-X through the app: the radio should go to DATA A (`DT0`).
+   7b. Leave DATA A reversed (REV showing), type `RTTY`, then start WSJT-X
+   through the app: the radio should come up in DATA A with no REV
+   (`MD6;DT0;MD6;`, question 3).
 
 ## The radio's own modem: FSK D over `KY` / `TB` (second commit, 2026-12-17)
 
@@ -129,7 +132,7 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
 
 | Behaviour | Bytes | Source |
 | --- | --- | --- |
-| `RTTY` selects DATA, then FSK D, then DATA again, on this road | `MD6;DT2;MD6;` | G5 `DT`: "2 (FSK D)"; "Use DT only when the transceiver is in DATA mode". The trailing `MD6;` sets the AFSK A/FSK D pair normal (G5 `MD` note 2; see the first table). On the app's road it is `MD6;DT1;MD6;`, and `DIGI` is `MD6;DT0;` on both. The choice itself writes nothing |
+| `RTTY` selects DATA, then FSK D, then DATA again, on this road | `MD6;DT2;MD6;` | G5 `DT`: "2 (FSK D)"; "Use DT only when the transceiver is in DATA mode". The trailing `MD6;` sets the AFSK A/FSK D pair normal (G5 `MD` note 2; see the first table). On the app's road it is `MD6;DT1;MD6;`, and `DIGI` is `MD6;DT0;MD6;` on both. The choice itself writes nothing |
 | The dial is the mark, in FSK D | `.markIsDial(audio: nil)` | D10 (excerpt lines 85–92): "FSK D is identical to AFSK A, except that Direct modulation is used, via FSK IN, ASCII, or the keyer paddle … The text decoder can be used in this mode"; AFSK A "displays the RTTY mark frequency" (lines 76–80) |
 | Withheld outside FSK D (AFSK A, DATA A, PSK D, CW, a sub-mode not read) | *The radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select it.* | AFSK A is the other road's: the two relations are never both stated, since each needs its own sub-mode |
 | Withheld in DATA-REV | *The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select the normal sense.* | G5 `MD`: "9 (DATA-REV)"; note 2: "AFSK A/FSK D" share one norm/rev setting |
@@ -184,6 +187,18 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
     mid-message may put up to a whole message on the air in the new mode;
     the app hands over nothing more and writes `RX;`, and claims no more
     than that.
+14. **Whether the K3 answers `IF`, `KY`, `TB` or `TQ` with `?;` throughout
+    a transmission.** G5 (lines 120–123): "Some commands cannot be safely
+    handled when the K3 is in a busy state, such as transmit … If a
+    command cannot respond due to such a condition, the K3 will return
+    “?;”" — it does not say which. A packet after the first waits for an
+    `IF` and a `KY0;` asked after the packet before it; a `?;` answers its
+    query and is neither. If the K3 refuses `IF` or `KY` all the while it
+    sends, every packet after the first waits until it drops — after its
+    4-second idle — so a message longer than one packet goes out in pieces.
+    A refused `TB` or `TQ` gives the driver no count and no keyed state
+    while it sends; the end is still read from the replies after the drop.
+    The driver takes nothing from a `?;` but its place in the order.
 
 ### K3 bench — the radio's own modem (dummy load)
 
@@ -220,3 +235,10 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
    of `RX;`.
 9. Choose *This app's modem* and type `RTTY`: the radio goes to AFSK A
    (`DT1`), and the app's-modem bench above applies.
+10. Question 14, by hand: disconnect the app, put the radio in FSK D into
+    the dummy load, and from a terminal on the RS-232 port at 38400 send
+    `KY ` and 24 characters, then at once, and again every half second
+    until the radio drops, `IF;KY;TB;TQ;`. Note which of the four come
+    back `?;` while it sends. If `IF` or `KY` do, note too whether a
+    60-character message from the app (step 4) goes out whole or in
+    pieces with drops between them.

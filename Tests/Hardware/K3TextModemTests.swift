@@ -125,11 +125,11 @@ final class K3TextModemTests: XCTestCase {
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;MD6;")
         transport.clearWritten()
         driver.setMode(rawMode: "DIGI")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;MD6;")
         transport.clearWritten()
         driver.selectTextModem(true)
         driver.setMode(rawMode: "DIGI")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;MD6;")
         transport.clearWritten()
         driver.setMode(rawMode: "RTTY")
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;MD6;")
@@ -233,8 +233,58 @@ final class K3TextModemTests: XCTestCase {
             XCTAssertTrue(bytes?.hasPrefix("MD6;") ?? false, "DT only in DATA: the mode goes first")
             XCTAssertTrue(bytes?.hasSuffix("MD6;") ?? false, "DATA again, after the sub-mode")
         }
-        XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;DT0;",
-                       "the linked program's DATA A is unchanged")
+        XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;DT0;MD6;",
+                       "the linked program's DATA A ends the same way (below)")
+    }
+
+    /// Fix 6 review, Minor 3: `DIGI` on the same G5 grounds as RTTY. G5
+    /// `MD`, note 2 (k3_programmers_reference_g5.txt, lines 713–717): "DATA
+    /// and DATA-REV select the data sub-mode that was last in effect on the
+    /// present band. … The norm/rev conditions for the K3's data sub-modes
+    /// are handled in two pairs at present: DATA A/PSK D, and AFSK A/FSK D.
+    /// E.g., if the radio is set up for DATA A mode, alternating between MD6
+    /// and MD9 will cause both DATA A and PSK D to be set to the same
+    /// normal/reverse condition." After RTTY the first `MD6;` sets normal
+    /// the AFSK A/FSK D pair, the band's last; `DT0;` then brings DATA A up
+    /// in whatever sense that pair was last left — reversed, FT8 would be
+    /// sent and heard inverted. The second `MD6;` sets DATA A/PSK D normal.
+    func testDIGIEndsWithDataAgainSoDataAsPairIsNormal() {
+        for radioModem in [false, true] {
+            let bytes = ElecraftK3Driver.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000, radioModem: radioModem)
+            XCTAssertEqual(bytes, "MD6;DT0;MD6;", "the same on either road")
+        }
+        let (driver, transport, _, _) = startedK3()
+        driver.setMode(rawMode: "RTTY")
+        transport.clearWritten()
+        driver.setMode(rawMode: "DIGI")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;MD6;", "FT8 after RTTY")
+    }
+
+    /// Fix 6 review, Minor 2: an `IF` too short to carry `d` says nothing
+    /// of DATA A, so the doubt's words claim only what is true either way:
+    /// the radio has not said the sub-mode RTTY asked for.
+    func testTheDoubtNeverClaimsDataAWhenTheSubModeWasNotSaid() {
+        let (driver, transport, _, _) = startedK3()
+        driver.selectTextModem(false)
+        inCW(transport)
+        driver.setMode(rawMode: "RTTY")
+        transport.clearWritten()
+        let shortIF = String(ifReply(mode: "6").prefix(33)) + ";"
+        driver.pollNow()
+        transport.inject(shortIF)
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;")
+        let asked = driver.rttyUnreadyReason ?? ""
+        XCTAssertEqual(asked, ElecraftK3Driver.subModeAskedAgainReason(.afskA))
+        driver.pollNow()
+        transport.inject(shortIF)
+        driver.pollNow()
+        transport.inject(shortIF)
+        let unsaid = driver.rttyUnreadyReason ?? ""
+        XCTAssertEqual(unsaid, ElecraftK3Driver.subModeStillUnsaidReason(.afskA))
+        for words in [asked, unsaid] {
+            XCTAssertFalse(words.contains("reads DATA A"), words)
+            XCTAssertTrue(words.hasPrefix("The K3 has not said it is in AFSK A"), words)
+        }
     }
 
     // MARK: Article 11 — nothing on connect

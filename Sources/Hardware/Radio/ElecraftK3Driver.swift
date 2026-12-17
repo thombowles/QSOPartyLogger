@@ -227,15 +227,19 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         }
     }
 
-    /// Said while `K31;` has just been written again.
+    /// Said while `K31;` has just been written again. The doubt follows an
+    /// `IF` that read DATA with `d` 0 or with no `d` at all (too short), so
+    /// the words claim only what holds for both: the radio has not said the
+    /// sub-mode asked for — never that it "reads DATA A" (fix 6 review,
+    /// Minor 2).
     static func subModeAskedAgainReason(_ wanted: DataSubMode) -> String {
-        "The K3 still reads DATA A after RTTY asked for \(name(wanted)). Its replies may have stopped "
+        "The K3 has not said it is in \(name(wanted)) since RTTY asked for it. Its replies may have stopped "
             + "saying the sub-mode, so the app has asked for them again."
     }
 
     /// Said once `K31;` has been written again as often as it will be.
     static func subModeStillUnsaidReason(_ wanted: DataSubMode) -> String {
-        "The K3 still reads DATA A after RTTY asked for \(name(wanted)). If the radio shows \(name(wanted)), "
+        "The K3 has not said it is in \(name(wanted)) since RTTY asked for it. If the radio shows \(name(wanted)), "
             + "its replies are not saying the sub-mode: disconnect and connect the radio. "
             + "If it shows DATA A, type RTTY in the call field."
     }
@@ -261,7 +265,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     /// RTTY is not left in an RTTY sub-mode. Every other mode is the
     /// family's, byte for byte. `radioModem` defaults to false so this reads
     /// as it did before the radio's modem was a road; the driver itself
-    /// starts on the radio's modem.
+    /// starts on the radio's modem. `DIGI` ends with `MD6;` again too, on
+    /// the same grounds (below).
     static func cmdSetMode(rawMode: String, frequencyHz: Int, radioModem: Bool = false) -> String? {
         guard let cmd = ElecraftProtocol.cmdSetMode(rawMode: rawMode, frequencyHz: frequencyHz) else {
             return nil
@@ -281,7 +286,14 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             // (k3_rtty.md, question 3); if one does, it is refused with the
             // DATA REV reason as before.
             return cmd + ElecraftProtocol.cmdSetDataSubMode(radioModem ? .fskD : .afskA) + cmd
-        case "DIGI": return cmd + ElecraftProtocol.cmdSetDataSubMode(.dataA)
+        case "DIGI":
+            // DATA again, on the same G5 grounds as RTTY (fix 6 review,
+            // Minor 3). After RTTY the first `MD6;` sets normal the AFSK
+            // A/FSK D pair, the band's last; `DT0;` then brings DATA A up
+            // in whatever sense the operator last left the DATA A/PSK D
+            // pair — reversed, FT8 would go out and be heard inverted. The
+            // second `MD6;` sets that pair normal.
+            return cmd + ElecraftProtocol.cmdSetDataSubMode(.dataA) + cmd
         default: return cmd
         }
     }

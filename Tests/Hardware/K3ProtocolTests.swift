@@ -899,7 +899,7 @@ final class K3ProtocolTests: XCTestCase {
     func testTheLinkedProgramsDataModeIsDataAAgain() {
         let (driver, transport) = startedK3()
         driver.setMode(rawMode: "DIGI")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;MD6;")
     }
 
     func testCWAndSidebandsAreSentAsBefore() {
