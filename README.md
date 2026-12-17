@@ -284,7 +284,13 @@ armed (the button turns orange, `Repeat CQ ⏸`), so after the QSO `F1` starts i
 repeating again from the top — no click on the toggle between contacts.
 Leaving Run (`⌘R`, or the knob), a CW ⇄ phone change and a disconnect pause
 the loop the same way and leave the mode on, so back in Run the toggle is where
-you left it. Only the toggle itself turns the mode off. With repeat off nothing
+you left it. Only the toggle itself turns the mode off. **Repeat CQ never
+loops in silence**, on CW, phone or RTTY: when `F1` comes to nothing at the
+start, nothing is sent and the loop does not start; when a later pass finds
+it has come to nothing — a CW message that expands to nothing, a phone slot
+with no recording or memory behind it, the phone keys withheld — the loop
+pauses, armed, rather than wait out the interval and try again; `F1` starts
+it again. With repeat off nothing
 is cut short: typing the next call while an `F2` exchange goes out lets the
 exchange finish.
 
@@ -1533,7 +1539,8 @@ the Phone tab the sentence under the rows and ⇢ Radio's tooltip, with ⇢ Radi
 dimmed. A recording already on the air when the radio leaves its voice mode is
 stopped and the radio unkeyed, once. Repeat CQ does not loop in silence: with
 the phone keys withheld it does not start, and a pass that finds nothing to
-send pauses it, armed — F1 starts it again. This holds on every
+send pauses it, armed — F1 starts it again (the same rule as on CW; see
+the keyboard section). This holds on every
 road — F-keys, ESM, Repeat CQ, ⇢ Radio — and touches nothing else: playing a
 memory on the Mac (⌥⌘1–⌥⌘8), the radio's own voice memories, CW and RTTY are
 as before, and with no radio connected nothing has changed. The mode read is
