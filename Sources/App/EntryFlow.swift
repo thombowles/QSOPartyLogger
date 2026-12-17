@@ -674,7 +674,16 @@ final class EntryFlow {
     }
 
     private var esmExchangeState: ESM.ExchangeState {
-        switch entry.exchangeStatus {
+        // A contest whose row has nothing to copy but the call (POTA, a
+        // special event) holds `.idle` on purpose — there is no exchange to
+        // parse — and ESM would read that as nothing copied yet, so no field
+        // off the call could ever log and send TU. Its row is ready on the
+        // same terms as its Log button: a call (ESM checks that itself) and
+        // no garbled park.
+        if standaloneContest != nil, contestForm == nil {
+            return entry.invalidTheirPark() ? .unmatched : .valid
+        }
+        return switch entry.exchangeStatus {
         case .idle: .empty
         case .valid: .valid
         case .invalid: .unmatched

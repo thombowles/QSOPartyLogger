@@ -386,8 +386,11 @@ the key code, which window had focus, and what the app did with it.
   field never logs**: while the cursor is there, Return only ever calls, however
   complete the row looks. Move to the exchange and the same Return logs and
   sends your report. Sitting on an exchange that matches nothing, Return sends
-  **AGN?** — they're already talking to you. The F-key Return will send next is
-  outlined.
+  **AGN?** — they're already talking to you. A POTA or special event row has
+  no exchange to copy, so any field off the call — the reports, the State, the
+  park — is the same move: Return there logs and sends **TU** running (your
+  report in S&P), unless the park won't parse. The F-key Return will send next
+  is outlined.
 - **RST pre-filled** (599/59 by mode) after every contact.
 - **Fixing rows in bulk.** Select a range of log rows (`⇧`-click, `⌘`-click,
   `⌘A`) and right-click → **Edit N Contacts…** to change one field across all of
@@ -2411,7 +2414,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5158 unit tests**, none of which need hardware, a network or a microphone —
+**5161 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

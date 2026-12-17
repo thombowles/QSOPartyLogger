@@ -1071,6 +1071,93 @@ final class EntryFlowTests: XCTestCase {
         XCTAssertEqual(row.callbook?.name, "Ann", "enrichFromCallbook stamps the row")
     }
 
+    // MARK: ESM on a row whose only exchange is the call (special event, POTA)
+
+    /// A special event log, set up and ready to work someone.
+    func eventDocument(mode: OperatingMode) -> LogDocument {
+        let doc = LogDocument()
+        doc.updateStation(
+            StationProfile(callsign: "W1AW/5", operators: "KE5CW"),
+            location: .outOfState(location: ""),
+            partyID: "specialevent",
+            undoManager: nil
+        )
+        doc.log.operatingMode = mode
+        return doc
+    }
+
+    /// What Return reads the cursor as when it sits in the given field.
+    func cursorContext(_ field: EntryBar.Field) -> EntryFlow.Context {
+        context(cursor: field.esmCursor(hasExchangeField: true))
+    }
+
+    /// **The State field arms TU** (operator report, 2026-12-13). A special
+    /// event row has nothing to parse — the call and a prefilled report are
+    /// the contact — so moving off the call into the State field is "I have
+    /// him", exactly as moving into the exchange is in a party: the messages
+    /// row lights F3 and Return logs and sends it. Pre-fix the row's status
+    /// stayed `.idle` on this path, ESM read that as nothing copied, and
+    /// Return went on sending F2 from every field.
+    func testEventLogStateFieldArmsTUAndReturnLogsAndSendsIt() throws {
+        let doc = eventDocument(mode: .run)
+        let flow = EntryFlow(document: doc)
+        let inState = cursorContext(.theirState)
+        flow.entry.callTyped = "K1ABC"
+        flow.revalidate(inState)
+
+        XCTAssertEqual(flow.esmAction(inState), .logAndSend(index: 2))
+        XCTAssertEqual(flow.pendingMessageIndex(inState), 2, "the messages row lights F3 (TU)")
+
+        let tu = flow.expandedMessage(at: 2, context: inState)
+        let outcome = flow.returnPressed(inState, undoManager: nil)
+        guard case .logged(let rows, .cw(let keyed)) = outcome else {
+            return XCTFail("Return in the State field must log and send TU, got \(outcome)")
+        }
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(keyed, tu)
+        XCTAssertEqual(doc.log.qsos.map(\.call), ["K1ABC"])
+    }
+
+    /// The rest of the rule, unchanged on this path: the call field only ever
+    /// calls, an empty call is a CQ, and in S&P the field off the call logs
+    /// and sends the report (F2).
+    func testEventLogCallFieldStillCallsAndSearchPounceLogsWithTheReport() {
+        let run = EntryFlow(document: eventDocument(mode: .run))
+        XCTAssertEqual(run.esmAction(cursorContext(.theirState)), .sendMessage(index: 0),
+                       "no call is no contact — CQ")
+        run.entry.callTyped = "K1ABC"
+        run.revalidate(cursorContext(.call))
+        XCTAssertEqual(run.esmAction(cursorContext(.call)), .sendMessage(index: 1),
+                       "the call field only ever calls")
+        XCTAssertEqual(run.esmAction(cursorContext(.rstRcvd)), .logAndSend(index: 2),
+                       "the reports are off the call too")
+
+        let sp = EntryFlow(document: eventDocument(mode: .searchPounce))
+        sp.entry.callTyped = "K1ABC"
+        sp.revalidate(cursorContext(.theirState))
+        XCTAssertEqual(sp.esmAction(cursorContext(.call)), .sendMessage(index: 0))
+        XCTAssertEqual(sp.esmAction(cursorContext(.theirState)), .logAndSend(index: 1))
+    }
+
+    /// POTA shares the path: off the call, Return logs and sends TU — and a
+    /// garbled park, which the Log button refuses, keeps Return calling
+    /// rather than logging.
+    func testPotaFieldsOffTheCallArmTUUnlessTheParkIsGarbled() throws {
+        let (flow, doc) = try potaFlow()
+        doc.log.operatingMode = .run
+        flow.entry.callTyped = "W1AW"
+        flow.revalidate(cursorContext(.theirState))
+        XCTAssertEqual(flow.esmAction(cursorContext(.theirState)), .logAndSend(index: 2))
+        XCTAssertEqual(flow.esmAction(cursorContext(.theirPark)), .logAndSend(index: 2))
+
+        flow.entry.theirParkTyped = "USA-33"
+        flow.revalidate(cursorContext(.theirPark))
+        XCTAssertEqual(flow.esmAction(cursorContext(.theirPark)), .sendMessage(index: 1))
+        let outcome = flow.returnPressed(cursorContext(.theirPark), undoManager: nil)
+        if case .logged = outcome { XCTFail("a garbled park must not log, got \(outcome)") }
+        XCTAssertTrue(doc.log.qsos.isEmpty)
+    }
+
     func potaFlow(parks: [String] = ["US-1111"]) throws -> (EntryFlow, LogDocument) {
         let doc = potaDocument(parks: parks)
         let flow = EntryFlow(document: doc)
