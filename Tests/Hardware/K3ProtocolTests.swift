@@ -54,16 +54,17 @@ final class MockSerialTransport: SerialTransport, @unchecked Sendable {
         }
     }
 
-    /// A poll string, or a KX's poll with the extras its modem adds — `DT;`
-    /// in DATA, `TB;` while the text is read, `TQ;` while a message is out.
+    /// A poll string, or the family's poll with the extras a KX adds, in the
+    /// order it adds them — `DT;` in DATA, then `KY;` always, `TB;` while the
+    /// text is read, `TQ;` while a message is out.
     static func isPoll(_ write: String) -> Bool {
         if pollStrings.contains(write) { return true }
-        guard write.hasPrefix(ElecraftKXDriver.pollCommands) else { return false }
-        var rest = Substring(write.dropFirst(ElecraftKXDriver.pollCommands.count))
-        for extra in ["DT;", "TB;", "TQ;"] where rest.hasPrefix(extra) {
+        guard write.hasPrefix(ElecraftProtocol.pollCommands) else { return false }
+        var rest = Substring(write.dropFirst(ElecraftProtocol.pollCommands.count))
+        while let extra = ["DT;", "KY;", "TB;", "TQ;"].first(where: { rest.hasPrefix($0) }) {
             rest = rest.dropFirst(extra.count)
         }
-        return rest.isEmpty
+        return rest.isEmpty && write.contains(ElecraftProtocol.cmdPollBuffer)
     }
 }
 

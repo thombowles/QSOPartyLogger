@@ -1629,6 +1629,19 @@ has been tried on the air.
     and then `RX;` ("Terminates transmit in all modes").
   - Whether a KX's `IF` carries the sub-mode is unsettled ("K3 \*"), so the
     `IF` digit is not read.
+  - `MD` "9 (DATA-REV)", which `IF`'s mode field reports ("operating mode
+    (see MD command)"): the modem's mode is DATA (6) with `DT2`, and in 9 it
+    is withheld and sends nothing. The reversed pair is AFSK A/FSK D (`MD`,
+    note 2), and `MD6` selects DATA normal.
+  - In DATA the poll asks `DT;` before `KY;`, and every modem packet with
+    more behind it ends `IF;DT;KY;`: a packet is released only after a mode
+    read newer than the packet before it (Review Focus 4).
+  - `TB`'s `t` "can be 0-9; if there are more than 9 characters remaining to
+    be sent, then t will be 9", and "After the K3 responds to a TB command,
+    it clears the RX count to zero" — so the first `TB` after the pane shows
+    is the flush, and is dropped.
+  - `KS` "nnn is 008-050": the slowest speed a message's bound assumes
+    before the radio reports one.
 - **KX2 Owner's Manual, Rev. B2, and KX3 Owner's Manual, Rev. C5** — the data
   excerpts banked above:
   - FSK D: "Tap DATA … rotate OFS/B", and "Hold TEXT to turn on text decode".
@@ -1647,7 +1660,13 @@ Open, and named in the note with the bench steps that settle each one:
 - Whether a KX's `IF` carries the sub-mode.
 - What the VFO shows in FSK D. It is taken to be the mark, as the manuals
   say for AFSK A.
-- The `MENU:ALT MD` reversal, which cannot be read over CAT.
+- Whether `MENU:ALT MD` ("The sideband can be reversed") is DATA-REV, so
+  that `IF` reads 9. DATA-REV itself is readable over CAT (G5 `MD`); an
+  earlier text here said the reversal could not be read at all, which no
+  banked source says.
+- Whether `KY` text in FSK D leaves at 45.45 baud or at the keyer speed. G5
+  heads `KY` "CW or CW-to-DATA Keying from Text". A message's bound allows
+  the larger of the two times, armed again on each sign of progress.
 
 ## Radio protocols — QMX RTTY, heard (2026-12-17)
 
