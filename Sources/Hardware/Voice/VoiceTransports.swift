@@ -156,8 +156,10 @@ protocol RTTYTonesCapable: RadioDriver {
     var rttyUnreadyReason: String? { get }
     /// Why tones this app makes are not sent to this radio at all, although
     /// it is heard — a road not yet proven on the air — in words for the
-    /// operator. While non-nil nothing is played toward the radio by any
-    /// key, CAT or VOX. Additive: the default is nil, so a driver that says
+    /// operator. While non-nil no tones are played toward the radio by any
+    /// key, CAT or VOX. The tones' road alone: a radio's own modem, where it
+    /// has one, is not stopped by it (`TextModemCapable.textModemSendRefusal`
+    /// is that road's). Additive: the default is nil, so a driver that says
     /// nothing sends as before.
     var rttySendRefusal: String? { get }
 }
@@ -200,6 +202,15 @@ protocol TextModemCapable: RadioDriver {
     var onTextReceived: (@Sendable (String) -> Void)? { get set }
     /// One at a time. Every event names its play; `.finished` is the radio's
     /// own end, after it has left transmit.
+    ///
+    /// Every `sendText` ends in exactly one terminal event for its play —
+    /// `.finished`, `.stopped` or `.failed` — within a bounded time the
+    /// driver owns: a message the radio never starts, or never ends, is
+    /// ended by the driver (the radio returned to receive first) and reported
+    /// `.failed`. The app sets no clock of its own on this road, because only
+    /// the driver knows how long the radio's message lasts; without that
+    /// bound a lost end would leave the app sending for ever, and Repeat CQ
+    /// waiting on it.
     func sendText(_ text: String, play: Int)
     /// Stops the message in flight; its `.stopped` carries its own number.
     func stopText()
@@ -209,10 +220,17 @@ protocol TextModemCapable: RadioDriver {
     var onTextSendEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)? { get set }
     /// The characters of `text` the modem will not be handed.
     func textModemUnsendable(in text: String) -> [Character]
+    /// Why nothing is handed to the radio's own modem at all — a road not yet
+    /// proven on the air — in words for the operator. This road's alone: it
+    /// never stops this app's tones (`RTTYTonesCapable.rttySendRefusal` is
+    /// theirs, and never stops this road). Additive: the default is nil, so a
+    /// driver that says nothing sends.
+    var textModemSendRefusal: String? { get }
 }
 
 extension TextModemCapable {
     var textModemUnreadyReason: String? { nil }
+    var textModemSendRefusal: String? { nil }
 }
 
 /// The sound-card path: plays a clip to an output device and keys the radio

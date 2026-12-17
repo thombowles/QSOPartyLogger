@@ -646,5 +646,12 @@ final class RTTYStoreTests: XCTestCase {
         clock.now += 2
         store.checkTextForQuiet()
         XCTAssertTrue(store.lines.isEmpty)
+        // Review 9-1, the positive control: the reading now in force does
+        // take text, so the emptiness above is the old reading's alone.
+        modem.onTextReceived?("TU K5ZD")
+        await drainMain()
+        clock.now += 2
+        store.checkTextForQuiet()
+        XCTAssertEqual(store.lines.map(\.text), ["TU K5ZD"])
     }
 }

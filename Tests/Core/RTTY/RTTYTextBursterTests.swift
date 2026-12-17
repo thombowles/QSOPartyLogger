@@ -104,18 +104,42 @@ final class RTTYTextBursterTests: XCTestCase {
     func testEveryCharacterIsFullyConfident() {
         var burster = RTTYTextBurster()
         let bursts = burster.add("CQ K5ZD", at: at(0)) + burster.tick(at: at(2))
+        // Review 9-1: a burster that made nothing would pass the loop below.
+        XCTAssertEqual(bursts.count, 2, "the open burst, then the same burst completed")
+        XCTAssertEqual(bursts.last?.text, "CQ K5ZD")
         for burst in bursts {
+            XCTAssertFalse(burst.characters.isEmpty)
             XCTAssertTrue(burst.characters.allSatisfy { $0.confidence == 1 })
             XCTAssertEqual(burst.alternates, [])
         }
     }
 
-    func testAnEmptyPieceChangesNothing() {
+    func testAnEmptyPieceChangesNothing() throws {
         var burster = RTTYTextBurster()
         XCTAssertEqual(burster.add("", at: at(0)), [], "nothing opens on nothing")
-        let open = burster.add("K5ZD", at: at(1))
+        let open = try XCTUnwrap(burster.add("K5ZD", at: at(1)).first, "the text opens a burst")
         XCTAssertEqual(burster.add("", at: at(1.5)), [])
-        // An empty piece is no text: the silence still runs from 1 s.
-        XCTAssertEqual(burster.tick(at: at(2)).first?.id, open.first?.id)
+        // An empty piece is no text: the silence still runs from 1 s, so
+        // 2 s completes the burst 1 s opened (review 9-1: never nil == nil).
+        let done = try XCTUnwrap(burster.tick(at: at(2)).first, "a second of silence completes it")
+        XCTAssertEqual(done.id, open.id)
+        XCTAssertTrue(done.isComplete)
+        XCTAssertEqual(done.text, "K5ZD")
+    }
+
+    /// Review 9-3: a radio's modem may hand over CR, LF or both. A line break
+    /// ends the word before it, as a space does, and never sits in a pane
+    /// line as a character; no other control character does either.
+    func testALineBreakEndsAWordAndIsNeverACharacter() throws {
+        var burster = RTTYTextBurster()
+        _ = burster.add("CQ RU K5ZD\r\n", at: at(0))
+        _ = burster.add("K5ZD\rCQ\n", at: at(0.3))
+        let last = try XCTUnwrap(burster.add("TEST\u{07}\tDE", at: at(0.6)).last)
+        XCTAssertEqual(last.text, "CQ RU K5ZD K5ZD CQ TEST DE")
+        XCTAssertFalse(last.characters.contains { ch in
+            ch.character.unicodeScalars.contains { $0.properties.generalCategory == .control }
+        }, "no control character in a line: \(last.characters.map(\.character))")
+        // A piece that was only control characters is no text.
+        XCTAssertEqual(burster.add("\u{07}", at: at(0.9)), [])
     }
 }

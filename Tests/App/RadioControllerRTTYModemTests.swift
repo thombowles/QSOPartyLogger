@@ -25,6 +25,9 @@ final class RadioControllerRTTYModemTests: XCTestCase {
         var onTextSendEvent: (@Sendable (Int, TransmitAudioEvent) -> Void)?
         var textModemDialRelation: RTTYDialRelation? = .markIsDial(audio: nil)
         var textModemUnreadyReason: String?
+        /// Declared here, not on a subclass: the conformance is this class's,
+        /// so a subclass's own property would never be read through it.
+        var textModemSendRefusal: String?
         /// Characters this modem will not be handed.
         var refused: Set<Character> = []
         /// What the driver was told, in order: `start`, `select(true)`, …
@@ -343,17 +346,58 @@ final class RadioControllerRTTYModemTests: XCTestCase {
         XCTAssertTrue(r.players.all.isEmpty)
     }
 
-    /// A radio heard but not proven to send says so, and no key sends
-    /// anything — the modem's road as the tones' (9010aa8).
-    func testASendRefusalHoldsOnTheModemRoadToo() {
+    /// Review 10-2: a refusal belongs to the road it is about. The tones
+    /// road's (`rttySendRefusal`) — this app's tones not yet proven through
+    /// the radio — says nothing about the radio's own modem, which sends.
+    /// Rewritten on purpose: until this change the tones' refusal held on
+    /// both roads (9010aa8, bd13d54), which would have blocked a radio's own
+    /// modem for the other road's bench.
+    func testATonesRefusalLeavesTheModemRoadSending() {
         let driver = BothDriver()
         driver.rttySendRefusal = "Not yet tried on the air."
         let r = rig(driver)
         XCTAssertTrue(r.radio.rttyUsesRadioModem)
-        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: "Not yet tried on the air."))
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
         r.radio.sendRTTY("CQ TEST", settings: r.settings)
-        XCTAssertTrue(driver.sends.isEmpty)
-        XCTAssertTrue(r.players.all.isEmpty)
+        XCTAssertEqual(driver.sends.map(\.text), ["CQ TEST"])
+        XCTAssertTrue(r.players.all.isEmpty, "the modem's road: no tones")
+
+        // On the tones road the same refusal holds, and nothing is played.
+        let tones = BothDriver()
+        tones.rttySendRefusal = "Not yet tried on the air."
+        let t = rig(tones, settings: makeSettings(.appModem))
+        XCTAssertFalse(t.radio.rttyUsesRadioModem)
+        XCTAssertEqual(t.radio.rttyStatus, .notReady(reason: "Not yet tried on the air."))
+        t.radio.sendRTTY("CQ TEST", settings: t.settings)
+        XCTAssertTrue(t.players.all.isEmpty)
+        XCTAssertTrue(tones.sends.isEmpty)
+    }
+
+    /// The mirror: the radio's own modem's refusal (`textModemSendRefusal`)
+    /// holds on that road only, and this app's tones still go.
+    func testAModemRefusalLeavesTheTonesRoadSending() {
+        let driver = BothDriver()
+        driver.textModemSendRefusal = "The radio's modem is not tried on the air yet."
+        let r = rig(driver, settings: makeSettings(.appModem))
+        XCTAssertFalse(r.radio.rttyUsesRadioModem)
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        XCTAssertEqual(r.players.all.count, 1, "the tones go")
+        XCTAssertTrue(driver.sends.isEmpty, "and never through the modem")
+
+        let modem = BothDriver()
+        modem.textModemSendRefusal = "The radio's modem is not tried on the air yet."
+        let m = rig(modem)
+        XCTAssertTrue(m.radio.rttyUsesRadioModem)
+        XCTAssertEqual(m.radio.rttyStatus, .notReady(reason: "The radio's modem is not tried on the air yet."))
+        m.radio.sendRTTY("CQ TEST", settings: m.settings)
+        XCTAssertTrue(modem.sends.isEmpty)
+        XCTAssertTrue(m.players.all.isEmpty, "never a fallback to the tones")
+    }
+
+    /// A modem's refusal defaults to nil: a driver that says nothing sends.
+    func testAModemThatStatesNoRefusalHasNone() {
+        XCTAssertNil((RTTYStoreTests.TextModem() as any TextModemCapable).textModemSendRefusal)
     }
 
     /// Changing the choice commands nothing: the relation the new road

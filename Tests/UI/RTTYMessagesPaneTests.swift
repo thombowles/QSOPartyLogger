@@ -139,10 +139,10 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNil(RTTYAudioInRow.next(after: nil, in: []))
     }
 
-    /// Review Minor 9: ⌥⌘I is the key, and pressing it steps the setting the
-    /// picker shows — the same step the static above computes.
+    /// Review Minor 9: pressing ⌥⌘I steps the setting the picker shows — the
+    /// same step the static above computes. (Which key is bound: see
+    /// `testTheTwoKeysAreOneConstantEachNamedInTheHelpAndTheREADME`.)
     func testOptionCommandIStepsTheChosenInput() throws {
-        XCTAssertEqual(RTTYAudioInRow.stepShortcut, KeyboardShortcut("i", modifiers: [.command, .option]))
         let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
@@ -199,10 +199,42 @@ final class RTTYMessagesPaneTests: XCTestCase {
 
     // MARK: Which modem
 
-    /// ⌥⌘O is the key, and it switches the setting the picker shows, both
-    /// ways; the picker's words name no maker's mode.
+    /// Review 10-4. SwiftUI gives a view's `.keyboardShortcut` no way to be
+    /// read back, so no test can see which key the hidden button is bound
+    /// to. What is tested instead: the one constant the view binds
+    /// (`RTTYModemRow.switchShortcut`, `RTTYAudioInRow.stepShortcut` —
+    /// `.keyboardShortcut(Self.…)` is the only use of each), rendered as
+    /// the keys an operator reads, is the key the control's help names and
+    /// the key the README's keyboard table lists; and below, the action the
+    /// button runs. A key changed in one place and not the others fails here.
+    func testTheTwoKeysAreOneConstantEachNamedInTheHelpAndTheREADME() throws {
+        XCTAssertEqual(KeyCaps.text(RTTYModemRow.switchShortcut), "⌥⌘O")
+        XCTAssertEqual(KeyCaps.text(RTTYAudioInRow.stepShortcut), "⌥⌘I")
+        XCTAssertEqual(KeyCaps.text(KeyboardShortcut("y", modifiers: [.command, .shift])), "⇧⌘Y")
+        XCTAssertEqual(KeyCaps.text(KeyboardShortcut("t", modifiers: [.command, .option, .shift, .control])), "⌃⌥⇧⌘T")
+        XCTAssertTrue(RTTYModemRow.help.contains("(⌥⌘O switches)"), RTTYModemRow.help)
+        XCTAssertTrue(RTTYAudioInRow.help.contains("(⌥⌘I steps through them)"), RTTYAudioInRow.help)
+
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<3 { root.deleteLastPathComponent() }
+        let readme = try String(contentsOf: root.appendingPathComponent("README.md"), encoding: .utf8)
+        XCTAssertTrue(readme.contains("| `\(KeyCaps.text(RTTYModemRow.switchShortcut))` | In the RTTY tab, on a radio "
+                                      + "with its own RTTY modem"), "the README's keyboard table names ⌥⌘O")
+        XCTAssertTrue(readme.contains("| `\(KeyCaps.text(RTTYAudioInRow.stepShortcut))` | In the RTTY tab, for a radio "
+                                      + "heard through a sound card"), "the README's keyboard table names ⌥⌘I")
+    }
+
+    /// Review 10-3: the modem picker shows no label of its own — its words
+    /// stay its accessibility label and open its help — so the title beside
+    /// it keeps the room.
+    func testThePickersWordsAreInItsHelp() {
+        XCTAssertEqual(RTTYModemRow.title, "RTTY is sent and read by")
+        XCTAssertTrue(RTTYModemRow.help.hasPrefix(RTTYModemRow.title), RTTYModemRow.help)
+    }
+
+    /// ⌥⌘O switches the setting the picker shows, both ways; the picker's
+    /// words name no maker's mode.
     func testOptionCommandOSwitchesTheModem() throws {
-        XCTAssertEqual(RTTYModemRow.switchShortcut, KeyboardShortcut("o", modifiers: [.command, .option]))
         let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }

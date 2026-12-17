@@ -43,8 +43,10 @@ struct RTTYTextBurster {
     /// Take `text`, arrived at `date`. Returns each burst this changed, in
     /// its latest state, oldest first: a burst a long silence before `text`
     /// completed, a burst cut, and the burst now open. An empty piece is no
-    /// text and changes nothing.
+    /// text and changes nothing; nor is a piece that held only control
+    /// characters (`lineText`).
     mutating func add(_ text: String, at date: Date) -> [RTTYBurst] {
+        let text = Self.lineText(text)
         guard !text.isEmpty else { return [] }
         var changed = tick(at: date)
         let origin = self.origin ?? date
@@ -93,6 +95,22 @@ struct RTTYTextBurster {
             return space + 1
         }
         return ran >= burstLimit + hardCut ? characters.count : nil
+    }
+
+    /// What of a radio's text goes into a line. A line break — CR, LF or the
+    /// two together, which Swift holds as one `Character` — and a tab end
+    /// the word before them as a space does; any other control character is
+    /// dropped. A pane line never holds a literal control character.
+    static func lineText(_ text: String) -> String {
+        var out = ""
+        for character in text {
+            if character.isNewline || character == "\t" {
+                out.append(" ")
+            } else if !character.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) {
+                out.append(character)
+            }
+        }
+        return out
     }
 
     private static func burst(_ building: Open, isComplete: Bool) -> RTTYBurst {

@@ -839,13 +839,21 @@ own word that it is back in receive. A radio that has both its own modem and
 a way to take this app's tones offers the choice in the Messages editor's RTTY
 tab, on its title row (there only; the other tabs keep the whole title) —
 **RTTY is sent and read by** *The radio's own modem*
-(the default) or *This app's modem* (`⌥⌘O` switches). One sends and reads; the
+(the default) or *This app's modem* (`⌥⌘O` switches). The two segments
+stand alone on the row; the words *RTTY is sent and read by* are the
+picker's tooltip and its VoiceOver label, which leaves the title the room.
+One sends and reads; the
 other is never used in its place. Choosing commands nothing on the radio: the
 pane goes, with the radio's own words for what to change (typically: type
 `RTTY` in the call field), and a message on the air on the old choice comes
 down. On the radio's own modem the RTTY tab shows no audio device rows: there
-is no sound card to hear or send through. A radio heard but not proven to send
-(above) is sent nothing on either.
+is no sound card to hear or send through. A road not yet proven to send is
+refused on its own: a radio whose tones are not yet tried on the air still
+sends through its own modem, and a radio whose modem is not yet tried still
+takes this app's tones — each refusal stops its own road only, and the app
+never sends down the other road in its place. Text the radio's modem hands
+back goes into the pane's lines as it comes; a line break in it ends a word
+as a space does, and no other control character is shown.
 
 - **While a message goes out** the pane stops decoding and adds no call heard,
   the message appears behind `›`, and the TX badge shows it. Decoding resumes
@@ -2599,7 +2607,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5325 unit tests**, none of which need hardware, a network or a microphone —
+**5330 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -97,6 +97,10 @@ struct RTTYAudioInRow: View {
     /// The key that steps the input.
     static let stepShortcut = KeyboardShortcut("i", modifiers: [.command, .option])
 
+    /// The picker's help, naming the key from the constant it is bound to.
+    static let help = "The sound-card input the radio's receive audio is wired to — never the Mac's microphone "
+        + "(\(KeyCaps.text(stepShortcut)) steps through them)"
+
     /// The device after `uid` in `devices`, nil after the last (Not chosen);
     /// from Not chosen, or a device no longer listed, the first.
     nonisolated static func next(after uid: String?, in devices: [AudioDevice]) -> String? {
@@ -117,8 +121,7 @@ struct RTTYAudioInRow: View {
                 }
             }
             .frame(maxWidth: 360)
-            .help("The sound-card input the radio's receive audio is wired to — never the Mac's microphone "
-                  + "(⌥⌘I steps through them)")
+            .help(Self.help)
             .onChange(of: settings.rttyInputDeviceUID) { radio.rttyInputDeviceDidChange(settings: settings) }
             Button("Next input") {
                 devices = AudioDevices.inputDevices()
@@ -153,6 +156,16 @@ struct RTTYModemRow: View {
     /// The key that switches to the other modem.
     static let switchShortcut = KeyboardShortcut("o", modifiers: [.command, .option])
 
+    /// The picker's words: its accessibility label, and the start of its help.
+    static let title = "RTTY is sent and read by"
+
+    /// The picker's help, opening with its words — it shows no label, to
+    /// leave the title beside it the room (review 10-3) — and naming the key
+    /// from the constant it is bound to.
+    static let help = "\(title) the radio's own modem, which sends the text and hands back what it reads, or this "
+        + "app's, which makes the tones and decodes the radio's audio. Never one in place of the other "
+        + "(\(KeyCaps.text(switchShortcut)) switches)"
+
     /// The picker's words for a choice. No maker's mode name (Article 10).
     nonisolated static func label(_ choice: RTTYModemChoice) -> String {
         switch choice {
@@ -168,15 +181,17 @@ struct RTTYModemRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Picker("RTTY is sent and read by", selection: $settings.rttyModemChoice) {
+            Picker(Self.title, selection: $settings.rttyModemChoice) {
                 ForEach(RTTYModemChoice.allCases, id: \.self) { choice in
                     Text(Self.label(choice)).tag(choice)
                 }
             }
             .pickerStyle(.segmented)
+            // No visible label: the words stay the picker's accessibility
+            // label (its title) and open its help.
+            .labelsHidden()
             .fixedSize()
-            .help("The radio's own modem sends the text and hands back what it reads; this app's makes the "
-                  + "tones and decodes the radio's audio. Never one in place of the other (⌥⌘O switches)")
+            .help(Self.help)
             .onChange(of: settings.rttyModemChoice) { radio.refreshRTTYPath(settings: settings) }
             Button("Other modem") { Self.switchModem(settings) }
                 .keyboardShortcut(Self.switchShortcut)
@@ -299,5 +314,17 @@ struct RTTYSendControls: View {
                     .help(reason)
             }
         }
+    }
+}
+
+/// A shortcut as the keys an operator reads — "⌥⌘O" — so a control's help
+/// names the key from the very constant the control is bound to.
+enum KeyCaps {
+    /// Modifiers in the order macOS menus print them — ⌃ ⌥ ⇧ ⌘ — then the
+    /// key, upper case.
+    static func text(_ shortcut: KeyboardShortcut) -> String {
+        let order: [(EventModifiers, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        let modifiers = order.filter { shortcut.modifiers.contains($0.0) }.map(\.1).joined()
+        return modifiers + String(shortcut.key.character).uppercased()
     }
 }

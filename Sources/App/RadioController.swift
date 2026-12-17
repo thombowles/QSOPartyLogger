@@ -1570,16 +1570,21 @@ extension RadioController {
     var rttyStatus: RTTYPathStatus {
         if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
-        // A radio heard but not yet proven to send says so, and no key —
-        // CAT or VOX — makes its tones go anywhere. A setting the operator
-        // can change now (the driver's own reason for withholding the
-        // relation) is said first; the refusal once it is otherwise ready.
-        if let refusal = (driver as? any RTTYTonesCapable)?.rttySendRefusal {
+        // A road not yet proven to send says so, and nothing goes down it —
+        // for the tones, by no key, CAT or VOX. Each road's refusal is its
+        // own: the tones' never stops the radio's own modem, nor the
+        // modem's the tones (review 10-2). A setting the operator can change
+        // now (the driver's own reason for withholding the relation) is said
+        // first; the refusal once it is otherwise ready.
+        let onModem = rttyUsesRadioModem
+        let refusal = onModem
+            ? (driver as? any TextModemCapable)?.textModemSendRefusal
+            : (driver as? any RTTYTonesCapable)?.rttySendRefusal
+        if let refusal {
             return .notReady(reason: rttyDriverUnreadyReason ?? refusal)
         }
         // The radio's own modem needs no device, no level and no PTT: the
         // radio keys itself on the text it is handed.
-        let onModem = rttyUsesRadioModem
         if !onModem, streamer == nil {
             guard rttyHearsThroughASoundCard else { return .notReady(reason: Self.rttyNoStreamReason) }
             switch voicePathStatus {
