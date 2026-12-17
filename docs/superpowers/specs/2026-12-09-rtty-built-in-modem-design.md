@@ -494,6 +494,16 @@ provenance (Article 6).
     **Second build to try.**
 15. Calls heard keys, ghost call, click, offered exchange.
 
+*(Amended 2026-12-17: stage 3 — sound-card receive and send for the radios
+with no audio stream of their own, and the Elecraft radios' own modems — was
+built on 2026-12-17 under its own plan,
+[`2026-12-17-rtty-stage-3-sound-card-and-elecraft.md`](../plans/2026-12-17-rtty-stage-3-sound-card-and-elecraft.md),
+in the order QMX, KX, K3, each plan task carrying an "as built" note where it
+deviated. Two things remain open: which road is a K3's default (as built, the
+radio's own modem — the operator's to confirm or overturn, as is the K3's
+`DIGI` now ending `MD6;DT0;MD6;`), and the bench — nothing of stage 3 has
+been tried on the air.)*
+
 **The Roundup is run on the direct Flex connection** (operator, 2026-12-09:
 "Directly"). So the TCI commits (9 and 11) leave the critical path and follow
 the second build; the direct driver gets the bench effort. Assumed, not yet

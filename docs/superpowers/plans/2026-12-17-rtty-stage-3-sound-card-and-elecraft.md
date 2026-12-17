@@ -141,6 +141,7 @@ Before code: the first-channel choice. A stereo line output may carry two receiv
 - [ ] `testARadioThatStatesNoTonesGetsNothing` — the K3 as it is today: no source, no picker (`rttyHearsThroughASoundCard == false`).
 - [ ] Settings round trip for the new key; the RTTY tab still fits the editor's 560-point floor with the row showing.
 - [ ] Article 10 grep; commit `RTTY: the receive audio device is chosen in the RTTY tab, never guessed`.
+- *Amended 2026-12-17, as built (7704b3b, 024dc9b):* no MainView `onChange` for the input — it broke the `radioBar` type-checker budget; the picker refreshes the path itself, as connect does. "Radio audio in" shares the Run / S&P row, because a row of its own measured 591 pt against the 560 floor. **⌥⌘I** (a hidden button) steps Not chosen → each input → Not chosen, for a keyboard path without Full Keyboard Access; stepping settles before a source is built, so a device only stepped past is never opened. A chosen but absent device shows *Not connected* and keeps the choice. Recovery never depends on seeing the device go: the list watcher builds a new source when the device is back, listed under a new number, or its capture failed (024dc9b). Later (final review Important 3): the capture asks for microphone access when the pane first shows with an input chosen, and opens on the answer.
 
 ### Task 5: Tones through a sound card, keyed the way a recording is
 
@@ -166,6 +167,7 @@ Decision recorded: on a sound-card radio RTTY shares the output device, PTT mode
 - [ ] `testARecordingTakesTheKeyFromRTTY` and `testRTTYDoesNotEndARecordingsBookkeeping`.
 - [ ] `testNothingIsPlayedOnConnectOrWhenThePaneShows`.
 - [ ] Run both RTTY send classes and `RadioControllerRecordingTests`; Article 10 grep; commit `RTTY: tones go out through a sound card, keyed as a recording is`.
+- *Amended 2026-12-17, as built (64efb5b, 9010aa8, d78c1eb):* `RadioControllerRTTYSendTests.makeSettings` pins `voicePTT = .radioCommand` (the plan said that file stays unchanged), since VOX left in the shared test preferences would otherwise change its expected reason. Radio audio out and PTT sit on the RTTY tab's top row, beside the tabs, for the same 560 floor; the lead is set on the Phone tab only. `RTTYTonesCapable.rttySendRefusal` (default nil) was added radio-free so a radio heard but not proven to send takes no tones by CAT or VOX (9010aa8). The player's watchdog waits the output's reported latency on top of clip, tail and 1 s (d78c1eb).
 
 ### Task 6: K3 / K3S — RTTY with the app's modem
 
@@ -207,6 +209,7 @@ Decision recorded: on a sound-card radio RTTY shares the output device, PTT mode
 - [ ] `RadioRegistryTests`: rename `testFlexAndTCIReceiveAudioAndStateRTTYTones`; receiving stays `["flex-6000", "tci"]`, stating becomes `["elecraft-k3", "flex-6000", "tci"]`.
 - [ ] README: wiring (the radio's line output to the Mac input chosen as "Radio audio in"; the Mac output chosen as "Radio audio out" to LINE IN, `MAIN:MIC SEL` as for recordings — banked, D10 p. 30); type `RTTY`; the radio shows the mark; set mark 2125 / shift 170; level for no ALC; **not yet tried on the air**; the K3S line as banked or as untested.
 - [ ] Run `K3ProtocolTests`, `KXProtocolTests` (must be untouched), `RadioRegistryTests`; commit `elecraft-k3: RTTY with the app's modem — AFSK A, heard and sent through a sound card`.
+- *Amended 2026-12-17, as built (c0d5782; bytes revised in 1e84163, 71b0075, d892e3b):* `DataSubMode` is the family's `ElecraftDataSubMode` (an Int enum), not a new Character enum, and `dataSubMode(inIF:)` requires the `IF` prefix and a digit 0–3. The registry list is `["elecraft-k3", "qrplabs-qmx", "flex-6000", "tci"]` (the QMX landed first). DATA with the sub-mode unsaid has its own reason, and `K31;` is asked again after RTTY with the first `OM;` (71b0075). The mode bytes differ from the plan: `RTTY` ends with `MD6;` again (`MD6;DT1;MD6;` here, `MD6;DT2;MD6;` once Task 12 made FSK D the default) so the sub-mode's own norm/rev pair is normal, and `DIGI` became `MD6;DT0;MD6;` (d892e3b) — **both await the operator's word** (questions 4 and 7). The README cites D10 for the K3's left channel being the main receiver.
 
 ### Task 7: QMX — heard, the mark stated, and (bench-gated) sent
 
@@ -291,6 +294,7 @@ protocol TextModemCapable: RadioDriver {
 - [ ] Burster: `testTextArrivingInPiecesIsOneBurst`, `testASecondOfSilenceCompletesIt`, `testAnHourOfNoiseIsCutAtSpaces`, `testEveryCharacterIsFullyConfident`, `testAnEmptyPieceChangesNothing`.
 - [ ] Store: `testTextFromTheRadiosModemIsALineAndItsCallIsHeard` (`"CQ RU K5ZD K5ZD CQ"` in three pieces → one line, `K5ZD` heard); `testNothingIsTakenWhileThisStationTransmits`; `testNoCharacterIsDimmedAndThereIsNoTuning`; `testLeavingRTTYStopsTheTextPoll` (`stopTextReceive` once); `testASourceChangingFromTextToAudioIsAttachedAgain`.
 - [ ] Commit `RTTY: text from a radio's own modem feeds the same pane`.
+- *Amended 2026-12-17, as built (14f71e4):* `checkTextForQuiet()` is internal, not private, so tests can tick it; the store's stall timer calls it too. Otherwise as planned.
 
 ### Task 10: Sending through a radio's modem, and the choice
 
@@ -323,6 +327,7 @@ The phone choice is the shape followed: `PhoneMessageSource` (`Sources/Core/Voic
 - [ ] `testChangingTheChoiceMidMessageStopsItAndCommandsNoMode`.
 - [ ] `EntryFlowTests`: an F-key in RTTY with the modem road ready is `.rtty(text:)`; ESM drives Return; FT8 stays `.silent`.
 - [ ] Article 10 grep; commit `RTTY: the radio's own modem or this app's — chosen in the RTTY tab, never fallen back to`.
+- *Amended 2026-12-17, as built (bd13d54, 48dd857):* no MainView `onChange` (the type-checker budget again); the picker refreshes the path itself. It sits on the editor's title row, shown only on the RTTY tab of a radio offering both roads, because a row of its own broke the 560 floor; the title is now one line, truncated at the tail. Its key is **⌥⌘O** (⌥⌘M and ⌥⌘D are macOS's). The driver is told the road at connect and again only when it changes; changing the road always stops a message on the air. Each road has its own refusal — `rttySendRefusal` for the tones, `TextModemCapable.textModemSendRefusal` (added in 48dd857, default nil) for the radio's modem — and neither stops the other.
 
 ### Task 11: The Elecraft wire reads buffered text by its count
 
@@ -349,6 +354,7 @@ Structural: neither driver polls `TB` yet, so no radio's bytes change; both suit
 - [ ] `testParseTB` — `TB000;` → (0, ""); `TB912CQ CQ DE W1AW;` hand-counted; `TB0X;` nil.
 - [ ] `testParseTQ`; `testModemTextNeverCarriesTestModeOrASemicolon`; the chunk tests still pass from their new home.
 - [ ] Commit `elecraft: the session reads a text reply by its count` (precedent: `refactor: ElecraftProtocol and ElecraftSession, so two drivers can share one wire`).
+- *Amended 2026-12-17, as built (93a649c, 0962bc7; later 1cdb9af, dbf5b1d):* the chunk tests did not move — they stay in `KXProtocolTests`, unedited, through forwarders on `ElecraftKXDriver`, with a new test that the two cut identical packets. The buffer is unicode scalars, one per Latin-1 byte (Swift merges CR LF into one `Character`); a malformed count falls back to the old cut at the first `;`; a count above forty is no count (0962bc7). Added beyond the list: `ElecraftDataSubMode`, `DT;` and `parseDT`, the text-reply header helpers, `modemCommandCharacters`, `pollString`, `endOfNextResponse(in:)`. Later the session tags each reply with the query it answers, in the order written (1cdb9af), and a reply gives up every query asked before its own, `?;` answers the oldest, and one answering nothing owed is never fresh (dbf5b1d); `write` holds a lock across the transport write for that count.
 
 ### Task 12: K3 / K3S — the radio's own modem
 
@@ -392,6 +398,7 @@ Structural: neither driver polls `TB` yet, so no radio's bytes change; both suit
 - [ ] `RadioRegistryTests.testNoRadioHasATextModemYet` becomes the list `["elecraft-k3"]`.
 - [ ] README: on this radio the radio's own modem is now what `RTTY` selects by default — a change from Task 6, said plainly; the choice is in the RTTY tab; on the radio's modem there are no dimmed characters, no tuning display and no Align; **not yet tried on the air**.
 - [ ] Commit `elecraft-k3: the radio's own RTTY modem over CAT, beside the app's`.
+- *Amended 2026-12-17, as built (0c9b568, then 2645c32, 383c4b5, 215f869, 216f5f4):* the queue, the end, the bound and the mode gate are copied from the KX driver (~300 lines; a later `elecraft:` tidy can fold them). The end bound is the KX's — characters at 45.45 baud or keyer speed, re-armed on progress — not "4 polls"; a 2 s deadline from the first packet is kept for a message that never starts (215f869). Each packet waits for a mode read newer than the packet before (2645c32), the poll gains `KY;` while a message is out, and leaving FSK D mid-message writes `RX;` and claims only that the app hands over nothing more (383c4b5). The default road is the radio's own modem (operator question 4 open). The two pieces of work this plan never had are recorded here: the recordings gate — a recording keys only in a voice mode (c0957a6, `voice:`; the K3's `IF` modes reach it in 216f5f4) — and the Flex/TCI mode mapping that gate needed (b228b81 `flex-6000:` SAM and NFM are voice modes, and no slice is published before the radio says its mode; acdde99 `tci:` `sam` is AM).
 
 ### Task 13: KX3 / KX2 — the radio's own modem
 
@@ -415,6 +422,7 @@ Structural: neither driver polls `TB` yet, so no radio's bytes change; both suit
 - [ ] `RadioRegistryTests`: the text-modem list becomes `["elecraft-k3", "elecraft-kx"]`; the tones list is unchanged.
 - [ ] README: KX3 / KX2 RTTY is the radio's own modem over the one CAT cable; nothing to wire; what the pane lacks; **not yet tried on the air**.
 - [ ] Commit `elecraft-kx: the radio's own RTTY modem over CAT`.
+- *Amended 2026-12-17, as built (9d0af47, 5bab92f, 72ff771, 283b970; later 7173215):* built **before** Task 12, so the text-modem registry list was `["elecraft-kx"]` first (test renamed `testTheRadiosWithATextModem`) and Task 12 added the K3. Task 12's "keyed 4 polls after t == 0" would fail every KX message (the radio idles 4 s after sending), so the whole-message bound replaced it, with a 2 s never-started timer. A new play while one is on the air is refused under its own number rather than displacing it. Typing `RTTY` sends `MD6;DT2;` (FSK D) and `DIGI` stays `MD6;` alone, as planned; DATA-REV is refused; every packet waits for a fresh mode (5bab92f). The data-mode excerpts were already banked by `gen_rtty_manual_excerpts.py`, so no generator changed. The mark is taken as the dial in FSK D — an inference, open question 6. CW is still sent before the first `IF` answers; in DATA it is refused, and since 7173215 the refusal is said in the radio bar (*CW message not sent*) rather than dropped without a word.
 
 ### Task 14: Whole suite, and the record
 
