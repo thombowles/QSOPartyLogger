@@ -109,7 +109,7 @@ In the app:
 2. **Which sound-card channel carries the receiver.** The card is stereo; the
    manual says what IQ mode puts on the two channels and not what Digi mode
    does. The app decodes the first channel (as for every sound card).
-3. **Sending (Task 7b) waits for a bench.** The operating manual's Digi menu:
+3. **Sending is untried on the air — the bench.** The operating manual's Digi menu:
    "Minimum samples … a value of 480 specifies a minimum 0.01 second audio
    measurement period. In other words, there will be 100 measurements of the
    audio frequency, per second". A 45.45-baud bit is 22 ms, so about two

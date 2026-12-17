@@ -1664,7 +1664,8 @@ use the Phone tab's. Neither banked manual gives a drive level for audio from
 a computer, so set it into a dummy load while watching the radio's output.
 Nothing is ever keyed on
 connect or because a pane opened: `TX;` goes only around a message an F-key,
-ESM's Return, Repeat CQ or **Send a test** asked for, and `RX;` follows on
+ESM's Return, Repeat CQ, the Phone tab's **⇢ Radio** or **Send a test** asked
+for, or around a transmit WSJT-X asks for through the app, and `RX;` follows on
 every way it ends — its end, `Esc`, an output that fails or never finishes, a
 disconnect. The radio's CAT timeout (CAT manual, `QB`: "if there is no CAT
 command for a specified timeout, QMX automatically returns to receive mode")
