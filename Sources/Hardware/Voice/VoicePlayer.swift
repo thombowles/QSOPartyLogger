@@ -12,6 +12,14 @@ protocol AudioOutput: AnyObject {
     func start(_ audio: VoiceAudio, deviceUID: String?, gain: Float,
                completion: @escaping @Sendable (Bool) -> Void) throws
     func stop()
+    /// How far behind the samples are heard, in ms, once `start` has
+    /// returned — Bluetooth or AirPlay can be a second or two. The last
+    /// sample's word comes that much later, so the watchdog waits it too.
+    var presentationLatencyMs: Int { get }
+}
+
+extension AudioOutput {
+    var presentationLatencyMs: Int { 0 }
 }
 
 /// Lead → play → tail → unkey, with abort at every point. `keyRadio(false)`
@@ -102,12 +110,14 @@ final class VoicePlayer: VoicePlaying, @unchecked Sendable {
     /// never say its last sample left, and then nothing would end the play:
     /// the radio stays keyed, and whoever waits — the queue, repeat CQ —
     /// waits for ever. So once the clip, its tail and `watchdogMarginMs` have
-    /// passed with no word, the play is ended here: the output stopped, the
+    /// passed with no word — and the output's own latency, so a slow device
+    /// is not cut short — the play is ended here: the output stopped, the
     /// radio unkeyed, and `.failed` with a fixed sentence. A play whose last
     /// sample did leave, or that ended any other way, is left alone.
     private func armWatchdog(_ gen: Int, audio: VoiceAudio, tailMs: Int) {
         let clipMs = Int((Double(audio.samples.count) / audio.sampleRate * 1000).rounded(.up))
-        let deadline = clipMs + tailMs + Self.watchdogMarginMs
+        let latencyMs = max(0, output.presentationLatencyMs)
+        let deadline = clipMs + tailMs + Self.watchdogMarginMs + latencyMs
         watchdog(deadline) { [weak self] in
             guard let self else { return }
             let heardTheEnd = self.lock.withLock { self.playedOut == gen }
@@ -144,6 +154,10 @@ final class EngineAudioOutput: AudioOutput, @unchecked Sendable {
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var player: AVAudioPlayerNode?
+    private var latencyMs = 0
+
+    /// The running engine's output latency, read when it started.
+    var presentationLatencyMs: Int { lock.withLock { latencyMs } }
 
     /// The words reach the radio bar, so they never carry the device's UID;
     /// the UID goes to the log.
@@ -194,7 +208,8 @@ final class EngineAudioOutput: AudioOutput, @unchecked Sendable {
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: format)
         try engine.start()
-        lock.withLock { self.engine = engine; self.player = player }
+        let latency = Int((max(0, engine.outputNode.presentationLatency) * 1000).rounded(.up))
+        lock.withLock { self.engine = engine; self.player = player; self.latencyMs = latency }
         player.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: .dataPlayedBack) { type in
             completion(type == .dataPlayedBack)
         }

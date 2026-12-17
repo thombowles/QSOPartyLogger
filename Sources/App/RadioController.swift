@@ -1316,6 +1316,15 @@ extension RadioController {
         return rttyModemChoice == .radioModem
     }
 
+    /// On the radio's own modem, the characters of `text` it will not be
+    /// handed (`TextModemCapable.textModemUnsendable`) — left out of what is
+    /// sent, beside what RTTY cannot carry at all; nil on any other road,
+    /// where Baudot alone decides. What the Messages editor's note asks.
+    func rttyModemUnsendable(in text: String) -> [Character]? {
+        guard rttyUsesRadioModem, let modem = driver as? any TextModemCapable else { return nil }
+        return modem.textModemUnsendable(in: text)
+    }
+
     /// What the road in use states about the radio now.
     fileprivate var rttyRelationFromDriver: RTTYDialRelation? {
         if rttyUsesRadioModem { return (driver as? any TextModemCapable)?.textModemDialRelation }
@@ -1435,9 +1444,17 @@ extension RadioController {
         }
     }
 
-    /// The new source is built before the old one is let go.
+    /// The new source is built before the old one is let go. A capture that
+    /// gave up after too many reopens says when its window has passed
+    /// (`SoundCardReceiveAudio.onMayTryAgain`), and is then looked at as a
+    /// device-list change would look at it — a failed source with its device
+    /// listed is built again — so a deliberate rate change never leaves the
+    /// pane deaf until it is toggled.
     private func buildSoundCardSource(_ uid: String) {
         let source = makeSoundCardReceive(uid)
+        (source as? SoundCardReceiveAudio)?.onMayTryAgain = { [weak self] in
+            Task { @MainActor [weak self] in self?.audioDevicesDidChange() }
+        }
         soundCardSource = source
         soundCardUID = uid
         soundCardDeviceID = audioInputDeviceID(uid)
@@ -1554,9 +1571,11 @@ extension RadioController {
         if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
         // A radio heard but not yet proven to send says so, and no key —
-        // CAT or VOX — makes its tones go anywhere.
+        // CAT or VOX — makes its tones go anywhere. A setting the operator
+        // can change now (the driver's own reason for withholding the
+        // relation) is said first; the refusal once it is otherwise ready.
         if let refusal = (driver as? any RTTYTonesCapable)?.rttySendRefusal {
-            return .notReady(reason: refusal)
+            return .notReady(reason: rttyDriverUnreadyReason ?? refusal)
         }
         // The radio's own modem needs no device, no level and no PTT: the
         // radio keys itself on the text it is handed.

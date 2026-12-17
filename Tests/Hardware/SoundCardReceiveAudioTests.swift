@@ -371,6 +371,77 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         XCTAssertEqual(reports.events.last, .started)
     }
 
+    /// Timers the test fires by hand.
+    final class Later: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _pending: [(seconds: TimeInterval, block: @Sendable () -> Void)] = []
+        var pending: [TimeInterval] { lock.withLock { _pending.map(\.seconds) } }
+        func schedule(_ seconds: TimeInterval, _ block: @escaping @Sendable () -> Void) {
+            lock.withLock { _pending.append((seconds, block)) }
+        }
+        func fireAll() {
+            let all = lock.withLock { defer { _pending = [] }; return _pending }
+            all.forEach { $0.block() }
+        }
+    }
+
+    /// Counts a word.
+    final class Count: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _n = 0
+        var n: Int { lock.withLock { _n } }
+        func add() { lock.withLock { _n += 1 } }
+    }
+
+    /// Review Minor 3: a capture that gave up — a deliberate rate change in
+    /// Audio MIDI Setup can post two changes, and two such changes in ten
+    /// seconds use up the allowance — is not given up for good. Once its
+    /// window has passed it says it may be tried again, once, so the app can
+    /// build a new one with no toggling of the pane.
+    func testACaptureThatGaveUpSaysItMayBeTriedAgainOnceItsWindowHasPassed() {
+        let input = FakeInput()
+        let now = Clock()
+        let later = Later()
+        let source = SoundCardReceiveAudio(deviceUID: "codec", input: input, clock: { now.t },
+                                           after: later.schedule)
+        let mayTry = Count()
+        source.onMayTryAgain = { mayTry.add() }
+        source.startReceiveAudio()
+        for t in [0.5, 1.0, 1.5, 2.0] {
+            now.t = t
+            input.change(.sampleRateChanged)
+        }
+        XCTAssertTrue(source.hasFailed, "precondition: it gave up")
+        XCTAssertEqual(later.pending, [SoundCardReceiveAudio.reopenWindow], "a word due once the window has passed")
+        XCTAssertEqual(mayTry.n, 0, "not before")
+        later.fireAll()
+        XCTAssertEqual(mayTry.n, 1)
+        later.fireAll()
+        XCTAssertEqual(mayTry.n, 1, "once")
+    }
+
+    /// Started again before the window passed, it has nothing to say then.
+    func testACaptureStartedAgainBeforeItsWindowPassedSaysNothing() {
+        let input = FakeInput()
+        let now = Clock()
+        let later = Later()
+        let source = SoundCardReceiveAudio(deviceUID: "codec", input: input, clock: { now.t },
+                                           after: later.schedule)
+        let mayTry = Count()
+        source.onMayTryAgain = { mayTry.add() }
+        source.startReceiveAudio()
+        for t in [0.5, 1.0, 1.5, 2.0] {
+            now.t = t
+            input.change(.engineReconfigured)
+        }
+        source.startReceiveAudio()
+        later.fireAll()
+        XCTAssertEqual(mayTry.n, 0)
+        // A loss that is not a storm waits for the device list, as before.
+        input.change(.deviceGone)
+        XCTAssertTrue(later.pending.isEmpty)
+    }
+
     /// Reopens spread out over time are each fine: the window slides.
     func testReopensSpreadOverTimeAreNotAStorm() {
         let input = FakeInput()

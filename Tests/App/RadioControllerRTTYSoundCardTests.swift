@@ -38,6 +38,7 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
         var rttySendRefusal: String?
+        var rttyUnreadyReason: String?
         func start(transport: any SerialTransport) {}
         func stop() {}
         func setFrequency(hz: Int) {}
@@ -192,6 +193,31 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         c.radio.sendRTTY("CQ TEST", settings: c.settings)
         XCTAssertTrue(c.players.all.isEmpty)
         XCTAssertEqual(cat.keys, [], "nothing keyed")
+    }
+
+    /// Review Important 1: a radio that refuses tones and is also on a
+    /// setting its relation cannot be stated on (the wrong sideband, say)
+    /// gives the setting to change first — that is what the operator can do
+    /// now. The refusal is said only once the radio is otherwise ready.
+    func testARefusingRadioOnTheWrongSettingSaysWhatToChangeFirst() {
+        let refusal = "Sending RTTY through this radio is not tried yet."
+        let change = "Set the radio's sideband to USB."
+        let settings = makeSettings()
+        settings.voicePTT = .vox
+        let vox = VOXOnlyDriver()
+        vox.rttySendRefusal = refusal
+        let r = rig(vox, settings: settings)
+        vox.rttyDialRelation = nil
+        vox.rttyUnreadyReason = change
+        r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                                isTransmitting: false, dataSideband: .lower))
+        XCTAssertFalse(r.radio.rttyPaneShows, "precondition: the relation is withheld")
+        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: change))
+        vox.rttyDialRelation = .markBelowDial(hz: 2125)
+        vox.rttyUnreadyReason = nil
+        r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                                isTransmitting: false, dataSideband: .lower))
+        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: refusal), "otherwise ready: the refusal")
     }
 
     /// The default says nothing: a driver that never refuses sends as before.

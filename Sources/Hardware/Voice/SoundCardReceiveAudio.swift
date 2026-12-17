@@ -90,7 +90,9 @@ enum AudioInputError: LocalizedError {
 /// the one promised at `init` are converted to it, so the decoder built for
 /// that rate goes on decoding. More than `reopenLimit` reopens in
 /// `reopenWindow` seconds is a failure. A failed source is not retried here:
-/// it says so (`hasFailed`), and the app builds a new one to try again.
+/// it says so (`hasFailed`), and the app builds a new one to try again — on
+/// a device-list change, or, for a capture that gave up on reopens, once its
+/// window has passed (`onMayTryAgain`).
 final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
 
     static let notConnectedReason = "The audio device for the radio's receive audio is not connected."
@@ -153,13 +155,37 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
     /// it, so a source that failed for good is replaced by a new one.
     var hasFailed: Bool { lock.withLock { _hasFailed } }
 
+    typealias After = @Sendable (_ seconds: TimeInterval, _ block: @escaping @Sendable () -> Void) -> Void
+    private let after: After
+    private var _onMayTryAgain: (@Sendable () -> Void)?
+    /// The capture whose giving up the word due at the end of its window is
+    /// about; a start since makes the word stale.
+    private var gaveUpCapture: Int?
+
+    /// Said once, `reopenWindow` seconds after a capture gave up on too many
+    /// reopens, if it has not been started since: the allowance is whole
+    /// again, so the app may build a new source on the same device (a
+    /// deliberate rate change posts two changes, and two such in ten seconds
+    /// use up the allowance — that must not deafen the pane until it is
+    /// toggled). Any other failure waits for the device list, as before.
+    var onMayTryAgain: (@Sendable () -> Void)? {
+        get { lock.withLock { _onMayTryAgain } }
+        set { lock.withLock { _onMayTryAgain = newValue } }
+    }
+
     /// Reads the device's rate; opens nothing.
     init(deviceUID: String, input: any AudioInput = EngineAudioInput(),
-         clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+         clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+         after: @escaping After = SoundCardReceiveAudio.dispatchAfter) {
         self.deviceUID = deviceUID
         self.input = input
         self.clock = clock
+        self.after = after
         receiveSampleRate = input.sampleRate(deviceUID: deviceUID) ?? Self.absentDeviceRate
+    }
+
+    static let dispatchAfter: After = { seconds, block in
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds, execute: block)
     }
 
     /// Let go while open: the device is closed with it.
@@ -176,6 +202,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             state = .starting(generation)
             reopenTimes = []
             _hasFailed = false
+            gaveUpCapture = nil
             return generation
         }
         guard let id else { return }
@@ -326,6 +353,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
                 state = .idle
                 resampler = nil
                 _hasFailed = true
+                gaveUpCapture = id
                 return .gaveUp(reopenTimes.count)
             }
             reopenTimes.append(now)
@@ -341,11 +369,25 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             input.stop()
             Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) after \(count, privacy: .public) reopens in \(Int(Self.reopenWindow), privacy: .public) s — giving up, capture stopped")
             report(.failed(Self.couldNotOpenReason))
+            after(Self.reopenWindow) { [weak self] in self?.windowPassed(after: id) }
         case .reopen(let next):
             Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) — reopening")
             input.stop()
             open(next, reopening: true)
         }
+    }
+
+    /// The window of capture `id`'s giving up has passed: said once, unless
+    /// it was started since.
+    private func windowPassed(after id: Int) {
+        let handler: (@Sendable () -> Void)? = lock.withLock {
+            guard gaveUpCapture == id, _hasFailed else { return nil }
+            gaveUpCapture = nil
+            return _onMayTryAgain
+        }
+        guard let handler else { return }
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(Int(Self.reopenWindow), privacy: .public) s since giving up — it may be tried again")
+        handler()
     }
 
     /// Once per capture: a second word, or one from a capture let go, is

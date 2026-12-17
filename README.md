@@ -774,7 +774,9 @@ appearing (headphones connecting), or the device's sample rate being changed
 (in Audio MIDI Setup or by another program), reopens the capture by itself
 and decoding carries on — up to three times in ten seconds; a capture that
 keeps being reopened is stopped with *could not be opened* rather than left
-to chop the decoding. Audio at a rate other than the one the device had
+to chop the decoding, and ten seconds later the app opens the device again
+by itself, with nothing to toggle (one rate change can count twice, so two
+in quick succession are enough to stop it). Audio at a rate other than the one the device had
 when the pane opened is converted to it. *Known limit:* that conversion is
 linear with no anti-alias filter, so where the device's rate was raised
 after the pane opened (48 kHz to 96 kHz, say) whatever it carries above half
@@ -816,7 +818,8 @@ microphone play no part. Only a radio heard through a sound card is sent
 through one — a radio that hands over its receive audio never has its tones
 played through the Mac, whatever the Phone tab holds. **If the output device
 goes away mid-message** and the Mac never says the last sample left, the app
-ends the message itself a second after it should have ended: the tones stop,
+ends the message itself a second after it should have ended (plus the
+device's own output latency): the tones stop,
 the radio is unkeyed, a waiting message is dropped, Repeat CQ pauses, and the
 radio bar says *RTTY message not sent* — *The radio's audio output went
 away.* (A phone recording played through a sound card is ended the same way.)
@@ -828,11 +831,14 @@ CAT, sends it as RTTY itself and hands back what it reads is sent the text: no
 tones, no output device, no level, no PTT — the radio keys itself. (No radio
 has its modem wired yet; each comes in its own commit.) What goes is what the
 pane shows behind `›`: upper case, without what RTTY cannot carry, and without
-any character that radio's modem is not handed. The queue, `Esc`, Repeat CQ and
+any character that radio's modem is not handed — the note under an RTTY field
+in the Messages editor names those too (*The radio's modem won't send …*)
+while that modem is the one in use. The queue, `Esc`, Repeat CQ and
 every stop below work as they do for tones, and a message ends at the radio's
 own word that it is back in receive. A radio that has both its own modem and
 a way to take this app's tones offers the choice in the Messages editor's RTTY
-tab, on its title row — **RTTY is sent and read by** *The radio's own modem*
+tab, on its title row (there only; the other tabs keep the whole title) —
+**RTTY is sent and read by** *The radio's own modem*
 (the default) or *This app's modem* (`⌥⌘O` switches). One sends and reads; the
 other is never used in its place. Choosing commands nothing on the radio: the
 pane goes, with the radio's own words for what to change (typically: type
@@ -868,7 +874,9 @@ is no sound card to hear or send through. A radio heard but not proven to send
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
   on it. A radio heard whose sending is not yet proven on the air (the QMX)
-  says so in its own words, and is sent nothing by any key — not by *Radio command*, not
+  says so in its own words — after any setting on the radio it needs
+  changed first, such as the QMX's sideband, which is said first — and is
+  sent nothing by any key — not by *Radio command*, not
   by *VOX* with an output chosen. Enter is then the plain log key it is in the
   other digital modes.
 - **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
@@ -1393,7 +1401,9 @@ carry the audio, and the driver decides which:
   the radio over CAT (`TX;`/`RX;`) with an adjustable lead, or leaves keying
   to VOX. See *Playing recordings through a K3* below. If the device goes
   away mid-clip and the Mac never says the clip ended, the app ends it itself
-  a second after it should have: the radio is unkeyed and the radio bar says
+  a second after it should have (plus the device's own output latency — a
+  Bluetooth or AirPlay output can be a second or two behind, and is waited
+  for): the radio is unkeyed and the radio bar says
   *Voice message not sent* — *The radio's audio output went away.*
 - **Over the network** (Flex): the app streams the audio to the radio itself and
   keys it for each message. Nothing to wire; see *Connecting a Flex* — or, for
@@ -2553,7 +2563,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5284 unit tests**, none of which need hardware, a network or a microphone —
+**5292 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

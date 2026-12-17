@@ -301,6 +301,27 @@ struct MessageSets: Codable, Equatable, Sendable {
         return seen
     }
 
+    /// As `rttyUnsendable(in:)`, and also each character a radio's own modem
+    /// refuses (`modemRefuses`, asked of the text as it is sent — upper
+    /// case), each once, in the order typed.
+    static func rttyUnsendable(in template: String, modemRefuses: (String) -> [Character]) -> [Character] {
+        var text = template
+        for token in MacroToken.allCases {
+            text = text.replacingOccurrences(of: token.rawValue, with: " ")
+        }
+        let baudot = Set(Baudot.unsendable(in: text))
+        let refused = Set(modemRefuses(text.uppercased()))
+        var seen: [Character] = []
+        for character in text where !seen.contains(character) {
+            // "ß" upper-cases to two characters; only a one-to-one case
+            // change can be looked up.
+            let upper = String(character).uppercased()
+            let sent = upper.count == 1 ? Character(upper) : character
+            if baudot.contains(character) || refused.contains(sent) { seen.append(character) }
+        }
+        return seen
+    }
+
     /// What a contest's entrant sends, as macros in send order: `override`
     /// (a side's own template) when given, else read off the exchange.
     private static func sentTemplate(for contest: ContestDefinition, override: String?) -> String {

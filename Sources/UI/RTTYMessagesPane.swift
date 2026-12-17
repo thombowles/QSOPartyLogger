@@ -7,6 +7,8 @@ import SwiftUI
 struct RTTYMessagesPane: View {
     @Binding var draft: MessagesDraft
     let editMode: OperatingMode
+    /// On the radio's own modem, what it will not be handed; nil otherwise.
+    var modemRefuses: ((String) -> [Character])? = nil
 
     /// The line under a field, or nil when everything in it can be sent.
     /// Lower case is not flagged: it goes out as upper case.
@@ -14,6 +16,16 @@ struct RTTYMessagesPane: View {
         let characters = MessageSets.rttyUnsendable(in: template)
         guard !characters.isEmpty else { return nil }
         return "RTTY can't send \(characters.map(String.init).joined(separator: " ")) — left out when sent"
+    }
+
+    /// On the radio's own modem (`modemRefuses` non-nil — the controller's
+    /// `rttyModemUnsendable`), what that modem will not be handed as well,
+    /// in the order typed: both are left out of what is sent.
+    nonisolated static func unsendableNote(_ template: String, modemRefuses: ((String) -> [Character])?) -> String? {
+        guard let modemRefuses else { return unsendableNote(template) }
+        let characters = MessageSets.rttyUnsendable(in: template, modemRefuses: modemRefuses)
+        guard !characters.isEmpty else { return nil }
+        return "The radio's modem won't send \(characters.map(String.init).joined(separator: " ")) — left out when sent"
     }
 
     var body: some View {
@@ -31,7 +43,7 @@ struct RTTYMessagesPane: View {
                             .font(.body.monospaced())
                             .frame(width: 360)
                             .accessibilityLabel("RTTY F\(index + 1)")
-                        if let note = Self.unsendableNote(draft[rtty: editMode, index]) {
+                        if let note = Self.unsendableNote(draft[rtty: editMode, index], modemRefuses: modemRefuses) {
                             Text(note)
                                 .font(.caption)
                                 .foregroundStyle(.orange)

@@ -129,17 +129,26 @@ struct MessagesEditor: View {
         }
     }
 
+    /// The title's line limit: one line only beside the modem picker, which
+    /// shows only on the RTTY tab of a radio with both modems. Every other
+    /// tab keeps the whole title, as before the picker existed.
+    nonisolated static func titleLineLimit(_ tab: ModeClass, modemPickerShows: Bool) -> Int? {
+        tab == .digital && modemPickerShows ? 1 : nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // On a radio with its own modem and this app's too, the choice of
-            // modem sits on the title's row: a row of its own would push the
-            // RTTY tab past the editor's floor (`RTTYMessagesPaneTests`).
+            // modem sits on the title's row on the RTTY tab: a row of its own
+            // would push the tab past the editor's floor
+            // (`RTTYMessagesPaneTests`). Only there is the title cut to a line.
+            let modemPicker = editClass == .digital && radio.rttyOffersBothModems
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("Messages — \(party?.name ?? document.log.partyID)")
                     .font(.title3.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(Self.titleLineLimit(editClass, modemPickerShows: modemPicker))
                     .truncationMode(.tail)
-                if editClass == .digital, radio.rttyOffersBothModems {
+                if modemPicker {
                     Spacer(minLength: 0)
                     RTTYModemRow(settings: settings, radio: radio)
                 }
@@ -199,7 +208,9 @@ struct MessagesEditor: View {
                     }
                 }
             } else if editClass == .digital {
-                RTTYMessagesPane(draft: $draft, editMode: editMode)
+                RTTYMessagesPane(draft: $draft, editMode: editMode,
+                                 modemRefuses: radio.rttyUsesRadioModem
+                                     ? { radio.rttyModemUnsendable(in: $0) ?? [] } : nil)
             } else {
                 // The recorder rows, the source and device controls, and the
                 // F-key mapping — one place for everything about phone keys.

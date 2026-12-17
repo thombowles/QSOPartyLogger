@@ -297,6 +297,21 @@ final class RadioControllerRTTYModemTests: XCTestCase {
         XCTAssertFalse(r.radio.rttyIsSending)
     }
 
+    /// The Messages editor's note asks the road in use what it leaves out:
+    /// on the radio's own modem, the modem; on this app's, nothing beyond
+    /// Baudot (nil).
+    func testTheModemIsAskedWhatItRefusesOnlyOnItsRoad() {
+        let driver = BothDriver()
+        driver.refused = ["("]
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.rttyModemUnsendable(in: "CQ (TEST)"), ["("])
+        r.settings.rttyModemChoice = .appModem
+        r.radio.refreshRTTYPath(settings: r.settings)
+        XCTAssertNil(r.radio.rttyModemUnsendable(in: "CQ (TEST)"))
+        let tones = rig(CATDriver())
+        XCTAssertNil(tones.radio.rttyModemUnsendable(in: "CQ (TEST)"))
+    }
+
     // MARK: Never a fallback (Article 11)
 
     func testAModemNotInItsModeLeavesTheKeysInertWithTheDriversWords() {

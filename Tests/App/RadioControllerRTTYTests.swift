@@ -614,6 +614,43 @@ final class RadioControllerRTTYTests: XCTestCase {
         store.update(showing: false, source: nil, reason: "test over")
     }
 
+    /// Review Minor 3: a capture that gave up after too many reopens — two
+    /// deliberate rate changes in ten seconds — with its device listed all
+    /// the while and no device coming or going. Once its window has passed a
+    /// new source is built, and the pane, offering whatever the radio
+    /// offers, starts it: no toggling of the pane.
+    func testACaptureThatGaveUpIsBuiltAgainOnceItsWindowHasPassed() async throws {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        let now = SoundCardReceiveAudioTests.Clock()
+        let later = SoundCardReceiveAudioTests.Later()
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input, clock: { now.t },
+                                                            after: later.schedule) })
+        defer { radio.disconnect() }
+        let store = RTTYStore()
+        follow(store, radio)
+        for t in [0.5, 1.0, 1.5, 2.0] {
+            now.t = t
+            input.change(.sampleRateChanged)
+        }
+        await drainMain()
+        follow(store, radio)
+        XCTAssertEqual(store.status, .notReady(SoundCardReceiveAudio.couldNotOpenReason))
+        XCTAssertEqual(input.starts.count, 4)
+        XCTAssertEqual(devices.built, ["codec"])
+
+        now.t = 12
+        later.fireAll()
+        for _ in 0..<5 { await drainMain() }
+        follow(store, radio)
+        XCTAssertEqual(devices.built, ["codec", "codec"], "a new source once the window passed")
+        XCTAssertEqual(input.starts.count, 5, "and the pane starts it")
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
     /// Review Important 3, scenario A: a fast hub reset, both list callbacks
     /// read after the device is back — it is never seen absent, but it comes
     /// back under a new number. That is a new source.

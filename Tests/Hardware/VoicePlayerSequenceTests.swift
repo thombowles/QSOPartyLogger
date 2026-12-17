@@ -10,6 +10,7 @@ final class VoicePlayerSequenceTests: XCTestCase {
         var stops = 0
         var failStart = false
         var completion: (@Sendable (Bool) -> Void)?
+        var presentationLatencyMs = 0
 
         func start(_ audio: VoiceAudio, deviceUID: String?, gain: Float,
                    completion: @escaping @Sendable (Bool) -> Void) throws {
@@ -168,6 +169,22 @@ final class VoicePlayerSequenceTests: XCTestCase {
         watchdog.fireNext()
         XCTAssertEqual(out.stops, 1)
         XCTAssertEqual(log.events, [.started, .failed(VoicePlayer.outputLostReason)])
+    }
+
+    /// Review Minor 2: an output that presents its samples late (Bluetooth,
+    /// AirPlay — a second or two behind) reports its last sample late too, so
+    /// the watchdog waits that latency as well, read once the output started.
+    func testTheWatchdogWaitsOutTheOutputsLatency() {
+        let (player, out, clock, log) = make()
+        out.presentationLatencyMs = 1800
+        player.play(tenthOfASecond, deviceUID: "dev", gain: 1, keyRadio: { log.keys.append($0) },
+                    leadMs: 120, tailMs: 100) { log.events.append($0) }
+        clock.fireNext()
+        XCTAssertEqual(watchdog.pending.map(\.ms), [100 + 100 + 1000 + 1800], "clip + tail + 1 s + latency")
+        out.completion?(true)                           // the last sample, 1.8 s late
+        watchdog.fireNext()
+        clock.fireNext()
+        XCTAssertEqual(log.events, [.started, .finished])
     }
 
     /// A play whose last sample left in time is never failed — in its tail,

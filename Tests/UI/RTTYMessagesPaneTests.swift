@@ -32,6 +32,35 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNil(RTTYMessagesPane.unsendableNote("TU  {MYCALL}\nCQ"))
     }
 
+    /// On the radio's own modem the note says what that modem will not be
+    /// handed — beside what RTTY cannot carry at all, both left out of what
+    /// is sent (`RadioController.startRTTYOnTheRadiosModem`). Off it, Baudot
+    /// alone, as before.
+    func testOnTheRadiosModemTheNoteNamesWhatTheModemRefuses() {
+        // ( and ! are in Baudot's figures; this modem refuses them.
+        let modem: (String) -> [Character] = { text in text.filter { "(!".contains($0) } }
+        XCTAssertEqual(RTTYMessagesPane.unsendableNote("CQ (TEST) é!", modemRefuses: modem),
+                       "The radio's modem won't send ( é ! — left out when sent")
+        XCTAssertNil(RTTYMessagesPane.unsendableNote("cq {MYCALL} test", modemRefuses: modem),
+                     "macros are not text; lower case goes out as upper case")
+        XCTAssertNil(RTTYMessagesPane.unsendableNote("CQ (TEST)!", modemRefuses: nil),
+                     "off the modem's road, Baudot carries them")
+        XCTAssertEqual(RTTYMessagesPane.unsendableNote("QRZ [TX] é", modemRefuses: nil),
+                       "RTTY can't send [ ] é — left out when sent")
+    }
+
+    // MARK: The title
+
+    /// The title is cut to one line only beside the modem picker, which
+    /// shows only on the RTTY tab of a radio with both modems: the CW and
+    /// Phone tabs, and an RTTY tab without the picker, keep the whole title.
+    func testTheTitleIsCutOnlyBesideTheModemPicker() {
+        XCTAssertNil(MessagesEditor.titleLineLimit(.cw, modemPickerShows: true))
+        XCTAssertNil(MessagesEditor.titleLineLimit(.phone, modemPickerShows: true))
+        XCTAssertNil(MessagesEditor.titleLineLimit(.digital, modemPickerShows: false))
+        XCTAssertEqual(MessagesEditor.titleLineLimit(.digital, modemPickerShows: true), 1)
+    }
+
     // MARK: The level, typed
 
     /// The typed percent is the keyboard's way to the level: whole percent,
