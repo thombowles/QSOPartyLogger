@@ -686,6 +686,7 @@ final class KXTextModemTests: XCTestCase {
         transport.inject("KY1;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "a full buffer waits")
         // The poll, as the radio answers it: IF, KS, IC, DT, then KY.
+        driver.pollNow()
         transport.inject(ifReply(mode: "6"))
         transport.inject("KS020;")
         transport.inject("DT2;")
@@ -701,8 +702,8 @@ final class KXTextModemTests: XCTestCase {
 
     /// Review Important 4: each packet — the first among them — waits for a
     /// mode read newer than the packet before it. A `KY0;` with no `IF` and
-    /// `DT` read before it (the answer to a query written earlier) releases
-    /// nothing, and a mode change read before the room stops the message.
+    /// `DT` read before it (theirs lost on the way) releases nothing, and a
+    /// mode change read before the room stops the message.
     func testEachPacketWaitsForAModeReadNewerThanTheLast() {
         let (driver, transport, _, heard) = startedKX2()
         put(transport)
@@ -710,6 +711,7 @@ final class KXTextModemTests: XCTestCase {
         XCTAssertEqual(transport.writtenExcludingPolls, "IF;DT;KY;", "nothing is handed over on an old reading")
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 0, "room alone is not a mode read")
+        driver.pollNow()                                    // the IF and DT before that room were lost: the next poll
         release(transport)
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1)
         transport.inject("KY0;")
@@ -717,7 +719,8 @@ final class KXTextModemTests: XCTestCase {
         transport.inject("DT2;")
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "a sub-mode with no mode before it")
-        // The operator taps MODE: the answers to `IF;DT;KY;` say CW.
+        // The operator taps MODE: the next poll's answers say CW.
+        driver.pollNow()
         transport.inject(ifReply(mode: "3"))
         transport.inject("DT2;")
         transport.inject("KY0;")
@@ -873,6 +876,7 @@ final class KXTextModemTests: XCTestCase {
         release(transport)
         transport.inject("TQ1;")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -903,6 +907,7 @@ final class KXTextModemTests: XCTestCase {
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started],
                        "the TB000 read before the start does not count once it starts")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -916,9 +921,11 @@ final class KXTextModemTests: XCTestCase {
         driver.sendText("CQ KE5CW", play: 14)
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ1;")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -1050,8 +1057,10 @@ final class KXTextModemTests: XCTestCase {
         release(transport)
         transport.inject("TQ1;")
         let armedOnHandOver = later.count
+        driver.pollNow()
         transport.inject("TB900;")
         XCTAssertEqual(later.count, armedOnHandOver, "nine or more is not news while it holds more")
+        driver.pollNow()
         transport.inject("TB500;")
         XCTAssertEqual(later.count, armedOnHandOver + 1, "the count fell")
         later.run(0..<(later.count - 1))
@@ -1167,6 +1176,28 @@ final class KXTextModemTests: XCTestCase {
         XCTAssertEqual(packets(transport.allWritten).count, 3)
     }
 
+    /// Fix 6 review, Minor 1: a `KY0;` that answers nothing owed — a
+    /// duplicate, or a stray — is never fresh. Packet 1's tail says the
+    /// buffer is full; a second `KY0;` behind it releases nothing. The
+    /// next poll's own answers do.
+    func testARoomNothingAskedForReleasesNothing() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 33)
+        release(transport)                                  // packet 1, then IF;DT;KY;
+        transport.inject(ifReply(mode: "6"))                // its tail: FSK D, full
+        transport.inject("DT2;")
+        transport.inject("KY1;")
+        transport.inject("KY0;")                            // no KY owed
+        XCTAssertEqual(packets(transport.allWritten).count, 1, "a room nothing asked for releases nothing")
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("KS012;")
+        transport.inject("DT2;")
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.allWritten).count, 2)
+    }
+
     /// Review Focus 5: a message that never ends is ended by the bound —
     /// the radio's own terminate, and the send fails with words.
     func testAMessageThatNeverLeavesTransmitIsTerminatedAndFails() {
@@ -1191,6 +1222,7 @@ final class KXTextModemTests: XCTestCase {
         driver.sendText("CQ", play: 19)
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         transport.clearWritten()
@@ -1257,6 +1289,7 @@ final class KXTextModemTests: XCTestCase {
         guard case .failed = heard.events.last?.event else { return XCTFail("\(heard.events)") }
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.play), [22, 21, 21])

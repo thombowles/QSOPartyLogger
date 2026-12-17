@@ -462,6 +462,7 @@ final class K3TextModemTests: XCTestCase {
         transport.inject("KY1;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "a full buffer waits")
         // The poll, as the radio answers it: IF, KS, IC, then KY.
+        driver.pollNow()
         transport.inject(ifReply(mode: "6"))
         transport.inject("KS020;")
         transport.inject("KY0;")
@@ -483,11 +484,13 @@ final class K3TextModemTests: XCTestCase {
         driver.sendText(sixtyCharacters, play: 40)
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 0, "room alone is not a mode read")
+        driver.pollNow()                                    // the IF before that room was lost: the next poll
         release(transport)
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1)
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, "a stale room releases nothing")
-        // The operator turns VFO B to AFSK A: the answers to `IF;KY;` say so.
+        // The operator turns VFO B to AFSK A: the next poll's answers say so.
+        driver.pollNow()
         transport.inject(ifReply(mode: "6", subMode: "1"))
         transport.inject("KY0;")
         XCTAssertEqual(packets(transport.writtenExcludingPolls).count, 1, transport.writtenExcludingPolls)
@@ -573,6 +576,7 @@ final class K3TextModemTests: XCTestCase {
         release(transport)
         transport.inject("TQ1;")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -599,6 +603,7 @@ final class K3TextModemTests: XCTestCase {
         transport.inject("TQ1;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -613,9 +618,11 @@ final class K3TextModemTests: XCTestCase {
         driver.sendText("CQ KE5CW", play: 14)
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ1;")
         XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
@@ -741,8 +748,10 @@ final class K3TextModemTests: XCTestCase {
         release(transport)
         transport.inject("TQ1;")
         let armedOnHandOver = later.count
+        driver.pollNow()
         transport.inject("TB900;")
         XCTAssertEqual(later.count, armedOnHandOver, "nine or more is not news while it holds more")
+        driver.pollNow()
         transport.inject("TB500;")
         XCTAssertEqual(later.count, armedOnHandOver + 1, "the count fell")
         later.run(0..<(later.count - 1))
@@ -855,6 +864,26 @@ final class K3TextModemTests: XCTestCase {
         XCTAssertEqual(packets(transport.allWritten).count, 3)
     }
 
+    /// Fix 6 review, Minor 1: a `KY0;` that answers nothing owed — a
+    /// duplicate, or a stray — is never fresh. Packet 1's tail says the
+    /// buffer is full; a second `KY0;` behind it releases nothing. The
+    /// next poll's own answers do.
+    func testARoomNothingAskedForReleasesNothing() {
+        let (driver, transport, _, _) = startedK3()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 33)
+        release(transport)                                  // packet 1, then IF;KY;
+        transport.inject(ifReply(mode: "6"))                // its tail: FSK D, full
+        transport.inject("KY1;")
+        transport.inject("KY0;")                            // no KY owed
+        XCTAssertEqual(packets(transport.allWritten).count, 1, "a room nothing asked for releases nothing")
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("KS012;")
+        transport.inject("KY0;")
+        XCTAssertEqual(packets(transport.allWritten).count, 2)
+    }
+
     /// Ended by the bound with the radio's own terminate — "^D (EOT, ASCII
     /// 04) Quickly terminates transmission; use with CW-to-DATA" — and `RX;`,
     /// "Terminates transmit in all modes" (G5).
@@ -880,6 +909,7 @@ final class K3TextModemTests: XCTestCase {
         driver.sendText("CQ", play: 19)
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         transport.clearWritten()
@@ -943,6 +973,7 @@ final class K3TextModemTests: XCTestCase {
         guard case .failed = heard.events.last?.event else { return XCTFail("\(heard.events)") }
         release(transport)
         transport.inject("TQ1;")
+        driver.pollNow()
         transport.inject("TB000;")
         transport.inject("TQ0;")
         XCTAssertEqual(heard.events.map(\.play), [22, 21, 21])

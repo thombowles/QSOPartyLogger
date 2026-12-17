@@ -13,17 +13,20 @@ import Foundation
 /// fires on its own queue and the transport calls back on another.
 /// One complete response, and where the query it answers stands in the order
 /// queries were written (`ElecraftSession.write`'s place). `query` is nil
-/// when no query of its kind was owed a reply — nothing this session wrote
-/// asked for it.
+/// when the reply answers nothing owed: no query of its kind was owed a
+/// reply — nothing this session wrote asked for it, it is a duplicate, or
+/// its query was given up (an answer to a later query came first).
 struct ElecraftReply: Sendable, Equatable {
     let text: String
     let query: Int?
 
     /// Whether this answers a query written with or after the write whose
     /// place is `place` — what the radio said after that write reached it.
-    /// A reply nothing asked for is not known to be older, and counts.
+    /// A reply that answers nothing owed is taken as old as the oldest, and
+    /// is never after anything: a stray `KY0;` must not release a packet
+    /// (fix 6 review, Minor 1).
     func isAfter(_ place: Int) -> Bool {
-        query.map { $0 > place } ?? true
+        query.map { $0 > place } ?? false
     }
 }
 
@@ -194,10 +197,17 @@ final class ElecraftSession: @unchecked Sendable {
             .filter { answeredQueryKinds.contains($0) }
     }
 
-    /// A query owed a reply this long is taken as lost — a garbled or
-    /// refused (`?;`) reply is never matched — so one lost reply cannot
-    /// make every later one look older than it is. A K3 answers in well
-    /// under one poll interval.
+    /// G5, "Busy/Limited Access Indication": "If a command cannot respond
+    /// due to such a condition, the K3 will return “?;”." It names no
+    /// query; the radio answers in order, so it answers the oldest owed.
+    static let busyReply = "?;"
+
+    /// A query owed a reply this long is taken as lost. Most lost replies
+    /// are given up sooner — a `?;` answers its query, and any reply to a
+    /// query written later gives up every query before it (the radio
+    /// answers in order) — so this is only for a lost reply with nothing
+    /// answered after it: queries of one kind alone, each reply lost. A K3
+    /// answers in well under one poll interval.
     static let unansweredAfter: TimeInterval = 3
 
     /// Precondition: `lock` is held.
@@ -208,15 +218,37 @@ final class ElecraftSession: @unchecked Sendable {
         }
     }
 
-    /// The place of the query `response` answers: the oldest owed query of
-    /// its kind. nil for a response no query of that kind is owed (or of a
-    /// kind not counted). Precondition: `lock` is held.
+    /// The place of the query `response` answers, and every owed query
+    /// written before that place given up. The radio answers in the order
+    /// it was asked, so a reply to the query at place q means each query
+    /// of any kind written before q was answered already or lost — a reply
+    /// garbled on the way, or answered `?;` — and is owed nothing more.
+    /// Without that, one lost `IF` left every later `IF` reply matched to
+    /// the poll before its own for as long as polling ran, since the lost
+    /// one never aged out (fix 6 review, Important 1).
+    ///
+    /// A reply of a counted kind answers the oldest owed query of its kind;
+    /// `?;` answers the oldest owed query of any kind. nil for a reply that
+    /// answers nothing owed — none of its kind is owed (a duplicate, or one
+    /// whose query was given up), or its kind is not counted — and gives
+    /// nothing up: it is never fresh (`ElecraftReply.isAfter`). A duplicate
+    /// while another of its kind is owed is indistinguishable from that
+    /// one's answer, and is taken as it. Precondition: `lock` is held.
     private func placeOfQueryLocked(answeredBy response: String) -> Int? {
-        let kind = String(response.prefix(2))
-        guard Self.answeredQueryKinds.contains(kind), var queue = owed[kind], !queue.isEmpty else { return nil }
-        let first = queue.removeFirst()
-        owed[kind] = queue.isEmpty ? nil : queue
-        return first.place
+        let place: Int
+        if response == Self.busyReply {
+            guard let oldest = owed.values.compactMap({ $0.first?.place }).min() else { return nil }
+            place = oldest
+        } else {
+            let kind = String(response.prefix(2))
+            guard Self.answeredQueryKinds.contains(kind), let first = owed[kind]?.first else { return nil }
+            place = first.place
+        }
+        for (kind, queue) in owed {
+            let kept = queue.filter { $0.place > place }
+            owed[kind] = kept.isEmpty ? nil : kept
+        }
+        return place
     }
 
     /// Accumulate bytes and emit whole responses.
