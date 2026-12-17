@@ -715,6 +715,20 @@ settles them:
   message with no pane. The TCI document does not say what a second start
   does; the app assumes it changes nothing.
 
+**Through a sound card (being built).** A radio that hands the app no audio
+stream of its own — a K3, a K3S, a QMX — will be heard through a sound-card
+input you pick; nothing offers it yet. The capture is the app's, not the
+radio driver's: it opens only while the pane shows, keys nothing, and is never
+the Mac's default input, because the Mac's microphone is never the radio. If
+the device is not connected, comes up at another sample rate than it reported,
+or goes away mid-contest (a USB codec unplugged), the pane says so in words
+and the capture stops. **Only the device's first channel is decoded** — a
+stereo line output may carry two receivers, and mixing them would hand the
+decoder two signals. *Not yet confirmed:* nothing banked says which channel a
+radio's line output puts its main receiver on, so the first channel is a
+choice, not a fact (`verified: partial`). macOS asks for microphone access the
+first time a sound card is opened, for recordings and RTTY alike.
+
 #### Sending RTTY
 
 In RTTY an F-key sends that slot of the RTTY set — macros expanded as for CW,
@@ -2418,7 +2432,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5163 unit tests**, none of which need hardware, a network or a microphone —
+**5172 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -25,6 +25,20 @@ enum AudioDevices {
         allDeviceIDs().first { self.uid(of: $0) == uid }
     }
 
+    /// The nominal sample rate of the input device with this UID, nil when it
+    /// is absent or has no input. Reads a property; opens nothing.
+    static func inputSampleRate(uid: String) -> Double? {
+        guard let id = deviceID(uid: uid), channelCount(id, input: true) > 0 else { return nil }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var rate: Float64 = 0
+        var size = UInt32(MemoryLayout<Float64>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &rate) == noErr, rate > 0 else { return nil }
+        return rate
+    }
+
     // MARK: CoreAudio plumbing
 
     private static func allDeviceIDs() -> [AudioDeviceID] {
