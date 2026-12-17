@@ -129,6 +129,86 @@ final class K3TextModemTests: XCTestCase {
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
     }
 
+    // MARK: A lost `K31;` — the sub-mode asked for again (review Minor 1)
+
+    /// G5 `IF`, field `d`: "Basic RSP format: always 0; K3 Extended RSP
+    /// format (K31): DATA sub-mode". So an `IF` asked after `MD6;DT1;` that
+    /// still reads DATA with `d` 0 may be a radio in AFSK A whose `K31;` was
+    /// lost. `K31;` — a reply format, keying nothing — is written again, at
+    /// most twice, and meanwhile the reason says what is known.
+    func testAfterRTTYADataReplyWithoutTheSubModeAsksForTheExtendedFormatAgain() {
+        let (driver, transport, _, _) = startedK3()
+        driver.selectTextModem(false)
+        inCW(transport)
+        driver.setMode(rawMode: "RTTY")
+        transport.clearWritten()
+
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;")
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.subModeAskedAgainReason(.afskA))
+        XCTAssertNil(driver.rttyDialRelation)
+
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;K31;")
+
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;K31;", "twice, and no more")
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.subModeStillUnsaidReason(.afskA))
+        XCTAssertNil(driver.rttyDialRelation)
+
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "1"))
+        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;K31;")
+    }
+
+    /// The same on the radio's own road, where RTTY asks for FSK D.
+    func testOnTheRadiosRoadTheSameIsAskedAgainForFSKD() {
+        let (driver, transport, _, _) = startedK3()
+        inCW(transport)
+        driver.setMode(rawMode: "RTTY")
+        transport.clearWritten()
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "K31;")
+        XCTAssertEqual(driver.textModemUnreadyReason, ElecraftK3Driver.subModeAskedAgainReason(.fskD))
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "2"))
+        XCTAssertNil(driver.textModemUnreadyReason)
+    }
+
+    /// Only an `IF` asked after the sub-mode was written is evidence: one
+    /// on its way before it reads the radio as it was, and asks nothing
+    /// again. `DIGI` asks for DATA A, whose `d` is 0 in either format; and
+    /// nothing is asked again without a mode asked for — not on connect.
+    func testOnlyAReplyAfterTheSubModeWasAskedForIsDoubted() {
+        let (driver, transport, _, _) = startedK3()
+        driver.selectTextModem(false)
+        inCW(transport)
+        driver.pollNow()                                    // on its way before RTTY
+        driver.setMode(rawMode: "RTTY")
+        transport.clearWritten()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "", "a reply asked before MD6;DT1; is not evidence")
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftK3Driver.rttyNeedsAFSKAReason)
+
+        driver.setMode(rawMode: "DIGI")
+        transport.clearWritten()
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(transport.writtenExcludingPolls, "", "DATA A is what DIGI asked for")
+
+        let (_, fresh, _, _) = startedK3()
+        fresh.inject(ifReply(mode: "6", subMode: "0"))      // the first IF asks K31;OM; as before
+        fresh.clearWritten()
+        fresh.inject(ifReply(mode: "6", subMode: "0"))
+        XCTAssertEqual(fresh.writtenExcludingPolls, "", "nothing is asked again unless a mode was asked for")
+    }
+
     // MARK: Article 11 — nothing on connect
 
     func testConnectingTouchesNothingOfTheModem() {

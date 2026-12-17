@@ -1763,7 +1763,9 @@ and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
   in DATA mode" — `RTTY` is `MD6;DT1;`, and a linked program's `DIGI` is
   `MD6;DT0;` (it was `MD6;`); `IF` field `d`, "K3 Extended RSP format (K31):
   DATA sub-mode, if applicable", read at index 34 — and "Basic RSP format:
-  always 0", why `K31;` is asked again on the first `IF`; `MD` "9
+  always 0", why `K31;` is asked again on the first `IF`, and written again
+  (at most twice) when an `IF` asked after RTTY's `MD6;DT1;`/`DT2;` still
+  reads DATA with `d` 0 (review Minor 1, 2026-12-17); `MD` "9
   (DATA-REV)", withheld; `TX` "Applies to all modes except direct data, i.e.
   FSK-D and PSK-D … the TX command is ignored in these modes", why FSK D and
   PSK D are withheld.

@@ -1637,8 +1637,13 @@ need the radio's AFSK A data mode. Type RTTY in the call field to select
 it.* — in FSK D and PSK D the K3 ignores `TX;`) and in DATA REV (*The radio is
 in DATA REV, which turns the tones over. Type RTTY in the call field to select
 the normal sense.*). The sub-mode is read from the radio's own reply, so turning
-VFO B under DATA MD is followed. WSJT-X's data mode is now DATA A (`MD6;DT0;`),
-so FT8 after RTTY is not left in AFSK A.
+VFO B under DATA MD is followed. That reply says the sub-mode only in the K3's
+extended format (`K31;`); if, after you type `RTTY`, the radio still reads DATA
+with no sub-mode, the app asks for that format again — twice at most — and
+the reason says so (*The K3 still reads DATA A after RTTY asked for AFSK A…*),
+ending with what to do if the radio does show AFSK A: disconnect and connect
+it. The same holds for FSK D on the radio's own road. WSJT-X's data mode is now
+DATA A (`MD6;DT0;`), so FT8 after RTTY is not left in AFSK A.
 
 The **K3S** has a USB sound card of its own — "line-level audio input/output
 (audio is digitized by the KIO3B's USB interface)" (K3S Owner's Manual A1) —
@@ -2788,7 +2793,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5431 unit tests**, none of which need hardware, a network or a microphone —
+**5434 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

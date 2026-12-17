@@ -135,6 +135,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         askedOptionsAfterFirstIF = false
         lastModeDigit = nil
         lastSubMode = nil
+        subModeAsk = nil
+        subModeDoubt = nil
         lock.unlock()
     }
 
@@ -155,7 +157,98 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     func setMode(rawMode: String) {
         let (freq, radioModem) = lock.withLock { (lastState?.frequencyHz ?? 14_000_000, onTextModem) }
         guard let cmd = Self.cmdSetMode(rawMode: rawMode, frequencyHz: freq, radioModem: radioModem) else { return }
-        session.write(cmd)
+        // Under `sequence`, so no reply is read before the ask is recorded.
+        sequence.lock()
+        defer { sequence.unlock() }
+        let place = session.write(cmd)
+        // RTTY asks for a sub-mode `d` reads as other than 0; anything else
+        // asks for none that `d` could show missing.
+        let wanted: DataSubMode? = rawMode.uppercased() == "RTTY" ? (radioModem ? .fskD : .afskA) : nil
+        lock.withLock {
+            subModeAsk = wanted.map { SubModeAsk(wanted: $0, place: place) }
+            subModeDoubt = nil
+        }
+    }
+
+    /// A sub-mode `setMode` wrote, the session's place of that write (or of
+    /// the last `K31;` written again for it), and how often `K31;` has been
+    /// written again since.
+    private struct SubModeAsk {
+        let wanted: DataSubMode
+        var place: Int
+        var resends = 0
+    }
+    private var subModeAsk: SubModeAsk?
+
+    /// What an `IF` asked after the ask said, while it read DATA with `d`
+    /// 0 or unread: `K31;` written again (`.askedAgain`), or written again
+    /// as often as it will be (`.stillUnsaid`).
+    private enum SubModeDoubt: Equatable { case askedAgain(DataSubMode), stillUnsaid(DataSubMode) }
+    private var subModeDoubt: SubModeDoubt?
+
+    /// How often `K31;` is written again for one ask: a format switch keys
+    /// nothing, but a radio that ignores it twice is not asked for ever.
+    static let extendedModeResends = 2
+
+    /// Review Minor 1. G5 `IF` field `d`: "Basic RSP format: always 0; K3
+    /// Extended RSP format (K31): DATA sub-mode". An `IF` asked after RTTY
+    /// wrote `MD6;DT1;` (or `DT2;`) that still reads DATA with `d` 0 may be
+    /// a radio in that sub-mode whose `K31;` was lost, so `K31;` is written
+    /// again — never more than `extendedModeResends` times for one ask, and
+    /// only after a mode was asked for, never on connect. Returns whether to
+    /// write it, and records the doubt the reasons say. Precondition: `lock`
+    /// is held.
+    private func judgeSubModeLocked(_ reply: ElecraftReply, digit: Character, subMode: DataSubMode?) -> Bool {
+        guard var ask = subModeAsk, reply.isAfter(ask.place) else { return false }
+        if digit == K3Mode.dataReverse.rawValue { return false }   // the DATA REV reason says it
+        guard digit == K3Mode.data.rawValue, subMode == nil || subMode == .dataA else {
+            // Out of DATA, or a sub-mode said: `d` is being reported.
+            subModeAsk = nil
+            subModeDoubt = nil
+            return false
+        }
+        guard ask.resends < Self.extendedModeResends else {
+            subModeDoubt = .stillUnsaid(ask.wanted)
+            return false
+        }
+        ask.resends += 1
+        subModeAsk = ask
+        subModeDoubt = .askedAgain(ask.wanted)
+        return true
+    }
+
+    /// The name the K3 gives the sub-mode RTTY asked for.
+    private static func name(_ subMode: DataSubMode) -> String {
+        switch subMode {
+        case .dataA: "DATA A"
+        case .afskA: "AFSK A"
+        case .fskD: "FSK D"
+        case .pskD: "PSK D"
+        }
+    }
+
+    /// Said while `K31;` has just been written again.
+    static func subModeAskedAgainReason(_ wanted: DataSubMode) -> String {
+        "The K3 still reads DATA A after RTTY asked for \(name(wanted)). Its replies may have stopped "
+            + "saying the sub-mode, so the app has asked for them again."
+    }
+
+    /// Said once `K31;` has been written again as often as it will be.
+    static func subModeStillUnsaidReason(_ wanted: DataSubMode) -> String {
+        "The K3 still reads DATA A after RTTY asked for \(name(wanted)). If the radio shows \(name(wanted)), "
+            + "its replies are not saying the sub-mode: disconnect and connect the radio. "
+            + "If it shows DATA A, type RTTY in the call field."
+    }
+
+    /// The doubt's words, while the radio still reads DATA. Precondition:
+    /// `lock` is held.
+    private var subModeDoubtReasonLocked: String? {
+        guard lastModeDigit == K3Mode.data.rawValue else { return nil }
+        switch subModeDoubt {
+        case .askedAgain(let wanted): return Self.subModeAskedAgainReason(wanted)
+        case .stillUnsaid(let wanted): return Self.subModeStillUnsaidReason(wanted)
+        case nil: return nil
+        }
     }
 
     /// The family's mode bytes, with the data sub-mode after `MD6;` for the
@@ -252,7 +345,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     var rttyUnreadyReason: String? {
         lock.withLock {
-            switch lastModeDigit {
+            if let doubt = subModeDoubtReasonLocked { return doubt }
+            return switch lastModeDigit {
             case K3Mode.dataReverse.rawValue: Self.rttyDataReverseReason
             case K3Mode.data.rawValue:
                 switch lastSubMode {
@@ -432,7 +526,9 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     var textModemUnreadyReason: String? {
         lock.withLock {
-            inFSKDLocked ? nil : isDataReverseLocked ? Self.textModemDataReverseReason : Self.textModemNeedsFSKDReason
+            if let doubt = subModeDoubtReasonLocked { return doubt }
+            return inFSKDLocked ? nil
+                : isDataReverseLocked ? Self.textModemDataReverseReason : Self.textModemNeedsFSKDReason
         }
     }
 
@@ -779,7 +875,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             let digit = Array(response)[29]
             let subMode = Self.dataSubMode(inIF: response)
             lock.lock()
+            let doubtBefore = subModeDoubt
+            let askAgain = judgeSubModeLocked(reply, digit: digit, subMode: subMode)
             let changed = state != lastState || digit != lastModeDigit || subMode != lastSubMode
+                || subModeDoubt != doubtBefore
             lastState = state
             lastModeDigit = digit
             lastSubMode = subMode
@@ -801,6 +900,12 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             // A lost `K31;` leaves `d` "always 0" (G5, Basic RSP format) for
             // the session, so it is asked again with `OM;`, once.
             if needsOptions { session.write(ElecraftProtocol.cmdExtendedMode + ElecraftProtocol.cmdPollOptions) }
+            // The sub-mode asked for and still unsaid: `K31;` again, and the
+            // next `IF` judged is one asked after it.
+            if askAgain {
+                let place = session.write(ElecraftProtocol.cmdExtendedMode)
+                lock.withLock { subModeAsk?.place = place }
+            }
             return
         }
         if let om = ElecraftProtocol.parseOM(response) {
