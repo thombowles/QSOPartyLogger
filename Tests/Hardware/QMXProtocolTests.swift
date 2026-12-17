@@ -649,6 +649,26 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertNil(QRPLabsQMXDriver.parseIF(ifResponse(freqHz: 14_080_000, modeDigit: "8")))
     }
 
+    /// Review Minor 6: SWR Tune from Digi mode on the upper sideband is not
+    /// Digi mode. The relation goes at once — no SWR Tune IF is a mode to
+    /// log, so the state reported is the last one, without its sideband,
+    /// which is what makes the app read the relation again.
+    func testSWRTuneWithdrawsTheRTTYRelation() {
+        let (driver, mock, reports) = connected()
+        mock.inject("Q10;")
+        mock.inject(ifResponse(freqHz: 14_080_000, modeDigit: "6"))
+        settle { reports.states.last?.dataSideband == .upper }
+        XCTAssertNotNil(driver.rttyDialRelation, "precondition: stated in Digi mode")
+        let before = reports.states.count
+        mock.inject(ifResponse(freqHz: 14_081_000, tx: true, modeDigit: "8"))
+        settle { reports.states.count > before }
+        XCTAssertNil(driver.rttyDialRelation, "SWR Tune is not Digi mode")
+        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertEqual(reports.states.last?.frequencyHz, 14_080_000, "the last loggable state")
+        XCTAssertNil(reports.states.last?.dataSideband)
+        XCTAssertFalse(reports.states.contains { $0.frequencyHz == 14_081_000 }, "never a state of its own")
+    }
+
     /// Until sending through a QMX is tried on the air (plan Task 7b's
     /// bench), the app sends it no tones by any key — and nothing here makes
     /// a recording playable through it either.

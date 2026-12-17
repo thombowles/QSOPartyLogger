@@ -25,7 +25,8 @@ radio.
 | | Source |
 | --- | --- |
 | Asks `Q1;` on every poll (`IF;KS;Q1;`), never sets it, never with a carriage return | CAT manual, `Q1`: "Get sideband; 0 = USB, 1 = LSB"; the introduction: "CAT commands never contain a carriage return" |
-| Reads `Q10;` as upper and `Q11;` as lower; anything else changes nothing | the same |
+| Reads `Q10;` as upper and `Q11;` as lower; anything else changes nothing | **inferred, open item 6**: the CAT manual gives the values ("0 = USB, 1 = LSB") and shows no `Q1` reply; the `<command><value>;` shape is taken from the other Gets it does show (`SR`: "an answer of SR1; indicates…") |
+| An `IF` reading mode 8 (SWR Tune) withdraws the relation at once, and the last loggable state is reported again without its sideband | CAT manual, `MD`: 8 "activates SWR Tune mode" — not Digi mode |
 | Reports the sideband in its state while `IF` reads mode 6, so a sideband change alone reaches the app | — (the app reads the relation on each state) |
 | States the mark 2295 Hz above the dial, tones mark 2295 / space 2125 Hz, only in mode 6 with the sideband read upper | the design; CAT manual, `TA`: "The actual transmission RF frequency is the USB Dial frequency plus the specified audio frequency" — on the upper sideband a higher tone is a higher frequency, and the mark is the higher frequency (design, "the amateur convention") |
 | Mode 6 on the lower sideband, or mode 9: no relation, and the operator is told what to set | CAT manual, `MD`: "6 (FSK)… 9 (FSR/FSK Reverse)"; operating manual, Digi menu, "Sideband": "Normally Upper Sideband (USB) is used for all digital modes, and is the default setting" |
@@ -41,9 +42,10 @@ change.
 
 On the QMX (operating manual, firmware 1_04_004, as banked):
 
-1. **Digi mode** — a single press of the left encoder button cycles the
-   operating modes; with *Mode as Char* on, the display shows "D: Digi mode".
-   The app also asks for it when `RTTY` is typed (`MD6;`).
+1. **Digi mode** — "Press the VOL knob to change the mode on QMX." (operating
+   manual, section 6); with *Mode as Char* set to YES the display shows
+   "D: Digi mode". The app also asks for it when `RTTY` is typed
+   (`MD6;`).
 2. **Digi menu › Sideband: USB** — the default ("Normally Upper Sideband (USB)
    is used for all digital modes, and is the default setting").
 3. **IQ Mode: DISABLED** (the default) — "IQ Mode is not suitable for use with
@@ -84,7 +86,21 @@ In the app:
    recordings playable through a QMX.
 4. **Firmware after 1_04_004** was not looked for (no network in this change).
    qrp-labs.com stamps the revision into the manual's URL; check it before 7b.
-5. **Real-signal decode** of a QMX's receive audio is untried.
+5. **Real-signal decode** of a QMX's receive audio is untried on the air.
+6. **The shape of the `Q1` reply.** The CAT manual says what `Q1`'s value
+   means ("Get sideband; 0 = USB, 1 = LSB") and never prints a reply. The
+   driver reads `Q10;` and `Q11;`, the shape the manual shows for other
+   Gets (`SR`: "an answer of SR1; indicates…"); that it is `Q1`'s too is an
+   inference. If a real QMX answers otherwise (padded, say, or with no
+   value), the driver reads no sideband for ever, and the pane stays hidden
+   with *The QMX has not said which sideband its Digi mode is on…* — which
+   is what to look for. The first connection in Digi mode answers it: the
+   reply is in the unified log, or a serial monitor shows it.
+7. **Phone recordings through a QMX under VOX.** Nothing in this change
+   offers a QMX a CAT key for a recording, but the app's phone path plays a
+   recording to any radio under *VOX* with an output chosen — a QMX
+   included, with its Digi menu's VOX on. That predates this change and
+   has not been tried; the operator's question 6 in the plan.
 
 ## Bench record
 

@@ -254,6 +254,13 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
         )
     }
 
+    /// An `IF` that reads mode 8, SWR Tune ("activates SWR Tune mode") —
+    /// which `parseIF` refuses as a state.
+    static func isSWRTuneIF(_ response: String) -> Bool {
+        let chars = Array(response)
+        return chars.count >= 30 && chars[0] == "I" && chars[1] == "F" && chars[29] == QMXMode.swrTune.rawValue
+    }
+
     /// `FAnnnnnnnnnnn;` → Hz.
     static func parseFA(_ response: String) -> Int? {
         guard response.hasPrefix("FA"), response.count >= 13 else { return nil }
@@ -380,6 +387,24 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
             if changed {
                 onStateChange?(state)
             }
+            return
+        }
+        if Self.isSWRTuneIF(response) {
+            // SWR Tune is no mode to log, but it is not Digi mode either: the
+            // RTTY relation goes now. The last loggable state is reported
+            // again without its sideband, so the app reads the relation.
+            lock.lock()
+            lastMode = .swrTune
+            var report: RadioState?
+            if let last = lastState {
+                let state = Self.withSideband(last, mode: .swrTune, sideband: lastSideband)
+                if state != last {
+                    lastState = state
+                    report = state
+                }
+            }
+            lock.unlock()
+            if let report { onStateChange?(report) }
             return
         }
         if let sideband = Self.parseQ1(response) {

@@ -1616,7 +1616,8 @@ and each open question, in [`qmx_rtty.md`](research/qmx_rtty.md),
 
 - **QMX CAT programming manual, firmware 1_04_004** (banked in full):
   `Q1` "Get sideband; 0 = USB, 1 = LSB" — asked on every poll, never set;
-  `MD` "6 (FSK)… 9 (FSR/FSK Reverse)"; `TA` "The actual transmission RF
+  `MD` "6 (FSK)… 9 (FSR/FSK Reverse)", and 8 "activates SWR Tune mode", which
+  withdraws the relation; `TA` "The actual transmission RF
   frequency is the USB Dial frequency plus the specified audio frequency" —
   the sense the mark arithmetic rests on.
 - **QMX operating manual, firmware 1_04_004** (the excerpts above): Digi
@@ -1627,7 +1628,9 @@ and each open question, in [`qmx_rtty.md`](research/qmx_rtty.md),
   space 2125 Hz, and the mark is 2295 Hz above the dial. The modem was shown
   by test to send and read that way round (`RTTYMultiReceiverTests`).
 
-Open, and named in the research file: that `IF`'s mode digit 6 is what the
+Open, and named in the research file: the shape of the `Q1` reply — the
+manual prints none, and `Q10;` / `Q11;` is inferred from the Gets it does
+show (`SR`: "an answer of SR1; indicates…"); that `IF`'s mode digit 6 is what the
 radio's own display calls Digi mode; which of the sound card's two channels
 carries the receiver; and whether a QMX can send 45.45-baud RTTY at all
 from tones it measures about 100 times a second — the bench that sending

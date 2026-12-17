@@ -1279,7 +1279,11 @@ mode on the upper sideband the app decodes the QMX through its own USB sound
 card, chosen as **Radio audio in** on the Messages editor's RTTY tab, and the
 frequency shown, logged and spotted is the mark, 2295 Hz above the radio's
 dial (the app reads the sideband with `Q1;` on every poll, and never sets
-it). On the lower sideband, or in FSK Reverse, the pane stays hidden and says
+it). *Untried on the air:* no real signal has yet been decoded through a
+QMX, and the shape of its `Q1;` reply is inferred, not printed in its CAT
+manual — if the pane stays hidden saying the QMX *has not said which
+sideband its Digi mode is on*, that inference is what failed. SWR Tune takes
+the pane down while it runs. On the lower sideband, or in FSK Reverse, the pane stays hidden and says
 *This app's RTTY uses the radio's Digi mode on the upper sideband. On the QMX
 set Digi menu › Sideband to USB, and use Digi mode, not FSK Reverse.* The
 F-keys send nothing to a QMX, by *Radio command* or by *VOX*, and say
@@ -2563,7 +2567,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5292 unit tests**, none of which need hardware, a network or a microphone —
+**5293 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
