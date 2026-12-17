@@ -556,6 +556,12 @@ Therefore:
   disconnects. A radio that hands the app its receive audio says so with
   `ReceiveAudioCapable`, in its driver, and nothing in the app layer names the
   radio (Article 10).
+- **A radio with no audio stream of its own is heard through a sound card the
+  operator picks.** That capture belongs to the app, not to a driver: no driver
+  learns about audio devices (Article 10). It opens only while the RTTY pane
+  shows, it keys nothing, and it never defaults to a device — the Mac's
+  microphone is never the radio, so until the operator chooses an input the
+  pane says so and nothing is heard.
 - **Never key on connect** is unchanged. No `TX;`, no socket, no stream that
   sends, until an F-key, Return under ESM, repeat CQ, or the editor's test
   button asks. A receive stream is the one stream that may open without one.
@@ -574,6 +580,20 @@ Therefore:
 > See
 > [`2026-12-09-rtty-built-in-modem-design.md`](superpowers/specs/2026-12-09-rtty-built-in-modem-design.md)
 > ("The constitution").
+
+> **Amended 2026-12-17.** Stage 3 of the RTTY work reaches the radios that hand
+> the app no audio stream — a K3, a K3S, a QMX — and the Elecraft radios' own
+> modem. The 2026-12-09 text let a receive stream open only from a driver, so a
+> radio heard through a USB codec had nowhere to sit: either a driver learned
+> about the Mac's audio devices, against Article 10, or the radio went unheard.
+> The capture is the app's, opened only while the pane shows and only on the
+> device the operator chose; a default device would have been the Mac's
+> microphone, decoded as if it were the radio. Article 13's reserved
+> `TextModemCapable` row gains the test floor that plan defines, and the
+> keyer-text rule gains its one exception: the same command carries text to a
+> radio's data modem, and is written only while the radio reports that mode.
+> See
+> [`2026-12-17-rtty-stage-3-sound-card-and-elecraft.md`](superpowers/plans/2026-12-17-rtty-stage-3-sound-card-and-elecraft.md).
 
 ### Article 12 — Protocol provenance
 
@@ -600,7 +620,7 @@ A driver implements the whole `RadioDriver` surface, honestly:
 | `AudioStreamTransmitCapable` | Conformed to wherever the radio takes transmit audio over its own link; the setup commands, the packet bytes, the key/unkey order and every failure are tested over mock transports (Article 11) |
 | `ProgramTransmitCapable` | Conformed to where the radio can be keyed for a linked program that brings its own audio and the driver has no `TransmitControlCapable`; the exact bytes for key and unkey — and, where the interface reports them, a refused key and a loss of transmit — are tested over a mock transport (Article 11) |
 | `ReceiveAudioCapable` | Conformed to wherever the radio can hand the app its receive audio; the exact start and stop bytes, a parsed packet, a malformed packet and a refusal are tested over a mock transport (Article 11, "RTTY") |
-| `TextModemCapable` | Reserved for the radios whose own modem takes text over CAT; defined in a later plan, and nothing is required of a driver until then (Article 11, "RTTY") |
+| `TextModemCapable` | Conformed to wherever the radio's own modem takes text over CAT and sends it itself; over a mock transport, the exact bytes to enter the modem's mode, to send (the packet size and the pacing against the radio's buffer), to read received text, and to stop; a received-text response that holds a semicolon; a truncated response; a message refused outside the modem's mode; and the real end of a message as the radio reports it (Article 11, "RTTY") |
 
 Tests drive a **mock transport**: feed captured radio responses in, assert
 parsed `RadioState` out; assert the exact bytes the driver emits for a QSY, a
@@ -613,7 +633,11 @@ Two more, both about the path *not* taken:
 - A direct-keying driver proves on the wire that it never sends its radio's
   keyer-text command — drive a full session over the mock and assert the bytes
   never appear (`testDriverNeverSendsKY`). Reading the source is not the test:
-  the command can come back through a poll loop.
+  the command can come back through a poll loop. Where the same command also
+  carries text to the radio's data modem (`TextModemCapable`), the driver
+  proves that it writes it only while the radio reports the modem's mode, and
+  never in a CW session: `testDriverNeverSendsKY` stands unchanged, beside
+  tests that drive a modem message and a mode change mid-message over the mock.
 - Mid-message speed change is proved per path. Direct keying gets the timed
   test in Article 11. A radio keyed by its own keyer gets the exact bytes, and
   the driver's banked reference is quoted on whether the radio applies them to
