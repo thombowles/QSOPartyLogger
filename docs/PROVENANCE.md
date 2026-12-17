@@ -1635,7 +1635,16 @@ has been tried on the air.
     note 2), and `MD6` selects DATA normal.
   - In DATA the poll asks `DT;` before `KY;`, and every modem packet with
     more behind it ends `IF;DT;KY;`: a packet is released only after a mode
-    read newer than the packet before it (Review Focus 4).
+    read newer than the packet before it (Review Focus 4) — an `IF`, a
+    `DT` and a `KY0;` each answering a query written after that packet.
+    The session places every reply by the query it answers, since the radio
+    answers in the order asked; a `TB` or `TQ` asked before the last
+    packet can neither lower the count the bound covers nor end the message
+    (review Important 1 and Minor 3, 2026-12-17).
+  - `MD` note 2 pairs "the K3's data sub-modes" for norm/rev, so `MD6;`
+    normalises only the pair in effect when it lands; whether a KX pairs
+    them the same way is not banked, and `MD6;DT2;` is kept (kx_rtty.md,
+    question 10).
   - `TB`'s `t` "can be 0-9; if there are more than 9 characters remaining to
     be sent, then t will be 9", and "After the K3 responds to a TB command,
     it clears the RX count to zero" — so the first `TB` after the pane shows

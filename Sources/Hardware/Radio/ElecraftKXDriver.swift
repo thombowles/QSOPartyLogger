@@ -86,10 +86,17 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         session.start(
             transport: transport,
             setup: ElecraftProtocol.setupCommands,
-            pollCommands: ElecraftProtocol.pollCommands
-        ) { [weak self] response in
-            self?.handle(response: response)
+            pollCommands: ElecraftProtocol.pollCommands,
+            polls: polls
+        ) { [weak self] reply in
+            self?.handle(reply: reply)
         }
+    }
+
+    /// Write the poll now, as the timer does (tests built with `polls:
+    /// false` say when the radio is asked).
+    func pollNow() {
+        session.pollNow()
     }
 
     func stop() {
@@ -114,6 +121,7 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         textPlay = nil
         ifSincePacket = false
         freshModeRead = false
+        packetPlace = 0
         lock.unlock()
     }
 
@@ -181,13 +189,15 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     /// 4): modem text only in FSK D, CW never in DATA.
     ///
     /// A modem packet also waits for a mode read *newer than the packet
-    /// before it*: an `IF`, then a `DT` after it. Each modem packet that has
-    /// another behind it ends `IF;DT;KY;`, and in DATA the poll asks `DT;`
-    /// before `KY;`, so the "room" that releases a packet always follows a
-    /// fresh mode and sub-mode. A `KY0;` with no such read before it — the
-    /// answer to a query written before the last packet — releases nothing.
-    /// So when the operator changes mode mid-message, at most the packet
-    /// already handed over goes out in the new one.
+    /// before it*: an `IF`, then a `DT` after it, then the `KY0;` — each the
+    /// answer to a query written after that packet (`ElecraftReply`, the
+    /// session's count of queries in the order written; the radio answers
+    /// in the order asked). Each modem packet that has another behind it
+    /// ends `IF;DT;KY;`, and in DATA the poll asks `DT;` before `KY;`. A
+    /// reply to a query written before the last packet — a poll already on
+    /// its way — releases nothing, however late it arrives. So when the
+    /// operator changes mode mid-message, at most the packet already handed
+    /// over goes out in the new one.
     private func pump() {
         sequence.lock()
         defer { sequence.unlock() }
@@ -223,7 +233,9 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         }
         lock.unlock()
         let after = more ? (modem ? Self.cmdFreshModeThenRoom : Self.cmdPollBuffer) : ""
-        session.write(Self.cmdSendText(chunk) + after)
+        let place = session.write(Self.cmdSendText(chunk) + after)
+        // Under `sequence`, so no reply is read before the place is known.
+        if modem { lock.withLock { packetPlace = place } }
         if let bound { armBound(generation: bound.generation, arm: bound.arm, delay: bound.delay) }
     }
 
@@ -332,12 +344,16 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     typealias After = @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
 
     private let after: After
+    /// Whether the session polls on its timer; off only in tests.
+    private let polls: Bool
 
-    /// `after` runs work later; tests hold it and run it themselves.
+    /// `after` runs work later; tests hold it and run it themselves, and
+    /// pass `polls: false` to write each poll themselves (`pollNow`).
     init(after: @escaping After = { delay, work in
         DispatchQueue.global().asyncAfter(deadline: .now() + delay, execute: work)
-    }) {
+    }, polls: Bool = true) {
         self.after = after
+        self.polls = polls
     }
 
     var onTextReceived: (@Sendable (String) -> Void)?
@@ -365,6 +381,10 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     /// …and a `DT` after that `IF`: the mode the next packet is gated on is
     /// newer than the packet before it.
     private var freshModeRead = false
+    /// The session's place of the last modem packet's write (or of the
+    /// first mode read a message asks for): a reply is about the radio as
+    /// it is now only if it answers a query written after it.
+    private var packetPlace = 0
     /// Counts accepted messages, so a timer of one never ends another.
     private var textGeneration = 0
 
@@ -470,7 +490,8 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         }
         let generation = accepted
         updateExtraPoll()
-        session.write(Self.cmdFreshModeThenRoom)
+        let place = session.write(Self.cmdFreshModeThenRoom)
+        lock.withLock { packetPlace = place }
         after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
         armBound(generation: generation, arm: 0, delay: bound)
     }
@@ -583,7 +604,10 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         }
     }
 
-    private func handleTQ(_ isKeyed: Bool) {
+    /// `afterPacket`: the `TQ;` was written after the last packet. One asked
+    /// before it may start a message, never end one — the packet may still
+    /// be in the radio.
+    private func handleTQ(_ isKeyed: Bool, afterPacket: Bool) {
         sequence.lock()
         defer { sequence.unlock() }
         lock.lock()
@@ -596,12 +620,16 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
         }
         lock.unlock()
         if let started { onTextSendEvent?(started, .started) }
-        if !isKeyed {
+        if !isKeyed, afterPacket {
             endText(write: nil, if: { $0.started && $0.emptySeen && self.handedOverLocked }) { _ in .finished }
         }
     }
 
-    private func handleTB(pending: Int, text: String) {
+    /// `afterPacket`: the `TB;` was written after the last packet. A count
+    /// the radio gave before that packet reached it says nothing of the
+    /// packet, so it may keep or raise what the radio is taken to hold,
+    /// never lower it, and an empty buffer then is not the end.
+    private func handleTB(pending: Int, text: String, afterPacket: Bool) {
         sequence.lock()
         defer { sequence.unlock() }
         lock.lock()
@@ -614,13 +642,14 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
                     started = current.play
                 }
                 current.emptySeen = false
-            } else if current.started, handedOverLocked {
+            } else if current.started, handedOverLocked, afterPacket {
                 current.emptySeen = true
             }
             // Progress: the radio holds fewer (or, from a reply that was in
             // flight, more) characters than last thought. The bound is armed
             // again from now, over what is left.
-            let holds = pending < 9 ? pending : max(current.radioHolds, 9)
+            let reported = pending < 9 ? pending : max(current.radioHolds, 9)
+            let holds = afterPacket ? reported : max(current.radioHolds, reported)
             if holds != current.radioHolds {
                 current.radioHolds = holds
                 current.boundArm += 1
@@ -669,10 +698,14 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
 
     // MARK: RX plumbing
 
-    private func handle(response: String) {
+    private func handle(reply: ElecraftReply) {
         // One reply at a time, against sends, Esc and the timers.
         sequence.lock()
         defer { sequence.unlock() }
+        let response = reply.text
+        // Whether the radio said this after the last modem packet reached
+        // it — the query it answers was written after that packet.
+        let afterPacket = lock.withLock { reply.isAfter(packetPlace) }
         if let state = ElecraftProtocol.parseIF(response) {
             // `parseIF` read the mode digit at [29]; DATA and DATA-REV both
             // map to RTTY there, so the digit is kept to tell them apart.
@@ -685,9 +718,13 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
             let isData = isDataLocked
             // Out of DATA the sub-mode is unknown; back in, `DT` says again.
             if !isData || !wasData { subMode = nil }
-            // A new mode read: the sub-mode read after it completes it.
-            ifSincePacket = true
-            freshModeRead = false
+            // A new mode read, asked after the last packet: the sub-mode
+            // read after it completes it. One asked before the packet is
+            // still the mode (above), but releases nothing.
+            if afterPacket {
+                ifSincePacket = true
+                freshModeRead = false
+            }
             let needsOptions = !askedOptionsAfterFirstIF
             askedOptionsAfterFirstIF = true
             lock.unlock()
@@ -700,11 +737,11 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
             return
         }
         if let pair = ElecraftProtocol.parseTB(response) {
-            handleTB(pending: pair.pending, text: pair.text)
+            handleTB(pending: pair.pending, text: pair.text, afterPacket: afterPacket)
             return
         }
         if let isKeyed = ElecraftProtocol.parseTQ(response) {
-            handleTQ(isKeyed)
+            handleTQ(isKeyed, afterPacket: afterPacket)
             return
         }
         if let dt = ElecraftProtocol.parseDT(response) {
@@ -714,7 +751,7 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
             let valid = isDataLocked
             let changed = valid && dt != subMode
             if valid { subMode = dt }
-            if valid, ifSincePacket { freshModeRead = true }
+            if valid, ifSincePacket, afterPacket { freshModeRead = true }
             let state = lastState
             lock.unlock()
             // The relation follows the sub-mode; reported as a state so the
@@ -753,7 +790,10 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
             // Room in the buffer: hand over the next packet. Full: wait. The
             // poll carries `KY;`, so a wait always ends — at worst one poll
             // interval later — without this driver spinning on the port.
-            if !full { pump() }
+            // For the modem, room asked about before the last packet says
+            // nothing of the room after it; CW's queue is as it always was.
+            let cw = lock.withLock { queueOwner == .cw }
+            if !full, afterPacket || cw { pump() }
             return
         }
         if let wpm = ElecraftProtocol.parseKS(response) {

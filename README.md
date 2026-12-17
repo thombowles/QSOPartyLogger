@@ -1307,12 +1307,13 @@ There is nothing to wire and no sound card to choose.**
   sideband sends and reads inverted and the app cannot tell.
 - **Sending.** The pane's messages go to the radio as text, in packets of 24
   characters or fewer. The radio keys itself. Each packet, the first among
-  them, goes only after the radio has answered a fresh mode read (`IF;DT;KY;`),
-  so a mode change mid-message lets at most the packet already handed over
-  out in the new mode.
+  them, goes only after the radio has answered a fresh mode read (`IF;DT;KY;`)
+  asked after the packet before it — a poll already on its way when a
+  packet went counts for nothing — so a mode change mid-message lets at most
+  the packet already handed over out in the new mode.
 - **Esc** sends the radio's end-of-text (`^D`) and `RX;`.
 - **When a message ends.** It ends when the radio says its buffer is empty
-  and it is back in receive. If it never keys, or stays keyed well past the
+  and it is back in receive, each asked after the last packet went. If it never keys, or stays keyed well past the
   time its characters take, it is stopped and the radio bar says why. "The
   time its characters take" is the longer of 45.45 baud (shifts counted) and
   CW at the radio's keyer speed, counted again from each sign of progress —
@@ -2786,7 +2787,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5425 unit tests**, none of which need hardware, a network or a microphone —
+**5428 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
