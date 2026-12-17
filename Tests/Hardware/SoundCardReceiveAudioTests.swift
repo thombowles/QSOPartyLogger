@@ -8,7 +8,7 @@ import XCTest
 /// mid-contest — is said in fixed words and stops the capture. A change that
 /// is not the device going (another device appearing, the device's rate
 /// moving) restarts the capture and says nothing. Driven by a fake input: no
-/// audio device is opened and no permission is asked for.
+/// audio device is opened and no real permission prompt is raised.
 final class SoundCardReceiveAudioTests: XCTestCase {
 
     /// Stands in for `EngineAudioInput`.
@@ -54,6 +54,28 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         }
 
         func stop() { lock.withLock { stops += 1 } }
+
+        /// Every time the operator would have been asked; the answer waits
+        /// for `answer(_:)`. No real prompt is raised.
+        private(set) var requests = 0
+        private var pendingAnswers: [@Sendable (Bool) -> Void] = []
+
+        func requestPermission(_ answer: @escaping @Sendable (Bool) -> Void) {
+            lock.withLock {
+                requests += 1
+                pendingAnswers.append(answer)
+            }
+        }
+
+        /// The operator answers the prompt: macOS records it, then says so.
+        func answer(_ granted: Bool) {
+            permission = granted ? .allowed : .denied
+            let answers: [@Sendable (Bool) -> Void] = lock.withLock {
+                defer { pendingAnswers = [] }
+                return pendingAnswers
+            }
+            answers.forEach { $0(granted) }
+        }
 
         /// What the device delivers, whether or not the capture still wants it.
         func deliver(_ samples: [Float]) { lock.withLock { onSamples }?(samples) }
@@ -195,14 +217,74 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         XCTAssertEqual(otherReports.events, [.failed(SoundCardReceiveAudio.accessRestrictedReason)])
     }
 
-    /// Not yet asked: the device is opened, and macOS asks the operator.
-    func testAccessNotYetAskedOpensTheDevice() {
+    /// Final review Important 3: not yet asked, a start asks the operator
+    /// once — as the recorder does — and opens nothing until the answer.
+    /// Given, the device opens by itself: the pane need not be shown again.
+    func testAccessNotYetAskedIsAskedOnceAndTheDeviceOpensWhenGiven() {
+        let input = FakeInput()
+        input.permission = .notAsked
+        let (source, reports) = make(input)
+        XCTAssertEqual(input.requests, 0, "building the source asks nothing")
+        source.startReceiveAudio()
+        XCTAssertEqual(input.requests, 1)
+        XCTAssertEqual(input.starts, [], "nothing opened before the answer")
+        XCTAssertEqual(reports.events, [])
+        source.startReceiveAudio()
+        XCTAssertEqual(input.requests, 1, "asked once")
+        input.answer(true)
+        XCTAssertEqual(input.starts, ["codec"])
+        XCTAssertEqual(reports.events, [.started])
+        input.deliver([0.1])
+        XCTAssertEqual(reports.samples, [[0.1]])
+    }
+
+    /// Refused at the prompt: the sentence that says where to allow it, and
+    /// nothing opened.
+    func testAccessRefusedAtThePromptSaysWhereToAllowItAndOpensNothing() {
         let input = FakeInput()
         input.permission = .notAsked
         let (source, reports) = make(input)
         source.startReceiveAudio()
-        XCTAssertEqual(input.starts, ["codec"])
-        XCTAssertEqual(reports.events, [.started])
+        input.answer(false)
+        XCTAssertEqual(input.starts, [])
+        XCTAssertEqual(reports.events, [.failed(SoundCardReceiveAudio.accessDeniedReason)])
+        XCTAssertTrue(source.hasFailed)
+    }
+
+    /// Stopped (the pane hidden) before the operator answered: the answer
+    /// opens nothing. Shown again while the prompt is still up, it is not
+    /// asked a second time, and the answer opens the capture that waits.
+    func testAnAnswerAfterTheStopOpensNothingAndAStartWhileAskingAsksNoMore() {
+        let input = FakeInput()
+        input.permission = .notAsked
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        source.stopReceiveAudio()
+        source.startReceiveAudio()
+        XCTAssertEqual(input.requests, 1, "the prompt still up is not raised again")
+        input.answer(true)
+        XCTAssertEqual(input.starts, ["codec"], "the capture that waits opens, once")
+        XCTAssertEqual(reports.events, [.stopped, .started])
+
+        let other = FakeInput()
+        other.permission = .notAsked
+        let (stopped, stoppedReports) = make(other)
+        stopped.startReceiveAudio()
+        stopped.stopReceiveAudio()
+        other.answer(true)
+        XCTAssertEqual(other.starts, [], "an answer after the stop opens nothing")
+        XCTAssertEqual(stoppedReports.events, [.stopped])
+    }
+
+    /// Already allowed, or already refused: never asked.
+    func testAccessAlreadyDecidedIsNeverAsked() {
+        for permission in [AudioInputPermission.allowed, .denied, .restricted] {
+            let input = FakeInput()
+            input.permission = permission
+            let (source, _) = make(input)
+            source.startReceiveAudio()
+            XCTAssertEqual(input.requests, 0, "\(permission)")
+        }
     }
 
     // MARK: The rate

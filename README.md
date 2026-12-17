@@ -790,8 +790,13 @@ decoder two signals. On a K3 that is the main receiver: "Normally, the left
 channel is main receiver audio" (Owner's Manual D10). *Not yet confirmed* for
 any other radio: nothing banked says which channel its line output puts its
 main receiver on, so the first channel is a choice, not a fact (`verified:
-partial`). macOS asks for microphone access the
-first time a sound card is opened, for recordings and RTTY alike.
+partial`). **Microphone access is asked for when you act, never on its
+own:** for recordings when you first record, for RTTY when the RTTY pane
+first shows with an input chosen — never on connecting the radio and never
+while ⌥⌘I steps past devices. Nothing is opened until you answer; *Allow*
+starts the receive audio by itself (no need to hide and show the pane), and
+*Don't Allow* puts the sentence above in the pane. An ad-hoc build loses the
+grant each time it is rebuilt, so this is the usual first run after one.
 
 #### Sending RTTY
 
@@ -2843,7 +2848,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5454 unit tests**, none of which need hardware, a network or a microphone —
+**5459 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

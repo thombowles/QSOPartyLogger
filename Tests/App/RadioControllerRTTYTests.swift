@@ -729,6 +729,59 @@ final class RadioControllerRTTYTests: XCTestCase {
         store.update(showing: false, source: nil, reason: "test over")
     }
 
+    // MARK: Microphone access (final review Important 3)
+
+    /// Not yet asked: connecting and choosing the input ask nothing while
+    /// the pane is hidden. The pane showing — the operator's own act — asks
+    /// once, and access given starts the audio with no hiding and showing.
+    func testAccessIsAskedOnlyWhenThePaneShowsAndTheAudioStartsOnceGiven() {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        input.permission = .notAsked
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        radio.digitalRawMode = "FT8"
+        let store = RTTYStore()
+        follow(store, radio)
+        XCTAssertFalse(radio.rttyPaneShows, "precondition: the pane is hidden")
+        XCTAssertEqual(devices.built, ["codec"], "precondition: the source is built")
+        XCTAssertEqual(input.requests, 0, "no prompt while the pane is hidden")
+
+        radio.digitalRawMode = "RTTY"
+        follow(store, radio)
+        XCTAssertTrue(radio.rttyPaneShows)
+        XCTAssertEqual(input.requests, 1, "asked when the pane shows")
+        XCTAssertEqual(input.starts, [])
+        follow(store, radio)
+        XCTAssertEqual(input.requests, 1, "asked once")
+
+        input.answer(true)
+        XCTAssertEqual(input.starts, ["codec"], "the audio starts by itself")
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
+    /// Refused at the prompt: the pane says where to allow it; nothing opens.
+    func testAccessRefusedAtThePromptPutsItsSentenceInThePane() async {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        input.permission = .notAsked
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        let store = RTTYStore()
+        follow(store, radio)
+        XCTAssertEqual(input.requests, 1)
+        input.answer(false)
+        await drainMain()
+        XCTAssertEqual(input.starts, [])
+        XCTAssertEqual(store.status, .notReady(SoundCardReceiveAudio.accessDeniedReason))
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
     func testADisconnectLetsTheSourceGo() {
         let devices = FakeDevices()
         devices.present = ["codec"]

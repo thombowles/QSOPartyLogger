@@ -24,6 +24,11 @@ protocol AudioInput: AnyObject {
     /// Whether this app may hear audio inputs, as macOS has it now. Read,
     /// never asked: asking shows the operator a prompt.
     var permission: AudioInputPermission { get }
+    /// Ask macOS to ask the operator — the prompt the recorder raises too.
+    /// Called only while `permission` is `.notAsked`, and only from a start
+    /// (the pane showing with an input chosen). `answer` comes once, on any
+    /// thread: true when access was given.
+    func requestPermission(_ answer: @escaping @Sendable (Bool) -> Void)
     /// The device's sample rate as it stands, read without opening anything;
     /// nil when the device is absent.
     func sampleRate(deviceUID: String) -> Double?
@@ -43,7 +48,8 @@ protocol AudioInput: AnyObject {
 /// Microphone — a USB sound card is an audio input like any other).
 enum AudioInputPermission: Sendable {
     case allowed
-    /// Not asked yet: the first open asks the operator.
+    /// Not asked yet: the first start asks the operator, and opens the
+    /// device once access is given.
     case notAsked
     case denied
     /// Set by a profile or Screen Time; the operator may not be able to change it.
@@ -129,6 +135,11 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
     private var resampler: StreamResampler?
     /// A capture still opening when a change was heard: looked at once open.
     private var recheckPending: Int?
+    /// The operator is being asked for microphone access; the answer has
+    /// not come.
+    private var asking = false
+    /// The capture the answer opens: the latest started while asking.
+    private var waitingForAccess: Int?
 
     var onReceiveAudio: (@Sendable ([Float]) -> Void)? {
         get { lock.withLock { _onReceiveAudio } }
@@ -231,13 +242,49 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         switch input.permission {
         case .denied:
             fail(id, Self.accessDeniedReason, log: "microphone access is off for this app")
-            return
         case .restricted:
             fail(id, Self.accessRestrictedReason, log: "microphone access is restricted on this Mac")
-            return
-        case .allowed, .notAsked:
-            break
+        case .notAsked:
+            ask(for: id, reopening: reopening)
+        case .allowed:
+            openDevice(id, reopening: reopening)
         }
+    }
+
+    /// Not yet asked: the operator is asked — once, however many starts
+    /// come while the prompt is up — as the recorder asks before it records
+    /// (final review Important 3). A start is the operator's own act (the
+    /// pane showing with an input chosen), so the prompt never comes from a
+    /// connect or from stepping past devices. The answer opens the capture
+    /// waiting then, if any; one stopped meanwhile stays closed.
+    private func ask(for id: Int, reopening: Bool) {
+        let first: Bool = lock.withLock {
+            waitingForAccess = id
+            defer { asking = true }
+            return !asking
+        }
+        guard first else { return }
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public): asking for microphone access")
+        input.requestPermission { [weak self] granted in self?.accessAnswered(granted, reopening: reopening) }
+    }
+
+    private func accessAnswered(_ granted: Bool, reopening: Bool) {
+        let id: Int? = lock.withLock {
+            asking = false
+            defer { waitingForAccess = nil }
+            guard let id = waitingForAccess, case .starting(id) = state else { return nil }
+            return id
+        }
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public): microphone access \(granted ? "given" : "refused", privacy: .public)\(id == nil ? " — no capture waits" : "", privacy: .public)")
+        guard let id else { return }
+        if granted {
+            openDevice(id, reopening: reopening)
+        } else {
+            fail(id, Self.accessDeniedReason, log: "microphone access was refused at the prompt")
+        }
+    }
+
+    private func openDevice(_ id: Int, reopening: Bool) {
         let rate: Double
         do {
             rate = try input.start(
@@ -484,6 +531,11 @@ final class EngineAudioInput: AudioInput, @unchecked Sendable {
         case .restricted: .restricted
         @unknown default: .denied
         }
+    }
+
+    /// The same request the recorder makes (`VoiceMessagesPane`).
+    func requestPermission(_ answer: @escaping @Sendable (Bool) -> Void) {
+        AVCaptureDevice.requestAccess(for: .audio) { granted in answer(granted) }
     }
 
     func sampleRate(deviceUID: String) -> Double? {
