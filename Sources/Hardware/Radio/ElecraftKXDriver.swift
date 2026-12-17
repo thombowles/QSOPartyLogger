@@ -137,6 +137,17 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     static func parseKY(_ response: String) -> Bool? { ElecraftProtocol.parseKY(response) }
     static func chunks(for text: String) -> [String] { ElecraftProtocol.kyChunks(for: text) }
 
+    /// Why CW is not handed over in DATA, for the operator — the guard in
+    /// `sendInternalKeyerText` said aloud (final review Minor 10).
+    static let cwInDataRefusal = "The radio is in DATA, where its keyer sends text as data, not CW. Change its mode to CW."
+
+    /// In DATA a `KY` packet goes out as data ("use with CW-to-DATA", G5),
+    /// so CW is refused there; nil before the radio has said its mode, as
+    /// the guard below has it.
+    var internalKeyerSendRefusal: String? {
+        lock.withLock { isDataLocked ? Self.cwInDataRefusal : nil }
+    }
+
     func sendInternalKeyerText(_ text: String) {
         let chunks = Self.chunks(for: text)
         guard !chunks.isEmpty else { return }

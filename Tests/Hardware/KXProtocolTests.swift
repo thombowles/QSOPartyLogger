@@ -855,6 +855,20 @@ final class KXTextModemTests: XCTestCase {
         XCTAssertTrue(transport.writtenExcludingPolls.hasSuffix("RX;"), transport.writtenExcludingPolls)
     }
 
+    /// Final review Minor 10: the CW the driver will not hand over in DATA
+    /// is refused in words the app shows, never dropped without one; out of
+    /// DATA, and before the radio has said its mode, nothing is refused.
+    func testCWAskedForInTheDataModeIsRefusedInWords() {
+        let (driver, transport, _, _) = startedKX2()
+        XCTAssertNil(driver.internalKeyerSendRefusal, "the mode not yet known")
+        put(transport)
+        XCTAssertEqual(driver.internalKeyerSendRefusal, ElecraftKXDriver.cwInDataRefusal)
+        XCTAssertEqual(ElecraftKXDriver.cwInDataRefusal,
+                       "The radio is in DATA, where its keyer sends text as data, not CW. Change its mode to CW.")
+        inCW(transport)
+        XCTAssertNil(driver.internalKeyerSendRefusal)
+    }
+
     /// G5's `TX`: "TX command is ignored in these modes" (FSK D, PSK D).
     func testTXIsNeverWrittenForText() {
         let (driver, transport, later, _) = startedKX2()

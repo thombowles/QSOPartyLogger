@@ -1333,7 +1333,10 @@ There is nothing to wire and no sound card to choose.**
   the radio decoded before it, and is dropped rather than shown as new.
 - **Characters.** The radio is handed only letters, figures, the space and
   `/ ? . , -`, and the Messages editor names anything else as left out.
-- **CW and RTTY.** CW is not sent while the radio is in DATA, and a
+- **CW and RTTY.** CW is not sent while the radio is in DATA — a CW
+  F-key there leaves the radio alone and the radio bar says *CW message not
+  sent*, with the reason: *The radio is in DATA, where its keyer sends text
+  as data, not CW. Change its mode to CW.* — and a
   message's text is handed over only in FSK D. If the radio leaves FSK D
   mid-message, the app hands it nothing more, writes `RX;` (not the `^D`
   Esc sends, which would go in a `KY` to a radio no longer in FSK D), and
@@ -2848,7 +2851,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5460 unit tests**, none of which need hardware, a network or a microphone —
+**5461 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
