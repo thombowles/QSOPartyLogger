@@ -95,10 +95,17 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         session.start(
             transport: transport,
             setup: ElecraftProtocol.setupCommands,
-            pollCommands: ElecraftProtocol.pollCommands
-        ) { [weak self] response in
-            self?.handle(response: response)
+            pollCommands: ElecraftProtocol.pollCommands,
+            polls: polls
+        ) { [weak self] reply in
+            self?.handle(reply: reply)
         }
+    }
+
+    /// Write the poll now, as the timer does (tests built with `polls:
+    /// false` say when the radio is asked).
+    func pollNow() {
+        session.pollNow()
     }
 
     func stop() {
@@ -114,6 +121,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         discardNextText = false
         keyed = false
         ifSincePacket = false
+        packetPlace = 0
         textPlay = nil
         lastState = nil
         lastWPM = nil
@@ -273,7 +281,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     // not this radio's to edit in this commit. What differs: the sub-mode is
     // `IF`'s field `d`, so an `IF` alone is a fresh mode read (no `DT;`), and
     // the K3's CW is keyed on a line, so the packet queue is the modem's
-    // alone. A later `elecraft:` commit may fold the two into one.
+    // alone. A later `elecraft:` commit may fold the two into one. Both
+    // read each reply against the query it answers (`ElecraftReply`), so a
+    // reply the radio gave before the last packet reached it releases,
+    // shortens and ends nothing; a fix to either belongs in both.
 
     /// Held across every decision about the text queue and its writes and
     /// reports — a reply, a send, Esc, a timer — so a packet is never written
@@ -285,12 +296,16 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     typealias After = @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
 
     private let after: After
+    /// Whether the session polls on its timer; off only in tests.
+    private let polls: Bool
 
-    /// `after` runs work later; tests hold it and run it themselves.
+    /// `after` runs work later; tests hold it and run it themselves, and
+    /// pass `polls: false` to write each poll themselves (`pollNow`).
     init(after: @escaping After = { delay, work in
         DispatchQueue.global().asyncAfter(deadline: .now() + delay, execute: work)
-    }) {
+    }, polls: Bool = true) {
         self.after = after
+        self.polls = polls
     }
 
     /// Never started this long after the first packet: the radio took the
@@ -368,6 +383,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     /// An `IF` — mode and sub-mode both — has been read since the last
     /// packet went: the mode the next packet is gated on is newer than it.
     private var ifSincePacket = false
+    /// The session's place of the last packet's write (or of the first mode
+    /// read a message asks for): a reply is about the radio as it is now
+    /// only if it answers a query written after it.
+    private var packetPlace = 0
     /// Counts accepted messages, so a timer of one never ends another.
     private var textGeneration = 0
 
@@ -472,7 +491,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         }
         let generation = accepted
         updateExtraPoll()
-        session.write(Self.cmdFreshModeThenRoom)
+        let place = session.write(Self.cmdFreshModeThenRoom)
+        lock.withLock { packetPlace = place }
         after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
         armBound(generation: generation, arm: 0, delay: bound)
     }
@@ -485,9 +505,12 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     }
 
     /// Hand the next packet over — only in FSK D, and only after an `IF`
-    /// newer than the packet before it, so when the operator changes mode
-    /// mid-message at most the packet already handed over goes out in the
-    /// new one. A `KY0;` with no such read before it releases nothing.
+    /// and a `KY0;` newer than the packet before it: each the answer to a
+    /// query written after that packet (`ElecraftReply`; the radio answers
+    /// in the order asked). A poll already on its way when a packet went
+    /// releases nothing, however late it is answered — so when the operator
+    /// changes mode mid-message at most the packet already handed over goes
+    /// out in the new one.
     private func pump() {
         sequence.lock()
         defer { sequence.unlock() }
@@ -516,7 +539,9 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         textPlay = current
         let bound = (current.generation, current.boundArm, boundLocked(current))
         lock.unlock()
-        session.write(ElecraftProtocol.cmdSendText(chunk) + (more ? Self.cmdFreshModeThenRoom : ""))
+        let place = session.write(ElecraftProtocol.cmdSendText(chunk) + (more ? Self.cmdFreshModeThenRoom : ""))
+        // Under `sequence`, so no reply is read before the place is known.
+        lock.withLock { packetPlace = place }
         armBound(generation: bound.0, arm: bound.1, delay: bound.2)
     }
 
@@ -601,7 +626,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         }
     }
 
-    private func handleTQ(_ isKeyed: Bool) {
+    /// `afterPacket`: the `TQ;` was written after the last packet. One asked
+    /// before it may start a message, never end one — the packet may still
+    /// be in the radio.
+    private func handleTQ(_ isKeyed: Bool, afterPacket: Bool) {
         sequence.lock()
         defer { sequence.unlock() }
         lock.lock()
@@ -614,12 +642,16 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         }
         lock.unlock()
         if let started { onTextSendEvent?(started, .started) }
-        if !isKeyed {
+        if !isKeyed, afterPacket {
             endText(write: nil, if: { $0.started && $0.emptySeen && self.handedOverLocked }) { _ in .finished }
         }
     }
 
-    private func handleTB(pending: Int, text: String) {
+    /// `afterPacket`: the `TB;` was written after the last packet. A count
+    /// the radio gave before that packet reached it says nothing of the
+    /// packet, so it may keep or raise what the radio is taken to hold,
+    /// never lower it, and an empty buffer then is not the end.
+    private func handleTB(pending: Int, text: String, afterPacket: Bool) {
         sequence.lock()
         defer { sequence.unlock() }
         lock.lock()
@@ -632,12 +664,13 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
                     started = current.play
                 }
                 current.emptySeen = false
-            } else if current.started, handedOverLocked {
+            } else if current.started, handedOverLocked, afterPacket {
                 current.emptySeen = true
             }
             // Progress: the radio holds fewer (or, from a reply in flight,
             // more) characters than last thought — armed again from now.
-            let holds = pending < 9 ? pending : max(current.radioHolds, 9)
+            let reported = pending < 9 ? pending : max(current.radioHolds, 9)
+            let holds = afterPacket ? reported : max(current.radioHolds, reported)
             if holds != current.radioHolds {
                 current.radioHolds = holds
                 current.boundArm += 1
@@ -731,10 +764,14 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     // MARK: RX plumbing
 
-    private func handle(response: String) {
+    private func handle(reply: ElecraftReply) {
         // One reply at a time, against sends, Esc and the timers.
         sequence.lock()
         defer { sequence.unlock() }
+        let response = reply.text
+        // Whether the radio said this after the last packet reached it —
+        // the query it answers was written after that packet.
+        let afterPacket = lock.withLock { reply.isAfter(packetPlace) }
         if let state = ElecraftProtocol.parseIF(response) {
             // `parseIF` read the mode digit at [29]; the sub-mode is [34].
             // A change in either changes what `rttyDialRelation` states, so
@@ -746,8 +783,10 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             lastState = state
             lastModeDigit = digit
             lastSubMode = subMode
-            // A new mode read, sub-mode and all: the next packet may go on it.
-            ifSincePacket = true
+            // A new mode read, sub-mode and all, asked after the last packet:
+            // the next packet may go on it. One asked before the packet is
+            // still the mode (above), but releases nothing.
+            if afterPacket { ifSincePacket = true }
             lock.unlock()
             // A message out of FSK D ends here, before anything else is said.
             checkTextAgainstMode()
@@ -784,17 +823,19 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             return
         }
         if let pair = ElecraftProtocol.parseTB(response) {
-            handleTB(pending: pair.pending, text: pair.text)
+            handleTB(pending: pair.pending, text: pair.text, afterPacket: afterPacket)
             return
         }
         if let isKeyed = ElecraftProtocol.parseTQ(response) {
-            handleTQ(isKeyed)
+            handleTQ(isKeyed, afterPacket: afterPacket)
             return
         }
         if let full = ElecraftProtocol.parseKY(response) {
             // Room: hand over the next packet. Full: wait — `KY;` rides on
-            // the poll while a message is out, so a wait always ends.
-            if !full { pump() }
+            // the poll while a message is out, so a wait always ends. Room
+            // asked about before the last packet says nothing of the room
+            // after it.
+            if !full, afterPacket { pump() }
             return
         }
         if let wpm = ElecraftProtocol.parseKS(response) {

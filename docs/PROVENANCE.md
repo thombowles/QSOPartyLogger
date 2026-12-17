@@ -1811,7 +1811,12 @@ open questions 5–12 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
   all modes except direct data, i.e. FSK-D and PSK-D" — so `TX;` is never
   written for text; `RX` "Terminates transmit in all modes"; `MD` "9
   (DATA-REV)" and note 2's "AFSK A/FSK D" pair — DATA-REV refused; `KS`
-  "008-050" — the bound's slowest speed.
+  "008-050" — the bound's slowest speed. Every reply is read against the
+  query it answers (the radio answers in the order asked): a packet is
+  released only by an `IF` and a `KY0;` asked after the packet before it,
+  and a `TB` or `TQ` asked before the last packet can neither lower the
+  count the bound covers nor end the message (review Important 1 and Minor
+  3, 2026-12-17).
 - **K3 Owner's Manual, Rev. D10**
   ([`k3_owners_d10_data_excerpts.txt`](research/k3_owners_d10_data_excerpts.txt)):
   "FSK D is identical to AFSK A, except that Direct modulation is used, via

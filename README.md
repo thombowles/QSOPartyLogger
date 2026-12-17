@@ -1585,11 +1585,12 @@ radio: hold **DATA MD** and check the data rate on VFO A is **45**; hold
 **TEXT DEC** and select **ON** (a **T** appears under the DATA icon — the app
 does not turn decode on); hold **PITCH** and choose mark 2125, shift 170.
 The pane's messages go to the radio as text in packets of 24 characters or
-fewer, each only after a fresh mode read (`IF;KY;`), and the radio keys
+fewer, each only after a fresh mode read (`IF;KY;`) asked after the packet
+before it, and the radio keys
 itself — the app never writes `TX;` for them. The decode is read with `TB;`,
 only while the pane shows (never `TT1;`, which a P3 between the Mac and the
 radio would break). A message ends when the radio's buffer is empty and it is
-back in receive — the K3 idles keyed "for about 4 seconds" after the last
+back in receive, each asked after the last packet went — the K3 idles keyed "for about 4 seconds" after the last
 character (D10), so the end is read late by that much. Esc sends the radio's
 end-of-text (`^D`) and `RX;`. The radio is handed only letters, figures, the
 space and `/ ? . , -`. Outside FSK D the pane withholds itself with *The
@@ -2787,7 +2788,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5428 unit tests**, none of which need hardware, a network or a microphone —
+**5431 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

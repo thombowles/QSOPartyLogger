@@ -47,7 +47,9 @@ final class K3TextModemTests: XCTestCase {
     private func startedK3() -> (ElecraftK3Driver, MockSerialTransport, Later, Heard) {
         let later = Later()
         let heard = Heard()
-        let driver = ElecraftK3Driver(after: { later.add($0, $1) })
+        // No poll timer: each poll is written by the test (`pollNow`), so
+        // which replies answer which queries is the test's to say.
+        let driver = ElecraftK3Driver(after: { later.add($0, $1) }, polls: false)
         let transport = MockSerialTransport()
         driver.onTextSendEvent = { heard.add($0, $1) }
         driver.onTextReceived = { heard.add($0) }
@@ -585,6 +587,109 @@ final class K3TextModemTests: XCTestCase {
         later.run((later.count - 1)..<later.count)
         guard case .failed(let words) = heard.events.last?.event else { return XCTFail("\(heard.events)") }
         XCTAssertFalse(words.isEmpty)
+    }
+
+    // MARK: Replies made before the last packet reached the radio
+
+    /// The radio's answers to the poll while a message is out,
+    /// `IF;KS;IC;KY;TB;TQ;`, in its order (no `IC`: its reply is binary,
+    /// and nothing here reads it).
+    private func answerPoll(_ transport: MockSerialTransport, room: Bool = true, tb: String, tq: String) {
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("KS012;")
+        transport.inject(room ? "KY0;" : "KY1;")
+        transport.inject(tb)
+        transport.inject(tq)
+    }
+
+    /// Wire order, keyer speed 12, 59 characters (the review's case, on
+    /// the K3's copy of the KX machinery): packet 2's tail says the buffer
+    /// is full; a poll written after packet 2 then finds room and its `KY0;`
+    /// hands over the last packet. That poll's `TB800;` (eight to send) was
+    /// answered before the last packet reached the radio, so it says
+    /// nothing of it: the bound still covers the eight and the packet after
+    /// them. Only a `TB` asked after the packet may lower it.
+    func testATBAnsweredBeforeTheLastPacketNeverShortensTheBound() {
+        let (driver, transport, later, _) = startedK3()
+        put(transport)
+        transport.inject("KS012;")
+        driver.sendText(sixtyCharacters, play: 30)
+        release(transport)                                  // packet 1, then IF;KY;
+        transport.inject("TQ1;")
+        release(transport)                                  // packet 2, then IF;KY;
+        driver.pollNow()                                    // asked after packet 2
+        transport.inject(ifReply(mode: "6"))                // packet 2's tail: full
+        transport.inject("KY1;")
+        XCTAssertEqual(packets(transport.allWritten).count, 2)
+        transport.inject(ifReply(mode: "6"))                // the poll: room, the last packet goes…
+        transport.inject("KS012;")
+        transport.inject("KY0;")
+        let sent = packets(transport.allWritten)
+        XCTAssertEqual(sent.count, 3)
+        transport.inject("TB800;")                          // …and then its TB, asked before it
+        transport.inject("TQ1;")
+        let held = String(sixtyCharacters.suffix(8 + (sent.last?.count ?? 0)))
+        let needed = ElecraftK3Driver.textBound(remaining: held, wpm: 12)
+        XCTAssertGreaterThanOrEqual(later.delays.last ?? 0, needed,
+                                    "a TB asked before the last packet cannot shorten the bound below the packet")
+
+        driver.pollNow()                                    // asked after the last packet
+        answerPoll(transport, tb: "TB900;", tq: "TQ1;")
+        XCTAssertGreaterThanOrEqual(later.delays.last ?? 0, needed, "nine or more is not news")
+
+        driver.pollNow()
+        answerPoll(transport, tb: "TB500;", tq: "TQ1;")
+        XCTAssertEqual(later.delays.last ?? 0,
+                       ElecraftK3Driver.textBound(remaining: String(sixtyCharacters.suffix(5)), wpm: 12),
+                       accuracy: 0.000_1, "a TB asked after the last packet is progress")
+    }
+
+    /// The same order, with the radio dropped between packets: the poll's
+    /// `TB000;` and `TQ0;` were answered before the last packet reached the
+    /// radio, so they cannot end the message while that packet is in it.
+    /// The `TB000;` and `TQ0;` of a poll asked after it do.
+    func testAnEndReadBeforeTheLastPacketDoesNotEndTheMessage() {
+        let (driver, transport, _, heard) = startedK3()
+        put(transport)
+        transport.inject("KS012;")
+        driver.sendText(sixtyCharacters, play: 31)
+        release(transport)
+        transport.inject("TQ1;")
+        release(transport)
+        driver.pollNow()
+        transport.inject(ifReply(mode: "6"))
+        transport.inject("KY1;")
+        answerPoll(transport, tb: "TB000;", tq: "TQ0;")   // the last packet goes on its KY0;
+        XCTAssertEqual(packets(transport.allWritten).count, 3)
+        XCTAssertEqual(heard.events.map(\.event), [.started],
+                       "an empty buffer read before the last packet is not the end of it")
+
+        driver.pollNow()
+        answerPoll(transport, tb: "TB500;", tq: "TQ1;")
+        XCTAssertEqual(heard.events.map(\.event), [.started])
+        driver.pollNow()
+        answerPoll(transport, tb: "TB000;", tq: "TQ0;")
+        XCTAssertEqual(heard.events.map(\.event), [.started, .finished])
+        XCTAssertFalse(transport.allWritten.contains("\u{04}"), "the terminate is never written")
+    }
+
+    /// Review Minor 3: a poll written after packet 1 but before packet 2 is
+    /// answered after packet 2 went; its `IF` and `KY0;` say nothing of the
+    /// mode or the room after packet 2, so they release nothing. Packet 2's
+    /// own tail does.
+    func testAPollAskedBeforeAPacketReleasesNothingAfterIt() {
+        let (driver, transport, _, _) = startedK3()
+        put(transport)
+        driver.sendText(sixtyCharacters, play: 32)
+        release(transport)                                  // packet 1, then IF;KY;
+        driver.pollNow()                                    // asked after packet 1
+        release(transport)                                  // packet 1's tail: packet 2 goes
+        XCTAssertEqual(packets(transport.allWritten).count, 2)
+        answerPoll(transport, tb: "TB500;", tq: "TQ1;")     // the poll, answered after packet 2
+        XCTAssertEqual(packets(transport.allWritten).count, 2,
+                       "a mode read asked before packet 2 does not release packet 3")
+        release(transport)                                  // packet 2's tail
+        XCTAssertEqual(packets(transport.allWritten).count, 3)
     }
 
     /// Ended by the bound with the radio's own terminate — "^D (EOT, ASCII
