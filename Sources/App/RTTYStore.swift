@@ -197,18 +197,30 @@ final class RTTYStore {
         case audio(any ReceiveAudioSource, tones: RTTYTones)
 
         /// The object's identity and the tones: the same object offered
-        /// with other tones is another receiver.
+        /// with other tones is another receiver. The key holds the object,
+        /// so while any key to it is kept (the store keeps a failed one's)
+        /// no new source can be built at its address and taken for it.
         var key: AnyHashable {
             switch self {
             case .audio(let source, let tones):
-                AnyHashable(AudioKey(object: ObjectIdentifier(source), mark: tones.mark, space: tones.space))
+                AnyHashable(AudioKey(object: source, mark: tones.mark, space: tones.space))
             }
         }
 
         private struct AudioKey: Hashable {
-            let object: ObjectIdentifier
+            let object: AnyObject
             let mark: Double
             let space: Double
+
+            static func == (a: AudioKey, b: AudioKey) -> Bool {
+                a.object === b.object && a.mark == b.mark && a.space == b.space
+            }
+
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(ObjectIdentifier(object))
+                hasher.combine(mark)
+                hasher.combine(space)
+            }
         }
     }
 

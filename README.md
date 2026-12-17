@@ -719,10 +719,28 @@ settles them:
 stream of its own — a K3, a K3S, a QMX — will be heard through a sound-card
 input you pick; nothing offers it yet. The capture is the app's, not the
 radio driver's: it opens only while the pane shows, keys nothing, and is never
-the Mac's default input, because the Mac's microphone is never the radio. If
-the device is not connected, comes up at another sample rate than it reported,
-or goes away mid-contest (a USB codec unplugged), the pane says so in words
-and the capture stops. **Only the device's first channel is decoded** — a
+the Mac's default input, because the Mac's microphone is never the radio.
+When the capture cannot run the pane says why, in one of these sentences, and
+the capture stops (the device's own name and CoreAudio's detail go to the
+log, category `rtty`):
+
+- *The audio device for the radio's receive audio is not connected.*
+- *The radio's receive audio device went away.* — the device itself reported
+  it was gone mid-contest (a USB codec unplugged, a hub reset).
+- *The radio's receive audio device is connected but would not open for
+  listening.*
+- *The device chosen for the radio's receive audio has no input — choose the
+  one the radio's audio goes into.*
+- *The radio's receive audio device could not be opened.* — anything else.
+- *This app may not hear audio inputs. Allow it in System Settings › Privacy &
+  Security › Microphone, then show the pane again.* (or, where a profile or
+  Screen Time restricts it, that audio inputs are restricted on this Mac).
+
+Anything else that changes under the capture is not a loss: another device
+appearing (headphones connecting), or the device's sample rate being changed
+(in Audio MIDI Setup or by another program), reopens the capture by itself
+and decoding carries on; audio at a rate other than the one the device had
+when the pane opened is converted to it. **Only the device's first channel is decoded** — a
 stereo line output may carry two receivers, and mixing them would hand the
 decoder two signals. *Not yet confirmed:* nothing banked says which channel a
 radio's line output puts its main receiver on, so the first channel is a
@@ -2432,7 +2450,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5172 unit tests**, none of which need hardware, a network or a microphone —
+**5184 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

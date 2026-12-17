@@ -104,6 +104,18 @@ final class RTTYStoreTests: XCTestCase {
         XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
     }
 
+    /// A key outlives its source — the store keeps the failed one's — so a
+    /// new source must never be taken for a freed one that lay at the same
+    /// address, or it would never be started.
+    func testAFreedSourcesKeyIsNeverANewOnes() {
+        var previous: AnyHashable?
+        for _ in 0..<500 {
+            let key = RTTYStore.Source.audio(FakeAudio(), tones: .lowerSideband).key
+            if let previous { XCTAssertNotEqual(key, previous) }
+            previous = key
+        }
+    }
+
     func testAHiddenPaneStartsNothing() {
         let driver = Driver()
         let store = RTTYStore()

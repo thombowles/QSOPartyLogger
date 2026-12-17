@@ -3,23 +3,31 @@ import XCTest
 
 /// Receive audio from a sound card the operator picks (Article 11, "RTTY", as
 /// amended 2026-12-17): the device is opened once when asked and never at
-/// build time, its samples are passed on as they arrive, and every way it
-/// fails — absent, at another rate, gone mid-contest — is said in words and
-/// stops the capture. Driven by a fake input: no audio device is opened.
+/// build time, its samples are passed on as they arrive at the rate promised,
+/// and every way it fails — absent, refusing, with no input, access off, gone
+/// mid-contest — is said in fixed words and stops the capture. A change that
+/// is not the device going (another device appearing, the device's rate
+/// moving) restarts the capture and says nothing. Driven by a fake input: no
+/// audio device is opened and no permission is asked for.
 final class SoundCardReceiveAudioTests: XCTestCase {
 
     /// Stands in for `EngineAudioInput`.
     final class FakeInput: AudioInput, @unchecked Sendable {
         private let lock = NSLock()
+        var permission: AudioInputPermission = .allowed
         /// What `sampleRate(deviceUID:)` answers; nil = the device is absent.
         var rateAtInit: Double? = 48_000
-        /// What `start` returns; nil = it throws, the device not found.
+        /// What `start` returns; nil = it throws `failure`.
         var rateAtStart: Double? = 48_000
+        var failure: any Error = AudioInputError.deviceNotFound("AppleUSBAudioEngine:codec")
+        /// Fired from inside `start`, before it returns — a change that
+        /// arrives while the capture is still opening.
+        var changeDuringStart: AudioInputChange?
         private(set) var rateQueries: [String] = []
         private(set) var starts: [String] = []
         private(set) var stops = 0
         private var onSamples: (@Sendable ([Float]) -> Void)?
-        private var onLost: (@Sendable (String) -> Void)?
+        private var onChange: (@Sendable (AudioInputChange) -> Void)?
 
         func sampleRate(deviceUID: String) -> Double? {
             lock.withLock { rateQueries.append(deviceUID) }
@@ -27,12 +35,16 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         }
 
         func start(deviceUID: String, onSamples: @escaping @Sendable ([Float]) -> Void,
-                   onLost: @escaping @Sendable (String) -> Void) throws -> Double {
+                   onChange: @escaping @Sendable (AudioInputChange) -> Void) throws -> Double {
             lock.withLock { starts.append(deviceUID) }
-            guard let rateAtStart else { throw AudioInputError.deviceNotFound(deviceUID) }
+            guard let rateAtStart else { throw failure }
             lock.withLock {
                 self.onSamples = onSamples
-                self.onLost = onLost
+                self.onChange = onChange
+            }
+            if let change = changeDuringStart {
+                changeDuringStart = nil
+                onChange(change)
             }
             return rateAtStart
         }
@@ -41,7 +53,7 @@ final class SoundCardReceiveAudioTests: XCTestCase {
 
         /// What the device delivers, whether or not the capture still wants it.
         func deliver(_ samples: [Float]) { lock.withLock { onSamples }?(samples) }
-        func lose(_ why: String) { lock.withLock { onLost }?(why) }
+        func change(_ change: AudioInputChange) { lock.withLock { onChange }?(change) }
     }
 
     /// What the source reported, from any thread.
@@ -103,6 +115,8 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         XCTAssertEqual(reports.samples, [[0.1, 0.2], [0.3]])
     }
 
+    // MARK: Failing to open, in fixed words
+
     func testAMissingDeviceFailsWithWords() {
         let input = FakeInput()
         input.rateAtStart = nil
@@ -115,27 +129,148 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         XCTAssertEqual(reports.samples, [])
     }
 
-    func testARateOtherThanTheOnePromisedFailsWithWords() {
+    /// Present, but it would not be made the capture's device: not "not
+    /// connected", which would claim what is not so.
+    func testADeviceThatRefusesToBeSelectedSaysSo() {
+        let input = FakeInput()
+        input.rateAtStart = nil
+        input.failure = AudioInputError.deviceRefused("AppleUSBAudioEngine:codec", -10851)
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        XCTAssertEqual(reports.events, [.failed(SoundCardReceiveAudio.refusedReason)])
+        XCTAssertEqual(SoundCardReceiveAudio.refusedReason,
+                       "The radio's receive audio device is connected but would not open for listening.")
+    }
+
+    func testADeviceWithNoInputSaysSo() {
+        let input = FakeInput()
+        input.rateAtStart = nil
+        input.failure = AudioInputError.noInput("AppleUSBAudioEngine:codec")
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        XCTAssertEqual(reports.events, [.failed(SoundCardReceiveAudio.noInputReason)])
+        XCTAssertEqual(SoundCardReceiveAudio.noInputReason,
+                       "The device chosen for the radio's receive audio has no input — choose the one the radio's audio goes into.")
+    }
+
+    /// Whatever else went wrong is said in one fixed sentence: never the
+    /// device's UID, never CoreAudio's own text.
+    func testAnyOtherFailureIsOneFixedSentence() {
+        let input = FakeInput()
+        input.rateAtStart = nil
+        input.failure = NSError(domain: "com.apple.coreaudio.avfaudio", code: -10868)
+        let (source, reports) = make(input, uid: "AppleUSBAudioEngine:codec")
+        source.startReceiveAudio()
+        XCTAssertEqual(reports.events, [.failed(SoundCardReceiveAudio.couldNotOpenReason)])
+        XCTAssertEqual(SoundCardReceiveAudio.couldNotOpenReason,
+                       "The radio's receive audio device could not be opened.")
+        for event in reports.events {
+            guard case .failed(let words) = event else { continue }
+            XCTAssertFalse(words.contains("AppleUSBAudioEngine"))
+            XCTAssertFalse(words.contains("-10868"))
+        }
+    }
+
+    /// Access off: the device is never opened, and the words say where to
+    /// turn it on. Read, never asked — asking shows a prompt.
+    func testMicrophoneAccessOffSaysWhereToAllowItAndOpensNothing() {
+        let input = FakeInput()
+        input.permission = .denied
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        XCTAssertEqual(input.starts, [])
+        XCTAssertEqual(reports.events, [.failed(SoundCardReceiveAudio.accessDeniedReason)])
+        XCTAssertEqual(SoundCardReceiveAudio.accessDeniedReason,
+                       "This app may not hear audio inputs. Allow it in System Settings › Privacy & Security › Microphone, then show the pane again.")
+
+        let restricted = FakeInput()
+        restricted.permission = .restricted
+        let (other, otherReports) = make(restricted)
+        other.startReceiveAudio()
+        XCTAssertEqual(restricted.starts, [])
+        XCTAssertEqual(otherReports.events, [.failed(SoundCardReceiveAudio.accessRestrictedReason)])
+    }
+
+    /// Not yet asked: the device is opened, and macOS asks the operator.
+    func testAccessNotYetAskedOpensTheDevice() {
+        let input = FakeInput()
+        input.permission = .notAsked
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        XCTAssertEqual(input.starts, ["codec"])
+        XCTAssertEqual(reports.events, [.started])
+    }
+
+    // MARK: The rate
+
+    /// A device that opens at a rate other than the one promised is heard
+    /// anyway, converted to the promised rate — nothing for the operator to do.
+    func testARateOtherThanTheOnePromisedIsConvertedToIt() {
         let input = FakeInput()
         input.rateAtInit = 44_100
         input.rateAtStart = 48_000
         let (source, reports) = make(input)
         source.startReceiveAudio()
-        XCTAssertEqual(reports.events, [.failed(
-            "The radio's receive audio device changed its sample rate (48000 Hz, was 44100). Show the pane again to use it.")])
-        XCTAssertEqual(input.stops, 1)
-        input.deliver([0.1])
-        XCTAssertEqual(reports.samples, [])
+        XCTAssertEqual(reports.events, [.started])
+        XCTAssertEqual(input.stops, 0)
+        input.deliver([Float](repeating: 0.5, count: 4800))
+        let delivered = reports.samples.reduce(0) { $0 + $1.count }
+        XCTAssertEqual(Double(delivered), 4410, accuracy: 2)
     }
 
+    /// The device's rate moved under a running capture: it is opened again at
+    /// the new rate and decoding goes on at the promised one, unannounced.
+    func testARateChangeRestartsTheCaptureAndKeepsTheRatePromised() {
+        let input = FakeInput()
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        input.rateAtInit = 44_100
+        input.rateAtStart = 44_100
+        input.change(.sampleRateChanged)
+        XCTAssertEqual(reports.events, [.started])
+        XCTAssertEqual(input.starts.count, 2)
+        XCTAssertEqual(input.stops, 1)
+        XCTAssertEqual(source.receiveSampleRate, 48_000)
+        input.deliver([Float](repeating: 0.5, count: 4410))
+        let delivered = reports.samples.reduce(0) { $0 + $1.count }
+        XCTAssertEqual(Double(delivered), 4800, accuracy: 2)
+    }
+
+    /// A tone keeps its shape through the conversion, block after block.
+    func testTheConversionFollowsAToneAcrossBlocks() {
+        let from = 44_100.0, to = 48_000.0, hz = 2125.0
+        let tone = (0..<44_100).map { Float(sin(2 * .pi * hz * Double($0) / from)) }
+        let whole = StreamResampler(from: from, to: to)
+        let once = whole.process(tone)
+        let pieces = StreamResampler(from: from, to: to)
+        var inPieces: [Float] = []
+        var n = 0
+        for size in [1, 7, 512, 1000, 3] where n < tone.count {
+            inPieces += pieces.process(Array(tone[n..<min(tone.count, n + size)]))
+            n += size
+        }
+        inPieces += pieces.process(Array(tone[n...]))
+        XCTAssertEqual(inPieces.count, once.count, "the blocks it comes in change nothing")
+        let apart = zip(inPieces, once).map { abs($0 - $1) }.max() ?? 0
+        XCTAssertLessThan(apart, 1e-4, "beyond the rounding of where each sample falls")
+        XCTAssertEqual(Double(once.count), 48_000, accuracy: 2)
+        var worst: Float = 0
+        for (i, value) in once.enumerated() {
+            worst = max(worst, abs(value - Float(sin(2 * .pi * hz * Double(i) / to))))
+        }
+        XCTAssertLessThan(worst, 0.02)
+    }
+
+    // MARK: The device going, and a change that is not that
+
     /// Review Focus 1: a USB codec unplugged mid-contest.
-    func testADeviceThatGoesAwayFailsOnceAndStopsTheCapture() {
+    func testADeviceThatDiesIsReportedOnceAndStopsTheCapture() {
         let input = FakeInput()
         let (source, reports) = make(input)
         source.startReceiveAudio()
         input.deliver([0.1])
-        input.lose("configuration changed")
-        input.lose("configuration changed")
+        input.change(.deviceGone)
+        input.change(.deviceGone)
         XCTAssertEqual(reports.events, [.started, .failed("The radio's receive audio device went away.")])
         XCTAssertEqual(input.stops, 1)
         input.deliver([0.2])
@@ -144,6 +279,42 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         source.stopReceiveAudio()
         XCTAssertEqual(input.stops, 1)
         XCTAssertEqual(reports.events.count, 2)
+    }
+
+    /// Headphones connecting, another program's output appearing: the
+    /// engine's configuration changed, the chosen device did not go. The
+    /// capture is opened again and nothing is said.
+    func testAnUnrelatedChangeIsNotALoss() {
+        let input = FakeInput()
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        input.change(.engineReconfigured)
+        XCTAssertEqual(reports.events, [.started])
+        XCTAssertEqual(input.starts.count, 2)
+        input.deliver([0.4])
+        XCTAssertEqual(reports.samples, [[0.4]])
+    }
+
+    /// The engine stopped and, looked at again, the device is not there.
+    func testAChangeThatLeavesTheDeviceAbsentIsALoss() {
+        let input = FakeInput()
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        input.rateAtInit = nil
+        input.change(.engineReconfigured)
+        XCTAssertEqual(reports.events, [.started, .failed(SoundCardReceiveAudio.wentAwayReason)])
+        XCTAssertEqual(input.starts.count, 1)
+    }
+
+    /// A change heard while the capture was still opening is looked at once
+    /// it is open.
+    func testAChangeDuringTheStartIsLookedAtOnceOpen() {
+        let input = FakeInput()
+        input.changeDuringStart = .engineReconfigured
+        let (source, reports) = make(input)
+        source.startReceiveAudio()
+        XCTAssertEqual(reports.events, [.started])
+        XCTAssertEqual(input.starts.count, 2)
     }
 
     func testStoppingStopsTheCaptureAndReportsStopped() {
@@ -170,8 +341,25 @@ final class SoundCardReceiveAudioTests: XCTestCase {
         let (source, reports) = make(input)
         source.startReceiveAudio()
         source.stopReceiveAudio()
-        input.lose("configuration changed")
+        input.change(.deviceGone)
+        input.change(.engineReconfigured)
         XCTAssertEqual(reports.events, [.started, .stopped])
+        XCTAssertEqual(input.stops, 1)
+        XCTAssertEqual(input.starts.count, 1)
+    }
+
+    /// A source let go while its capture runs closes the device.
+    func testASourceFreedWhileRunningStopsTheCapture() {
+        let input = FakeInput()
+        var source: SoundCardReceiveAudio? = SoundCardReceiveAudio(deviceUID: "codec", input: input)
+        source?.startReceiveAudio()
+        XCTAssertEqual(input.stops, 0)
+        source = nil
+        XCTAssertEqual(input.stops, 1)
+        // One never started is freed without touching the device.
+        var idle: SoundCardReceiveAudio? = SoundCardReceiveAudio(deviceUID: "codec", input: input)
+        XCTAssertNotNil(idle)
+        idle = nil
         XCTAssertEqual(input.stops, 1)
     }
 }

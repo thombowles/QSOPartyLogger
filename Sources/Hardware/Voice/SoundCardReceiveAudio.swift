@@ -1,5 +1,5 @@
 import Foundation
-import AVFAudio
+import AVFoundation
 import CoreAudio
 import os
 
@@ -21,47 +21,84 @@ import os
 /// The capture side of a sound card, behind a protocol so everything worth
 /// deciding is decided in `SoundCardReceiveAudio` and tested against a fake.
 protocol AudioInput: AnyObject {
+    /// Whether this app may hear audio inputs, as macOS has it now. Read,
+    /// never asked: asking shows the operator a prompt.
+    var permission: AudioInputPermission { get }
     /// The device's sample rate as it stands, read without opening anything;
     /// nil when the device is absent.
     func sampleRate(deviceUID: String) -> Double?
     /// Open the device and deliver its first channel's samples as they arrive
-    /// (any thread). `onLost` fires when the device goes away or its
-    /// configuration changes under the capture, with what was seen, for the
-    /// log. Returns the rate the samples really arrive at. Throws
-    /// `AudioInputError.deviceNotFound` when the device is absent.
+    /// (any thread). `onChange` says what changed under the open capture
+    /// (any thread, never from inside a CoreAudio callback, and only once the
+    /// capture is running). Returns the rate the samples really arrive at.
+    /// Throws an `AudioInputError` when the device is absent, refuses to be
+    /// the capture's device, or has no input; anything else as it comes.
     func start(deviceUID: String, onSamples: @escaping @Sendable ([Float]) -> Void,
-               onLost: @escaping @Sendable (String) -> Void) throws -> Double
+               onChange: @escaping @Sendable (AudioInputChange) -> Void) throws -> Double
+    /// Close the device, if open. Idempotent.
     func stop()
 }
 
-enum AudioInputError: Error, LocalizedError {
+/// macOS's word on this app hearing audio inputs (Privacy & Security ›
+/// Microphone — a USB sound card is an audio input like any other).
+enum AudioInputPermission: Sendable {
+    case allowed
+    /// Not asked yet: the first open asks the operator.
+    case notAsked
+    case denied
+    /// Set by a profile or Screen Time; the operator may not be able to change it.
+    case restricted
+}
+
+/// What changed under an open capture.
+enum AudioInputChange: Equatable, Sendable {
+    /// The device itself says it is gone (`kAudioDevicePropertyDeviceIsAlive`).
+    case deviceGone
+    /// The device's nominal sample rate moved.
+    case sampleRateChanged
+    /// The engine stopped itself because some hardware it uses changed — not
+    /// necessarily this device (an output appearing does it too).
+    case engineReconfigured
+}
+
+/// Why a device was not opened. The descriptions are for the log, never the
+/// pane: they carry the device's UID.
+enum AudioInputError: LocalizedError {
     case deviceNotFound(String)
+    /// Present, but it would not be made the capture's device.
+    case deviceRefused(String, OSStatus)
     case noInput(String)
 
     var errorDescription: String? {
         switch self {
         case .deviceNotFound(let uid): "The audio device \(uid) is not connected."
+        case .deviceRefused(let uid, let status): "The audio device \(uid) refused to be the input (OSStatus \(status))."
         case .noInput(let uid): "The audio device \(uid) has no input."
         }
     }
 }
 
 /// A sound card as a receive source: opened on `startReceiveAudio()`, closed
-/// on `stopReceiveAudio()`, and every failure — absent, at a rate other than
-/// the one promised, gone mid-contest — reported once, in words, with the
-/// capture stopped. Nothing is retried here: the app builds a new source to
-/// try again (a source that failed is not started again while the pane stays
-/// shown on it).
+/// on `stopReceiveAudio()`, and every failure — absent, refusing, no input,
+/// access off, gone mid-contest — reported once, in fixed words, with the
+/// capture stopped. What the device did is logged with its UID; the words the
+/// pane shows never carry it.
+///
+/// A change that is not the device going is not a failure: the engine
+/// stopping for another device's sake, or this device's rate moving, opens
+/// the capture again and says nothing; samples arriving at a rate other than
+/// the one promised at `init` are converted to it, so the decoder built for
+/// that rate goes on decoding. A failed source is not retried here: the app
+/// builds a new one to try again.
 final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
 
     static let notConnectedReason = "The audio device for the radio's receive audio is not connected."
     static let wentAwayReason = "The radio's receive audio device went away."
-    static func rateChangedReason(now: Double, was: Double) -> String {
-        "The radio's receive audio device changed its sample rate (\(Int(now.rounded())) Hz, was \(Int(was.rounded()))). Show the pane again to use it."
-    }
-    static func couldNotOpenReason(_ error: any Error) -> String {
-        "The radio's receive audio device could not be opened: \(error.localizedDescription)"
-    }
+    static let refusedReason = "The radio's receive audio device is connected but would not open for listening."
+    static let noInputReason = "The device chosen for the radio's receive audio has no input — choose the one the radio's audio goes into."
+    static let couldNotOpenReason = "The radio's receive audio device could not be opened."
+    static let accessDeniedReason = "This app may not hear audio inputs. Allow it in System Settings › Privacy & Security › Microphone, then show the pane again."
+    static let accessRestrictedReason = "Audio inputs are restricted on this Mac (System Settings › Privacy & Security › Microphone), so the radio's receive audio cannot be heard."
 
     /// The rate assumed for a device absent when the source is built, so a
     /// pipeline can still be made; the start then fails with words.
@@ -70,7 +107,8 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
     private static let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "rtty")
 
     let deviceUID: String
-    /// The device's rate, read when the source was built.
+    /// The rate samples are delivered at: the device's, read when the source
+    /// was built.
     let receiveSampleRate: Double
 
     private let input: any AudioInput
@@ -80,9 +118,14 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
 
     private enum State { case idle, starting(Int), running(Int) }
     private var state = State.idle
-    /// Counts the captures started; each one's callbacks carry its number,
+    /// Counts the captures opened; each one's callbacks carry its number,
     /// so a late word from a capture let go is recognised and dropped.
     private var generation = 0
+    /// The running capture's conversion to `receiveSampleRate`; nil when the
+    /// device delivers at that rate.
+    private var resampler: StreamResampler?
+    /// A capture still opening when a change was heard: looked at once open.
+    private var recheckPending: Int?
 
     var onReceiveAudio: (@Sendable ([Float]) -> Void)? {
         get { lock.withLock { _onReceiveAudio } }
@@ -101,6 +144,12 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         receiveSampleRate = input.sampleRate(deviceUID: deviceUID) ?? Self.absentDeviceRate
     }
 
+    /// Let go while open: the device is closed with it.
+    deinit {
+        if case .idle = state { return }
+        input.stop()
+    }
+
     /// Idempotent; keys nothing.
     func startReceiveAudio() {
         let id: Int? = lock.withLock {
@@ -110,39 +159,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             return generation
         }
         guard let id else { return }
-        let rate: Double
-        do {
-            rate = try input.start(
-                deviceUID: deviceUID,
-                onSamples: { [weak self] samples in self?.deliver(samples, from: id) },
-                onLost: { [weak self] why in self?.lost(why, from: id) })
-        } catch {
-            lock.withLock { state = .idle }
-            let words: String
-            if case AudioInputError.deviceNotFound = error {
-                words = Self.notConnectedReason
-            } else {
-                words = Self.couldNotOpenReason(error)
-            }
-            Self.log.notice("sound card \(self.deviceUID, privacy: .public) not opened: \(error.localizedDescription, privacy: .public)")
-            report(.failed(words))
-            return
-        }
-        guard rate == receiveSampleRate else {
-            input.stop()
-            lock.withLock { state = .idle }
-            Self.log.notice("sound card \(self.deviceUID, privacy: .public) opened at \(rate, privacy: .public) Hz, promised \(self.receiveSampleRate, privacy: .public): stopped")
-            report(.failed(Self.rateChangedReason(now: rate, was: receiveSampleRate)))
-            return
-        }
-        let current: Bool = lock.withLock {
-            guard case .starting(id) = state else { return false }
-            state = .running(id)
-            return true
-        }
-        guard current else { return }
-        Self.log.notice("sound card \(self.deviceUID, privacy: .public) receive audio started at \(rate, privacy: .public) Hz")
-        report(.started)
+        open(id, reopening: false)
     }
 
     /// Stopping a capture that is not open does nothing.
@@ -150,6 +167,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         let open: Bool = lock.withLock {
             if case .idle = state { return false }
             state = .idle
+            resampler = nil
             return true
         }
         guard open else { return }
@@ -158,12 +176,129 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
         report(.stopped)
     }
 
-    private func deliver(_ samples: [Float], from id: Int) {
-        let handler: (@Sendable ([Float]) -> Void)? = lock.withLock {
-            guard case .running(id) = state else { return nil }
-            return _onReceiveAudio
+    // MARK: Inside
+
+    /// Open capture `id`, which is `.starting`. A first open reports
+    /// `.started`; a reopen after a change says nothing unless it fails.
+    private func open(_ id: Int, reopening: Bool) {
+        switch input.permission {
+        case .denied:
+            fail(id, Self.accessDeniedReason, log: "microphone access is off for this app")
+            return
+        case .restricted:
+            fail(id, Self.accessRestrictedReason, log: "microphone access is restricted on this Mac")
+            return
+        case .allowed, .notAsked:
+            break
         }
-        handler?(samples)
+        let rate: Double
+        do {
+            rate = try input.start(
+                deviceUID: deviceUID,
+                onSamples: { [weak self] samples in self?.deliver(samples, from: id) },
+                onChange: { [weak self] change in self?.changed(change, from: id) })
+        } catch {
+            fail(id, Self.words(for: error, reopening: reopening), log: error.localizedDescription)
+            return
+        }
+        let converter = rate == receiveSampleRate ? nil : StreamResampler(from: rate, to: receiveSampleRate)
+        let outcome: (open: Bool, closedMeanwhile: Bool, recheck: Bool) = lock.withLock {
+            guard case .starting(id) = state else {
+                if case .idle = state { return (false, true, false) }
+                return (false, false, false)
+            }
+            state = .running(id)
+            resampler = converter
+            let recheck = recheckPending == id
+            recheckPending = nil
+            return (true, false, recheck)
+        }
+        guard outcome.open else {
+            // Stopped or lost while it opened: what was opened is closed.
+            if outcome.closedMeanwhile { input.stop() }
+            return
+        }
+        let converted = converter == nil ? "" : ", converted to \(Int(receiveSampleRate)) Hz"
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public) receive audio \(reopening ? "reopened" : "started", privacy: .public) at \(rate, privacy: .public) Hz\(converted, privacy: .public)")
+        if !reopening { report(.started) }
+        if outcome.recheck { changed(.engineReconfigured, from: id) }
+    }
+
+    /// The fixed sentence for a failed open. A device that vanished between
+    /// a change and the reopen went away; it was not "not connected".
+    private static func words(for error: any Error, reopening: Bool) -> String {
+        switch error {
+        case AudioInputError.deviceNotFound: reopening ? wentAwayReason : notConnectedReason
+        case AudioInputError.deviceRefused: refusedReason
+        case AudioInputError.noInput: noInputReason
+        default: couldNotOpenReason
+        }
+    }
+
+    /// Capture `id` did not open: back to idle and said once.
+    private func fail(_ id: Int, _ words: String, log detail: String) {
+        let current: Bool = lock.withLock {
+            guard case .starting(id) = state else { return false }
+            state = .idle
+            return true
+        }
+        guard current else { return }
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public) not opened: \(detail, privacy: .public)")
+        report(.failed(words))
+    }
+
+    private func deliver(_ samples: [Float], from id: Int) {
+        let (handler, converter): ((@Sendable ([Float]) -> Void)?, StreamResampler?) = lock.withLock {
+            guard case .running(id) = state else { return (nil, nil) }
+            return (_onReceiveAudio, resampler)
+        }
+        guard let handler else { return }
+        handler(converter?.process(samples) ?? samples)
+    }
+
+    /// Something changed under capture `id`. The device going is a loss; any
+    /// other change is looked at again: the device absent is a loss too,
+    /// present it is opened again.
+    private func changed(_ change: AudioInputChange, from id: Int) {
+        enum Phase { case running, starting, stale }
+        let phase: Phase = lock.withLock {
+            switch state {
+            case .running(id):
+                return .running
+            case .starting(id):
+                if change != .deviceGone { recheckPending = id }
+                return .starting
+            default:
+                return .stale
+            }
+        }
+        switch (phase, change) {
+        case (.stale, _), (.starting, .sampleRateChanged), (.starting, .engineReconfigured):
+            return
+        case (_, .deviceGone):
+            lost("the device says it is gone", from: id)
+        case (.running, _):
+            guard input.sampleRate(deviceUID: deviceUID) != nil else {
+                lost("\(change); the device is no longer listed", from: id)
+                return
+            }
+            reopen(from: id, because: change)
+        }
+    }
+
+    /// Open the capture again on the same device, under a new number.
+    private func reopen(from id: Int, because change: AudioInputChange) {
+        let next: Int? = lock.withLock {
+            guard case .running(id) = state else { return nil }
+            generation += 1
+            state = .starting(generation)
+            resampler = nil
+            return generation
+        }
+        guard let next else { return }
+        Self.log.notice("sound card \(self.deviceUID, privacy: .public): \(String(describing: change), privacy: .public) — reopening")
+        input.stop()
+        open(next, reopening: true)
     }
 
     /// Once per capture: a second word, or one from a capture let go, is
@@ -173,6 +308,7 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
             switch state {
             case .running(id), .starting(id):
                 state = .idle
+                resampler = nil
                 return true
             default:
                 return false
@@ -189,29 +325,87 @@ final class SoundCardReceiveAudio: ReceiveAudioSource, @unchecked Sendable {
     }
 }
 
+/// Converts a stream of blocks from one sample rate to another by linear
+/// interpolation, carrying its place across blocks, so the blocks a device
+/// happens to deliver in change nothing. Enough for RTTY's tones, which sit
+/// near 2 kHz, far below either rate's limit. Used from one thread at a time.
+final class StreamResampler: @unchecked Sendable {
+    /// Input samples per output sample.
+    private let step: Double
+    /// Where the next output sample falls, counted from `carried` (index 0).
+    private var position: Double = 0
+    /// The last input sample of the block before.
+    private var carried: Float?
+
+    init(from: Double, to: Double) {
+        step = from / to
+    }
+
+    func process(_ input: [Float]) -> [Float] {
+        guard !input.isEmpty else { return [] }
+        let x = carried.map { [$0] + input } ?? input
+        var out: [Float] = []
+        out.reserveCapacity(Int(Double(input.count) / step) + 2)
+        while true {
+            let i = Int(position)
+            guard i + 1 < x.count else { break }
+            let f = Float(position - Double(i))
+            out.append(x[i] + (x[i + 1] - x[i]) * f)
+            position += step
+        }
+        position -= Double(x.count - 1)
+        carried = x[x.count - 1]
+        return out
+    }
+}
+
 /// `AVAudioEngine` input tap on the chosen device, the first channel only.
 /// Thin on purpose, like `EngineAudioOutput`: not unit-tested, because it is
-/// the one place a real device is opened.
+/// the one place a real device is opened. It listens on the device itself —
+/// alive, and its rate — and on the engine stopping itself, and hands each
+/// to `onChange` on a queue of its own, never from inside the callback, so
+/// the capture may be closed and reopened from there.
 final class EngineAudioInput: AudioInput, @unchecked Sendable {
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var observer: (any NSObjectProtocol)?
+    private var listener: (device: AudioObjectID, block: AudioObjectPropertyListenerBlock)?
+    /// Where CoreAudio calls the listener.
+    private let halQueue = DispatchQueue(label: "org.b5n.QSOPartyLogger.sound-card.hal")
+    /// Where `onChange` is called.
+    private let changeQueue = DispatchQueue(label: "org.b5n.QSOPartyLogger.sound-card.change")
+
+    deinit { stop() }
+
+    var permission: AudioInputPermission {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: .allowed
+        case .notDetermined: .notAsked
+        case .denied: .denied
+        case .restricted: .restricted
+        @unknown default: .denied
+        }
+    }
 
     func sampleRate(deviceUID: String) -> Double? {
         AudioDevices.inputSampleRate(uid: deviceUID)
     }
 
     func start(deviceUID: String, onSamples: @escaping @Sendable ([Float]) -> Void,
-               onLost: @escaping @Sendable (String) -> Void) throws -> Double {
+               onChange: @escaping @Sendable (AudioInputChange) -> Void) throws -> Double {
         stop()
+        guard let deviceID = AudioDevices.deviceID(uid: deviceUID) else {
+            throw AudioInputError.deviceNotFound(deviceUID)
+        }
         let engine = AVAudioEngine()
-        guard let deviceID = AudioDevices.deviceID(uid: deviceUID),
-              let unit = engine.inputNode.audioUnit else { throw AudioInputError.deviceNotFound(deviceUID) }
+        guard let unit = engine.inputNode.audioUnit else {
+            throw AudioInputError.deviceRefused(deviceUID, -1)
+        }
         var id = deviceID
         let status = AudioUnitSetProperty(
             unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
             &id, UInt32(MemoryLayout<AudioDeviceID>.size))
-        guard status == noErr else { throw AudioInputError.deviceNotFound(deviceUID) }
+        guard status == noErr else { throw AudioInputError.deviceRefused(deviceUID, status) }
         let format = engine.inputNode.inputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioInputError.noInput(deviceUID) }
         engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
@@ -219,31 +413,85 @@ final class EngineAudioInput: AudioInput, @unchecked Sendable {
             let n = Int(buffer.frameLength)
             onSamples(Array(UnsafeBufferPointer(start: data[0], count: n)))
         }
-        // The engine stops itself when its device goes or changes format.
-        let observer = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { _ in
-            onLost("the audio engine's configuration changed")
-        }
-        lock.withLock {
-            self.engine = engine
-            self.observer = observer
-        }
+        lock.withLock { self.engine = engine }
         do {
             try engine.start()
         } catch {
             stop()
             throw error
         }
+
+        // Listened to only once running, so nothing heard during the start
+        // can close an engine that is then started anyway.
+        let changeQueue = self.changeQueue
+        let tell: @Sendable (AudioInputChange) -> Void = { change in changeQueue.async { onChange(change) } }
+        let observer = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { _ in
+            tell(.engineReconfigured)
+        }
+        let block: AudioObjectPropertyListenerBlock = { count, addresses in
+            for address in UnsafeBufferPointer(start: addresses, count: Int(count)) {
+                switch address.mSelector {
+                case kAudioDevicePropertyDeviceIsAlive:
+                    if !Self.isAlive(deviceID) { tell(.deviceGone) }
+                case kAudioDevicePropertyNominalSampleRate:
+                    tell(.sampleRateChanged)
+                default:
+                    break
+                }
+            }
+        }
+        for var address in Self.watched {
+            AudioObjectAddPropertyListenerBlock(deviceID, &address, halQueue, block)
+        }
+        let stillOurs: Bool = lock.withLock {
+            guard self.engine === engine else { return false }
+            self.observer = observer
+            self.listener = (deviceID, block)
+            return true
+        }
+        if !stillOurs {
+            // Stopped while the listeners went on: take them off again.
+            NotificationCenter.default.removeObserver(observer)
+            for var address in Self.watched {
+                AudioObjectRemovePropertyListenerBlock(deviceID, &address, halQueue, block)
+            }
+        }
         return format.sampleRate
     }
 
     func stop() {
-        let (e, o): (AVAudioEngine?, (any NSObjectProtocol)?) = lock.withLock {
-            defer { engine = nil; observer = nil }
-            return (engine, observer)
+        let (e, o, l) = lock.withLock {
+            defer { engine = nil; observer = nil; listener = nil }
+            return (engine, observer, listener)
         }
         if let o { NotificationCenter.default.removeObserver(o) }
+        if let l {
+            for var address in Self.watched {
+                AudioObjectRemovePropertyListenerBlock(l.device, &address, halQueue, l.block)
+            }
+        }
         e?.inputNode.removeTap(onBus: 0)
         e?.stop()
+    }
+
+    private static let watched: [AudioObjectPropertyAddress] = [
+        AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsAlive,
+                                   mScope: kAudioObjectPropertyScopeGlobal,
+                                   mElement: kAudioObjectPropertyElementMain),
+        AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyNominalSampleRate,
+                                   mScope: kAudioObjectPropertyScopeGlobal,
+                                   mElement: kAudioObjectPropertyElementMain),
+    ]
+
+    /// A device that cannot be asked is taken as gone.
+    private static func isAlive(_ device: AudioObjectID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsAlive,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var alive: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &alive) == noErr else { return false }
+        return alive != 0
     }
 }
