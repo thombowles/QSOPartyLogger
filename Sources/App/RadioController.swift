@@ -826,6 +826,17 @@ final class RadioController {
     func sendCW(_ text: String, settings: AppSettings) {
         guard isConnected else { return }
         guard let sender = activeSender(settings) else { return }
+        // The radio's own keyer refusing CW now (its keyer text would go out
+        // as something else) is said, never swallowed — and nothing else is
+        // done: a key held for another stays held (final review Minor 10).
+        if sender !== directKeyer,
+           let refusal = (driver as? any InternalKeyerDriver)?.internalKeyerSendRefusal {
+            lastError = ConnectionError(
+                summary: "CW message not sent",
+                detail: "The CW message did not go out — nothing went on the air: \(refusal)"
+            )
+            return
+        }
         // The operator's message takes the key from a relayed transmit, and
         // from RTTY.
         endRelayedTransmit()

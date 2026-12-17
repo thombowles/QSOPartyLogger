@@ -40,6 +40,7 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         var onVoiceMessageDropped: (@Sendable (Int, VoiceMessageDropReason) -> Void)?
         var onVoiceBankChange: (@Sendable (Int) -> Void)?
         var events: [Event] = []
+        var internalKeyerSendRefusal: String?
         func start(transport: any SerialTransport) {}
         func stop() {}
         func setFrequency(hz: Int) {}
@@ -285,6 +286,28 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         let radio = connected(to: driver, settings: settings)
         radio.voiceDidChangeStatus(.available(count: 4))
         return (radio, driver, settings)
+    }
+
+    /// Final review Minor 10: a CW message the radio's keyer would not send
+    /// as CW now is not handed over, and the operator is told why — never
+    /// dropped without a word. Nothing it would have done is done: the
+    /// relayed key stays, no badge claims CW.
+    func testACWMessageTheRadiosKeyerRefusesIsNotSentAndSaysWhy() {
+        let (radio, driver, settings) = connectedWithEvents()
+        defer { radio.disconnect() }
+        radio.setRelayedTransmit(true, label: "WSJT-X")
+        driver.internalKeyerSendRefusal = "Change the mode to CW."
+        radio.sendCW("CQ TEST", settings: settings)
+        XCTAssertEqual(driver.events, [.transmit(true)], "nothing handed over, the key left alone")
+        XCTAssertEqual(radio.nowSending, "WSJT-X")
+        XCTAssertEqual(radio.lastError, RadioConnectionError(
+            summary: "CW message not sent",
+            detail: "The CW message did not go out — nothing went on the air: Change the mode to CW."))
+
+        driver.internalKeyerSendRefusal = nil
+        radio.sendCW("CQ TEST", settings: settings)
+        XCTAssertEqual(driver.events, [.transmit(true), .transmit(false), .cw("CQ TEST")])
+        XCTAssertEqual(radio.nowSending, "CQ TEST")
     }
 
     /// A voice memory the operator plays takes the key: the driver is told

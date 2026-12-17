@@ -34,4 +34,15 @@ protocol InternalKeyerDriver: RadioDriver {
     /// Send text through the radio's own keyer.
     func sendInternalKeyerText(_ text: String)
     func stopInternalKeyer()
+    /// Why the radio's keyer would not send CW handed to it now — the radio
+    /// in a mode where its keyer text goes out as something else — in words
+    /// for the operator, saying what to change. While non-nil a CW message
+    /// is not handed over and the app says so; the driver refuses it too,
+    /// whatever this says. Additive: the default is nil, so a driver that
+    /// never refuses sends as before.
+    var internalKeyerSendRefusal: String? { get }
+}
+
+extension InternalKeyerDriver {
+    var internalKeyerSendRefusal: String? { nil }
 }
