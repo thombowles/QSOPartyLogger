@@ -41,6 +41,11 @@ enum AudioDevices {
 
     // MARK: CoreAudio plumbing
 
+    static let devicesAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDevices,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+
     private static func allDeviceIDs() -> [AudioDeviceID] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices,
@@ -86,5 +91,25 @@ enum AudioDevices {
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, raw) == noErr else { return 0 }
         let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
         return list.reduce(0) { $0 + Int($1.mNumberChannels) }
+    }
+}
+
+/// Watches the Mac's list of audio devices — one plugged in or unplugged,
+/// a hub reset — and calls `onChange` on the main actor after each change,
+/// until it is let go. Reads a property list; opens no device. Not
+/// unit-tested, like `EngineAudioInput`: it is a thin CoreAudio listener.
+final class AudioDeviceListWatcher: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "org.b5n.QSOPartyLogger.audio-device-list")
+    private let block: AudioObjectPropertyListenerBlock
+
+    init(onChange: @escaping @MainActor @Sendable () -> Void) {
+        block = { _, _ in DispatchQueue.main.async { MainActor.assumeIsolated { onChange() } } }
+        var address = AudioDevices.devicesAddress
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, queue, block)
+    }
+
+    deinit {
+        var address = AudioDevices.devicesAddress
+        AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, queue, block)
     }
 }

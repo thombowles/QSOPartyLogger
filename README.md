@@ -226,6 +226,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `Esc` | Abort instantly — a CW message mid-character, a recording mid-playback (audio stops and the radio unkeys together), an RTTY message (the tones stop, the radio unkeys, and a message waiting behind it is dropped), or a voice memory — stop repeat-CQ, close an open sheet (except while an RTTY message is on the air or waiting: then Esc in a sheet stops the message and leaves the sheet open, and the next Esc closes it) — or, in the park picker's search box, clear it and close the results. Whenever the WSJT-X link is up, it also stops WSJT-X's transmission (its HaltTx, and the radio unkeyed if the app holds it for WSJT-X), even an Esc that closes a sheet. With the RTTY pane showing it then also lets go of a call picked in the calls heard, and the held text appears |
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
+| `⌥⌘I` | In the RTTY tab, for a radio heard through a sound card: step **Radio audio in** to the next input device, and after the last back to *Not chosen* |
 | `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it, and the editor stays open |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
@@ -715,11 +716,22 @@ settles them:
   message with no pane. The TCI document does not say what a second start
   does; the app assumes it changes nothing.
 
-**Through a sound card (being built).** A radio that hands the app no audio
-stream of its own — a K3, a K3S, a QMX — will be heard through a sound-card
-input you pick; nothing offers it yet. The capture is the app's, not the
+**Radios heard through a sound card.** A radio that states its RTTY tones but
+hands the app no audio stream of its own is heard through a sound-card input
+you pick: Messages → **RTTY** (`⇧⌘Y`), **Radio audio in**, beside Run / Search
+& Pounce — shown only while such a radio is connected. It starts *Not
+chosen*, and until you choose one the pane says *Choose the radio's receive
+audio device — Messages (⇧⌘Y), RTTY tab.* From the keyboard `⌥⌘I` steps to
+the next input device and, after the last, back to *Not chosen* (with Full
+Keyboard Access, `Tab` reaches the menu too). A device chosen but unplugged
+keeps its place as *Not connected*. No radio states its tones this way yet —
+the K3, K3S and QMX are each wired up in their own commit — so today the row
+never shows. The capture is the app's, not the
 radio driver's: it opens only while the pane shows, keys nothing, and is never
 the Mac's default input, because the Mac's microphone is never the radio.
+**Unplugged and plugged back in** (a USB codec pulled, a hub reset), the pane
+says the device went away; when it is listed again the app hears it again by
+itself — no reconnecting the radio, no leaving and re-entering RTTY.
 When the capture cannot run the pane says why, in one of these sentences, and
 the capture stops (the device's own name and CoreAudio's detail go to the
 log, category `rtty`):
@@ -2450,7 +2462,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5184 unit tests**, none of which need hardware, a network or a microphone —
+**5196 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

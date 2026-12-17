@@ -129,6 +129,8 @@ struct RTTYPaneSlot: View {
         .onChange(of: radio.isConnected) { follow() }
         // A reconnect brings a new driver: its stream, not the old one's.
         .onChange(of: sourceKey) { follow() }
+        // The receive device chosen or cleared: the reason the pane shows.
+        .onChange(of: radio.rttyReceiveUnreadyReason) { follow() }
         .onChange(of: isShown) { refreshAllLists() }
         .onChange(of: radio.isTransmitting) { store.setTransmitting(radio.isTransmitting) }
         // Measured on the dial: the shown number changing meaning is no QSY.
@@ -147,7 +149,7 @@ struct RTTYPaneSlot: View {
         let shows = radio.rttyPaneShows
         let source = shows ? radio.rttyReceiveSource : nil
         store.update(showing: shows, source: source,
-                     reason: shows ? nil : radio.rttyPaneHiddenReason)
+                     reason: shows ? radio.rttyReceiveUnreadyReason : radio.rttyPaneHiddenReason)
         store.setTransmitting(radio.isTransmitting)
         store.tuned(toHz: radio.reportedFrequencyHz, toleranceHz: qsyToleranceHz)
         refreshAllLists()

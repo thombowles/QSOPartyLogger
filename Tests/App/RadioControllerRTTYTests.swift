@@ -334,6 +334,257 @@ final class RadioControllerRTTYTests: XCTestCase {
         XCTAssertEqual(radio.reportedFrequencyHz, Self.dial)
     }
 
+    // MARK: Heard through a sound card (Task 4 of stage 3)
+
+    /// A radio that states its RTTY tones but hands over no audio stream —
+    /// heard, if at all, through a sound card the operator picks.
+    final class TonesOnlyDriver: RTTYTonesCapable, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
+        var rttyTones = RTTYTones(mark: 2125, space: 2295)
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+    }
+
+    /// A radio with neither: no tones stated, no stream.
+    final class PlainDriver: RadioDriver, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+    }
+
+    /// The Mac's audio device list, as the test has it.
+    final class FakeDevices {
+        var present: Set<String> = []
+        var built: [String] = []
+        var watches = 0
+        var onChange: (@MainActor @Sendable () -> Void)?
+        /// What the controller holds while it watches; let go, it stops.
+        final class Token {}
+        weak var token: Token?
+
+        /// The list changed.
+        @MainActor func change() { onChange?() }
+        var watching: Bool { token != nil }
+    }
+
+    /// A scratch suite, never the operator's preferences.
+    private func soundCardSettings(uid: String?) -> AppSettings {
+        let suite = "RadioControllerRTTYTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let s = AppSettings(defaults: defaults)
+        s.radioID = "elecraft-k3"
+        s.portPath = "/dev/null"
+        s.rttyInputDeviceUID = uid
+        return s
+    }
+
+    /// Connected to `driver` with sound-card sources built by `make` (by
+    /// default a fake that records nothing) and the device list `devices`.
+    private func connected(to driver: any RadioDriver, settings: AppSettings, devices: FakeDevices,
+                           make: ((String) -> any ReceiveAudioSource)? = nil) -> RadioController {
+        let radio = RadioController()
+        radio.makeDriver = { _ in driver }
+        radio.makeSoundCardReceive = { uid in
+            devices.built.append(uid)
+            return make?(uid) ?? SoundCardReceiveAudio(deviceUID: uid, input: SoundCardReceiveAudioTests.FakeInput())
+        }
+        radio.audioInputIsPresent = { devices.present.contains($0) }
+        radio.watchAudioDevices = { onChange in
+            devices.watches += 1
+            devices.onChange = onChange
+            let token = FakeDevices.Token()
+            devices.token = token
+            return token
+        }
+        radio.connect(settings: settings)
+        XCTAssertTrue(radio.isConnected)
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                              isTransmitting: false, dataSideband: .lower))
+        return radio
+    }
+
+    func testARadioWithAStreamNeverGetsASoundCardSource() {
+        let driver = RTTYDriver()
+        driver.rttyDialRelation = Self.lower
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: driver, settings: soundCardSettings(uid: "codec"), devices: devices)
+        defer { radio.disconnect() }
+        XCTAssertEqual(devices.built, [])
+        XCTAssertFalse(radio.rttyHearsThroughASoundCard)
+        XCTAssertEqual(radio.rttyReceiveSource?.key, RTTYStore.Source.audio(driver, tones: .lowerSideband).key)
+        XCTAssertNil(radio.rttyReceiveUnreadyReason)
+    }
+
+    func testARadioThatStatesTonesAndHasNoStreamIsHeardThroughTheChosenDevice() throws {
+        let driver = TonesOnlyDriver()
+        driver.rttyTones = RTTYTones(mark: 2295, space: 2125)
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: driver, settings: soundCardSettings(uid: "codec"), devices: devices)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyHearsThroughASoundCard)
+        XCTAssertEqual(devices.built, ["codec"])
+        guard case .audio(let source, let tones) = try XCTUnwrap(radio.rttyReceiveSource) else { return }
+        XCTAssertEqual((source as? SoundCardReceiveAudio)?.deviceUID, "codec")
+        XCTAssertEqual(tones.mark, 2295)
+        XCTAssertEqual(tones.space, 2125)
+        XCTAssertNil(radio.rttyReceiveUnreadyReason)
+        // The same device again builds nothing new.
+        radio.refreshRTTYPath(settings: soundCardSettings(uid: "codec"))
+        XCTAssertEqual(devices.built, ["codec"])
+    }
+
+    func testNoDeviceChosenSaysSoAndStartsNothing() {
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: nil), devices: devices)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyHearsThroughASoundCard)
+        XCTAssertNil(radio.rttyReceiveSource)
+        XCTAssertEqual(radio.rttyReceiveUnreadyReason,
+                       "Choose the radio's receive audio device — Messages (⇧⌘Y), RTTY tab.")
+        XCTAssertEqual(devices.built, [])
+        XCTAssertEqual(devices.watches, 0)
+    }
+
+    func testChangingTheDeviceReplacesTheSource() throws {
+        let devices = FakeDevices()
+        devices.present = ["codec", "other"]
+        let settings = soundCardSettings(uid: "codec")
+        let radio = connected(to: TonesOnlyDriver(), settings: settings, devices: devices)
+        defer { radio.disconnect() }
+        let before = try XCTUnwrap(radio.rttyReceiveSource?.key)
+        settings.rttyInputDeviceUID = "other"
+        radio.refreshRTTYPath(settings: settings)
+        XCTAssertEqual(devices.built, ["codec", "other"])
+        XCTAssertNotEqual(radio.rttyReceiveSource?.key, before)
+        settings.rttyInputDeviceUID = nil
+        radio.refreshRTTYPath(settings: settings)
+        XCTAssertNil(radio.rttyReceiveSource)
+        XCTAssertNotNil(radio.rttyReceiveUnreadyReason)
+        XCTAssertFalse(devices.watching, "nothing chosen, nothing watched")
+    }
+
+    /// After a `.failed`, a refresh with the same device builds a new object,
+    /// so the store's failed key no longer matches and it is started.
+    func testAReappearingDeviceIsStartedAgainOnRefresh() throws {
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let settings = soundCardSettings(uid: "codec")
+        let radio = connected(to: TonesOnlyDriver(), settings: settings, devices: devices)
+        defer { radio.disconnect() }
+        let first = try XCTUnwrap(radio.rttyReceiveSource?.key)
+        devices.present = []
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec"], "gone: nothing to build")
+        devices.present = ["codec"]
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec", "codec"])
+        XCTAssertNotEqual(radio.rttyReceiveSource?.key, first)
+        // Another device coming or going, with this one there throughout,
+        // builds nothing.
+        devices.present = ["codec", "headphones"]
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec", "codec"])
+    }
+
+    /// A device absent when the radio connected is built for as it arrives.
+    func testADeviceAbsentAtConnectIsHeardWhenItArrives() {
+        let devices = FakeDevices()
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices)
+        defer { radio.disconnect() }
+        XCTAssertEqual(devices.built, ["codec"])
+        devices.present = ["codec"]
+        devices.change()
+        XCTAssertEqual(devices.built, ["codec", "codec"])
+    }
+
+    /// Review Focus 1, end to end: the codec unplugged mid-contest, the pane
+    /// says so, the codec returns, and decoding resumes — with no reconnect
+    /// and no toggling of the pane. The pane's part is played as `RTTYPane`
+    /// plays it: offering the radio's source whenever its key changes.
+    func testAReplugResumesDecodingWithoutReconnecting() async throws {
+        let input = SoundCardReceiveAudioTests.FakeInput()
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices,
+                              make: { SoundCardReceiveAudio(deviceUID: $0, input: input) })
+        defer { radio.disconnect() }
+        let store = RTTYStore()
+        store.callLists = RTTYCallLists(myCall: "KE5CW")
+        func follow() {
+            store.update(showing: radio.rttyPaneShows, source: radio.rttyReceiveSource,
+                         reason: radio.rttyReceiveUnreadyReason)
+        }
+        func drain() async {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                DispatchQueue.main.async { done.resume() }
+            }
+        }
+        follow()
+        XCTAssertEqual(input.starts, ["codec"])
+
+        input.change(.deviceGone)
+        devices.present = []
+        devices.change()
+        await drain()
+        follow()
+        XCTAssertEqual(store.status, .notReady(SoundCardReceiveAudio.wentAwayReason))
+        XCTAssertEqual(input.starts.count, 1, "not asked again while it is gone")
+
+        devices.present = ["codec"]
+        devices.change()
+        follow()
+        XCTAssertEqual(input.starts.count, 2, "started again on its return")
+        let samples = RTTYSender.clip(for: "CQ RU K5ZD K5ZD CQ", sampleRate: 48_000).samples
+            + RTTYBench.noise(VoiceAudio.silence(seconds: 2, sampleRate: 48_000), snrDB: 10, seed: 7).samples
+        var n = 0
+        while n < samples.count {
+            input.deliver(Array(samples[n..<min(samples.count, n + 1024)]))
+            n += 1024
+        }
+        await store.settle()
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+        store.update(showing: false, source: nil, reason: "test over")
+    }
+
+    func testADisconnectLetsTheSourceGo() {
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: TonesOnlyDriver(), settings: soundCardSettings(uid: "codec"), devices: devices)
+        XCTAssertNotNil(radio.rttyReceiveSource)
+        XCTAssertTrue(devices.watching)
+        radio.disconnect()
+        XCTAssertNil(radio.rttyReceiveSource)
+        XCTAssertFalse(radio.rttyHearsThroughASoundCard)
+        XCTAssertNil(radio.rttyReceiveUnreadyReason)
+        XCTAssertFalse(devices.watching, "the device list is no longer watched")
+    }
+
+    /// A radio that states no tones (the K3 before its own RTTY work) gets
+    /// no source and no picker.
+    func testARadioThatStatesNoTonesGetsNothing() {
+        let devices = FakeDevices()
+        devices.present = ["codec"]
+        let radio = connected(to: PlainDriver(), settings: soundCardSettings(uid: "codec"), devices: devices)
+        defer { radio.disconnect() }
+        XCTAssertFalse(radio.rttyHearsThroughASoundCard)
+        XCTAssertNil(radio.rttyReceiveSource)
+        XCTAssertNil(radio.rttyReceiveUnreadyReason)
+        XCTAssertEqual(devices.built, [])
+    }
+
     // MARK: The link
 
     /// The link tells the radio while it runs — listening, linked, or lost —

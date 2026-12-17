@@ -97,4 +97,44 @@ final class RTTYMessagesPaneTests: XCTestCase {
         XCTAssertNotNil(RTTYMessagesPane.unsendableNote(noted[rtty: .run, 7]), "precondition: every row is noted")
         XCTAssertEqual(fitting(editor(.digital, noted)), cw, "every row noted")
     }
+
+    // MARK: Radio audio in
+
+    /// ⌥⌘I steps through "Not chosen" and the input devices, round.
+    func testTheKeyStepsThroughTheInputDevicesAndBackToNotChosen() {
+        let devices = [AudioDevice(uid: "a", name: "Codec A"), AudioDevice(uid: "b", name: "Codec B")]
+        XCTAssertEqual(RTTYAudioInRow.next(after: nil, in: devices), "a")
+        XCTAssertEqual(RTTYAudioInRow.next(after: "a", in: devices), "b")
+        XCTAssertNil(RTTYAudioInRow.next(after: "b", in: devices))
+        XCTAssertEqual(RTTYAudioInRow.next(after: "gone", in: devices), "a", "a device no longer listed steps to the first")
+        XCTAssertNil(RTTYAudioInRow.next(after: nil, in: []))
+    }
+
+    /// With the device row showing — a radio heard through a sound card —
+    /// the RTTY tab still keeps the floor, every row noted.
+    func testWithTheDeviceRowTheRTTYTabKeepsTheFloor() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RTTYMessagesPaneTests-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.radioID = "elecraft-k3"
+        settings.portPath = "/dev/null"
+        let radio = RadioController()
+        radio.makeDriver = { _ in RadioControllerRTTYTests.TonesOnlyDriver() }
+        radio.audioInputIsPresent = { _ in false }
+        radio.watchAudioDevices = { _ in NSObject() }
+        radio.connect(settings: settings)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyHearsThroughASoundCard, "precondition: the row shows")
+        let voice = VoiceStore(library: VoiceLibrary(folder: folder))
+        var noted = MessagesDraft(.standard, rttyDefaults: roundup)
+        for i in 0..<MessagesDraft.slotCount { noted[rtty: .run, i] = "{MYCALL} [\(i)] é QRZ QRZ QRZ" }
+        let editor = MessagesEditor(document: LogDocument(), settings: settings, voiceStatus: .unsupported,
+                                    voiceBank: nil, voiceStore: voice, radio: radio,
+                                    undoManager: nil, onPlayToRadio: { _ in }, initialClass: .digital, measuring: noted)
+        XCTAssertEqual(fitting(editor), CGSize(width: 900, height: 560))
+    }
 }

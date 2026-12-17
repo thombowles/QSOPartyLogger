@@ -545,6 +545,14 @@ final class AppSettings {
         didSet { defaults.set(rttyLevel, forKey: "rttyLevel") }
     }
 
+    /// The sound-card input the radio's receive audio comes in on, for RTTY on
+    /// a radio with no audio stream of its own; nil = not chosen, which leaves
+    /// the pane saying so rather than guessing — never the system default,
+    /// because the Mac's microphone is never the radio (Article 11, "RTTY").
+    var rttyInputDeviceUID: String? {
+        didSet { defaults.set(rttyInputDeviceUID, forKey: "rttyInputDeviceUID") }
+    }
+
     /// What `rttyLevel` may be: 0 to −6 dBFS. The level control's range, the
     /// clamp on a stored value, and the bound the sender applies.
     static let rttyLevelRange: ClosedRange<Double> = 0...0.5
@@ -736,6 +744,7 @@ final class AppSettings {
             ?? .recordings
         voiceInputDeviceUID = defaults.string(forKey: "voiceInputDeviceUID")
         voiceOutputDeviceUID = defaults.string(forKey: "voiceOutputDeviceUID")
+        rttyInputDeviceUID = defaults.string(forKey: "rttyInputDeviceUID")
         voiceLevel = min(1, max(0, defaults.object(forKey: "voiceLevel") as? Double ?? 0.6))
         rttyLevel = Self.boundedRTTYLevel(defaults.object(forKey: "rttyLevel") as? Double ?? Self.defaultRTTYLevel)
         voicePTT = VoicePTTMode(rawValue: defaults.string(forKey: "voicePTT") ?? "") ?? .radioCommand

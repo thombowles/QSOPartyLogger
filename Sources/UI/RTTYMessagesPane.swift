@@ -50,6 +50,53 @@ struct RTTYMessagesPane: View {
     }
 }
 
+/// The RTTY tab's "Radio audio in": the sound-card input a radio with no
+/// audio stream of its own is heard through. "Not chosen" until chosen —
+/// never the Mac's default input. Shown only for such a radio. From the
+/// keyboard, ⌥⌘I steps to the next device (and round to "Not chosen"); with
+/// Full Keyboard Access, Tab reaches the menu too.
+struct RTTYAudioInRow: View {
+    @Bindable var settings: AppSettings
+    let radio: RadioController
+    @State private var devices: [AudioDevice] = []
+
+    /// The device after `uid` in `devices`, nil after the last (Not chosen);
+    /// from Not chosen, or a device no longer listed, the first.
+    nonisolated static func next(after uid: String?, in devices: [AudioDevice]) -> String? {
+        guard let uid, let i = devices.firstIndex(where: { $0.uid == uid }) else { return devices.first?.uid }
+        return i + 1 < devices.count ? devices[i + 1].uid : nil
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Picker("Radio audio in", selection: $settings.rttyInputDeviceUID) {
+                Text("Not chosen").tag(String?.none)
+                ForEach(devices) { device in
+                    Text(device.name).tag(String?.some(device.uid))
+                }
+                // A device chosen but unplugged keeps its place, by its UID.
+                if let uid = settings.rttyInputDeviceUID, !devices.contains(where: { $0.uid == uid }) {
+                    Text("Not connected").tag(String?.some(uid))
+                }
+            }
+            .frame(maxWidth: 360)
+            .help("The sound-card input the radio's receive audio is wired to — never the Mac's microphone "
+                  + "(⌥⌘I steps through them)")
+            .onChange(of: settings.rttyInputDeviceUID) { radio.refreshRTTYPath(settings: settings) }
+            Button("Next input") {
+                devices = AudioDevices.inputDevices()
+                settings.rttyInputDeviceUID = Self.next(after: settings.rttyInputDeviceUID, in: devices)
+            }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .buttonStyle(.plain)
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+        .onAppear { devices = AudioDevices.inputDevices() }
+    }
+}
+
 /// The RTTY tab's transmit controls, on the editor's bottom row: the level,
 /// and "Send a test" — `RYRYRYRY` and the station's call, through the same
 /// `sendRTTY` an F-key uses, so what it proves is the F-keys' path. Disabled,

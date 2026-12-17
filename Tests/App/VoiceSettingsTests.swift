@@ -43,6 +43,18 @@ final class VoiceSettingsTests: XCTestCase {
         XCTAssertEqual(again.voicePTTLeadMs, 250)
     }
 
+    /// The radio's receive audio device for RTTY: not chosen until chosen,
+    /// kept, and cleared — never a default.
+    func testTheRTTYInputDeviceRoundTripsAndStartsUnchosen() {
+        let s = AppSettings(defaults: scratch)
+        XCTAssertNil(s.rttyInputDeviceUID)
+        s.rttyInputDeviceUID = "codec-3"
+        XCTAssertEqual(AppSettings(defaults: scratch).rttyInputDeviceUID, "codec-3")
+        XCTAssertEqual(scratch.string(forKey: "rttyInputDeviceUID"), "codec-3")
+        s.rttyInputDeviceUID = nil
+        XCTAssertNil(AppSettings(defaults: scratch).rttyInputDeviceUID)
+    }
+
     func testClearingADeviceRemovesTheToken() {
         let s = AppSettings(defaults: scratch)
         s.voiceOutputDeviceUID = "codec-2"

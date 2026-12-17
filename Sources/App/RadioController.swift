@@ -221,6 +221,31 @@ final class RadioController {
     /// The reason shown while the sound-card path has no device chosen.
     nonisolated static let chooseOutputReason = "Choose the radio's audio output in Messages → Phone."
 
+    // RTTY heard through a sound card — see the RTTY extension.
+
+    /// Builds the receive source for the input device with this UID. Tests
+    /// hand in a fake; the app builds a capture that opens nothing until the
+    /// pane starts it.
+    var makeSoundCardReceive: (String) -> any ReceiveAudioSource = { SoundCardReceiveAudio(deviceUID: $0) }
+    /// Whether an input device with this UID is present now. Tests inject;
+    /// the app asks CoreAudio.
+    var audioInputIsPresent: (String) -> Bool = { uid in AudioDevices.inputDevices().contains { $0.uid == uid } }
+    /// Starts watching the Mac's list of audio devices; `onChange` runs on
+    /// the main actor after each change, for as long as the returned token
+    /// is held. Tests hand in one they fire by hand.
+    var watchAudioDevices: (@escaping @MainActor @Sendable () -> Void) -> AnyObject = {
+        AudioDeviceListWatcher(onChange: $0)
+    }
+    /// The sound-card source for the connected radio, nil when it has none.
+    private(set) var soundCardSource: (any ReceiveAudioSource)?
+    /// The device it was built for, and whether that device was present when
+    /// last looked at — a return is a new source.
+    @ObservationIgnored private var soundCardUID: String?
+    @ObservationIgnored private var soundCardDeviceWasPresent = false
+    @ObservationIgnored private var audioDeviceWatch: AnyObject?
+    /// The device chosen, as of the last refresh.
+    private(set) var rttyInputDeviceChosen = false
+
     /// The network path's own log — what the driver sent and heard — for
     /// the Phone tab's Details disclosure. Empty on every other path.
     /// Snapshotted after each play and event (the driver's list is not
@@ -477,6 +502,7 @@ final class RadioController {
         connectedDescriptor = descriptor
         isConnected = true
         refreshVoicePath(settings: settings)
+        refreshRTTYPath(settings: settings)
 
         // Every connect gets the response check. A TCP connection to the
         // wrong IP "succeeds" silently, and an opened serial port with a
@@ -609,6 +635,7 @@ final class RadioController {
         transmitControl = nil
         programTransmit = nil
         voicePathStatus = .unsupported
+        dropSoundCardSource()
         // The unkey just written must not die with the connection — or, at
         // app quit, with the process. A serial port's close runs behind its
         // queued writes; a network transport's does not, so it is given a
@@ -1213,12 +1240,84 @@ extension RadioController {
     }
 
     /// Where the RTTY pane hears from: the connected radio's receive audio,
-    /// when its driver can hand it over, with the tones the driver states
-    /// (the lower-sideband pair when it states none). Nil otherwise.
+    /// when its driver can hand it over; else the sound card chosen for a
+    /// radio that states its tones and has no stream; with the tones the
+    /// driver states (the lower-sideband pair when it states none). Nil
+    /// otherwise.
     var rttyReceiveSource: RTTYStore.Source? {
-        guard let audio = driver as? any ReceiveAudioCapable else { return nil }
         let tones = (driver as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
-        return .audio(audio, tones: tones)
+        if let audio = driver as? any ReceiveAudioCapable { return .audio(audio, tones: tones) }
+        if let soundCardSource { return .audio(soundCardSource, tones: tones) }
+        return nil
+    }
+
+    // MARK: Heard through a sound card
+
+    nonisolated static let rttyChooseInputReason =
+        "Choose the radio's receive audio device — Messages (⇧⌘Y), RTTY tab."
+
+    /// The connected radio states its RTTY tones and hands over no audio
+    /// stream: it is heard through a sound card the operator picks, and the
+    /// RTTY tab offers the pick.
+    var rttyHearsThroughASoundCard: Bool {
+        isConnected && driver is any RTTYTonesCapable && !(driver is any ReceiveAudioCapable)
+    }
+
+    /// Why the pane has nothing to hear while it shows: no device chosen for
+    /// a radio heard through a sound card. Nil otherwise.
+    var rttyReceiveUnreadyReason: String? {
+        guard rttyHearsThroughASoundCard, !rttyInputDeviceChosen else { return nil }
+        return Self.rttyChooseInputReason
+    }
+
+    /// Re-derive the sound-card source — at connect, and from the view when
+    /// the chosen device changes. Built exactly when the radio is heard
+    /// through a sound card and a device is chosen; a different device is a
+    /// new source (so the pane follows); the same device again changes
+    /// nothing. While there is one, the Mac's device list is watched, so the
+    /// device coming back after it went (a replug, a hub reset) builds a new
+    /// source the pane starts — with no reconnect, and past the store's
+    /// memory of the old one failing. Opens nothing: the pane starts it.
+    func refreshRTTYPath(settings: AppSettings) {
+        let uid = settings.rttyInputDeviceUID
+        rttyInputDeviceChosen = uid != nil
+        guard rttyHearsThroughASoundCard, let uid else {
+            dropSoundCardSource()
+            return
+        }
+        if soundCardUID != uid || soundCardSource == nil { buildSoundCardSource(uid) }
+        if audioDeviceWatch == nil {
+            audioDeviceWatch = watchAudioDevices { [weak self] in self?.audioDevicesDidChange() }
+        }
+    }
+
+    /// The device list changed: the chosen device arriving, where it was
+    /// absent when last looked at, is a new source. Anything else — another
+    /// device coming or going — changes nothing here (the source says for
+    /// itself when its own device goes).
+    func audioDevicesDidChange() {
+        guard let uid = soundCardUID else { return }
+        let present = audioInputIsPresent(uid)
+        let returned = present && !soundCardDeviceWasPresent
+        soundCardDeviceWasPresent = present
+        guard returned else { return }
+        RTTYStore.log.notice("sound card \(uid, privacy: .public) is back: a new receive source")
+        buildSoundCardSource(uid)
+    }
+
+    /// The new source is built before the old one is let go.
+    private func buildSoundCardSource(_ uid: String) {
+        let source = makeSoundCardReceive(uid)
+        soundCardSource = source
+        soundCardUID = uid
+        soundCardDeviceWasPresent = audioInputIsPresent(uid)
+    }
+
+    fileprivate func dropSoundCardSource() {
+        soundCardSource = nil
+        soundCardUID = nil
+        soundCardDeviceWasPresent = false
+        audioDeviceWatch = nil
     }
 
     /// The mark, from the dial the radio reports.
