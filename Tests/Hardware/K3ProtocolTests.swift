@@ -867,7 +867,9 @@ final class K3ProtocolTests: XCTestCase {
         let (driver, transport) = startedK3()
         driver.selectTextModem(false)
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
+        // Then DATA again, so AFSK A's own pair is set normal (G5 `MD`,
+        // note 2; `K3TextModemTests.testRTTYEndsWithDataAgainSoItsOwnPairIsNormal`).
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;MD6;")
     }
 
     /// WSJT-X's `DIGI` would otherwise be left in the RTTY sub-mode.

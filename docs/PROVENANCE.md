@@ -1760,7 +1760,10 @@ and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
 
 - **Programmer's Reference, Rev. G5** (banked in full): `DT` "0 (DATA A),
   1 (AFSK A), 2 (FSK D), or 3 (PSK D)", "Use DT only when the transceiver is
-  in DATA mode" — `RTTY` is `MD6;DT1;`, and a linked program's `DIGI` is
+  in DATA mode" — `RTTY` is `MD6;DT1;MD6;` (the trailing `MD6;`: `MD` note
+  2, "The norm/rev conditions for the K3's data sub-modes are handled in two
+  pairs", so DATA after the sub-mode sets its own pair normal — review
+  Minor 2, 2026-12-17), and a linked program's `DIGI` is
   `MD6;DT0;` (it was `MD6;`); `IF` field `d`, "K3 Extended RSP format (K31):
   DATA sub-mode, if applicable", read at index 34 — and "Basic RSP format:
   always 0", why `K31;` is asked again on the first `IF`, and written again
@@ -1799,7 +1802,7 @@ only the app's road. **verified: partial** — not tried on the air; the table,
 open questions 5–12 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
 
 - **Programmer's Reference, Rev. G5** (banked in full): `DT` "2 (FSK D)" —
-  `RTTY` is `MD6;DT2;` on this road and `MD6;DT1;` on the app's; `IF` field
+  `RTTY` is `MD6;DT2;MD6;` on this road and `MD6;DT1;MD6;` on the app's; `IF` field
   `d` read at index 34, so an `IF` is a full mode read and no `DT;` is polled;
   `KY` "[text] is 0 to 24 characters", "KYn; where n is 0 (CW text buffer not
   full) or 1 (buffer full)", the blank form never `KYW`, "^D (EOT, ASCII 04)

@@ -253,7 +253,8 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     /// The family's mode bytes, with the data sub-mode after `MD6;` for the
     /// two modes that need one — "Use DT only when the transceiver is in
-    /// DATA mode" (G5 `DT`), so the mode goes first. `RTTY` is the sub-mode
+    /// DATA mode" (G5 `DT`), so the mode goes first; for `RTTY`, `MD6;`
+    /// once more after the sub-mode, so its own pair is in the normal sense. `RTTY` is the sub-mode
     /// of the road the operator chose (`selectTextModem`): AFSK A for this
     /// app's tones, FSK D for the radio's own modem. `DIGI` (a linked
     /// program, WSJT-X) is DATA A, "used in most cases" (D10), so FT8 after
@@ -266,7 +267,20 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             return nil
         }
         switch rawMode.uppercased() {
-        case "RTTY": return cmd + ElecraftProtocol.cmdSetDataSubMode(radioModem ? .fskD : .afskA)
+        case "RTTY":
+            // Then DATA again. G5 `MD`, note 2: "DATA and DATA-REV select the
+            // data sub-mode that was last in effect on the present band …
+            // The norm/rev conditions for the K3's data sub-modes are handled
+            // in two pairs at present: DATA A/PSK D, and AFSK A/FSK D. E.g.,
+            // if the radio is set up for DATA A mode, alternating between MD6
+            // and MD9 will cause both DATA A and PSK D to be set to the same
+            // normal/reverse condition." The first `MD6;` sets normal the
+            // pair of whatever the band was last in (DATA A after FT8); after
+            // the sub-mode, the second sets RTTY's own pair normal (review
+            // Minor 2). Whether a reversed AFSK A/FSK D reads 9 is still open
+            // (k3_rtty.md, question 3); if one does, it is refused with the
+            // DATA REV reason as before.
+            return cmd + ElecraftProtocol.cmdSetDataSubMode(radioModem ? .fskD : .afskA) + cmd
         case "DIGI": return cmd + ElecraftProtocol.cmdSetDataSubMode(.dataA)
         default: return cmd
         }
@@ -334,7 +348,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     /// Said in DATA-REV (`MD` "9 (DATA-REV)", G5), which in AFSK A is the
     /// upper sideband: the tones would go out turned over. Typing RTTY sends
-    /// `MD6;`, DATA in its normal sense.
+    /// `MD6;DT1;MD6;`: DATA after the sub-mode sets its pair normal.
     static let rttyDataReverseReason =
         "The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select the normal sense."
 
@@ -444,13 +458,13 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         return character.isUppercase || character.isNumber || textModemMarks.contains(character)
     }
 
-    /// Said outside FSK D. On this road typing RTTY sends `MD6;DT2;`.
+    /// Said outside FSK D. On this road typing RTTY sends `MD6;DT2;MD6;`.
     static let textModemNeedsFSKDReason =
         "The radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select it."
 
     /// Said in DATA-REV — `MD` "9 (DATA-REV)" (G5), whose reversed pair is
     /// "AFSK A/FSK D" (G5 `MD`, note 2): FSK D there sends turned over.
-    /// Typing RTTY sends `MD6;`, DATA in its normal sense.
+    /// Typing RTTY ends `MD6;` after `DT2;`, which sets this pair normal.
     static let textModemDataReverseReason =
         "The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select the normal sense."
 

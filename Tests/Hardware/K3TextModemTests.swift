@@ -102,21 +102,22 @@ final class K3TextModemTests: XCTestCase {
     func testRTTYSelectsDataThenFSKDWhenTheRadiosModemIsChosen() {
         let (driver, transport, _, _) = startedK3()
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;", "before any choice")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;MD6;", "before any choice")
         transport.clearWritten()
         driver.selectTextModem(true)
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;MD6;")
     }
 
-    /// The app's modem is c0d5782's road, byte for byte; the choice itself
-    /// writes nothing, and `DIGI` is DATA A on either road.
+    /// The app's modem is c0d5782's road, with `MD6;` after the sub-mode
+    /// (below); the choice itself writes nothing, and `DIGI` is DATA A on
+    /// either road.
     func testWithTheAppsModemChosenRTTYStillSelectsAFSKA() {
         let (driver, transport, _, _) = startedK3()
         driver.selectTextModem(false)
         XCTAssertEqual(transport.writtenExcludingPolls, "", "the choice commands no mode")
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;MD6;")
         transport.clearWritten()
         driver.setMode(rawMode: "DIGI")
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
@@ -126,7 +127,7 @@ final class K3TextModemTests: XCTestCase {
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT0;")
         transport.clearWritten()
         driver.setMode(rawMode: "RTTY")
-        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;MD6;")
     }
 
     // MARK: A lost `K31;` — the sub-mode asked for again (review Minor 1)
@@ -207,6 +208,28 @@ final class K3TextModemTests: XCTestCase {
         fresh.clearWritten()
         fresh.inject(ifReply(mode: "6", subMode: "0"))
         XCTAssertEqual(fresh.writtenExcludingPolls, "", "nothing is asked again unless a mode was asked for")
+    }
+
+    /// Review Minor 2. G5 `MD`, note 2 (k3_programmers_reference_g5.txt,
+    /// lines 713–717): "DATA and DATA-REV select the data sub-mode that was
+    /// last in effect on the present band. … The norm/rev conditions for the
+    /// K3's data sub-modes are handled in two pairs at present: DATA A/PSK
+    /// D, and AFSK A/FSK D. E.g., if the radio is set up for DATA A mode,
+    /// alternating between MD6 and MD9 will cause both DATA A and PSK D to
+    /// be set to the same normal/reverse condition." So `MD6;` sets normal
+    /// the pair of the sub-mode in effect when it lands: the first `MD6;`
+    /// that of whatever the band was last in (DATA A after FT8), not RTTY's.
+    /// After `DT1;`/`DT2;` the sub-mode in effect is RTTY's own, so a
+    /// second `MD6;` sets the AFSK A/FSK D pair normal — on both roads.
+    func testRTTYEndsWithDataAgainSoItsOwnPairIsNormal() {
+        for radioModem in [false, true] {
+            let bytes = ElecraftK3Driver.cmdSetMode(rawMode: "RTTY", frequencyHz: 14_080_000, radioModem: radioModem)
+            XCTAssertEqual(bytes, radioModem ? "MD6;DT2;MD6;" : "MD6;DT1;MD6;")
+            XCTAssertTrue(bytes?.hasPrefix("MD6;") ?? false, "DT only in DATA: the mode goes first")
+            XCTAssertTrue(bytes?.hasSuffix("MD6;") ?? false, "DATA again, after the sub-mode")
+        }
+        XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: "DIGI", frequencyHz: 14_074_000), "MD6;DT0;",
+                       "the linked program's DATA A is unchanged")
     }
 
     // MARK: Article 11 — nothing on connect

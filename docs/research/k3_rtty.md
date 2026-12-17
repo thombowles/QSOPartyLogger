@@ -28,7 +28,7 @@ and an external sound card.
 
 | Behaviour | Bytes | Source |
 | --- | --- | --- |
-| `RTTY` selects DATA, then AFSK A | `MD6;DT1;` | G5 `MD`: "6 (DATA)"; G5 `DT` (lines 477–483): "1 (AFSK A)", "Use DT only when the transceiver is in DATA mode" — so the mode goes first |
+| `RTTY` selects DATA, then AFSK A, then DATA again | `MD6;DT1;MD6;` | G5 `MD`: "6 (DATA)"; G5 `DT` (lines 477–483): "1 (AFSK A)", "Use DT only when the transceiver is in DATA mode" — so the mode goes first. G5 `MD` note 2 (lines 713–717): "DATA and DATA-REV select the data sub-mode that was last in effect on the present band … The norm/rev conditions for the K3's data sub-modes are handled in two pairs at present: DATA A/PSK D, and AFSK A/FSK D. E.g., if the radio is set up for DATA A mode, alternating between MD6 and MD9 will cause both DATA A and PSK D to be set to the same normal/reverse condition" — so the first `MD6;` sets normal the pair the band was last in (DATA A after FT8), and the `MD6;` after `DT1;` sets AFSK A/FSK D's (review Minor 2, 2026-12-17) |
 | `DIGI` (a linked program — WSJT-X) selects DATA, then DATA A | `MD6;DT0;` | G5 `DT`: "0 (DATA A)". D10 (excerpt lines 182–184): "DATA A (generic data mode, USB) is used in most cases". Without it FT8 after RTTY would be left in AFSK A. The KX driver's `DIGI` is unchanged (`MD6;`) |
 | Every other mode | as before, byte for byte | `ElecraftProtocol.cmdSetMode` |
 | The sub-mode is read from `IF` | field `d`, index 34 | G5 `IF` (lines 611–633): "d … K3 Extended RSP format (K31): DATA sub-mode, if applicable (0=DATA A, 1=AFSK A, 2= FSK D, 3=PSK D)". A reply shorter than 35 characters gives no sub-mode |
@@ -38,7 +38,7 @@ and an external sound card.
 | The tones | mark 2125 Hz, space 2295 Hz (`RTTYTones.lowerSideband`) | On the lower sideband the lower audio tone is the higher radio frequency, so the mark is the lower tone. The 2125 / 170 setting is taken on trust: open question 1 |
 | Keyed over CAT | `TX;` … `RX;` | G5 `TX` (lines 1253–1257): "Same as activating PTT … Applies to all modes except direct data, i.e. FSK-D and PSK-D … the TX command is ignored in these modes". `RX`: "Terminates transmit in all modes" |
 | FSK D, PSK D, DATA A: withheld | relation nil; *This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it.* | `TX` is ignored in FSK D and PSK D, so tones would be played into a radio in receive. In DATA A "The VFO displays the suppressed-carrier frequency" (D10), not the mark |
-| DATA-REV: withheld | relation nil; *The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select the normal sense.* | G5 `MD`: "9 (DATA-REV)"; note 2 pairs AFSK A with FSK D for norm/rev. `MD6;` selects the normal sense. D10: "If this sideband is considered “data reverse” for the present mode, then REV also appears" |
+| DATA-REV: withheld | relation nil; *The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select the normal sense.* | G5 `MD`: "9 (DATA-REV)"; note 2 pairs AFSK A with FSK D for norm/rev, and `MD6;` sets normal the pair of the sub-mode in effect when it lands — which is why RTTY ends `MD6;` after the sub-mode, and why typing RTTY clears this. D10: "If this sideband is considered “data reverse” for the present mode, then REV also appears" |
 | DATA with no sub-mode read: withheld | relation nil; *The K3 has not said which data sub-mode it is in …* | A short `IF` |
 | A change of mode digit or sub-mode is reported | `onStateChange` | Turning VFO B under DATA MD changes nothing else `IF` carries |
 
@@ -81,7 +81,9 @@ manual and says it is untried.
 2. **Whether `IF`'s `d` follows a front-panel sub-mode change at once.** G5
    says it is "the DATA sub-mode, if applicable"; nothing says when.
 3. **ALT and REV.** Whether the sideband swap D10 describes ("You can use ALT
-   to switch to the other sideband") makes `IF` read 9.
+   to switch to the other sideband") makes `IF` read 9. And, from G5's
+   example rather than a sentence about `MD6;` issued in DATA, that the
+   trailing `MD6;` sets the AFSK A/FSK D pair normal: bench step 6b.
 4. **LINE IN level and the ALC** with this app's tones and a particular sound
    card: set on the bench.
 
@@ -93,7 +95,8 @@ manual and says it is untried.
 2. Type `RTTY`. The radio should show DATA and AFSK A (hold DATA MD), and the
    pane should show. Read `IF;` in a terminal if in doubt: index 34 is `1`.
 3. Hold PITCH: set mark 2125, shift 170 (question 1 — note what the choices
-   are).
+   are; D10 names only "The lowest mark tone selection (915 Hz)", so 2125
+   may not be offered, and then this road cannot be used as is).
 4. Tune to a known RTTY signal (a W1AW bulletin, a contest). Note whether
    the pane decodes it, and whether the frequency logged for a station is
    its mark (compare a spot).
@@ -103,6 +106,9 @@ manual and says it is untried.
 6. Turn VFO B under DATA MD to FSK D: the pane goes with *…need the radio's
    AFSK A data mode…*. Back to AFSK A: it returns (question 2). Tap ALT: note
    whether REV shows and the pane goes with *…DATA REV…* (question 3).
+   6b. Leave AFSK A reversed (REV showing), select DATA A on the same band
+   (or run FT8), then type `RTTY`: the radio should come up in AFSK A with
+   no REV, `IF;` mode digit 6 (question 3).
 7. Start WSJT-X through the app: the radio should go to DATA A (`DT0`).
 
 ## The radio's own modem: FSK D over `KY` / `TB` (second commit, 2026-12-17)
@@ -123,7 +129,7 @@ this commit's to edit); a later `elecraft:` commit may fold them together.
 
 | Behaviour | Bytes | Source |
 | --- | --- | --- |
-| `RTTY` selects DATA, then FSK D, on this road | `MD6;DT2;` | G5 `DT`: "2 (FSK D)"; "Use DT only when the transceiver is in DATA mode". On the app's road it is still `MD6;DT1;`, and `DIGI` is `MD6;DT0;` on both. The choice itself writes nothing |
+| `RTTY` selects DATA, then FSK D, then DATA again, on this road | `MD6;DT2;MD6;` | G5 `DT`: "2 (FSK D)"; "Use DT only when the transceiver is in DATA mode". The trailing `MD6;` sets the AFSK A/FSK D pair normal (G5 `MD` note 2; see the first table). On the app's road it is `MD6;DT1;MD6;`, and `DIGI` is `MD6;DT0;` on both. The choice itself writes nothing |
 | The dial is the mark, in FSK D | `.markIsDial(audio: nil)` | D10 (excerpt lines 85–92): "FSK D is identical to AFSK A, except that Direct modulation is used, via FSK IN, ASCII, or the keyer paddle … The text decoder can be used in this mode"; AFSK A "displays the RTTY mark frequency" (lines 76–80) |
 | Withheld outside FSK D (AFSK A, DATA A, PSK D, CW, a sub-mode not read) | *The radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select it.* | AFSK A is the other road's: the two relations are never both stated, since each needs its own sub-mode |
 | Withheld in DATA-REV | *The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select the normal sense.* | G5 `MD`: "9 (DATA-REV)"; note 2: "AFSK A/FSK D" share one norm/rev setting |

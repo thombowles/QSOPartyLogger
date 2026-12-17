@@ -1580,7 +1580,10 @@ the app's modem, so if you used RTTY on a K3 before, the RTTY tab now reads
 is the default is yours to overturn.
 
 **The radio's own modem, FSK D.** Nothing to wire beyond the CAT cable, no
-sound card. Typing `RTTY` sends `MD6;DT2;` — DATA, then **FSK D**. On the
+sound card. Typing `RTTY` sends `MD6;DT2;MD6;` — DATA, then **FSK D**, then
+DATA again, which sets FSK D's own norm/rev pair to normal (G5 `MD`, note 2:
+"The norm/rev conditions for the K3's data sub-modes are handled in two pairs
+at present"). On the
 radio: hold **DATA MD** and check the data rate on VFO A is **45**; hold
 **TEXT DEC** and select **ON** (a **T** appears under the DATA icon — the app
 does not turn decode on); hold **PITCH** and choose mark 2125, shift 170.
@@ -1618,21 +1621,29 @@ adapter does).
 2. **On the K3:** `MAIN:MIC SEL` to **LINE IN**; `CONFIG:LIN OUT` around 10
    ("settings above 10 are usually not necessary, and can in some cases cause
    overloading"). Hold **PITCH** in AFSK A and choose **mark 2125 Hz, shift
-   170 Hz** — the app's tones are 2125 / 2295 Hz and it cannot read the
-   setting over CAT, so it takes it on trust. Leave the sideband normal (no
-   **REV**).
+   170 Hz** — the app assumes exactly that: its tones are 2125 / 2295 Hz,
+   and it cannot read the setting over CAT, so it takes it on trust. D10
+   says only "For AFSK A or FSK D, hold PITCH and select the desired
+   mark/shift setting" and names one choice, "The lowest mark tone
+   selection (915 Hz)"; the rest of the list is not banked, so **2125 may
+   not be among them**. Check what PITCH offers: if 2125 / 170 is there,
+   choose it; if not, this road will not decode or send where the dial says
+   (at 915 Hz the app's tones would go out about 1210 Hz from the dial) —
+   use the radio's own modem instead, and note the choices you saw. Leave
+   the sideband normal (no **REV**).
 3. **In the app:** Messages → **RTTY** (`⇧⌘Y`): **RTTY is sent and read by**
    *This app's modem* (`⌥⌘O`), the sound card's input as **Radio audio in**,
    its output as **Radio audio out**, **PTT** on *Radio command*. Type `RTTY`
-   in the call field: the app sends `MD6;DT1;` — DATA, then AFSK A — and the
-   pane shows.
+   in the call field: the app sends `MD6;DT1;MD6;` — DATA, then AFSK A, then
+   DATA again so AFSK A's own pair is in the normal sense — and the pane
+   shows.
 4. **Level:** send a test (`⌥⌘T`) into a dummy load and set the RTTY level so
    the ALC meter barely moves — D10's audio-shift modes need "the MIC level
    [set] while watching the ALC meter".
 
 **The frequency shown is the mark** — in AFSK A "The VFO displays the RTTY mark
 frequency, and LSB is “normal”" (D10). The pane withholds itself, with the
-reason in the radio bar, in FSK D, PSK D and DATA A (*This app's RTTY tones
+reason on the line under the RTTY keys, in FSK D, PSK D and DATA A (*This app's RTTY tones
 need the radio's AFSK A data mode. Type RTTY in the call field to select
 it.* — in FSK D and PSK D the K3 ignores `TX;`) and in DATA REV (*The radio is
 in DATA REV, which turns the tones over. Type RTTY in the call field to select
@@ -2793,7 +2804,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5434 unit tests**, none of which need hardware, a network or a microphone —
+**5435 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
