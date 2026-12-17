@@ -227,6 +227,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘V` | Open the Messages editor on the Phone tab — the voice recorder |
 | `⇧⌘Y` | Open the Messages editor on the RTTY tab — this contest's RTTY messages |
 | `⌥⌘I` | In the RTTY tab, for a radio heard through a sound card: step **Radio audio in** to the next input device, and after the last back to *Not chosen* — the device is used once stepping pauses, so one stepped past is never opened |
+| `⌥⌘O` | In the RTTY tab, on a radio with its own RTTY modem and a way to take this app's tones: switch **RTTY is sent and read by** between *The radio's own modem* and *This app's modem*. Commands nothing on the radio |
 | `⌥⌘T` | In the RTTY tab: send a test — `RYRYRYRY` and your call, as RTTY, the way an F-key sends it (into a dummy load). `Esc` stops it, and the editor stays open |
 | `⌘1`–`⌘8` | In the Phone tab: record memory M1–M8; the same key (or the button) stops. Stops by itself at 30 s |
 | `⌥⌘1`–`⌥⌘8` | In the Phone tab: play memory M1–M8 back on the Mac (not the radio) |
@@ -821,6 +822,24 @@ radio bar says *RTTY message not sent* — *The radio's audio output went
 away.* (A phone recording played through a sound card is ended the same way.)
 A missing output device is named in those words without its system ID, which
 goes to the log.
+
+**Through the radio's own modem.** A radio whose own modem takes text over
+CAT, sends it as RTTY itself and hands back what it reads is sent the text: no
+tones, no output device, no level, no PTT — the radio keys itself. (No radio
+has its modem wired yet; each comes in its own commit.) What goes is what the
+pane shows behind `›`: upper case, without what RTTY cannot carry, and without
+any character that radio's modem is not handed. The queue, `Esc`, Repeat CQ and
+every stop below work as they do for tones, and a message ends at the radio's
+own word that it is back in receive. A radio that has both its own modem and
+a way to take this app's tones offers the choice in the Messages editor's RTTY
+tab, on its title row — **RTTY is sent and read by** *The radio's own modem*
+(the default) or *This app's modem* (`⌥⌘O` switches). One sends and reads; the
+other is never used in its place. Choosing commands nothing on the radio: the
+pane goes, with the radio's own words for what to change (typically: type
+`RTTY` in the call field), and a message on the air on the old choice comes
+down. On the radio's own modem the RTTY tab shows no audio device rows: there
+is no sound card to hear or send through. A radio heard but not proven to send
+(above) is sent nothing on either.
 
 - **While a message goes out** the pane stops decoding and adds no call heard,
   the message appears behind `›`, and the TX badge shows it. Decoding resumes
@@ -2534,7 +2553,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5253 unit tests**, none of which need hardware, a network or a microphone —
+**5273 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

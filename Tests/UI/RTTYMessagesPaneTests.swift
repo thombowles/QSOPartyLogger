@@ -167,4 +167,54 @@ final class RTTYMessagesPaneTests: XCTestCase {
                                     undoManager: nil, onPlayToRadio: { _ in }, initialClass: .digital, measuring: noted)
         XCTAssertEqual(fitting(editor), CGSize(width: 900, height: 560))
     }
+
+    // MARK: Which modem
+
+    /// ⌥⌘O is the key, and it switches the setting the picker shows, both
+    /// ways; the picker's words name no maker's mode.
+    func testOptionCommandOSwitchesTheModem() throws {
+        XCTAssertEqual(RTTYModemRow.switchShortcut, KeyboardShortcut("o", modifiers: [.command, .option]))
+        let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.rttyModemChoice, .radioModem)
+        RTTYModemRow.switchModem(settings)
+        XCTAssertEqual(settings.rttyModemChoice, .appModem)
+        RTTYModemRow.switchModem(settings)
+        XCTAssertEqual(settings.rttyModemChoice, .radioModem)
+        XCTAssertEqual(RTTYModemChoice.allCases.map(RTTYModemRow.label),
+                       ["The radio's own modem", "This app's modem"])
+    }
+
+    /// The row shows only on a radio with both modems; with it and the
+    /// device rows showing (this app's modem chosen), every field noted,
+    /// the RTTY tab keeps the floor.
+    func testWithTheModemRowTheRTTYTabKeepsTheFloor() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RTTYMessagesPaneTests-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let suite = "RTTYMessagesPaneTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.radioID = "elecraft-k3"
+        settings.portPath = "/dev/null"
+        settings.rttyModemChoice = .appModem
+        let radio = RadioController()
+        radio.makeDriver = { _ in RadioControllerRTTYModemTests.BothDriver() }
+        radio.audioInputDeviceID = { _ in nil }
+        radio.watchAudioDevices = { _ in NSObject() }
+        radio.connect(settings: settings)
+        defer { radio.disconnect() }
+        XCTAssertTrue(radio.rttyOffersBothModems, "precondition: the modem row shows")
+        XCTAssertTrue(radio.rttyHearsThroughASoundCard, "precondition: the device rows show")
+        let voice = VoiceStore(library: VoiceLibrary(folder: folder))
+        var noted = MessagesDraft(.standard, rttyDefaults: roundup)
+        for i in 0..<MessagesDraft.slotCount { noted[rtty: .run, i] = "{MYCALL} [\(i)] é QRZ QRZ QRZ" }
+        let editor = MessagesEditor(document: LogDocument(), settings: settings, voiceStatus: .unsupported,
+                                    voiceBank: nil, voiceStore: voice, radio: radio,
+                                    undoManager: nil, onPlayToRadio: { _ in }, initialClass: .digital, measuring: noted)
+        XCTAssertEqual(fitting(editor), CGSize(width: 900, height: 560))
+    }
 }

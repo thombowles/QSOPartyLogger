@@ -126,6 +126,56 @@ struct RTTYAudioInRow: View {
     }
 }
 
+/// The RTTY tab's choice of modem, shown only on a radio that has its own and
+/// takes this app's tones too (`RadioController.rttyOffersBothModems`): which
+/// one sends and reads RTTY. The radio's own is the default. Chosen, never
+/// fallen back to (Article 11, "RTTY"); changing it commands nothing on the
+/// radio — the pane says what to change there. The picker is the setting's
+/// only writer and puts it to use itself (`refreshRTTYPath`). From the
+/// keyboard, ⌥⌘O switches to the other; with Full Keyboard Access, Tab
+/// reaches the picker too.
+struct RTTYModemRow: View {
+    @Bindable var settings: AppSettings
+    let radio: RadioController
+
+    /// The key that switches to the other modem.
+    static let switchShortcut = KeyboardShortcut("o", modifiers: [.command, .option])
+
+    /// The picker's words for a choice. No maker's mode name (Article 10).
+    nonisolated static func label(_ choice: RTTYModemChoice) -> String {
+        switch choice {
+        case .radioModem: "The radio's own modem"
+        case .appModem: "This app's modem"
+        }
+    }
+
+    /// What ⌥⌘O does: the other modem.
+    static func switchModem(_ settings: AppSettings) {
+        settings.rttyModemChoice = settings.rttyModemChoice == .radioModem ? .appModem : .radioModem
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Picker("RTTY is sent and read by", selection: $settings.rttyModemChoice) {
+                ForEach(RTTYModemChoice.allCases, id: \.self) { choice in
+                    Text(Self.label(choice)).tag(choice)
+                }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .help("The radio's own modem sends the text and hands back what it reads; this app's makes the "
+                  + "tones and decodes the radio's audio. Never one in place of the other (⌥⌘O switches)")
+            .onChange(of: settings.rttyModemChoice) { radio.refreshRTTYPath(settings: settings) }
+            Button("Other modem") { Self.switchModem(settings) }
+                .keyboardShortcut(Self.switchShortcut)
+                .buttonStyle(.plain)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// On the RTTY tab of a sound-card radio, the output device and PTT its tones
 /// go out with — the very settings the Phone tab's recordings use, shown here
 /// too (design 2026-12-09, "Transmit": the output device is shared with phone

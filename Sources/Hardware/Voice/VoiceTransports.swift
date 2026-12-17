@@ -183,6 +183,9 @@ protocol TextModemCapable: RadioDriver {
     /// Which of the radio's RTTY roads the operator chose. For a driver that
     /// also states RTTY tones, this decides what the mode word RTTY selects
     /// and which relation is stated. A driver with only the modem ignores false.
+    /// Writes nothing to the radio: the choice commands no mode (the next
+    /// `setMode(rawMode: "RTTY")` does). The app tells the driver before
+    /// `start(transport:)`, and again only when the choice changes.
     func selectTextModem(_ on: Bool)
     /// Stated while the radio is in the mode its modem sends and reads RTTY in.
     var textModemDialRelation: RTTYDialRelation? { get }

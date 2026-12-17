@@ -131,8 +131,19 @@ struct MessagesEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Messages — \(party?.name ?? document.log.partyID)")
-                .font(.title3.weight(.semibold))
+            // On a radio with its own modem and this app's too, the choice of
+            // modem sits on the title's row: a row of its own would push the
+            // RTTY tab past the editor's floor (`RTTYMessagesPaneTests`).
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("Messages — \(party?.name ?? document.log.partyID)")
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if editClass == .digital, radio.rttyOffersBothModems {
+                    Spacer(minLength: 0)
+                    RTTYModemRow(settings: settings, radio: radio)
+                }
+            }
             if editClass == .cw {
                 Text(Self.macroHelp)
                     .font(.caption)

@@ -953,6 +953,37 @@ final class EntryFlowTests: XCTestCase {
         }
     }
 
+    /// The radio's own modem ready is RTTY ready: the keys, ESM's Return and
+    /// the CQ send the RTTY set exactly as they do for tones — the road is
+    /// the controller's business, never the entry row's — and FT8 stays
+    /// inert.
+    func testTheRadiosOwnModemReadyDrivesTheRTTYKeys() throws {
+        let suite = "EntryFlowTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.radioID = "elecraft-k3"
+        settings.portPath = "/dev/null"
+        let radio = RadioController()
+        radio.makeDriver = { _ in RadioControllerRTTYModemTests.ModemDriver() }
+        radio.connect(settings: settings)
+        defer { radio.disconnect() }
+        radio.driverDidReportState(RadioState(frequencyHz: 14_085_000, rawMode: "RTTY", isTransmitting: false))
+        XCTAssertTrue(radio.rttyUsesRadioModem, "precondition: the radio's own modem")
+        let ready = radio.rttyStatus
+        XCTAssertEqual(ready, .ready)
+
+        let flow = EntryFlow(document: rttyDocument())
+        flow.entry.call = "W6ABC"
+        XCTAssertEqual(flow.transmission(at: 1, context: digitalContext(rtty: ready)), .rtty(text: "W6ABC 599 TX TX"))
+        XCTAssertTrue(flow.esmDrivesReturn(digitalContext(rtty: ready)))
+        XCTAssertEqual(flow.transmission(at: 0, context: digitalContext("FT8", rtty: ready)), .silent)
+        XCTAssertFalse(flow.esmDrivesReturn(digitalContext("FT8", rtty: ready)))
+        flow.entry.call = ""
+        XCTAssertEqual(flow.returnPressed(digitalContext(rtty: ready), undoManager: nil),
+                       .send(index: 0, transmission: .rtty(text: "CQ KE5CW KE5CW CQ")))
+    }
+
     func testESMDrivesReturnInRTTYOnlyWhenReady() {
         let flow = EntryFlow(document: rttyDocument())
         XCTAssertTrue(flow.esmDrivesReturn(digitalContext()))

@@ -331,6 +331,16 @@ final class RadioController {
     /// The player of the RTTY message on the air through a sound card — its
     /// own handle, so the recordings' bookkeeping never ends an RTTY message.
     @ObservationIgnored private var rttyPlayer: (any VoicePlaying)?
+    /// The radio's own modem, while the RTTY message on the air is its: Esc
+    /// and every other stop go to it, and to nothing else.
+    @ObservationIgnored private var rttyTextOnAir: (any TextModemCapable)?
+    /// Which modem sends and reads RTTY on a radio that has both, as the
+    /// settings held it at the last refresh (`refreshRTTYPath`).
+    private(set) var rttyModemChoice: RTTYModemChoice = .radioModem
+    /// The road the connected driver was last told (`selectTextModem`); nil
+    /// before it is told, so it is told once at connect and then only on a
+    /// change.
+    @ObservationIgnored private var toldTextModem: Bool?
     /// Tests only; nil in the app. Every way the path stops being ready
     /// today also stops RTTY and empties the queue first, so the queued
     /// start's own readiness check cannot otherwise be reached in a test.
@@ -475,6 +485,19 @@ final class RadioController {
             }
             programTransmit = keyable
         }
+        // The radio's own modem: its events name their play, as the
+        // stream's do. Told which road the operator chose before it starts,
+        // so its first report is already about that road; told again only
+        // when the choice changes (`applyModemChoice`).
+        if let modem = newDriver as? any TextModemCapable {
+            modem.onTextSendEvent = { [weak self] play, event in
+                Task { @MainActor [weak self] in self?.recordingDidReport(event, generation: play) }
+            }
+            let onModem = !(newDriver is any RTTYTonesCapable) || settings.rttyModemChoice == .radioModem
+            rttyModemChoice = settings.rttyModemChoice
+            toldTextModem = onModem
+            modem.selectTextModem(onModem)
+        }
 
         newDriver.start(transport: newTransport)
 
@@ -594,7 +617,7 @@ final class RadioController {
     /// must not resurrect the frequency display or wipe a loss error.
     func driverDidReportState(_ state: RadioState) {
         guard isConnected else { return }
-        let relation = (driver as? any RTTYTonesCapable)?.rttyDialRelation
+        let relation = rttyRelationFromDriver
         if relation != rttyDialRelation { rttyDialRelation = relation }
         reportedState = state
         lastError = nil
@@ -652,6 +675,7 @@ final class RadioController {
         streamer = nil
         transmitControl = nil
         programTransmit = nil
+        toldTextModem = nil
         voicePathStatus = .unsupported
         dropSoundCardSource()
         // The unkey just written must not die with the connection — or, at
@@ -1247,6 +1271,7 @@ extension RadioController {
     /// to change, where "type RTTY" would change nothing.
     var rttyDriverUnreadyReason: String? {
         guard rttyDialRelation == nil else { return nil }
+        if rttyUsesRadioModem { return (driver as? any TextModemCapable)?.textModemUnreadyReason }
         return (driver as? any RTTYTonesCapable)?.rttyUnreadyReason
     }
 
@@ -1257,16 +1282,66 @@ extension RadioController {
         return rttyDialRelation
     }
 
-    /// Where the RTTY pane hears from: the connected radio's receive audio,
-    /// when its driver can hand it over; else the sound card chosen for a
-    /// radio that states its tones and has no stream; with the tones the
-    /// driver states (the lower-sideband pair when it states none). Nil
-    /// otherwise.
+    /// Where the RTTY pane hears from: on the radio's own modem, its text;
+    /// else the connected radio's receive audio, when its driver can hand it
+    /// over; else the sound card chosen for a radio that states its tones
+    /// and has no stream; with the tones the driver states (the
+    /// lower-sideband pair when it states none). Nil otherwise.
     var rttyReceiveSource: RTTYStore.Source? {
+        if rttyUsesRadioModem, let modem = driver as? any TextModemCapable { return .text(modem) }
         let tones = (driver as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
         if let audio = driver as? any ReceiveAudioCapable { return .audio(audio, tones: tones) }
         if let soundCardSource { return .audio(soundCardSource, tones: tones) }
         return nil
+    }
+
+    // MARK: The radio's own modem, or this app's
+
+    /// The connected radio has its own modem (`TextModemCapable`) and takes
+    /// tones this app makes (`RTTYTonesCapable`): only then does the
+    /// operator's choice apply and the RTTY tab offer it. A radio with one
+    /// road has nothing to pick.
+    var rttyOffersBothModems: Bool {
+        isConnected && driver is any TextModemCapable && driver is any RTTYTonesCapable
+    }
+
+    /// RTTY goes by the radio's own modem: it has one and no tones, or both
+    /// and the operator chose it. The one switch every RTTY reading goes
+    /// through — the relation, the reason, the receive source, the send
+    /// road — so the two roads are never mixed, and one is never fallen
+    /// back to from the other (Article 11, "RTTY").
+    var rttyUsesRadioModem: Bool {
+        guard isConnected, driver is any TextModemCapable else { return false }
+        guard driver is any RTTYTonesCapable else { return true }
+        return rttyModemChoice == .radioModem
+    }
+
+    /// What the road in use states about the radio now.
+    fileprivate var rttyRelationFromDriver: RTTYDialRelation? {
+        if rttyUsesRadioModem { return (driver as? any TextModemCapable)?.textModemDialRelation }
+        return (driver as? any RTTYTonesCapable)?.rttyDialRelation
+    }
+
+    /// The operator's choice as the settings hold it, put to use: the
+    /// driver is told the road (only when it changes), the relation the new
+    /// road states replaces the old one's at once, and a message on the air
+    /// on the old road comes down. Commands no mode: what the radio is in is
+    /// the operator's to change, and the pane says what to change.
+    fileprivate func applyModemChoice(_ choice: RTTYModemChoice) {
+        let wasOnModem = rttyUsesRadioModem
+        if rttyModemChoice != choice { rttyModemChoice = choice }
+        guard isConnected, let modem = driver as? any TextModemCapable else { return }
+        let onModem = rttyUsesRadioModem
+        if onModem != wasOnModem {
+            stopRTTY(because: "the RTTY modem choice changed")
+            RTTYStore.log.notice("RTTY now by \(onModem ? "the radio's own modem" : "this app's modem", privacy: .public)")
+        }
+        if toldTextModem != onModem {
+            toldTextModem = onModem
+            modem.selectTextModem(onModem)
+        }
+        let relation = rttyRelationFromDriver
+        if relation != rttyDialRelation { rttyDialRelation = relation }
     }
 
     // MARK: Heard through a sound card
@@ -1282,7 +1357,7 @@ extension RadioController {
     /// receive stream never sends through the Mac's sound card, and a radio
     /// that does is always shown its rows.
     var rttyHearsThroughASoundCard: Bool {
-        isConnected && driver is any RTTYTonesCapable && !(driver is any ReceiveAudioCapable)
+        isConnected && !rttyUsesRadioModem && driver is any RTTYTonesCapable && !(driver is any ReceiveAudioCapable)
     }
 
     /// Why the pane has nothing to hear while it shows: no device chosen for
@@ -1292,15 +1367,19 @@ extension RadioController {
         return Self.rttyChooseInputReason
     }
 
-    /// Re-derive the sound-card source — at connect, and from the view when
-    /// the chosen device changes. Built exactly when the radio is heard
-    /// through a sound card and a device is chosen; a different device is a
+    /// Re-derive the RTTY road — at connect, and from the view when the
+    /// modem choice or the chosen device changes. The modem choice first
+    /// (`applyModemChoice`): on the radio's own modem there is no sound card
+    /// to hear through. Then the sound-card source, built exactly when the
+    /// radio is heard through a sound card and a device is chosen; a
+    /// different device is a
     /// new source (so the pane follows); the same device again changes
     /// nothing. While there is one, the Mac's device list is watched, so the
     /// device coming back after it went (a replug, a hub reset) builds a new
     /// source the pane starts — with no reconnect, and past the store's
     /// memory of the old one failing. Opens nothing: the pane starts it.
     func refreshRTTYPath(settings: AppSettings) {
+        applyModemChoice(settings.rttyModemChoice)
         let uid = settings.rttyInputDeviceUID
         rttyInputDeviceChosen = uid != nil
         guard rttyHearsThroughASoundCard, let uid else {
@@ -1445,6 +1524,10 @@ struct RTTYSoundCardOut: Equatable, Sendable {
 /// 11 as amended 2026-12-09): the radio's own audio stream, with the
 /// driver's own lead, key and unkey; or, on a radio with no stream, a sound
 /// card, keyed around the tones as a recording is — over CAT, or by VOX.
+/// Or, on a radio with its own modem (`TextModemCapable`) and the operator's
+/// choice on it, the text itself, handed to that modem, which keys itself
+/// (Article 11 as amended 2026-12-17). All three report the same events
+/// under the same play numbers, so the queue, Esc and the pane are one.
 /// Chosen, never fallen back to: when the path is not ready nothing is sent
 /// at all. Nothing here keys on connect or because the pane opened; only
 /// `sendRTTY` puts anything on the air.
@@ -1458,6 +1541,10 @@ extension RadioController {
 
     nonisolated static let rttyNoRadioReason = "No radio connected."
     nonisolated static let rttyNoStreamReason = "This radio takes no RTTY tones from this Mac."
+    /// The radio's own modem is the road and its driver gives no words of its
+    /// own for why the radio is not in that modem's mode.
+    nonisolated static let rttyModemNotInItsModeReason =
+        "The radio is not in the mode its own modem sends RTTY in — type RTTY to put it there."
 
     /// Whether `sendRTTY` would send — the radio's audio stream, or on a
     /// radio with none that states its tones the recordings' sound-card path
@@ -1471,7 +1558,10 @@ extension RadioController {
         if let refusal = (driver as? any RTTYTonesCapable)?.rttySendRefusal {
             return .notReady(reason: refusal)
         }
-        if streamer == nil {
+        // The radio's own modem needs no device, no level and no PTT: the
+        // radio keys itself on the text it is handed.
+        let onModem = rttyUsesRadioModem
+        if !onModem, streamer == nil {
             guard rttyHearsThroughASoundCard else { return .notReady(reason: Self.rttyNoStreamReason) }
             switch voicePathStatus {
             case .readyOverDevice: break
@@ -1485,6 +1575,12 @@ extension RadioController {
         }
         guard !digitalLinkIsUp else {
             return .notReady(reason: "The WSJT-X link is running and may hold the radio.")
+        }
+        if onModem {
+            guard rttyDialRelation != nil else {
+                return .notReady(reason: rttyDriverUnreadyReason ?? Self.rttyModemNotInItsModeReason)
+            }
+            return .ready
         }
         guard rttyDialRelation != nil, driver is any RTTYTonesCapable else {
             if let why = rttyDriverUnreadyReason { return .notReady(reason: why) }
@@ -1585,6 +1681,7 @@ extension RadioController {
     /// the phone level — keyed over CAT when `out` says so, with `out`'s lead
     /// and a 100 ms tail. False when there is neither road.
     private func startRTTY(_ text: String, level: Double, out: RTTYSoundCardOut) -> Bool {
+        if rttyUsesRadioModem { return startRTTYOnTheRadiosModem(text) }
         guard let tones = (driver as? any RTTYTonesCapable)?.rttyTones else { return false }
         let gain = Float(AppSettings.boundedRTTYLevel(level))
         let clipRate = streamer?.transmitSampleRate ?? AudioFileIO.recordingSampleRate
@@ -1627,6 +1724,36 @@ extension RadioController {
         return true
     }
 
+    /// Hand the text to the radio's own modem, which keys itself, sends it
+    /// and reports its own end (`TextModemCapable`): no clip, no device, no
+    /// level, no PTT. The text is what RTTY can carry, in upper case, less
+    /// what the modem says it will not be handed — and that is the line the
+    /// pane shows. False when nothing is left to send.
+    private func startRTTYOnTheRadiosModem(_ text: String) -> Bool {
+        guard let modem = driver as? any TextModemCapable else { return false }
+        let carried = Self.rttySentText(text)
+        let refused = Set(modem.textModemUnsendable(in: carried))
+        let shown = String(carried.filter { !refused.contains($0) })
+        guard shown.contains(where: { !$0.isWhitespace }) else { return false }
+        recordingGeneration += 1
+        let generation = recordingGeneration
+        rttyGeneration = generation
+        rttyIsSending = true
+        rttyTextOnAir = modem
+        sendingClearTask?.cancel()
+        sendingClearTask = nil
+        nowSending = shown
+        nowSendingIsVoice = false
+        badgeBeforeVoiceClaim = nil
+        let store = rttyStoreInUse
+        store.setTransmitting(true)
+        store.noteSent(shown, at: store.now())
+        let left = refused.isEmpty ? "" : "; left out: \(String(refused.sorted()))"
+        RTTYStore.log.notice("send: \(shown.count, privacy: .public) characters to the radio's own modem\(left, privacy: .public)")
+        modem.sendText(shown, play: generation)
+        return true
+    }
+
     /// One event of the message on the air, from the radio.
     private func rttyDidReport(_ event: TransmitAudioEvent) {
         switch event {
@@ -1650,6 +1777,7 @@ extension RadioController {
             rttyQueued = nil
             rttyGeneration = nil
             rttyPlayer = nil
+            rttyTextOnAir = nil
             if !startRTTY(next.text, level: next.level, out: next.out) { endRTTY() }
         case .stopped:
             let dropped = rttyQueued == nil ? "" : "; queued message dropped"
@@ -1672,6 +1800,7 @@ extension RadioController {
     private func endRTTY(_ end: RTTYSendEnd = .notFinished) {
         rttyGeneration = nil
         rttyPlayer = nil
+        rttyTextOnAir = nil
         rttyQueued = nil
         let wasSending = rttyIsSending
         rttyIsSending = false
@@ -1695,9 +1824,15 @@ extension RadioController {
         rttyGeneration = nil
         rttyQueued = nil
         if wasOnAir {
-            streamer?.stopTransmitAudio()
-            // The player unkeys before it reports, and that report is stale.
-            rttyPlayer?.stop()
+            if let modem = rttyTextOnAir {
+                // The radio's own modem: its own stop, and nothing else —
+                // no stream or player carried this message.
+                modem.stopText()
+            } else {
+                streamer?.stopTransmitAudio()
+                // The player unkeys before it reports, and that report is stale.
+                rttyPlayer?.stop()
+            }
         }
         endRTTY()
         let droppedText = dropped ? "; queued message dropped" : ""

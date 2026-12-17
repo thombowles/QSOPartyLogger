@@ -553,6 +553,14 @@ final class AppSettings {
         didSet { defaults.set(rttyInputDeviceUID, forKey: "rttyInputDeviceUID") }
     }
 
+    /// On a radio with its own RTTY modem and this app's too, which sends and
+    /// reads RTTY — the radio's own by default (design 2026-12-09, call 9).
+    /// Consulted only where the radio has both (`RadioController
+    /// .rttyOffersBothModems`); chosen, never fallen back from (Article 11).
+    var rttyModemChoice: RTTYModemChoice {
+        didSet { defaults.set(rttyModemChoice.rawValue, forKey: "rttyModemChoice") }
+    }
+
     /// What `rttyLevel` may be: 0 to −6 dBFS. The level control's range, the
     /// clamp on a stored value, and the bound the sender applies.
     static let rttyLevelRange: ClosedRange<Double> = 0...0.5
@@ -745,6 +753,8 @@ final class AppSettings {
         voiceInputDeviceUID = defaults.string(forKey: "voiceInputDeviceUID")
         voiceOutputDeviceUID = defaults.string(forKey: "voiceOutputDeviceUID")
         rttyInputDeviceUID = defaults.string(forKey: "rttyInputDeviceUID")
+        rttyModemChoice = RTTYModemChoice(rawValue: defaults.string(forKey: "rttyModemChoice") ?? "")
+            ?? .radioModem
         voiceLevel = min(1, max(0, defaults.object(forKey: "voiceLevel") as? Double ?? 0.6))
         rttyLevel = Self.boundedRTTYLevel(defaults.object(forKey: "rttyLevel") as? Double ?? Self.defaultRTTYLevel)
         voicePTT = VoicePTTMode(rawValue: defaults.string(forKey: "voicePTT") ?? "") ?? .radioCommand
