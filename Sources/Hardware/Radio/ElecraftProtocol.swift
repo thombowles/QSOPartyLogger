@@ -168,7 +168,7 @@ enum ElecraftProtocol {
     /// G5's `KY` entry: the six prosigns ("( KN + AR = BT % AS * SK ! VE"),
     /// `<` ("Puts the K3 into TX TEST mode"), `>` ("Returns the K3 to TX
     /// NORM mode"), `@` ("normally terminates any CW message"), and `;`, which
-    /// ends the packet itself.
+    /// ends the packet itself. Read only by `modemText` — see there.
     static let modemCommandCharacters: Set<Character> = ["(", "+", "=", "%", "*", "!", "<", ">", "@", ";"]
 
     /// Text as the radio's modem may be handed it: upper case, with every
@@ -176,6 +176,14 @@ enum ElecraftProtocol {
     /// "Quickly terminates transmission") left out. A message can then never
     /// put the radio in TX TEST, end itself early, or run into the command
     /// after it.
+    ///
+    /// **Called by tests only** (`testModemTextNeverCarriesTestModeOrASemicolon`).
+    /// Both drivers filter a message with their own whitelist,
+    /// `isCertainlySendable`, after turning every whitespace character into a
+    /// space — stricter: it keeps only letters, figures, the space and
+    /// `/ ? . , -`, so every character left out here is left out there. This
+    /// list and its test stay as the record of what G5 says `KY` reads as a
+    /// command — the characters the whitelist must never let through.
     static func modemText(_ text: String) -> String {
         String(text.uppercased().filter { character in
             !modemCommandCharacters.contains(character)

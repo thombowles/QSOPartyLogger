@@ -71,23 +71,11 @@ final class ElecraftSession: @unchecked Sendable {
     /// Attach to an open transport, write `setup` once, and begin polling.
     ///
     /// `setup` goes out **before** the timer starts, so the radio has been told
-    /// how to answer before it is first asked. `onResponse` is called on the
-    /// transport's own callback thread, once per complete response.
-    func start(
-        transport: any SerialTransport,
-        setup: String,
-        pollCommands: String,
-        onResponse: @escaping @Sendable (String) -> Void
-    ) {
-        start(transport: transport, setup: setup, pollCommands: pollCommands) { reply in
-            onResponse(reply.text)
-        }
-    }
-
-    /// As `start(…onResponse:)`, but each response comes with the place of
-    /// the query it answers (`ElecraftReply`). `polls: false` leaves the
-    /// timer off — a test then writes each poll itself (`pollNow`), so what
-    /// the radio is asked, and when, is the test's to say.
+    /// how to answer before it is first asked. `onReply` is called on the
+    /// transport's own callback thread, once per complete response, with the
+    /// place of the query it answers (`ElecraftReply`). `polls: false` leaves
+    /// the timer off — a test then writes each poll itself (`pollNow`), so
+    /// what the radio is asked, and when, is the test's to say.
     func start(
         transport: any SerialTransport,
         setup: String,

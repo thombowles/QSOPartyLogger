@@ -1057,7 +1057,7 @@ final class ElecraftTextWireTests: XCTestCase {
         let transport = MockSerialTransport()
         let collected = Collected()
         session.start(transport: transport, setup: "", pollCommands: ElecraftProtocol.pollCommands) {
-            collected.add($0)
+            collected.add($0.text)
         }
         addTeardownBlock { session.stop() }
         return (session, transport, collected)
