@@ -222,6 +222,7 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         let player = RadioControllerRecordingTests.FakePlayer()
         let settings = makeSettings()
         let radio = connected(to: driver, player: player, settings: settings)
+        RadioControllerRecordingTests.inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.setRelayedTransmit(true, label: "WSJT-X")
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
@@ -238,6 +239,7 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         let player = RadioControllerRecordingTests.FakePlayer()
         let settings = makeSettings()
         let radio = connected(to: driver, player: player, settings: settings)
+        RadioControllerRecordingTests.inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
         radio.setRelayedTransmit(true, label: "WSJT-X")
@@ -257,6 +259,7 @@ final class RadioControllerRelayedTransmitTests: XCTestCase {
         let settings = makeSettings()
         settings.voicePTT = .radioCommand
         let radio = connected(to: driver, player: player, settings: settings)
+        RadioControllerRecordingTests.inAVoiceMode(radio)
         defer { radio.disconnect() }
         XCTAssertEqual(radio.voicePathStatus, .readyOverDevice(name: "USB Audio CODEC"))
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)

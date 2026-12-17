@@ -42,6 +42,29 @@ enum RepeatCQPolicy {
         mode == .run
     }
 
+    /// Whether the loop has a radio and a message path to run on: CW, phone
+    /// whose keys can play (a recordings path is withheld while the radio is
+    /// not in a voice mode — 2026-12-17, "Build the gate"), or RTTY with its
+    /// own path ready. When it cannot, F1 is one press, refused or sent
+    /// once, and the mode stays armed — never a loop that keys nothing.
+    static func loopCanRun(connected: Bool, modeClass: ModeClass, phoneKeysReady: Bool,
+                           isRTTY: Bool, rttyReady: Bool) -> Bool {
+        guard connected else { return false }
+        switch modeClass {
+        case .cw: return true
+        case .phone: return phoneKeysReady
+        case .digital: return isRTTY && rttyReady
+        }
+    }
+
+    /// Whether the loop goes on after a pass. A pass that found nothing to
+    /// send — the path withheld since the loop started — pauses it (armed;
+    /// F1 starts it again) rather than wait out the interval and try again
+    /// in silence. The message row's notice says why the keys are silent.
+    static func goesOn(afterAPassThatSent sent: Bool) -> Bool {
+        sent
+    }
+
     /// What flipping the toggle does.
     enum OnToggle: Equatable {
         /// On: the mode is armed and nothing goes on the air — F1, the CQ

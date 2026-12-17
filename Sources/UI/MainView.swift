@@ -217,7 +217,8 @@ struct MainView: View {
             voiceMemoryCount: radio.voiceStatus.memoryCount,
             phoneSource: phoneSource,
             offersSpotCounty: settings.prefillExchangeFromSpots,
-            rtty: radio.rttyStatus
+            rtty: radio.rttyStatus,
+            recordingsUnreadyReason: radio.recordingModeUnreadyReason
         )
     }
 
@@ -234,7 +235,9 @@ struct MainView: View {
             switch radio.voicePathStatus {
             case .unsupported: return .radioMemories
             case .notReady: return .recordings(ready: false)
-            case .readyOverNetwork, .readyOverDevice: return .recordings(ready: true)
+            // A ready road is withheld while the radio is not in a voice
+            // mode (2026-12-17); the row's notice gives the reason.
+            case .readyOverNetwork, .readyOverDevice: return .recordings(ready: radio.recordingsCanKey)
             }
         }
     }
@@ -2406,9 +2409,10 @@ struct MainView: View {
     /// Whether the loop has a radio and a message path to run on: CW, phone
     /// with the voice path ready, or RTTY with its own path ready.
     private var canRunRepeatLoop: Bool {
-        radio.isConnected && (currentModeClass == .cw
-            || (currentModeClass == .phone && phoneKeysEnabled)
-            || (currentModeClass == .digital && currentRawMode.uppercased() == "RTTY" && radio.rttyStatus.isReady))
+        RepeatCQPolicy.loopCanRun(connected: radio.isConnected, modeClass: currentModeClass,
+                                  phoneKeysReady: phoneKeysEnabled,
+                                  isRTTY: currentRawMode.uppercased() == "RTTY",
+                                  rttyReady: radio.rttyStatus.isReady)
     }
 
     /// F1 in Run while the mode is armed: the CQ comes off the air and the
@@ -2443,6 +2447,13 @@ struct MainView: View {
                 // Re-resolve each pass: the CW macros expand against live entry
                 // state, and the mapping may have been edited between repeats.
                 let outgoing = flow.transmission(at: 0, context: operatingContext)
+                // Nothing to send — the path withheld since the loop began:
+                // pause, armed, rather than loop in silence; the row says why.
+                guard RepeatCQPolicy.goesOn(afterAPassThatSent: outgoing != .silent) else {
+                    // A task already replaced or cancelled pauses nothing.
+                    if !Task.isCancelled { pauseRepeat() }
+                    return
+                }
                 transmit(outgoing)
                 await waitForEndOfTransmission(outgoing)
                 do {

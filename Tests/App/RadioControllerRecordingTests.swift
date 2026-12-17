@@ -48,6 +48,15 @@ final class RadioControllerRecordingTests: XCTestCase {
 
     private let clip = VoiceAudio(sampleRate: 48_000, samples: [0.5, 0.25])
 
+    /// A recording keys only while the radio reports a voice mode
+    /// (`RadioControllerRecordingModeTests`); these tests are about the road,
+    /// so the radio says USB first.
+    static func inAVoiceMode(_ radio: RadioController) {
+        radio.driverDidReportState(RadioState(frequencyHz: 14_250_000, rawMode: "USB", isTransmitting: false))
+    }
+
+    private func inAVoiceMode(_ radio: RadioController) { Self.inAVoiceMode(radio) }
+
     /// The player's events hop to the main actor through a Task; give them a
     /// bounded moment to land.
     private func settle(until condition: @escaping @MainActor () -> Bool) async {
@@ -101,6 +110,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         radio.resolveOutputDevice = { $0 == "codec" ? "USB Audio CODEC" : nil }
         let settings = makeSettings()
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         XCTAssertEqual(radio.voicePathStatus, .readyOverDevice(name: "USB Audio CODEC"), "VOX on a sound card is ready")
 
@@ -126,6 +136,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         radio.resolveOutputDevice = { _ in "USB Audio CODEC" }
         let settings = makeSettings()
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
         player.onEvent?(.failed("no device"))
@@ -143,6 +154,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         radio.resolveOutputDevice = { _ in "USB Audio CODEC" }
         let settings = makeSettings()
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
         radio.abortTransmission(settings: settings)
@@ -159,6 +171,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         radio.resolveOutputDevice = { _ in "USB Audio CODEC" }
         let settings = makeSettings()
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
         radio.playRecording(clip, caption: "M2 Exch", settings: settings)
@@ -177,6 +190,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         radio.resolveOutputDevice = { _ in "USB Audio CODEC" }
         let settings = makeSettings()
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)
         radio.playRecording(clip, caption: "M2 Exch", settings: settings)
@@ -239,6 +253,7 @@ final class RadioControllerRecordingTests: XCTestCase {
         let settings = makeSettings()
         settings.voicePTT = .radioCommand
         radio.connect(settings: settings)
+        inAVoiceMode(radio)
         defer { radio.disconnect() }
         XCTAssertEqual(radio.voicePathStatus, .readyOverDevice(name: "USB Audio CODEC"))
         radio.playRecording(clip, caption: "M1 CQ", settings: settings)

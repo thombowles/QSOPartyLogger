@@ -291,6 +291,12 @@ final class EntryFlow {
         /// to not ready, so every context built before RTTY could send means
         /// what it did.
         var rtty: RTTYPathStatus
+        /// Why a ready recordings path is withheld right now — the radio not
+        /// in a voice mode (`RadioController.recordingModeUnreadyReason`).
+        /// The phone source already reads not ready then; this is only the
+        /// notice's words. Defaulted to nil, so every context built before
+        /// the gate means what it did.
+        var recordingsUnreadyReason: String?
 
         init(
             band: Band = .m20,
@@ -303,8 +309,10 @@ final class EntryFlow {
             voiceMemoryCount: Int = 0,
             phoneSource: PhoneSource = .radioMemories,
             offersSpotCounty: Bool = true,
-            rtty: RTTYPathStatus = .notReady(reason: RadioController.rttyNoRadioReason)
+            rtty: RTTYPathStatus = .notReady(reason: RadioController.rttyNoRadioReason),
+            recordingsUnreadyReason: String? = nil
         ) {
+            self.recordingsUnreadyReason = recordingsUnreadyReason
             self.band = band
             self.modeClass = modeClass
             self.rawMode = rawMode
@@ -648,6 +656,7 @@ final class EntryFlow {
             return "Phone keys play the radio's voice memories, and it hasn't reported any — "
                 + "disconnect and reconnect to ask again."
         case .recordings(ready: false):
+            if let reason = context.recordingsUnreadyReason { return "Phone keys send nothing: \(reason)" }
             return "Phone keys play recordings from this Mac, and the audio path isn't set up — "
                 + "pick devices in the Messages editor (⇧⌘V), or switch to the radio's memories."
         case .recordings(ready: true):

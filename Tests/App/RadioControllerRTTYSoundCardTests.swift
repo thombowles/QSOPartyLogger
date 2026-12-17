@@ -380,6 +380,9 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         let r = rig()
         r.radio.sendRTTY("CQ", settings: r.settings)
         let rtty = try XCTUnwrap(r.players.last)
+        // A recording keys only in a voice mode; this fake states its RTTY
+        // relation in any mode, so the tones stay up.
+        RadioControllerRecordingTests.inAVoiceMode(r.radio)
         r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.5, 0.25]),
                               caption: "M1 CQ", settings: r.settings)
         XCTAssertEqual(rtty.stops, 1, "the tones stop")
@@ -406,6 +409,9 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
 
         rtty.onEvent?(.finished)
         await settle { !r.radio.rttyIsSending }
+        // A recording keys only in a voice mode; this fake states its RTTY
+        // relation in any mode, so the tones stay up.
+        RadioControllerRecordingTests.inAVoiceMode(r.radio)
         r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.5]), caption: "M2 TU", settings: r.settings)
         rtty.onEvent?(.stopped)
         rtty.onEvent?(.finished)

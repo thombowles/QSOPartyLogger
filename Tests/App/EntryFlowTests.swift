@@ -1496,6 +1496,24 @@ final class EntryFlowTests: XCTestCase {
         )
     }
 
+    /// A path withheld because the radio is not in a voice mode (2026-12-17,
+    /// "Build the gate") says so, in the controller's words — not "pick
+    /// devices", which would change nothing.
+    func testPhoneNoticeGivesTheModeReasonForAWithheldPath() throws {
+        let flow = EntryFlow(document: cqpDocument())
+        flow.voiceRecordings[1] = VoiceAudio.silence(seconds: 0.1, sampleRate: 48_000)
+        let reason = RadioController.recordingModeNotReportedReason
+        let ctx = EntryFlow.Context(modeClass: .phone, rawMode: "USB", radioConnected: true,
+                                    phoneSource: .recordings(ready: false),
+                                    recordingsUnreadyReason: reason)
+        XCTAssertEqual(flow.phoneKeysNotice(context: ctx, voiceStatus: .unsupported),
+                       "Phone keys send nothing: \(reason)")
+        XCTAssertEqual(flow.transmission(at: 0, context: ctx), .silent)
+        var esm = ctx
+        esm.keying.esmEnabled = true
+        XCTAssertFalse(flow.esmDrivesReturn(esm), "ESM's Return logs; it plays nothing")
+    }
+
     func testPhoneNoticeNamesAnEmptyRecordingLibrary() throws {
         let flow = EntryFlow(document: cqpDocument())
         let ctx = EntryFlow.Context(modeClass: .phone, rawMode: "USB", radioConnected: true,

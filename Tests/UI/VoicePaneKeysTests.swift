@@ -51,6 +51,21 @@ final class VoicePaneKeysTests: XCTestCase {
         XCTAssertTrue(texts[6].contains("own voice memories"), texts[6])
     }
 
+    /// A ready road withheld by the radio's mode says so under the rows, in
+    /// the controller's words — the reason ⇢ Radio is dimmed.
+    func testAWithheldPathGivesTheModeReason() {
+        let reason = RadioController.recordingModeReason(rawMode: "CW") ?? "missing"
+        for path in [VoicePathStatus.readyOverNetwork, .readyOverDevice(name: "USB Audio CODEC")] {
+            XCTAssertEqual(
+                VoiceMessagesPane.pathText(path, source: .recordings, radioHasMemories: false, modeReason: reason),
+                "Recordings can't reach the radio now: \(reason)")
+        }
+        XCTAssertEqual(
+            VoiceMessagesPane.pathText(.notReady(reason: RadioController.chooseOutputReason),
+                                       source: .recordings, radioHasMemories: false, modeReason: nil),
+            "Recordings can't reach the radio yet: \(RadioController.chooseOutputReason)")
+    }
+
     func testDurationCaptions() {
         XCTAssertEqual(VoiceMessagesPane.durationText(2.44), "2.4 s")
         XCTAssertEqual(VoiceMessagesPane.durationText(0), "silent")

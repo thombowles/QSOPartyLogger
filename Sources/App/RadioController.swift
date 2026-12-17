@@ -621,6 +621,7 @@ final class RadioController {
         if relation != rttyDialRelation { rttyDialRelation = relation }
         reportedState = state
         lastError = nil
+        stopRecordingIfTheModeWent()
     }
 
     private func startValidation(settings: AppSettings) {
@@ -968,6 +969,57 @@ final class RadioController {
         return .readyOverDevice(name: outputName)
     }
 
+    // MARK: Recordings key only in a voice mode (2026-12-17, "Build the gate")
+
+    /// The reason while the connected radio has reported no mode at all.
+    nonisolated static let recordingModeNotReportedReason =
+        "The radio has not said which mode it is in yet — recordings are sent only in a voice mode."
+
+    /// The one predicate: a recording may key a radio whose last reported
+    /// mode is a voice mode in the app's own model (`ModeClass.phone` —
+    /// USB, LSB, AM, FM), and no other. Nil when it may; otherwise what to
+    /// change. Whatever a radio puts on the air from speech keyed in CW or
+    /// in a data mode, it is not a phone message, so nothing is played and
+    /// nothing keyed. The operator asked for exactly this.
+    nonisolated static func recordingModeReason(rawMode: String?) -> String? {
+        guard let mode = rawMode?.uppercased(), !mode.isEmpty else { return recordingModeNotReportedReason }
+        guard ModeClass.classify(rawMode: mode) != .phone else { return nil }
+        return "The radio is in \(mode) — recordings are sent in a voice mode. "
+            + "Type SSB, AM or FM in the call field to select one."
+    }
+
+    /// Why a recording may not key the connected radio now, when its road is
+    /// otherwise ready: the radio is not in a voice mode, or has not said
+    /// which mode it is in. Nil with no radio connected (nothing changes
+    /// there), and nil while the road itself is not ready — its own reason
+    /// (`voicePathStatus`) comes first, being the one to fix first. Applies
+    /// to every road a recording takes — a sound card keyed over CAT or by
+    /// VOX, the radio's own audio stream — and to nothing else: the radio's
+    /// own voice memories, CW and RTTY have their own gates, and a preview
+    /// on this Mac's speakers never reaches the radio.
+    var recordingModeUnreadyReason: String? {
+        guard isConnected, voicePathStatus.isReady else { return nil }
+        return Self.recordingModeReason(rawMode: reportedState?.rawMode)
+    }
+
+    /// Whether a recording would go on the air if asked now — the road is
+    /// ready and the radio is in a voice mode.
+    var recordingsCanKey: Bool {
+        voicePathStatus.isReady && recordingModeUnreadyReason == nil
+    }
+
+    /// The radio left its voice mode under a recording on the air: the
+    /// recording comes off at once, and the radio is unkeyed — by the
+    /// player, or by the stream's own stop — once. Mirrors RTTY's
+    /// `stopRTTYIfThePaneWent`; the reason is then the keys' own
+    /// (`recordingModeUnreadyReason`).
+    private func stopRecordingIfTheModeWent() {
+        guard recordingIsPlaying, let reason = recordingModeUnreadyReason else { return }
+        stopRecordingPlayback()
+        endRecordingPlayback()
+        Self.voiceEventLog.notice("recording stopped: \(reason, privacy: .public)")
+    }
+
     /// Re-derive after connect and whenever the voice settings change — the
     /// view calls it from `onChange` of the device, PTT and source prefs.
     func refreshVoicePath(settings: AppSettings) {
@@ -987,8 +1039,16 @@ final class RadioController {
     /// voice keyer interrupts, because the station that answered mid-CQ is
     /// what the next key is for. The flow resolved `audio`; this only chooses
     /// the path and owns the badge.
+    ///
+    /// Only in a voice mode (`recordingModeUnreadyReason`): otherwise
+    /// nothing is played, nothing keyed, and nothing taken off the air — the
+    /// press is refused before any of it, and the keys show why.
     func playRecording(_ audio: VoiceAudio, caption: String, settings: AppSettings) {
         guard isConnected, voicePathStatus.isReady else { return }
+        if let reason = recordingModeUnreadyReason {
+            Self.voiceEventLog.notice("recording refused: \(reason, privacy: .public)")
+            return
+        }
         // The operator's message takes the key from a relayed transmit, and
         // from RTTY.
         endRelayedTransmit()

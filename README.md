@@ -1455,7 +1455,8 @@ against the radio's ALC meter with the Level slider.
 
 **Silent phone keys say why.** When every phone F-key would be silent — the
 radio hasn't reported its voice memories, the recorder option isn't fitted, the
-Mac-recordings path isn't set up, or no recordings exist for this party — a
+Mac-recordings path isn't set up, the radio isn't in a voice mode, or no
+recordings exist for this party — a
 one-line notice under the message row names the blocker and the fix, instead of
 a row of bare dashes and an ESM that quietly stands down.
 
@@ -1497,6 +1498,22 @@ Nothing keys the radio until an F-key, Return under ESM, Repeat CQ or ⇢ Radio
 asks. If the path isn't ready — no output device chosen, the radio refused the
 stream — the phone keys stay inert with the reason in their tooltip and in the
 Phone tab, and never fall back to a different source on their own.
+
+**A recording goes out only while the radio says it is in a voice mode** —
+USB, LSB, AM or FM. In CW, in a data mode (RTTY) or before the radio has
+reported a mode at all, a recording is not played and the radio is not keyed —
+not over CAT, not by a stream, and not by VOX, because no audio leaves the
+Mac. The control you pressed says why and what to change: the message row's
+notice (*Phone keys send nothing: The radio is in CW — recordings are sent in
+a voice mode. Type SSB, AM or FM in the call field to select one.*), and in
+the Phone tab the sentence under the rows and ⇢ Radio's tooltip, with ⇢ Radio
+dimmed. A recording already on the air when the radio leaves its voice mode is
+stopped and the radio unkeyed, once. Repeat CQ does not loop in silence: with
+the phone keys withheld it does not start, and a pass that finds nothing to
+send pauses it, armed — F1 starts it again. This holds on every
+road — F-keys, ESM, Repeat CQ, ⇢ Radio — and touches nothing else: playing a
+memory on the Mac (⌥⌘1–⌥⌘8), the radio's own voice memories, CW and RTTY are
+as before, and with no radio connected nothing has changed.
 
 **The radio's own voice memories remain an option.** Where the radio reports
 some (8 on a K3 with the KDVR3 recorder fitted, 2 on a KX3 or KX2), the Phone
@@ -2727,7 +2744,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5365 unit tests**, none of which need hardware, a network or a microphone —
+**5381 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

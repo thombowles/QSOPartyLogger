@@ -39,11 +39,16 @@ struct VoiceMessagesPane: View {
     }
 
     /// The one sentence under the rows. Neutral: no maker, no model, no port.
+    /// `modeReason` is why a ready road is withheld right now — the radio not
+    /// in a voice mode (`RadioController.recordingModeUnreadyReason`).
     nonisolated static func pathText(_ path: VoicePathStatus, source: PhoneMessageSource,
-                                     radioHasMemories: Bool) -> String {
+                                     radioHasMemories: Bool, modeReason: String? = nil) -> String {
         if source == .radioMemories, radioHasMemories {
             return "Phone keys play the radio's own voice memories. Switch the source above "
                 + "to use these recordings."
+        }
+        if path.isReady, let modeReason {
+            return "Recordings can't reach the radio now: \(modeReason)"
         }
         switch path {
         case .unsupported:
@@ -230,8 +235,9 @@ struct VoiceMessagesPane: View {
                 } label: {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                 }
-                .disabled(!path.isReady || store.rendered[memory] == nil)
-                .help("Play M\(memory) to the radio — keys the transmitter, exactly as the F-key does")
+                .disabled(!radio.recordingsCanKey || store.rendered[memory] == nil)
+                .help(radio.recordingModeUnreadyReason
+                      ?? "Play M\(memory) to the radio — keys the transmitter, exactly as the F-key does")
 
                 Menu {
                     Button("Import…") { importing = memory }
@@ -291,7 +297,8 @@ struct VoiceMessagesPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Text(Self.pathText(path, source: settings.phoneMessageSource, radioHasMemories: voiceStatus.isReady))
+            Text(Self.pathText(path, source: settings.phoneMessageSource, radioHasMemories: voiceStatus.isReady,
+                               modeReason: radio.recordingModeUnreadyReason))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

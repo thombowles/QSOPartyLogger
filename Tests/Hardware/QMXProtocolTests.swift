@@ -914,6 +914,7 @@ final class QMXKeyedAroundAMessageTests: XCTestCase {
         r.radio.sendRTTY("CQ TEST", settings: r.settings)
         XCTAssertEqual(r.out.started.count, 1, "no lead without a key")
         r.out.completion?(true)
+        RadioControllerRecordingTests.inAVoiceMode(r.radio)  // a recording keys only in a voice mode
         r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.1, 0.2]), caption: "CQ",
                               settings: r.settings)
         XCTAssertEqual(r.qmx.keying, [])
@@ -923,6 +924,7 @@ final class QMXKeyedAroundAMessageTests: XCTestCase {
 
     func testARecordingIsKeyedWithTXAndEndsWithRX() async {
         let r = rig()
+        RadioControllerRecordingTests.inAVoiceMode(r.radio)  // a recording keys only in a voice mode
         r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.1, 0.2]), caption: "CQ",
                               settings: r.settings)
         XCTAssertEqual(r.qmx.keying, ["TX;"])

@@ -82,4 +82,33 @@ final class RepeatCQPolicyTests: XCTestCase {
             )
         }
     }
+
+    // MARK: Never a silent loop (2026-12-17, "Build the gate")
+
+    /// The loop runs only on a path that can send: CW, phone whose keys can
+    /// play, RTTY whose path is ready. Phone keys withheld — the radio not in
+    /// a voice mode — leave F1 one refused press, never a loop.
+    func testTheLoopRunsOnlyOnAPathThatCanSend() {
+        XCTAssertTrue(RepeatCQPolicy.loopCanRun(connected: true, modeClass: .cw, phoneKeysReady: false,
+                                                isRTTY: false, rttyReady: false))
+        XCTAssertTrue(RepeatCQPolicy.loopCanRun(connected: true, modeClass: .phone, phoneKeysReady: true,
+                                                isRTTY: false, rttyReady: false))
+        XCTAssertFalse(RepeatCQPolicy.loopCanRun(connected: true, modeClass: .phone, phoneKeysReady: false,
+                                                 isRTTY: false, rttyReady: false))
+        XCTAssertTrue(RepeatCQPolicy.loopCanRun(connected: true, modeClass: .digital, phoneKeysReady: false,
+                                                isRTTY: true, rttyReady: true))
+        XCTAssertFalse(RepeatCQPolicy.loopCanRun(connected: true, modeClass: .digital, phoneKeysReady: true,
+                                                 isRTTY: false, rttyReady: true))
+        XCTAssertFalse(RepeatCQPolicy.loopCanRun(connected: false, modeClass: .cw, phoneKeysReady: true,
+                                                 isRTTY: false, rttyReady: true))
+    }
+
+    /// A pass that found nothing to send — the path withheld since the loop
+    /// started — pauses the loop (armed; F1 starts it again) instead of
+    /// waiting out the interval and trying again in silence. The row's
+    /// notice says why the keys are silent.
+    func testAPassThatSendsNothingPausesTheLoop() {
+        XCTAssertTrue(RepeatCQPolicy.goesOn(afterAPassThatSent: true))
+        XCTAssertFalse(RepeatCQPolicy.goesOn(afterAPassThatSent: false))
+    }
 }

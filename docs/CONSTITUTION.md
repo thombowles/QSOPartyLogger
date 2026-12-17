@@ -437,6 +437,16 @@ Therefore:
   never falls back to the other source on its own** — the operator chose, and
   a fallback would put a different recording on the air than the one they
   expect.
+- **A recording keys the radio only while the radio reports a voice mode.**
+  One predicate in the app layer, from the app's own mode model (a phone-class
+  mode: USB, LSB, AM, FM), decides it for every road a recording takes — a
+  sound card keyed over CAT or by VOX, the radio's own audio stream — and every
+  asker: an F-key, Return under ESM, repeat CQ, the editor's play-to-radio. In
+  any other mode, or before the radio has reported one, nothing is played and
+  nothing keyed, and the control that was pressed says what to change. A
+  recording on the air when the radio leaves its voice mode is stopped and the
+  radio unkeyed. The radio's own memories (the radio decides), a preview on
+  this Mac, CW and RTTY are not this rule's: they have their own.
 - A radio with on-board voice memories still implements `VoiceMessageCapable`,
   reports **how many memories exist** and **whether the hardware that provides
   them is fitted** — discovered from the radio at connect, never hard-coded per
@@ -530,6 +540,18 @@ Therefore:
 > when wsjtx mode is in use." The last radio without a key for a linked
 > program gained one from its API's documented transmit command (R22). Hence
 > the rule that every radio can be keyed for the linked program.
+
+> **Amended 2026-12-17.** A review of the radio that gained a CAT key around a
+> sound-card message found that nothing checked the radio's mode before a
+> recording was played to it: the Phone tab's play-to-radio, or a recording
+> resolved while the radio was in CW or a data mode, keyed the radio and sent
+> speech into a mode that is not phone — on every sound-card radio, not one.
+> The operator chose the remedy in three words, "Build the gate": a recording
+> keys only while the radio reports a voice mode. The article's principle is
+> unchanged — the app never keys a radio it has not been asked to key, and
+> what goes on the air is what the operator expects — and the gate is
+> radio-free, in the app layer, read from the mode every driver already
+> reports.
 
 #### RTTY: tones this app makes, or the radio's own modem
 
