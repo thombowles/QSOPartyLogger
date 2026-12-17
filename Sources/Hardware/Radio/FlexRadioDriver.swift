@@ -384,7 +384,12 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     }
 
     func setMode(rawMode: String) {
-        let freq: Int = lock.withLock { lastPublished?.frequencyHz ?? 14_000_000 }
+        // The active slice's own frequency, known before its mode is (and so
+        // before anything is published), then the last published one.
+        let freq: Int = lock.withLock {
+            slices.values.first(where: { $0.active == true })?.frequencyHz
+                ?? lastPublished?.frequencyHz ?? 14_000_000
+        }
         guard let flexMode = Self.flexMode(forAppMode: rawMode, frequencyHz: freq) else { return }
         let idx = activeSliceIndexOrDefault()
         // Shown at once, as every command is (the radio does not echo its
@@ -578,10 +583,19 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
 
     // MARK: Mode mapping
 
-    /// Flex mode → ADIF-style app mode.
+    /// Flex mode → ADIF-style app mode, from the banked list
+    /// (docs/research/flex_smartsdr_supported_modes.txt). The phone modes
+    /// become the app's voice modes: `nfm` "Narrow band frequency modulation
+    /// (3kHz)" is FM as `fm` (5 kHz) is, and `sam` "Synchronous Amplitude
+    /// Modulation" is AM — so a recording keys in them as it does over TCI,
+    /// and a contact logs as FM or AM. `dfm` "Digital frequency modulation",
+    /// the data modes, CW and the `fdv` waveform stay what they are, and so
+    /// does any name the list does not have (DSB among them).
     static func appRawMode(flexMode: String) -> String {
         switch flexMode.uppercased() {
         case "DIGU", "DIGL", "RTTY": "RTTY"
+        case "FM", "NFM": "FM"
+        case "AM", "SAM": "AM"
         default: flexMode.uppercased()
         }
     }
@@ -963,15 +977,25 @@ final class FlexRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pr
     }
 
     /// Build the app-facing state from the active slice; nil when nothing
-    /// changed or no slice is active yet. A change in the RTTY relation
-    /// alone — the mark or shift set on the radio — counts as a change, so
-    /// the app reads the relation again. Caller must hold the lock.
+    /// changed, no slice is active yet, or the active slice has no frequency
+    /// or no mode yet. A slice is never published in a mode the radio has
+    /// not said (review G1: it was published as USB, which let a recording
+    /// through the app's voice gate on a guess) — the TCI driver's rule.
+    /// A change in the RTTY relation alone — the mark or shift set on the
+    /// radio — counts as a change, so the app reads the relation again.
+    /// Caller must hold the lock.
     private func publishableStateLocked() -> RadioState? {
         guard let active = slices.values.first(where: { $0.active == true }),
               let freq = active.frequencyHz else { return nil }
+        guard let mode = active.rawMode else {
+            // Nothing known of its mode: no relation stated either.
+            publishedRelation = nil
+            publishedUnreadyReason = nil
+            return nil
+        }
         let state = RadioState(
             frequencyHz: freq,
-            rawMode: active.rawMode ?? "USB",
+            rawMode: mode,
             isTransmitting: transmitting,
             dataSideband: active.dataSideband
         )

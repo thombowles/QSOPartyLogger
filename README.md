@@ -1868,6 +1868,13 @@ app never writes the radio's mark or shift; the radio reports them, as
 `DIGL`. *Not yet confirmed on the air:* a real signal's decode, which way
 Align moves, and the `RTTY` mode's tone sense (taken as lower sideband).
 
+**Flex voice modes.** A slice in `USB`, `LSB`, `AM`, `SAM`, `FM` or `NFM` is
+in a voice mode: a recording keys there, and a contact logs as USB, LSB, AM
+(`SAM` too) or FM (`NFM` too). `CW`, the data modes, `DFM` (digital FM), the
+FreeDV waveform and any mode not on FlexRadio's list (`DSB` among them) are
+not, and a recording is refused there with the reason. Until the radio has
+said a slice's mode the app shows nothing for it — never a guessed USB.
+
 ### Connecting through AetherSDR (TCI)
 
 **When to use it.** *Connecting a Flex* above talks to the radio itself, which
@@ -2808,7 +2815,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5434 unit tests**, none of which need hardware, a network or a microphone —
+**5438 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -69,6 +69,74 @@ final class FlexRadioDriverTests: XCTestCase {
         XCTAssertNil(FlexRadioDriver.flexMode(forAppMode: "???", frequencyHz: 14_000_000))
     }
 
+    // MARK: Which modes a recording may key in (the gate, 2026-12-17)
+
+    /// Every phone mode in the banked list
+    /// (docs/research/flex_smartsdr_supported_modes.txt) reaches the app as
+    /// one of its voice modes, through the driver's own parsing of a slice
+    /// status line, and the app's gate lets a recording key in it: `usb`
+    /// "Upper sideband", `lsb` "Lower sideband", `am` "Amplitude
+    /// Modulation", `sam` "Synchronous Amplitude Modulation", `fm` "Narrow
+    /// band frequency modulation (5kHz)", `nfm` "Narrow band frequency
+    /// modulation (3kHz)". USB and LSB — the operator's SSB — exactly as
+    /// before.
+    func testEveryPhoneModeTheRadioReportsIsAVoiceMode() {
+        for (radio, app) in [("USB", "USB"), ("LSB", "LSB"), ("usb", "USB"), ("lsb", "LSB"),
+                             ("AM", "AM"), ("SAM", "AM"), ("FM", "FM"), ("NFM", "FM"), ("nfm", "FM")] {
+            let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.250000 mode=\(radio) active=1\n")
+            XCTAssertEqual(state?.rawMode, app, radio)
+            XCTAssertEqual(state?.modeClass, .phone, radio)
+            XCTAssertNil(RadioController.recordingModeReason(rawMode: state?.rawMode), radio)
+            driver.stop()
+        }
+    }
+
+    /// CW, the data modes — `digl`, `digu`, `rtty` — and `dfm` "Digital
+    /// frequency modulation" are not phone, so a recording is refused in
+    /// them. `fdv` (FreeDV, a waveform plugin) is digital voice, sent by the
+    /// plugin, not a recording. `DSB` is not in the banked list at all: left
+    /// as the radio says it, and refused.
+    func testNoOtherModeTheRadioReportsIsAVoiceMode() {
+        for radio in ["CW", "DIGU", "DIGL", "RTTY", "DFM", "FDV", "DSB"] {
+            let (state, driver, _) = stateAfter("S1|slice 0 in_use=1 RF_frequency=14.250000 mode=\(radio) active=1\n")
+            XCTAssertNotEqual(state?.modeClass, .phone, radio)
+            XCTAssertNotNil(RadioController.recordingModeReason(rawMode: state?.rawMode), radio)
+            driver.stop()
+        }
+    }
+
+    /// Review G1: a slice whose mode the radio has not said yet is not
+    /// published as USB — nothing is published until the mode comes, as the
+    /// TCI driver does, so a recording is never let through on a guess.
+    func testASliceWithNoModeYetIsNotPublished() {
+        let mock = MockSerialTransport()
+        let driver = FlexRadioDriver()
+        nonisolated(unsafe) var states: [RadioState] = []
+        driver.onStateChange = { states.append($0) }
+        driver.start(transport: mock)
+        // The mock delivers on the caller's thread, and the driver reads a
+        // line as it arrives.
+        mock.inject("S1|slice 0 in_use=1 RF_frequency=14.250000 active=1\n")
+        XCTAssertEqual(states.map(\.rawMode), [], "nothing before the mode")
+        mock.inject("S1|slice 0 mode=LSB\n")
+        XCTAssertEqual(states.map(\.rawMode), ["LSB"], "and never a USB it was not in")
+        XCTAssertEqual(states.first?.frequencyKHz, 14250, "the frequency comes with the mode")
+        driver.stop()
+    }
+
+    /// What read the published USB before still works without it: typing
+    /// SSB picks the sideband from the slice's own frequency, known before
+    /// its mode (below 10 MHz, LSB).
+    func testSSBBeforeTheModeIsKnownStillTakesTheSlicesFrequency() {
+        let mock = MockSerialTransport()
+        let driver = FlexRadioDriver()
+        driver.start(transport: mock)
+        mock.inject("S1|slice 0 in_use=1 RF_frequency=7.200000 active=1\n")  // read as it arrives
+        driver.setMode(rawMode: "SSB")
+        XCTAssertTrue(mock.allWritten.contains("slice set 0 mode=LSB"), mock.allWritten)
+        driver.stop()
+    }
+
     // MARK: Command builders
 
     func testCommandBuilders() {

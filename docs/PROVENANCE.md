@@ -1552,6 +1552,21 @@ Open: where the mark sits in the audio and the tone sense (the app takes the
 mark at 2125 Hz, lower sideband — confirmed only when a tuned signal decodes)
 and the mode token's case.
 
+## Radio protocols — Flex voice modes (2026-12-17)
+
+Which slice modes are voice modes for the recordings gate
+(`FlexRadioDriver.appRawMode`), from **SmartSDR-Supported-Modes**
+([`flex_smartsdr_supported_modes.txt`](research/flex_smartsdr_supported_modes.txt),
+fetched 2026-12-09): `usb` "Upper sideband" → USB, `lsb` "Lower sideband" →
+LSB, `am` "Amplitude Modulation" and `sam` "Synchronous Amplitude Modulation"
+→ AM, `fm` "Narrow band frequency modulation (5kHz)" and `nfm` "Narrow band
+frequency modulation (3kHz)" → FM. Not voice: `cw`, `digl`, `digu`, `rtty`,
+`dfm` "Digital frequency modulation", and the `fdv` waveform. `DSB` is not on
+the page: it is left as the radio names it, and refused. A slice whose mode
+the radio has not yet said is not published (review G1, 2026-12-17; it was
+published as USB). How SmartSDR reports a slice whose status arrives without a
+mode is not documented on the banked pages.
+
 ## Message defaults — RTTY
 
 - **The RTTY message set's defaults** (`MessageSets.rttyDefaults`, the
