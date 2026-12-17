@@ -802,8 +802,8 @@ if it keys and nothing is heard). Nothing keys on connect, or because the pane
 opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a test** (`⌥⌘T`) sends.
 
 **Through a sound card.** A radio with no audio stream of its own that states
-its RTTY tones (none is sent to yet: the QMX is heard only, and each radio
-comes in its own commit) is sent
+its RTTY tones (the QMX, untried on the air — see *Playing recordings and
+RTTY tones through a QMX*; each other radio comes in its own commit) is sent
 the tones the way a phone recording goes to it: played into the **Radio audio
 out** device, keyed by **PTT** — *Radio command* keys it over CAT for the
 tones, with the recordings' lead of silence before them and 100 ms after;
@@ -881,12 +881,12 @@ as a space does, and no other control character is shown.
   sound card — the K3 and K3S until their own commit), no radio
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
-  on it. A radio heard whose sending is not yet proven on the air (the QMX)
-  says so in its own words — after any setting on the radio it needs
-  changed first, such as the QMX's sideband, which is said first — and is
-  sent nothing by any key — not by *Radio command*, not
-  by *VOX* with an output chosen. Enter is then the plain log key it is in the
-  other digital modes.
+  on it — on a QMX, Digi mode on the upper sideband. A radio whose driver
+  refuses tones not yet proven on the air (none does today) says so in its
+  own words — after any setting on the radio it needs changed first, which
+  is said first — and is sent no tones by any key — not by *Radio command*,
+  not by *VOX* with an output chosen. Enter is then the plain log key it is
+  in the other digital modes.
 - **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
   messages), and the line under them says so. Before this build they keyed
   the CW message.
@@ -1314,25 +1314,38 @@ the radio echoes its own text, and what the dial shows in FSK D.
 **QRP Labs QMX+ / QMX** over its USB serial port — the whole series, since they
 share one CAT manual. Same live frequency, mode and TX polling. The rig has no
 FM and its `MD8` is not a mode but SWR Tune, so nothing you can type into the
-mode field will key it into a tune-up. **RTTY is heard, not sent**: in Digi
-mode on the upper sideband the app decodes the QMX through its own USB sound
-card, chosen as **Radio audio in** on the Messages editor's RTTY tab, and the
-frequency shown, logged and spotted is the mark, 2295 Hz above the radio's
-dial (the app reads the sideband with `Q1;` on every poll, and never sets
-it). *Untried on the air:* no real signal has yet been decoded through a
-QMX, and the shape of its `Q1;` reply is inferred, not printed in its CAT
-manual — if the pane stays hidden saying the QMX *has not said which
-sideband its Digi mode is on*, that inference is what failed. SWR Tune takes
-the pane down while it runs. On the lower sideband, or in FSK Reverse, the pane stays hidden and says
+mode field will key it into a tune-up. **RTTY is heard and sent through the
+radio's own USB sound card**: in Digi mode on the upper sideband the app
+decodes the QMX through that card, chosen as **Radio audio in** on the
+Messages editor's RTTY tab, and the frequency shown, logged and spotted is
+the mark, 2295 Hz above the radio's dial (the app reads the sideband with
+`Q1;` on every poll, and never sets it). The F-keys send this app's tones —
+the mark the higher tone, 2295 Hz, the space 2125 Hz — into the same card,
+chosen as **Radio audio out**, keyed over CAT with `TX;` before the lead and
+`RX;` after the tail, as a recording is (*Playing recordings and RTTY tones
+through a QMX*, below). **Phone recordings** go out the same way. SWR Tune
+takes the pane down while it runs. On the lower sideband, or in FSK Reverse,
+the pane stays hidden and the keys say
 *This app's RTTY uses the radio's Digi mode on the upper sideband. On the QMX
-set Digi menu › Sideband to USB, and use Digi mode, not FSK Reverse.* The
-F-keys send nothing to a QMX, by *Radio command* or by *VOX*, and say
-*Sending RTTY through a QMX is not tried on the air yet — it is heard only.*
-until a bench shows a QMX sends RTTY a second receiver can copy. Leave the
-QMX's IQ Mode off (it puts raw I and Q on the sound card, not audio). What
-rests on what, and what is still open, is in
-[`docs/research/qmx_rtty.md`](docs/research/qmx_rtty.md) (`verified:
-partial`).
+set Digi menu › Sideband to USB, and use Digi mode, not FSK Reverse.* Leave
+the QMX's IQ Mode off (it puts raw I and Q on the sound card, not audio).
+
+*Untried on the air* (`verified: partial`): no real signal has yet been
+decoded through a QMX; no RTTY and no recording has yet been sent through
+one; and the shape of its `Q1;` reply is inferred, not printed in its CAT
+manual — if the pane stays hidden saying the QMX *has not said which sideband
+its Digi mode is on*, that inference is what failed. The operator asked for
+sending before the bench that proves it (2026-12-17). The bench: on a dummy
+load, a second receiver decodes this station's `RYRYRYRY` sent as tones
+through the QMX (**Send a test**, `⌥⌘T`). The worry it settles is the
+radio's own: in Digi mode a QMX measures the audio tone it is fed and
+transmits that frequency, about 100 measurements a second by its manual's
+default, against a 22 ms RTTY bit. **If the second receiver does not
+decode,** do not send RTTY through the QMX on the air — copy what it does
+print (garbled, or nothing), the QMX's Digi menu settings, and the RTTY
+level, into [`docs/research/qmx_rtty.md`](docs/research/qmx_rtty.md)'s bench
+record, and the app goes back to refusing tones for this radio in a commit
+of its own. What rests on what, and what is still open, is in that file.
 
 **FlexRadio 6000 / 8000** over TCP/IP (SmartSDR API, port 4992). Push-based
 slice status — no polling — with CW through the radio's CWX keyer,
@@ -1440,10 +1453,12 @@ clip's actual end, and a second F-key during a message **replaces** it — what 
 voice keyer does, and what you want when a station answers mid-CQ. Two paths
 carry the audio, and the driver decides which:
 
-- **Through a sound card** (Elecraft): the Mac plays into an audio device you
-  pick — the radio's USB codec or an interface into its line input — and keys
-  the radio over CAT (`TX;`/`RX;`) with an adjustable lead, or leaves keying
-  to VOX. See *Playing recordings through a K3* below. If the device goes
+- **Through a sound card** (Elecraft, QRP Labs QMX): the Mac plays into an
+  audio device you pick — the radio's USB codec or an interface into its line
+  input — and keys the radio over CAT (`TX;`/`RX;`) with an adjustable lead,
+  or leaves keying to VOX. See *Playing recordings through a K3* and *Playing
+  recordings and RTTY tones through a QMX* below (the QMX untried on the
+  air). If the device goes
   away mid-clip and the Mac never says the clip ended, the app ends it itself
   a second after it should have (plus the device's own output latency — a
   Bluetooth or AirPlay output can be a second or two behind, and is waited
@@ -1551,6 +1566,46 @@ its own keyer, on this radio or any other with a key line. (An earlier version
 offered both and the choice is gone; see *CW keying* above for why.) Chunking
 text against a radio's own send buffer is what the app does on a **KX3 / KX2**,
 which has no key line to use instead.
+
+### Playing recordings and RTTY tones through a QMX
+
+**Untried on the air** — tones and recordings alike; the bench is under *QRP
+Labs QMX+ / QMX* above. Everything here is the QMX operating manual or CAT
+programming manual, firmware 1_04_004, as banked in `docs/research`; where the
+banked text says nothing, this says so.
+
+One USB-C cable carries it all: the QMX "appears as both a USB sound card
+(24-bit 110dB 48ksps) and a Virtual COM Serial port used for CAT control".
+In Messages (`⇧⌘Y`), choose that sound card as **Radio audio out** (Phone tab,
+or the RTTY tab's top row — the two share it, with **PTT** and the **Lead**)
+and as **Radio audio in** (RTTY tab). It appears under whatever name the radio
+gives it; plug the radio in and take the newcomer.
+
+| Sending | On the QMX | In the app |
+| --- | --- | --- |
+| **RTTY**, keyed over CAT | **Digi mode** (type `RTTY`; the app sends `MD6;`) — "the transceiver must be put into DIGI mode before attempting digital transmissions … otherwise they're just ignored". **Digi menu › Sideband: USB** (the default). **Digi menu › VOX: OFF** (the default), which "requires a CAT command from the PC host application … in order to enable the transmitter" | **PTT**: *Radio command*. The app sends `TX;`, the lead, the tones, a 100 ms tail, then `RX;` |
+| **RTTY**, keyed by the radio's VOX | Digi mode and Sideband USB as above. **Digi menu › VOX: ON**: "Any incoming audio from the PC will then operate the Transmit/Receive switch" — and so will "any system sounds on your PC", if they reach that card. The manual adds: "If using VOX, you will also need to disable the CAT timeout feature"; the menu passage it points to is not banked (its CAT switch is `QB`, which the app never sends) | **PTT**: *VOX*. The app sends no `TX;` or `RX;` at all |
+| **A phone recording**, keyed over CAT | An SSB mode, **USB or LSB** (the mode the contact is in): the Input setting is the SSB exciter's, "the audio to be routed to the SSB exciter for transmission". **SSB menu › Input: USB** — "The QMX built-in USB soundcard receiving audio from a host PC" — or **Auto**, which routes the microphone "unless the transceiver is switched into transmit by a TX; or TQ1; CAT command", then the USB audio. The manual prints *Ext. mic* beside the setting, which feeds the microphone, not the Mac | **PTT**: *Radio command*. `TX;`, the lead, the recording, the tail, `RX;` |
+| **A phone recording**, keyed by VOX | Not banked: the VOX the banked manual describes is the Digi menu's, for "Digital mode operations"; whether the QMX has VOX for SSB is not in what is banked. Use *Radio command* | — |
+
+**PTT** is one setting for both (the recordings and the RTTY tones share it),
+so choosing *VOX* for one chooses it for the other; on a QMX the two VOX
+cases above are not the same radio setting. Leave **USB Audio menu › PTT
+from DTR** at *None* (its default): "Activating PTT via the DTR signal has
+the same effect as pressing the actual PTT key", so set to the port the CW
+key uses it would press PTT whenever the app keys CW.
+
+The **level**: RTTY has its own (Messages → RTTY, 25 % to start); recordings
+use the Phone tab's. Neither banked manual gives a drive level for audio from
+a computer, so set it into a dummy load while watching the radio's output.
+Nothing is ever keyed on
+connect or because a pane opened: `TX;` goes only around a message an F-key,
+ESM's Return, Repeat CQ or **Send a test** asked for, and `RX;` follows on
+every way it ends — its end, `Esc`, an output that fails or never finishes, a
+disconnect. The radio's CAT timeout (CAT manual, `QB`: "if there is no CAT
+command for a specified timeout, QMX automatically returns to receive mode")
+does not cut a long message short: the app asks `IF;KS;Q1;` twice a second
+throughout.
 
 ### Connecting a Flex
 
@@ -2607,7 +2662,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5331 unit tests**, none of which need hardware, a network or a microphone —
+**5341 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

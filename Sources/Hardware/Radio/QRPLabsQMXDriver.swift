@@ -28,21 +28,25 @@ import Foundation
 ///   lines is keyed directly and only directly (Article 11). `KS` remains,
 ///   because the radio's own keyer speed still drives the paddles and the
 ///   front-panel display.
-/// - **`TX;` and `RX;` are for a linked program only.** A QMX has one CAT
-///   port and this app holds it, so a program that makes its own transmit
-///   audio — WSJT-X playing into the radio's USB sound card — reaches the
-///   transmitter through here or not at all (`ProgramTransmitCapable`). The
-///   CAT manual: "Command TX; immediately puts the radio into transmit mode",
-///   "Command RX; immediately puts the radio into receive mode". Nothing else
-///   in the app sends either: CW is keyed on DTR, and the driver offers no
-///   path for a recording.
+/// - **`TX;` and `RX;` key the radio around audio from the Mac** — the CAT
+///   manual: "Command TX; immediately puts the radio into transmit mode",
+///   "Command RX; immediately puts the radio into receive mode"
+///   (`TransmitControlCapable`). One key serves three things played into the
+///   radio's USB sound card: this app's RTTY tones, a phone recording made on
+///   this Mac (the operator, 2026-12-17: "both for QMX"), and a linked
+///   program's own audio — WSJT-X, which reaches the transmitter through
+///   this app or not at all, since a QMX has one CAT port and this app holds
+///   it. A radio keyed over CAT is keyed for a linked program through that
+///   key (Article 11), so it has no separate key for one. CW is keyed on DTR
+///   and never by these.
 ///
-/// **RTTY is heard, not sent** (`RTTYTonesCapable`). In Digi mode on the
-/// upper sideband the app hears the radio through its USB sound card, chosen
-/// as the RTTY tab's "Radio audio in", and the mark is 2295 Hz above the
-/// dial. Sending tones into it waits for a bench (`rttySendRefusal`); see
-/// `docs/research/qmx_rtty.md`.
-final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapable, @unchecked Sendable {
+/// **RTTY** (`RTTYTonesCapable`). In Digi mode on the upper sideband the app
+/// hears the radio through its USB sound card, chosen as the RTTY tab's
+/// "Radio audio in", the mark is 2295 Hz above the dial, and the tones go
+/// back the way a recording goes. Sending — tones and recordings alike — is
+/// **untried on the air** (verified: partial); the bench that settles it is
+/// in `docs/research/qmx_rtty.md`.
+final class QRPLabsQMXDriver: RadioDriver, TransmitControlCapable, RTTYTonesCapable, @unchecked Sendable {
 
     /// The CAT link is a USB Virtual COM port, where the rate is decoration:
     /// "the baud rate 9600 is unimportant because it is irrelevant to the USB
@@ -69,15 +73,12 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
     private var lastMode: QMXMode?
     private var lastSideband: DataSideband?
 
-    /// Called only for a key asked for with no port open. This driver does
-    /// not report a radio that leaves transmit under the key: the one sign of
-    /// it is the `IF` status digit, and the CAT manual does not say whether
-    /// that digit reads 1 between `TX;` and the first audio in Digi mode — a
-    /// wrong guess would end every transmission the linked program makes.
-    var onProgramTransmitLost: (@Sendable (String) -> Void)?
-    /// A `TX;` this driver sent for a linked program has not been answered
-    /// with its own `RX;` yet.
-    private var programKeyed = false
+    /// A `TX;` this driver sent has not been answered with its own `RX;`
+    /// yet. This driver does not report a radio that leaves transmit under
+    /// the key: the one sign of it is the `IF` status digit, and the CAT
+    /// manual does not say whether that digit reads 1 between `TX;` and the
+    /// first audio in Digi mode — a wrong guess would end every transmission.
+    private var keyed = false
 
     // MARK: Lifecycle
 
@@ -111,10 +112,11 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
 
     func stop() {
         lock.lock()
-        // A key still held for a linked program is let go before the port is:
-        // nothing may leave a radio transmitting with no one holding it.
-        let keyedPort = programKeyed ? transport : nil
-        programKeyed = false
+        // A key still held — a message whose player has not unkeyed yet, a
+        // linked program — is let go before the port is: nothing may leave a
+        // radio transmitting with no one holding it.
+        let keyedPort = keyed ? transport : nil
+        keyed = false
         pollTimer?.cancel()
         pollTimer = nil
         transport = nil
@@ -202,29 +204,26 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
         currentTransport()?.write(Self.cmdSetKeyerSpeed(wpm: wpm))
     }
 
-    // MARK: A key for a linked program (ProgramTransmitCapable)
+    // MARK: The CAT key (TransmitControlCapable)
 
     /// `TX;` to key, `RX;` to unkey — once each: keying while keyed and
     /// unkeying with nothing held send nothing, so every caller that wants
-    /// the radio in receive can say so freely.
+    /// the radio in receive can say so freely. With no port, nothing is
+    /// written and nothing held.
     ///
-    /// The audio is the linked program's own, into the radio's USB sound
-    /// card. The CAT manual's shaped key-up (`TA0;`, a 5 ms wait, then `RX;`)
-    /// belongs to tones a host sets with `TA`, which this app never sends;
-    /// the program stops its audio before it asks for receive.
-    func setProgramTransmit(_ on: Bool) {
-        enum Outcome { case nothing, noPort, write(any SerialTransport) }
-        let outcome: Outcome = lock.withLock {
-            guard on != programKeyed else { return .nothing }
-            guard let transport else { return .noPort }
-            programKeyed = on
-            return .write(transport)
+    /// The audio is played into the radio's USB sound card — by this app's
+    /// player around a recording or RTTY tones (lead, play, tail, then this
+    /// unkey, on every way the message ends), or by a linked program. The
+    /// CAT manual's shaped key-up (`TA0;`, a 5 ms wait, then `RX;`) belongs
+    /// to tones a host sets with `TA`, which this app never sends; the audio
+    /// has stopped, after the player's tail, before the unkey is asked for.
+    func setTransmit(_ on: Bool) {
+        let port: (any SerialTransport)? = lock.withLock {
+            guard on != keyed, let transport else { return nil }
+            keyed = on
+            return transport
         }
-        switch outcome {
-        case .nothing: break
-        case .noPort: onProgramTransmitLost?("Not connected to the radio.")
-        case .write(let port): port.write(on ? Self.cmdTransmit : Self.cmdReceive)
-        }
+        port?.write(on ? Self.cmdTransmit : Self.cmdReceive)
     }
 
     // MARK: Response parsing (pure — unit tested)
@@ -303,7 +302,7 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
         return state
     }
 
-    // MARK: RTTY — heard through the radio's sound card (RTTYTonesCapable)
+    // MARK: RTTY — heard and sent through the radio's sound card (RTTYTonesCapable)
 
     /// The amateur convention puts the mark on the higher radio frequency
     /// (design 2026-12-09). On the upper sideband the higher audio tone is
@@ -323,10 +322,6 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
     /// Said in Digi mode before the radio has answered `Q1;`.
     static let rttySidebandUnknownReason =
         "The QMX has not said which sideband its Digi mode is on, so the RTTY mark is not known."
-
-    /// Why no tones go to a QMX by any key yet.
-    static let rttyNotYetSentReason =
-        "Sending RTTY through a QMX is not tried on the air yet — it is heard only."
 
     var rttyTones: RTTYTones { Self.rttyUpperTones }
 
@@ -351,8 +346,6 @@ final class QRPLabsQMXDriver: RadioDriver, ProgramTransmitCapable, RTTYTonesCapa
             }
         }
     }
-
-    var rttySendRefusal: String? { Self.rttyNotYetSentReason }
 
     // MARK: RX plumbing
 

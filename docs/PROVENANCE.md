@@ -1652,7 +1652,8 @@ Open, and named in the note with the bench steps that settle each one:
 ## Radio protocols — QMX RTTY, heard (2026-12-17)
 
 `QRPLabsQMXDriver` states RTTY tones and is heard through the QMX's own USB
-sound card, chosen as **Radio audio in**; nothing is sent to it. Each fact,
+sound card, chosen as **Radio audio in**; nothing was sent to it until the
+next section. Each fact,
 and each open question, in [`qmx_rtty.md`](research/qmx_rtty.md),
 **verified: partial**:
 
@@ -1678,3 +1679,45 @@ carries the receiver; and whether a QMX can send 45.45-baud RTTY at all
 from tones it measures about 100 times a second — the bench that sending
 waits for. No firmware after 1_04_004 was looked for (no network in this
 change).
+
+## Radio protocols — QMX: RTTY tones and phone recordings sent, keyed over CAT (2026-12-17)
+
+`QRPLabsQMXDriver` is `TransmitControlCapable`: this app's RTTY tones and its
+phone recordings are played into the QMX's USB sound card and the radio is
+keyed around them over CAT. The operator asked for both on 2026-12-17 ("both
+for QMX"), before the bench the plan gated it on, which could not run until
+the code existed. **verified: partial** — neither is tried on the air; the
+bench and what to do if it fails are in [`qmx_rtty.md`](research/qmx_rtty.md)
+and the README.
+
+- **QMX CAT programming manual, firmware 1_04_004** (banked in full): `TX`
+  "Command TX; immediately puts the radio into transmit mode. It is
+  equivalent to TQ1;"; `RX` "Command RX; immediately puts the radio into
+  receive mode. It is equivalent to TQ0;" — the key and the unkey, the
+  bytes the driver already sent for a linked program, which now go through
+  the one CAT key; `QB` "if in transmit mode, if there is no CAT command for
+  a specified timeout, QMX automatically returns to receive mode" — why the
+  twice-a-second poll matters while keyed.
+- **QMX operating manual, firmware 1_04_004**
+  ([`qmx_operation_1_04_004_digi_excerpts.txt`](research/qmx_operation_1_04_004_digi_excerpts.txt)):
+  the USB connector, "both a USB sound card (24-bit 110dB 48ksps) and a
+  Virtual COM Serial port"; Digi menu "VOX" — OFF "requires a CAT command
+  from the PC host application … in order to enable the transmitter", ON
+  lets "Any incoming audio from the PC … operate the Transmit/Receive
+  switch", and "If using VOX, you will also need to disable the CAT timeout
+  feature"; "the transceiver must be put into DIGI mode before attempting
+  digital transmissions … otherwise they're just ignored"; SSB menu
+  "Input" — "USB: The QMX built-in USB soundcard receiving audio from a host
+  PC", and "Auto", which routes the microphone "unless the transceiver is
+  switched into transmit by a TX; or TQ1; CAT command". USB Audio menu "PTT
+  from DTR" ([`qmx_operation_1_04_004_excerpts.txt`](research/qmx_operation_1_04_004_excerpts.txt),
+  passage 2): "the same effect as pressing the actual PTT key".
+
+Not banked, and said so in the README rather than written from memory:
+whether the QMX has VOX for its SSB modes; the menu passage the Digi VOX text
+points to for the CAT timeout; any drive level for a computer's audio.
+The linked program's own key (`ProgramTransmitCapable`) is gone from this
+driver: Article 11 keys a radio that has `TransmitControlCapable` for a
+linked program through that, and the controller already did
+(`RadioController.keyRelay`), so it would have been a second path nothing
+called. The bytes WSJT-X's transmit produces are unchanged.

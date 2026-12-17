@@ -367,27 +367,29 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertEqual(mock.allWritten, before)
     }
 
-    // MARK: A key for a linked program (ProgramTransmitCapable)
+    // MARK: The CAT key (TransmitControlCapable)
 
     /// The writes that are exactly a key or an unkey, in order. The poll's
-    /// `IF;KS;` and the setup's `AI0;` are other writes and never match.
+    /// `IF;KS;Q1;` and the setup's `AI0;` are other writes and never match.
     private func keying(_ mock: MockSerialTransport) -> [String] {
         mock.written.filter { $0 == "TX;" || $0 == "RX;" }
     }
 
     /// CAT manual, `TX`: "Command TX; immediately puts the radio into
-    /// transmit mode." `RX`: "Command RX; immediately puts the radio into
-    /// receive mode."
-    func testTheProgramKeyIsTXAndItsUnkeyIsRX() {
+    /// transmit mode. It is equivalent to TQ1;" `RX`: "Command RX;
+    /// immediately puts the radio into receive mode. It is equivalent to
+    /// TQ0;". One key serves a recording or RTTY tones played into the
+    /// radio's USB sound card, and a linked program's transmit.
+    func testSetTransmitWritesTXAndRX() {
         XCTAssertEqual(QRPLabsQMXDriver.cmdTransmit, "TX;")
         XCTAssertEqual(QRPLabsQMXDriver.cmdReceive, "RX;")
 
         let mock = MockSerialTransport()
         let driver = QRPLabsQMXDriver()
         driver.start(transport: mock)
-        driver.setProgramTransmit(true)
+        driver.setTransmit(true)
         XCTAssertEqual(keying(mock), ["TX;"])
-        driver.setProgramTransmit(false)
+        driver.setTransmit(false)
         XCTAssertEqual(keying(mock), ["TX;", "RX;"])
         driver.stop()
         XCTAssertEqual(keying(mock), ["TX;", "RX;"], "nothing held, so stopping sends no second unkey")
@@ -414,8 +416,8 @@ final class QMXProtocolTests: XCTestCase {
         let mock = MockSerialTransport()
         let driver = QRPLabsQMXDriver()
         driver.start(transport: mock)
-        driver.setProgramTransmit(true)
-        driver.setProgramTransmit(true)
+        driver.setTransmit(true)
+        driver.setTransmit(true)
         XCTAssertEqual(keying(mock), ["TX;"])
         driver.stop()
     }
@@ -427,22 +429,23 @@ final class QMXProtocolTests: XCTestCase {
         let mock = MockSerialTransport()
         let driver = QRPLabsQMXDriver()
         driver.start(transport: mock)
-        driver.setProgramTransmit(false)
-        driver.setProgramTransmit(true)
-        driver.setProgramTransmit(false)
-        driver.setProgramTransmit(false)
+        driver.setTransmit(false)
+        driver.setTransmit(true)
+        driver.setTransmit(false)
+        driver.setTransmit(false)
         XCTAssertEqual(keying(mock), ["TX;", "RX;"])
         driver.stop()
     }
 
-    /// The port is about to be closed with the radio transmitting for a
-    /// program that can no longer reach it: the unkey is the last thing
-    /// written, and it is written once.
+    /// The port is about to be closed with the radio transmitting — a
+    /// message whose player has not yet unkeyed, or a program that can no
+    /// longer reach it: the unkey is the last thing written, and it is
+    /// written once.
     func testStoppingWhileKeyedUnkeysBeforeThePortGoes() {
         let mock = MockSerialTransport()
         let driver = QRPLabsQMXDriver()
         driver.start(transport: mock)
-        driver.setProgramTransmit(true)
+        driver.setTransmit(true)
         driver.stop()
         XCTAssertEqual(keying(mock), ["TX;", "RX;"])
         XCTAssertEqual(mock.written.last, "RX;")
@@ -455,30 +458,28 @@ final class QMXProtocolTests: XCTestCase {
         let first = MockSerialTransport()
         let driver = QRPLabsQMXDriver()
         driver.start(transport: first)
-        driver.setProgramTransmit(true)
+        driver.setTransmit(true)
         driver.stop()
 
         let second = MockSerialTransport()
         driver.start(transport: second)
-        driver.setProgramTransmit(false)
+        driver.setTransmit(false)
         XCTAssertEqual(keying(second), [], "nothing held on this port")
-        driver.setProgramTransmit(true)
+        driver.setTransmit(true)
         XCTAssertEqual(keying(second), ["TX;"], "and a new key is a new TX")
         driver.stop()
     }
 
-    /// With no port there is nothing to key: say so, hold nothing.
-    func testAKeyWithNoPortIsReportedAndNotHeld() {
+    /// With no port there is nothing to key: nothing is written and nothing
+    /// is held, so the next port is not unkeyed for it.
+    func testAKeyWithNoPortIsNotHeld() {
         let driver = QRPLabsQMXDriver()
-        nonisolated(unsafe) var reasons: [String] = []
-        driver.onProgramTransmitLost = { reasons.append($0) }
-        driver.setProgramTransmit(true)
-        XCTAssertEqual(reasons, ["Not connected to the radio."])
+        driver.setTransmit(true)
 
         let mock = MockSerialTransport()
         driver.start(transport: mock)
-        driver.setProgramTransmit(false)
-        XCTAssertEqual(keying(mock), [], "the refused key was never held")
+        driver.setTransmit(false)
+        XCTAssertEqual(keying(mock), [], "the key asked for with no port was never held")
         driver.stop()
     }
 
@@ -493,14 +494,23 @@ final class QMXProtocolTests: XCTestCase {
         }
     }
 
-    /// Keyed for a program that brings its own audio, and nothing more: no
-    /// CAT key for a recording played through a sound card, no audio stream.
-    /// Either would be a phone-message path nobody has benched on a QMX.
-    func testTheDriverIsKeyedForAProgramAndOffersNoPathForARecording() {
+    /// Rewritten on purpose (plan Task 7b). It was
+    /// `testTheDriverIsKeyedForAProgramAndOffersNoPathForARecording`: keyed
+    /// for a program and nothing more, because a CAT key for a sound-card
+    /// message was "a phone-message path nobody has benched on a QMX". On
+    /// 2026-12-17 the operator asked for both — "both for QMX": the CAT key
+    /// serves RTTY tones and phone recordings played into the radio's USB
+    /// sound card. Neither is tried on the air yet (`qmx_rtty.md`, verified:
+    /// partial). The linked program is keyed through the same key
+    /// (Article 11: `TransmitControlCapable` where the radio has it), so the
+    /// program's own key goes: one key, one path for a recording, no stream
+    /// and no memories.
+    func testTheDriverIsKeyedOverCATForARecordingTonesAndAProgram() {
         // As the registry hands it out, so each check is made at run time.
         let driver: any RadioDriver = QRPLabsQMXDriver()
-        XCTAssertTrue(driver is any ProgramTransmitCapable)
-        XCTAssertFalse(driver is any TransmitControlCapable)
+        XCTAssertTrue(driver is any TransmitControlCapable)
+        XCTAssertFalse(driver is any ProgramTransmitCapable,
+                       "a radio keyed over CAT is keyed for a linked program through that (Article 13)")
         XCTAssertFalse(driver is any AudioStreamTransmitCapable)
         XCTAssertFalse(driver is any VoiceMessageCapable)
     }
@@ -669,12 +679,14 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertFalse(reports.states.contains { $0.frequencyHz == 14_081_000 }, "never a state of its own")
     }
 
-    /// Until sending through a QMX is tried on the air (plan Task 7b's
-    /// bench), the app sends it no tones by any key — and nothing here makes
-    /// a recording playable through it either.
-    func testTonesAreRefusedUntilSendingIsTriedOnTheAir() {
+    /// Rewritten on purpose (plan Task 7b): it was
+    /// `testTonesAreRefusedUntilSendingIsTriedOnTheAir`. The operator asked
+    /// on 2026-12-17 for tones and recordings through a QMX before the bench
+    /// that would prove them, so the driver refuses no tones; the README and
+    /// `qmx_rtty.md` say sending is untried on the air, and name the bench.
+    func testTonesAreSentThoughUntriedOnTheAir() {
         let driver = QRPLabsQMXDriver()
-        XCTAssertEqual(driver.rttySendRefusal, QRPLabsQMXDriver.rttyNotYetSentReason)
+        XCTAssertNil(driver.rttySendRefusal)
         XCTAssertFalse((driver as any RadioDriver) is any ReceiveAudioCapable,
                        "heard through the sound card the operator chooses, not a stream")
     }
@@ -694,5 +706,243 @@ final class QMXProtocolTests: XCTestCase {
     /// the only way it is keyed.
     func testQMXOffersDirectKeying() {
         XCTAssertEqual(RadioRegistry.descriptor(id: "qrplabs-qmx")?.supportsDirectKeying, true)
+    }
+}
+
+/// A QMX keyed over CAT around a message this app plays into the radio's USB
+/// sound card — RTTY tones or a phone recording (plan Task 7b; the operator,
+/// 2026-12-17: "both for QMX"). Driven end to end: the controller, the real
+/// `VoicePlayer` over a fake output and a hand-cranked clock, and the real
+/// driver over a mock transport — so what is asserted is the bytes the radio
+/// gets. Article 11: nothing keys on connect, `TX;` only around a message a
+/// key asked for, and `RX;` on every way it can end. No audio device, no
+/// serial port but `/dev/null`, which the driver never writes to.
+@MainActor
+final class QMXKeyedAroundAMessageTests: XCTestCase {
+
+    typealias FakeOutput = VoicePlayerSequenceTests.FakeOutput
+    typealias ManualScheduler = VoicePlayerSequenceTests.ManualScheduler
+
+    /// The real driver, writing to a mock port instead of the transport the
+    /// controller opens. Everything the controller asks is the driver's own.
+    final class QMXOnAMock: TransmitControlCapable, RTTYTonesCapable, @unchecked Sendable {
+        let inner = QRPLabsQMXDriver()
+        let mock = MockSerialTransport()
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        func start(transport: any SerialTransport) { inner.start(transport: mock) }
+        func stop() { inner.stop() }
+        func setFrequency(hz: Int) { inner.setFrequency(hz: hz) }
+        func setMode(rawMode: String) { inner.setMode(rawMode: rawMode) }
+        func setKeyerSpeed(wpm: Int) { inner.setKeyerSpeed(wpm: wpm) }
+        func setTransmit(_ on: Bool) { inner.setTransmit(on) }
+        var rttyDialRelation: RTTYDialRelation? { inner.rttyDialRelation }
+        var rttyTones: RTTYTones { inner.rttyTones }
+        var rttyUnreadyReason: String? { inner.rttyUnreadyReason }
+        var rttySendRefusal: String? { inner.rttySendRefusal }
+
+        /// The writes that are exactly a key or an unkey, in order.
+        var keying: [String] { mock.written.filter { $0 == "TX;" || $0 == "RX;" } }
+    }
+
+    private struct Rig {
+        let radio: RadioController
+        let settings: AppSettings
+        let qmx: QMXOnAMock
+        let out: FakeOutput
+        let clock: ManualScheduler
+        let watchdog: ManualScheduler
+    }
+
+    static let dial = 14_080_000
+
+    /// An `IF` reply as the CAT manual lays it out (see
+    /// `QMXProtocolTests.ifResponse`).
+    private static func ifReply(modeDigit: Character) -> String {
+        String(format: "IF%011d", dial) + "     " + "+0000" + "0" + "0" + "0" + "00" + "0"
+            + String(modeDigit) + "0" + "0" + "0" + "0" + "0" + " ;"
+    }
+
+    /// Connected to a QMX in Digi mode on the upper sideband — as it says
+    /// over CAT — the station in RTTY, an output chosen, PTT as given, a
+    /// 120 ms lead. A scratch settings suite, never the operator's.
+    private func rig(ptt: VoicePTTMode = .radioCommand) -> Rig {
+        let suite = "QMXKeyedAroundAMessageTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        settings.radioID = "qrplabs-qmx"
+        settings.portPath = "/dev/null"
+        settings.voiceOutputDeviceUID = "codec"
+        settings.voicePTT = ptt
+        settings.voicePTTLeadMs = 120
+        settings.voiceLevel = 0.6
+        settings.rttyLevel = 0.25
+
+        let qmx = QMXOnAMock()
+        let out = FakeOutput(), clock = ManualScheduler(), watchdog = ManualScheduler()
+        let radio = RadioController()
+        radio.makeDriver = { _ in qmx }
+        radio.resolveOutputDevice = { $0 == "codec" ? "QMX USB audio" : nil }
+        radio.audioInputDeviceID = { _ in nil }
+        radio.watchAudioDevices = { _ in NSObject() }
+        radio.makeVoicePlayer = { VoicePlayer(output: out, schedule: clock.schedule, watchdog: watchdog.schedule) }
+        radio.rttyStore = RTTYStore()
+        radio.connect(settings: settings)
+        qmx.mock.inject(Self.ifReply(modeDigit: "6"))
+        qmx.mock.inject("Q10;")
+        radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                              isTransmitting: false, dataSideband: .upper))
+        addTeardownBlock { @MainActor in radio.disconnect() }
+        return Rig(radio: radio, settings: settings, qmx: qmx, out: out, clock: clock, watchdog: watchdog)
+    }
+
+    /// The player's events hop to the main actor through a Task.
+    private func settle(until condition: @escaping @MainActor () -> Bool) async {
+        for _ in 0..<50 where !condition() {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+
+    /// Let the next scheduled block run — a failure, not a trap, when a
+    /// message that should be under way scheduled nothing.
+    private func fire(_ scheduler: ManualScheduler, file: StaticString = #filePath, line: UInt = #line) {
+        guard !scheduler.pending.isEmpty else { return XCTFail("nothing was scheduled", file: file, line: line) }
+        scheduler.fireNext()
+    }
+
+    // MARK: Nothing keys unasked
+
+    func testNothingKeysOnConnectOrWhenThePaneShows() {
+        let r = rig()
+        XCTAssertEqual(r.radio.rttyDialRelation, .markAboveDial(hz: 2295), "precondition: the pane shows")
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
+        XCTAssertEqual(r.radio.voicePathStatus, .readyOverDevice(name: "QMX USB audio"))
+        XCTAssertEqual(r.qmx.keying, [])
+        XCTAssertFalse(r.qmx.mock.allWritten.contains("TX"), "wrote: \(r.qmx.mock.allWritten)")
+        XCTAssertTrue(r.out.started.isEmpty, "nothing played")
+    }
+
+    /// Off the upper sideband the tones' relation is withheld (7a), the keys
+    /// are inert with the driver's words, and nothing is keyed.
+    func testOnTheLowerSidebandNothingIsKeyed() {
+        let r = rig()
+        r.qmx.mock.inject("Q11;")
+        r.radio.driverDidReportState(RadioState(frequencyHz: Self.dial, rawMode: "RTTY",
+                                                isTransmitting: false, dataSideband: .lower))
+        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: QRPLabsQMXDriver.rttyUpperSidebandReason))
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, [])
+        XCTAssertTrue(r.out.started.isEmpty)
+    }
+
+    // MARK: RTTY tones
+
+    /// `TX;` at once, the lead, the tones — the mark above the space, as the
+    /// upper sideband needs — the tail, then `RX;`.
+    func testAnRTTYMessageIsKeyedWithTXAndEndsWithRX() async {
+        let r = rig()
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, ["TX;"], "keyed at once; the lead runs before the tones")
+        XCTAssertEqual(r.clock.pending.first?.ms, 120)
+        fire(r.clock)
+        XCTAssertEqual(r.out.started.count, 1)
+        XCTAssertEqual(r.out.started.first?.audio,
+                       RTTYSender.clip(for: "CQ TEST", sampleRate: 48_000, tones: RTTYTones(mark: 2295, space: 2125))
+                           .scaled(by: 0.25))
+        r.out.completion?(true)
+        XCTAssertEqual(r.qmx.keying, ["TX;"], "held through the tail")
+        XCTAssertEqual(r.clock.pending.first?.ms, 100)
+        fire(r.clock)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        await settle { !r.radio.rttyIsSending }
+        XCTAssertFalse(r.radio.rttyIsSending)
+    }
+
+    func testEscUnkeysAtOnce() {
+        let r = rig()
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        fire(r.clock)
+        r.radio.abortTransmission(settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        XCTAssertEqual(r.out.stops, 1)
+        // Esc in the lead, before any tone: unkeyed too, and nothing played.
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        r.radio.abortTransmission(settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;", "TX;", "RX;"])
+        XCTAssertEqual(r.out.started.count, 1)
+    }
+
+    func testAnOutputThatWillNotStartUnkeys() async {
+        let r = rig()
+        r.out.failStart = true
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        fire(r.clock)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        await settle { !r.radio.rttyIsSending }
+        XCTAssertFalse(r.radio.rttyIsSending)
+    }
+
+    /// An output that never says its last sample left: the player's watchdog
+    /// ends the message, and the radio is unkeyed.
+    func testTheWatchdogUnkeys() async {
+        let r = rig()
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        fire(r.clock)
+        XCTAssertEqual(r.qmx.keying, ["TX;"])
+        fire(r.watchdog)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        await settle { !r.radio.rttyIsSending }
+        XCTAssertFalse(r.radio.rttyIsSending)
+    }
+
+    /// A disconnect mid-message unkeys before the port goes, once.
+    func testADisconnectMidMessageUnkeysOnce() {
+        let r = rig()
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        fire(r.clock)
+        r.radio.disconnect()
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        XCTAssertEqual(r.qmx.mock.written.last, "RX;", "the unkey is the last thing written")
+    }
+
+    /// PTT on VOX: the app plays and keys nothing; the radio's own Digi VOX
+    /// is the operator's to set.
+    func testVOXKeysNothing() {
+        let r = rig(ptt: .vox)
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        XCTAssertEqual(r.out.started.count, 1, "no lead without a key")
+        r.out.completion?(true)
+        r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.1, 0.2]), caption: "CQ",
+                              settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, [])
+    }
+
+    // MARK: A phone recording
+
+    func testARecordingIsKeyedWithTXAndEndsWithRX() async {
+        let r = rig()
+        r.radio.playRecording(VoiceAudio(sampleRate: 48_000, samples: [0.1, 0.2]), caption: "CQ",
+                              settings: r.settings)
+        XCTAssertEqual(r.qmx.keying, ["TX;"])
+        fire(r.clock)
+        XCTAssertEqual(r.out.started.count, 1)
+        r.out.completion?(true)
+        fire(r.clock)
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
+        await settle { !r.radio.isVoicePlaying }
+        XCTAssertFalse(r.radio.isVoicePlaying)
+    }
+
+    /// A linked program's key is the same `TX;` and `RX;`, through the same
+    /// key (`RadioController.keyRelay`).
+    func testALinkedProgramIsKeyedThroughTheSameKey() {
+        let r = rig()
+        XCTAssertTrue(r.radio.canRelayTransmit)
+        XCTAssertTrue(r.radio.setRelayedTransmit(true, label: "WSJT-X"))
+        XCTAssertEqual(r.qmx.keying, ["TX;"])
+        r.radio.setRelayedTransmit(false, label: "WSJT-X")
+        XCTAssertEqual(r.qmx.keying, ["TX;", "RX;"])
     }
 }
