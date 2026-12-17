@@ -504,4 +504,147 @@ final class RTTYStoreTests: XCTestCase {
             XCTAssertTrue(lists.isListed("N6RO"), "\(keyPath)")
         }
     }
+
+    // MARK: Text from a radio's own modem (Article 11, "RTTY")
+
+    /// A radio whose own modem reads RTTY and hands the app text: the test
+    /// hands the text in, as the driver's poll would, and counts the poll's
+    /// starts and stops.
+    final class TextModem: TextModemCapable, @unchecked Sendable {
+        var onStateChange: (@Sendable (RadioState) -> Void)?
+        var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
+        var onTextReceived: (@Sendable (String) -> Void)?
+        var onTextSendEvent: (@Sendable (Int, TransmitAudioEvent) -> Void)?
+        var textModemDialRelation: RTTYDialRelation? = .markIsDial(audio: nil)
+        var textReceiveStarts = 0
+        var textReceiveStops = 0
+        func start(transport: any SerialTransport) {}
+        func stop() {}
+        func setFrequency(hz: Int) {}
+        func setMode(rawMode: String) {}
+        func setKeyerSpeed(wpm: Int) {}
+        func selectTextModem(_ on: Bool) {}
+        func startTextReceive() { textReceiveStarts += 1 }
+        func stopTextReceive() { textReceiveStops += 1 }
+        func sendText(_ text: String, play: Int) {}
+        func stopText() {}
+        func textModemUnsendable(in text: String) -> [Character] { [] }
+    }
+
+    /// A store showing the pane on `modem`'s text, this station KE5CW, on a
+    /// clock the test turns.
+    private func reading(_ modem: TextModem) -> (RTTYStore, Clock) {
+        let clock = Clock()
+        let store = RTTYStore()
+        store.now = { clock.now }
+        store.callLists = RTTYCallLists(myCall: "KE5CW")
+        store.update(showing: true, source: .text(modem), reason: nil)
+        return (store, clock)
+    }
+
+    /// The pieces a poll hands over, as the radio would, off the main actor.
+    private func hand(_ pieces: [String], to modem: TextModem, clock: Clock) async {
+        for piece in pieces {
+            modem.onTextReceived?(piece)
+            await drainMain()
+            clock.now += 0.3
+        }
+    }
+
+    func testTextFromTheRadiosModemIsALineAndItsCallIsHeard() async {
+        let modem = TextModem()
+        let (store, clock) = reading(modem)
+        XCTAssertEqual(modem.textReceiveStarts, 1)
+        XCTAssertEqual(store.status, .receiving, "the radio's modem is read from the moment the poll starts")
+        await hand(["CQ RU K5", "ZD K5ZD ", "CQ"], to: modem, clock: clock)
+        clock.now += RTTYMultiReceiver.hangTime
+        store.checkTextForQuiet()
+        XCTAssertEqual(store.lines.count, 1)
+        XCTAssertEqual(store.lines.first?.text, "CQ RU K5ZD K5ZD CQ")
+        XCTAssertEqual(store.lines.first?.isOwn, false)
+        XCTAssertEqual(store.heard.map(\.call), ["K5ZD"])
+        // The same modem again: nothing new.
+        store.update(showing: true, source: .text(modem), reason: nil)
+        XCTAssertEqual(modem.textReceiveStarts, 1)
+        XCTAssertEqual(modem.textReceiveStops, 0)
+    }
+
+    func testNothingIsTakenWhileThisStationTransmits() async {
+        let modem = TextModem()
+        let (store, clock) = reading(modem)
+        store.setTransmitting(true)
+        await hand(["CQ RU K5ZD K5ZD CQ"], to: modem, clock: clock)
+        clock.now += 2
+        store.checkTextForQuiet()
+        XCTAssertTrue(store.lines.isEmpty)
+        XCTAssertTrue(store.heard.isEmpty)
+        // And after: the text is taken again.
+        store.setTransmitting(false)
+        await hand(["CQ RU N6RO N6RO CQ"], to: modem, clock: clock)
+        clock.now += 2
+        store.checkTextForQuiet()
+        XCTAssertEqual(store.heard.map(\.call), ["N6RO"])
+    }
+
+    /// Per-bit confidence does not exist on this path, and the pane does not
+    /// pretend it does: no character is dimmed, and there is no tuning.
+    func testNoCharacterIsDimmedAndThereIsNoTuning() async {
+        let modem = TextModem()
+        let (store, clock) = reading(modem)
+        XCTAssertFalse(store.hasTuning)
+        await hand(["CQ RU K5ZD"], to: modem, clock: clock)
+        let characters = store.lines.flatMap(\.characters)
+        XCTAssertFalse(characters.isEmpty)
+        XCTAssertTrue(characters.allSatisfy { $0.confidence >= RTTYPane.dimBelow })
+        XCTAssertEqual(store.spectrum, [])
+        XCTAssertFalse(store.isOnTune)
+        // Audio has its tuning back.
+        store.update(showing: true, source: .audio(Driver(), tones: .lowerSideband), reason: nil)
+        XCTAssertTrue(store.hasTuning)
+    }
+
+    func testLeavingRTTYStopsTheTextPoll() async {
+        let modem = TextModem()
+        let (store, clock) = reading(modem)
+        await hand(["CQ RU K5ZD K5ZD CQ"], to: modem, clock: clock)
+        store.update(showing: false, source: nil, reason: "the station's digital mode is FT8")
+        XCTAssertEqual(modem.textReceiveStops, 1)
+        XCTAssertNil(modem.onTextReceived)
+        XCTAssertEqual(store.status, .hidden)
+        XCTAssertTrue(store.heard.isEmpty)
+        // A hidden pane never asks again.
+        store.update(showing: false, source: nil, reason: nil)
+        XCTAssertEqual(modem.textReceiveStops, 1)
+    }
+
+    func testASourceChangingFromTextToAudioIsAttachedAgain() {
+        let modem = TextModem()
+        let driver = Driver()
+        let (store, _) = reading(modem)
+        store.update(showing: true, source: .audio(driver, tones: .lowerSideband), reason: nil)
+        XCTAssertEqual(modem.textReceiveStops, 1)
+        XCTAssertNil(modem.onTextReceived)
+        XCTAssertEqual(driver.receiveStarts, 1)
+        XCTAssertEqual(store.status, .notReady(RTTYStore.waitingReason))
+        // And back.
+        store.update(showing: true, source: .text(modem), reason: nil)
+        XCTAssertEqual(driver.receiveStops, 1)
+        XCTAssertEqual(modem.textReceiveStarts, 2)
+        XCTAssertEqual(store.status, .receiving)
+    }
+
+    /// Text a poll handed over before the pane went is the old reading's:
+    /// it adds nothing once the pane is back on the same modem.
+    func testTextFromAReadingLetGoIsDropped() async {
+        let modem = TextModem()
+        let (store, clock) = reading(modem)
+        let old = modem.onTextReceived
+        store.update(showing: false, source: nil, reason: nil)
+        store.update(showing: true, source: .text(modem), reason: nil)
+        old?("CQ RU K5ZD K5ZD CQ")
+        await drainMain()
+        clock.now += 2
+        store.checkTextForQuiet()
+        XCTAssertTrue(store.lines.isEmpty)
+    }
 }

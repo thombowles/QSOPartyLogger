@@ -247,10 +247,13 @@ struct RTTYPaneHeader: View {
             Text("RTTY")
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            RTTYTuningView(spectrum: store.spectrum, tones: store.tones)
-                .frame(width: 120, height: 18)
-                .help("Receive audio around the tones; the markers are mark and space")
-            if store.status == .receiving, let offset = Self.offsetText(store) {
+            // A radio's own modem hands over text and no audio: no tuning.
+            if store.hasTuning {
+                RTTYTuningView(spectrum: store.spectrum, tones: store.tones)
+                    .frame(width: 120, height: 18)
+                    .help("Receive audio around the tones; the markers are mark and space")
+            }
+            if store.hasTuning, store.status == .receiving, let offset = Self.offsetText(store) {
                 Text(offset)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

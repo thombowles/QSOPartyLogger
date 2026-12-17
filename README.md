@@ -577,6 +577,16 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   already on tune; each press and each refusal is in the log (category
   `rtty`). An Align moves at most 60 Hz, inside the default digital tuning
   tolerance (300 Hz), so Run stays Run.
+- **Text from the radio's own modem.** Where the radio's own modem reads RTTY
+  and hands the app its text, that text fills the same pane: one line per
+  transmission (a line ends after a second with no text, and one that runs a
+  minute is cut at a space), the same calls heard, ghost call, clicks and
+  exchange offered. Two things are absent there, and the pane does not pretend
+  otherwise: no character is dimmed — the radio hands over characters, not
+  the bits the app's decoder weighs — and there is no tuning display, no
+  offset and no **On tune**. The badge reads **Receiving** from the moment the
+  app starts reading the radio's text. Text the radio prints while this
+  station transmits is not taken.
 
 **RTTY messages.** Messages → **RTTY** (⇧⌘Y) holds a third set of F1–F8
 texts, Run and Search & Pounce, beside the CW and phone sets — stored in the log
@@ -2524,7 +2534,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5240 unit tests**, none of which need hardware, a network or a microphone —
+**5253 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

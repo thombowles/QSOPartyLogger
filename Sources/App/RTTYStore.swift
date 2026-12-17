@@ -77,7 +77,10 @@ struct RTTYCallLists: Equatable, Sendable {
 ///
 /// Receive audio starts when the pane shows and stops when it goes or the
 /// radio goes. It is not a transmission and keys nothing (Article 11, "RTTY",
-/// as amended 2026-12-09).
+/// as amended 2026-12-09). On a radio whose own modem reads RTTY the source
+/// is that modem's text instead (`Source.text`), gathered into the same
+/// bursts and lines; there is no tuning display there, and no character is
+/// dimmed, because per-bit confidence does not exist on that path.
 @MainActor
 @Observable
 final class RTTYStore {
@@ -127,6 +130,11 @@ final class RTTYStore {
     /// The tones the decoder listens for, from the radio's driver.
     private(set) var tones: RTTYTones = .lowerSideband
     private(set) var isTransmitting = false
+    /// Whether there is a tuning display to draw: false while the text comes
+    /// from a radio's own modem, which hands over characters and no audio —
+    /// no spectrum, no markers, no "On tune" (Align is refused there by the
+    /// relation, `RadioController.alignUnknownSenseReason`).
+    private(set) var hasTuning = true
 
     // MARK: The calls heard, picked (design "Keys"; ruling R20)
 
@@ -169,6 +177,10 @@ final class RTTYStore {
     /// so a source that always fails is not asked again on every update.
     @ObservationIgnored private var failedSource: AnyHashable?
     @ObservationIgnored private var pipeline: RTTYReceivePipeline?
+    /// The radio's own modem being read, nil when the source is audio or
+    /// there is none.
+    @ObservationIgnored private var textModem: (any TextModemCapable)?
+    @ObservationIgnored private var burster = RTTYTextBurster()
     /// Counts the streams started; each one's callbacks carry its number, so
     /// a late word from a stream let go is recognised and dropped.
     @ObservationIgnored private var streamCount = 0
@@ -195,16 +207,31 @@ final class RTTYStore {
         /// tones to listen for, which the caller states: the store does not
         /// ask its source for them.
         case audio(any ReceiveAudioSource, tones: RTTYTones)
+        /// Text the radio's own modem decodes and hands over (Article 11,
+        /// "RTTY"): no audio, no tones, no tuning.
+        case text(any TextModemCapable)
 
         /// The object's identity and the tones: the same object offered
         /// with other tones is another receiver. The key holds the object,
         /// so while any key to it is kept (the store keeps a failed one's)
-        /// no new source can be built at its address and taken for it.
+        /// no new source can be built at its address and taken for it. A
+        /// radio's modem is keyed by its identity alone, never equal to an
+        /// audio key.
         var key: AnyHashable {
             switch self {
             case .audio(let source, let tones):
                 AnyHashable(AudioKey(object: source, mark: tones.mark, space: tones.space))
+            case .text(let modem):
+                AnyHashable(TextKey(object: modem))
             }
+        }
+
+        private struct TextKey: Hashable {
+            let object: AnyObject
+
+            static func == (a: TextKey, b: TextKey) -> Bool { a.object === b.object }
+
+            func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(object)) }
         }
 
         private struct AudioKey: Hashable {
@@ -255,12 +282,51 @@ final class RTTYStore {
             }
             return
         }
-        if sourceKey == offered.key, pipeline != nil { return }
+        if sourceKey == offered.key, pipeline != nil || textModem != nil { return }
         detach()
         switch offered {
         case .audio(let audio, let tones):
             attach(audio, tones: tones, key: offered.key)
+        case .text(let modem):
+            attach(modem, key: offered.key)
         }
+    }
+
+    /// Read the radio's own modem: its text in, gathered into bursts as the
+    /// decoder's are (`RTTYTextBurster`). Receiving from the moment the poll
+    /// starts — there is no audio to wait for and no stall to measure — and
+    /// no tuning. Keys nothing.
+    private func attach(_ modem: any TextModemCapable, key: AnyHashable) {
+        streamCount += 1
+        let id = streamCount
+        burster = RTTYTextBurster()
+        modem.onTextReceived = { [weak self] text in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.textArrived(text, from: id) }
+            }
+        }
+        textModem = modem
+        sourceKey = key
+        if hasTuning { hasTuning = false }
+        status = .receiving
+        Self.log.notice("pane shown; reading the radio's own modem")
+        modem.startTextReceive()
+        startStallTimer()
+    }
+
+    private func textArrived(_ text: String, from id: Int) {
+        guard textModem != nil, id == streamCount else { return }
+        // This station's own transmission, read back or not, is not heard.
+        guard !isTransmitting else { return }
+        for burst in burster.add(text, at: now()) { receive(burst) }
+    }
+
+    /// The radio's modem gone quiet for the hang time completes the line
+    /// open. Run by the store's once-a-second timer; tests call it with
+    /// `now` turned by hand.
+    func checkTextForQuiet() {
+        guard textModem != nil else { return }
+        for burst in burster.tick(at: now()) { receive(burst) }
     }
 
     private func attach(_ audio: any ReceiveAudioSource, tones: RTTYTones, key: AnyHashable) {
@@ -303,6 +369,14 @@ final class RTTYStore {
             Self.log.notice("receive audio stopped by the app")
         }
         source = nil
+        if let textModem {
+            textModem.onTextReceived = nil
+            textModem.stopTextReceive()
+            Self.log.notice("the radio's own modem no longer read")
+        }
+        textModem = nil
+        burster = RTTYTextBurster()
+        if !hasTuning { hasTuning = true }
         sourceKey = nil
         stopStallTimer()
         resetTuning()
@@ -451,6 +525,10 @@ final class RTTYStore {
             if offsetHz != 0 { offsetHz = 0 }
         }
         pipeline?.setPaused(on)
+        // As the decoder forgets the transmission open, so does the modem's
+        // reader: what the radio prints after this station's own message is
+        // a transmission of its own.
+        if on, textModem != nil { burster = RTTYTextBurster() }
         // The quiet the stall check measures starts again when the pause ends.
         if !on, let pipeline {
             seenArrivals = pipeline.arrivals
@@ -596,6 +674,7 @@ final class RTTYStore {
         let timer = Timer(timeInterval: Self.stallCheckInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.checkForStall()
+                self?.checkTextForQuiet()
                 if let self, !self.heard.isEmpty { self.clockTick &+= 1 }
             }
         }
