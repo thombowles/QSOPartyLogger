@@ -1568,3 +1568,35 @@ and the mode token's case.
   [`rtty_message_practice.md`](research/rtty_message_practice.md). No party
   or contest file carries the defaults: they reach a log through a fallback
   worked out from the contest's CQ word and the exchange its side sends.
+
+## Radio protocols — RTTY on the Elecraft radios and the QMX (sources banked, nothing built on them yet)
+
+Fetched 2026-12-17 from the makers' own sites and sliced, never retyped, by
+[`gen_rtty_manual_excerpts.py`](research/gen_rtty_manual_excerpts.py), which
+asserts a fingerprint in every passage:
+
+- **K3 Owner's Manual, Rev. D10** —
+  [`k3_owners_d10_data_excerpts.txt`](research/k3_owners_d10_data_excerpts.txt):
+  LINE IN / LINE OUT; the data modes, where in AFSK A "The VFO displays the
+  RTTY mark frequency, and LSB is “normal”" and FSK D "is identical to AFSK A,
+  except that Direct modulation is used"; text decode and CW-to-DATA.
+- **K3S Owner's Manual, Rev. A1** —
+  [`k3s_owners_a1_data_excerpts.txt`](research/k3s_owners_a1_data_excerpts.txt):
+  the same, plus the USB port's built-in sound card and that a plug in
+  LINE IN overrides it.
+- **KX2 Owner's Manual, Rev. B2** and **KX3 Owner's Manual, Rev. C5** —
+  [`kx2_owners_b2_data_excerpts.txt`](research/kx2_owners_b2_data_excerpts.txt),
+  [`kx3_owners_c5_data_excerpts.txt`](research/kx3_owners_c5_data_excerpts.txt):
+  FSK D, and AFSK A where "The VFO is tuned to the mark frequency. Lower
+  sideband is the default."
+- **QMX operating manual, firmware 1_04_004** —
+  [`qmx_operation_1_04_004_digi_excerpts.txt`](research/qmx_operation_1_04_004_digi_excerpts.txt):
+  the USB sound card and serial port, Digi mode's sideband setting (upper by
+  default), and that FSK signals want Digi mode.
+
+The CAT commands (`MD`, `DT`, `KY`, `TB`, `TT`, `TQ`) are in the Programmer's
+Reference, Rev. G5, banked in full already; G5 was still the current revision
+on Elecraft's page on 2026-12-17. Not answered by any of these, and left to
+the bench: how a `KY` message ends in FSK D, which characters `KY` sends in
+RTTY, whether `TB` echoes sent text, and whether the mark and shift setting
+can be read over CAT.

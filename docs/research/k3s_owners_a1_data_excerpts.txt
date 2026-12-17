@@ -1,0 +1,338 @@
+Elecraft K3S Owner's Manual, Revision A1 (May 26, 2015) — the passages RTTY rests on
+==============================================================================
+
+Source: https://ftp.elecraft.com/K3S/Manuals%20Downloads/K3S%20Owner's%20man%20A1.pdf
+Fetched 2026-12-17; 5530524-byte PDF; extracted with `pdftotext -layout`;
+sliced by gen_rtty_manual_excerpts.py (line numbers are the extracted text's).
+
+---- lines 774-806: USB Port (Control and Audio) — the built-in sound card ----
+
+
+                                                       17
+Control and Audio Connections                                To connect a computer to the K3S via USB:
+
+The K3S provides a full complement of station                •   Connect the supplied USB cable from the K3S
+control and audio interfaces on the KIO3B panel.                 to any available USB port on your computer.
+These interfaces are described in this section.                  (See illustration below.)
+                                                             •   If you also have a P3, connect it to the
+USB Port (Control and Audio)                                     RS232/P3 port as shown, using an Elecraft
+The USB port can be used for computer-based                      model CBLP3Y cable.
+remote control. It also acts as the equivalent of a          •   Set the CONFIG:RS232 menu parameter to
+built-in USB sound card, eliminating the need for                U S B . Exit the menu.
+external converters and additional cables.                   •   With the USB cable plugged in and the K3S
+A single USB cable can handle all of these interface             turned on, determine which COM or sound
+requirements:                                                    device ports have been assigned to the K3S.
+                                                                 This can be done from within applications. On
+•   commands from logging/contesting software                    Windows PCs, an alternative is to locate the
+•   line-level audio input/output (audio is digitized            Device Manager (Start > Control Panel >
+    by the KIO3B’s USB interface)                                System > Hardware), and view its list of Ports.
+•   PTT and CW keying (via “DTR” and “RTS”)                      When you plug in the USB cable from the K3S,
+Most software applications will work with USB                    a new COM port will appear in the list.
+instead of RS232. They will recognize the                    •   If you plan to do PTT or CW keying from the
+transceiver’s USB port as a “COM” port, and/or as                computer, see PTT and Keying (next page).
+a sound device, selectable from within the
+application.                                                 Optional: Using LINE IN/OUT jacks with USB
+
+An Elecraft P3 Panadapter can be connected                   We recommend using the digital audio line-in/out
+directly to the K3S even when the USB port is used           capability provided by the USB cable. The analog
+with your computer. See details at right.                    LINE IN/OUT jacks can then remain unconnected.
+                                                             See pg. 22 for further details on LINE IN/OUT.
+
+
+
+
+---- lines 953-1004: LINE IN and LINE OUT, and how they relate to USB audio ----
+
+
+                                                         21
+SPKRS                                                         LINE IN
+STEREO or MONO; 4 to 8 Ω                                      MONO, transformer-isolated; 600 Ω (nominal)
+Plugging in external speaker(s) cuts off the internal         The LINE IN jack on the K3S can be connected to
+speaker. A stereo plug is recommended; tip is left            your computer’s soundcard output. (It is preferable
+speaker, ring is right. If you must use a mono plug,          in most cases to obtain line-in audio via the USB
+set CONFIG:SPKRS to 1 to disable right-channel                cable. See pg. 18.)
+audio. (This will result in mono headphone output,
+                                                              If a plug is inserted into LINE IN at the K3S, this
+as well, if you also set SPKR+PH to Y E S . )
+                                                              line input will override the USB port’s line-in.
+    If the speaker is not working with                        The      M I C gain control on the K3S sets the line
+headphones unplugged: Locate the CONFIG:                      input level when the MAIN:MIC SEL menu entry is
+SPKR+PH menu entry. Tap 1 on the numeric                      set to L I N E I N .
+keypad until you see P H . R S W – (specifying
+inverted logic for the rear headphone jack). This is              The LINE IN level should be set carefully to
+the default setting, required for the K3S.                    avoid transmit signal distortion due to
+                                                              saturation of the input audio transformer. In
+PHONES                                                        addition, computer sound card gain should be set 6
+                                                              to 10 dB below the level at which the sound card’s
+STEREO or MONO; 16 Ω min. recommended                         output stage starts clipping.
+The front and rear-panel headphone jacks are both
+isolated with series resistors. This allows you to use        LINE OUT
+mono phones on one jack and stereo on the other, if
+                                                              STEREO, transformer-isolated; 600 Ω (nominal)
+required. You’ll need stereo phones for AFX (audio
+effects) and stereo dual receive (with sub receiver).         LINE OUT can be connected to your computer’s
+                                                              soundcard inputs. (However, this is not necessary if
+    You can plug in headphones and speaker(s) at              you’re using the USB port for line-level audio.)
+the same time, and hear audio in both, if you set             Normally, the left channel is main receiver audio,
+CONFIG:SPKR+PH to Y E S . However, if you set                 and the right channel is sub receiver audio (if
+CONFIG:SPKRS to 1 , setting SPKR+PH to Y E S                  applicable). In this case the outputs are post-AGC
+will result in mono output for both headphones and            but pre-AF-gain.
+speakers. You can set SPKRS to 2 if you use a
+stereo plug at the external speaker jack, or if no            Use CONFIG:LIN OUT to set the level, or to
+external speaker is plugged in.                               switch from a fixed-level setting to = P H O N E S .
+
+MIC                                                               LIN OUT settings above 10 are usually not
+MONO; hi- or low-Z                                            necessary. This can in some cases cause
+                                                              overloading of either the output transformers in the
+This jack accommodates an electret or dynamic                 K3S or the PC soundcard inputs (typically on noise
+mic. Use MAIN:MIC SEL to select the rear panel                peaks). Either could degrade the performance of
+mic (R P ). Tap 1 to turn on Low or High mic gain             demodulation software.
+range. Tap 2 to turn bias on/off (see pg. 30 for
+recommendations based on mic type).                               Some computers have only very high-gain,
+For the front-panel mic only, additional microphone           high-impedance microphone inputs, not line-level
+gain can be enabled by tapping 7 . Use this only for          inputs. This can make it difficult to adjust the
+very low-output mics. Not required for use with               LINE OUT level, and can also worsen noise
+the Elecraft MH2.                                             pickup. If a high-impedance mic input must be
+                                                              used, you can add a resistive attenuator between the
+If the rear-panel mic has a PTT line, it can be               K3S and the mic input to improve signal-to-noise
+
+---- lines 1580-1690: Data Modes — connections, sub-modes, what the VFO shows ----
+
+modes on the K3: it can receive and display RTTY
+                                                               MFSK, AFSK, etc. The VFO displays the
+and PSK31 (or PSK63) on its LCD (pg. 35). You
+                                                               suppressed-carrier frequency, just as when SSB
+can transmit in data modes using your keyer paddle
+                                                               modes are used for data. USB is “normal” for
+(see CW-to-DATA, pg. 36).
+                                                               DATA A. Compression is always set to 0.
+Using a computer for data modes is also very               •   A F S K A also uses A udio-shift transmit, but is
+convenient on the K3S, as described below. If                  optimized for RTTY. The VFO displays the
+you’re using AMTOR or PacTOR, also see pg. 34.                 RTTY mark frequency, and LSB is “normal”.
+Data Mode Connections                                          The built-in text decoder can be used in this
+                                                               mode (pg. 35), as well as the dual-tone RTTY
+You can transmit and receive data with a computer              filter (DTF, pg. 34).
+in three ways:                                             •   F S K D is identical to AFSK A, except that
+•   Connect your soundcard I/O to the K3S. Use                 D irect modulation is used, via FSK IN, ASCII,
+    MAIN:MIC SEL to use LINE IN/OUT, front-                    or the keyer paddle (pg. 36). The text decoder
+    panel mic jack, or rear-panel mic jack. You can            can be used in this mode (pg. 35), as well as the
+    use VOX or PTT to control transmit.                        dual-tone RTTY filter (DTF, pg. 34).
+•   Use the soundcard in receive mode, but use a           •   P S K D is a D irect-transmit mode for PSK31
+    PC I/O line to do direct FSK (or PSK)                      and PSK63. It’s the only mode that decodes
+    modulation. Connect the PC’s I/O line to the               and displays PSK signals with the text decoder
+    “FSK IN” line on the ACC connector. (If this               (pg. 35). Like FSK D, PSK D lets you transmit
+    signal originates from an RS232 port, it will              via FSK IN, ASCII, or the keyer paddle (pg.
+    require RS232-to-TTL level conversion.)                    36). You can also use auto-spot with PSK D if
+                                                               the tuning aid is displayed ( C W T , pg. 36).
+•   Send and receive ASCII text via the RS232
+    interface. To send, insert text into a “KY”            The D A T A M D display also shows the data speed in
+    command (e.g., “KY CQ DE N6KR;”). To                   bps on VFO A. This is relevant only if the text
+    receive, send “TT1;” (text-to-terminal). “TT0;”        decoder is on. In AFSK A, FSK D, and PSK D
+    turns it off. See the K3/KX3 Programmer’s              modes, multiple data speeds are available; select
+    Reference, available at www.elecraft.com.              them by rotating VFO A.
+                                                           Also shown is the current sideband (L S B or U S B ).
+Data Mode Selection
+                                                           If this sideband is considered “data reverse” for the
+Soundcard-based data communications can be done            present mode, then R E V also appears. You can use
+using LSB or USB mode. However, DATA modes                 A L T to switch to the other sideband if required.
+offer several benefits not available in SSB modes.         R E V is not recommended with CW-to-DATA (pg.
+                                                           36).
+If you prefer to use LSB or USB, you’ll need to
+manually set      C M P to 0 to prevent data signal        Mark/Shift and Pitch Selection (PITCH)
+distortion. Refer to your data communications
+software manual to determine how to set up the             Hold P I T C H to view and change the received mark
+VFO and computer for accurate frequency display.           tone and shift (AFSK/FSK) or center pitch (PSK).
+To use DATA modes, tap M O D E until the D A T A           In AFSK/FSK modes, you have a choice of mark
+icon appears. Next, hold D A T A M D . The present         tone/shift combinations. Use VFO A to select a
+data mode is shown on VFO B, and can be changed            tone/shift combination that’s compatible with your
+by rotating the VFO B knob.                                software. A lower mark pitch makes signal tuning
+                                                           easier when using the text decoder.
+
+
+
+
+                                                      33
+RTTY Dual-Tone Filter (DTF)                                   AMTOR / PacTOR
+
+Hold A P F to turn on the RTTY dual-tone filter               AMTOR, PacTOR and similar modes can reliably
+(DTF). This creates two filters, one centered on the          transfer data – including e-mail – via HF radio
+mark tone, the other on space, which can often                networks. New modes are under development that
+improve RTTY copy. The filter graphic changes to              may provide even greater reliability. Applications
+reflect this (see below).                                     include maritime mobile and emergency
+                                                              communications where the light weight and
+                                                              excellent performance of the K3S are advantageous.
+                                                              General information regarding K3S set up for these
+                                                              modes appears below.
+When DTF is on, the range of the       WIDTH                  •   Frequency stability is important in these modes.
+control is adjusted to better match the                           A 1-PPM TCXO is available (KTCXO3-1).
+characteristics of the filter. SHIFT, LO CUT and HI
+CUT are disabled.                                             •   Connect modem audio I/O to the LINE OUT
+                                                                  and LINE IN jacks at the K3S (for LINE OUT,
+The dual-tone filter can be used with A F S K A and               use the TIP contact of a stereo plug). A PTT
+F S K D . The on/off state of DTF is saved                        connection is also usually required. If the
+independently for each of these modes.                            modem operates from 12 V (1.0 A or less), it
+                                                                  can be powered from the K3S (12 VDC jack).
+FSK Transmit Polarity
+                                                              •   Set up the modem (if applicable). Settings may
+You can invert the logic level of the FSK IN line in              vary depending on the data mode being used.
+FSK D mode using CONFIG:FSK POL. This                         •   Locate CONFIG:LIN OUT and set it to 10. A
+should be used only with external keying via                      different level may be better for your modem.
+computer programs such as MMTTY; it is not
+recommended for use with CW-to-DATA (pg. 36).                 •   The SYNC DATA feature can be used to
+                                                                  minimize T-R delays (it forces the same crystal
+Mic Gain, ALC, and Monitor Level                                  filter to be used for both receive and transmit).
+                                                                  Locate CONFIG:SYNC DT. Assign it to a
+If you’re using an audio-shift transmit mode (L S B ,             programmable function (e.g., by holding P F 1 ),
+U S B , D A T A A , or A F S K A ), you’ll need to set            then exit the menu.
+the     M I C level while watching the ALC meter.
+You can use the same procedure outlined for voice             •   Tap M O D E to select D A T A .
+modes (pg. 30), except that speech compression                •   Select an appropriate data sub-mode by holding
+should not be used.                                               D A T A M D , then rotating VFO B. D A T A A
+In all cases (SSB modes as well as DATA), you can                 (generic data mode, USB) is used in most cases;
+optionally use    M O N to monitor your data                      see pg. 33 for alternatives, such as A F S K A .
+signals. The procedure given for voice modes can                  Tap A F X to exit the parameter display.
+be used (pg. 30). Voice-mode and DATA-mode                    •   Locate MAIN:MIC SEL and set the audio
+monitor levels are independent.                                   source for data to L I N E I N . Exit the menu.
+   The      M I C setting does not apply to direct            •   If you wish to use SYNC DATA, turn it on by
+modulation data modes (F S K D and P S K D ),                     holding P F 1 (or the switch used above). The
+since no audio is used for transmission. However,                 – S icon will appear. A CONFIG:PTT RLS
+you can still use    M O N to monitor the signals.                value of 10 to 12 may be ideal in this case.
+                                                              •   Some modes may have very high duty cycles;
+                                                                  use less than full power output if required.
+                                                              Refer to your application software for instructions
+                                                              regarding email set up and other operating details.
+
+
+
+                                                         34
+Advanced Operating Features
+Text Decode And Display                                      DATA Text Decode Setup
+The K3S can decode CW, PSK31 or PSK63, and                   To set up text decode for DATA modes:
+RTTY. Decoded text is displayed on VFO B. In
+
+---- lines 1688-1810: Text Decode And Display, and CW-to-DATA ----
+
+Text Decode And Display                                      DATA Text Decode Setup
+The K3S can decode CW, PSK31 or PSK63, and                   To set up text decode for DATA modes:
+RTTY. Decoded text is displayed on VFO B. In
+data modes, you can use the internal keyer to                •   Set M O D E to DATA. Then hold D A T A M D
+transmit PSK and RTTY signals (pg. 36).                          and select either A F S K A , F S K D , or P S K D
+                                                                 mode using VFO B.
+Decoded text can also be displayed on an SVGA                •   Use VFO A to choose a data rate for A F S K A
+screen connected to a P3 Panadapter, or using K3                 /F S K D (45/75 bps) or P S K D (31/63 bps).
+Utility’s Terminal feature.
+                                                             •   Tap A F X to exit the data-mode display.
+   When text decode is enabled, rotating the
+                                                             •   For A F S K A or F S K D , hold P I T C H and
+RIT/XIT offset control doesn’t display the offset.
+                                                                 select the desired mark/shift setting. The lowest
+CW Text Decode Setup                                             mark tone selection (915 Hz) may be more
+                                                                 pleasant to listen to than higher tones. (The
+To set up CW text decode:                                        pitch for P S K D mode is fixed at 1010 Hz.)
+                                                                 Tap S P O T to exit the pitch display.
+•   Set M O D E to CW.
+                                                             •   Hold T E X T D E C , then select O N using VFO
+•   If a special VFO B display mode is in effect,
+                                                                 B. Below the D A T A icon you should now see a
+    cancel it by tapping D I S P .
+                                                                 T, showing that text decode is enabled.
+•   Hold T E X T D E C , then select C W 5 - 4 0
+                                                             •   Adjust the threshold (T H R ) using VFO A. Start
+    (lower WPM range) using VFO B. Below the
+                                                                 with T H R 0 . Higher settings prevent text
+    C W icon you’ll see a T (text decode enabled).
+                                                                 decode on weak signals or noise. Tap C W T to
+    The T X O N L Y setting decodes only CW you
+                                                                 exit text-decode setup.
+    send (internal keyer), so the T does not appear.
+                                                             •   You’ll probably want to turn on C W T as a
+•   Adjust the threshold (T H R ) using VFO A. Try
+                                                                 tuning aid (pg. 36). This also enables auto-spot
+    A U T O or 1 - 6 (also see tips below). Tap C W T
+                                                                 (applicable to PSK but not RTTY).
+    to exit text-decode setup.
+•   You’ll probably want to turn on C W T as a               DATA Mode Text Decode Tips:
+    tuning aid (pg. 36). This also enables auto-spot.        •   Use F I N E tuning with P S K D . S P O T (or
+CW Text Decode Tips:                                             auto-spot) a signal first, then tune slowly in 1-
+                                                                 Hz steps until recognizable words appear.
+•   S P O T (or auto-spot) a signal first, then tune
+                                                             •   If you call CQ using PSK31/PSK63 mode, keep
+    slowly until recognizable words appear.
+                                                                 RIT on so you can fine-tune responding stations
+•   Noise or fading may result in invalid character              without moving your transmit frequency.
+    decodes, causing asterisks (* ) to appear. In
+                                                             •   In difficult conditions, reduce W I D T H to
+    difficult conditions, reduce W I D T H to as                 the per-mode minimum (typically 50 Hz for
+    low as 50 Hz (100-200 Hz for faster CW).                     PSK, 200 Hz for narrow-shift RTTY).
+•   To optimize text decode, use manual threshold            •   In A F S K A and F S K A modes, the RTTY
+    settings. Start with T H R 5 . With C W T on,                dual-tone filter may help (DTF, pg. 34).
+    adjust the threshold so that the C W T bar
+                                                             •   RTTY text may shift to figures due to noise.
+    flashes in sync with the received CW signal.
+                                                                 If you assign CONFIG:TTY LTR to a
+•   To decode very fast CW, use C W 3 0 - 9 0 .                  programmable function switch, you can tap it
+Received CW Speed Display:                                       to quickly shift back to letters.
+
+Received CW speed (from about 10-70 WPM) can
+be displayed using the W P M C H K setting. The left
+end of the display shows WPM, e.g. 2 0 w C Q D X .
+
+                                                        35
+CW-to-DATA                                                      Tuning Aids: CWT and SPOT
+You can use data modes completely stand-alone                   Tapping C W T turns the upper half of the S-meter
+(i.e., without a computer). Just turn on text decode            into a CW/DATA tuning aid. If no bar appears in
+(pg. 35), and send CW using the internal keyer.                 the tuning area, the threshold may be set too high;
+                                                                hold T E X T D E C and select a lower T H R value.
+CW messages can also be used for CW-to-DATA.
+This makes it easy to answer a CQ, send a contest               When a received CW or PSK31/PSK63 signal is
+exchange, or play a “brag tape” during a QSO.                   centered in the passband, the CWT display will
+                                                                appear as shown below.
+To set up for CW-to-DATA operation:
+                                                                                                CWT
+                                                                              S1 3 5 7 9
+•   Referring to pg. 35, use M O D E , D A T A M D ,
+    T E X T D E C , and P I T C H to set up text decode.
+    Select either F S K D or P S K D mode. A small                            SWR   2 3    RF   50    100
+    T should appear below the D A T A icon.
+•   Try tuning in a few stations (turn on C W T ; pg.           In RTTY modes (A F S K A and F S K D ), mark and
+    36). Tips for improved copy in tough band                   space tones are represented by three bars each, with
+    conditions are provided on pg. 35.                          mark to the left of the CWT pointer, and space to
+                                                                the right. When only weak signals are present in the
+•   Plug a keyer into the PADDLE jack. The first
+                                                                mark/space filters, 1-3 bars will flicker on either
+    time you try CW-to-DATA, set       P W R to 0
+                                                                side, leading to a “ghosting” effect, as shown here.
+    watts or use TX T E S T mode (pg. 13).
+                                                                                                CWT
+•   All CW you send will be transmitted as data                              S1 3 5 7 9
+    and displayed on VFO B. You’ll hear a CW
+    sidetone, as well as PSK or FSK tones. Adjust
+    the data monitor volume using    M O N . To                              SWR    2 3    RF   50    100
+
+    adjust the CW sidetone monitor level,
+    temporarily switch back to CW mode.                         As you tune the VFO close to an RTTY signal, the
+                                                                number of bars will initially increase on one side or
+•   When calling CQ, use RIT to tune in stations
+                                                                the other. Keep tuning until you see a rough balance
+    that reply (especially important for P S K D ).
+                                                                between left and right bars. (Also see DTF, pg. 34,
+•   Whenever you pause, the K3S will remain in a                and CONFIG:TTY LTR.)
+    data idle state for about 4 seconds before
+    dropping. To extend the timeout, send BT,                   Manual SPOT
+    which is not transmitted as data.                           If C W T is off, you can tap S P O T , then manually
+•   To cut the idle transmit period and exit to                 tune the VFO until the received signal’s pitch
+    receive mode, send ". . - - " (IMmediately exit).           matches the sidetone. If you find pitch matching
+    This character is not transmitted as data.                  difficult to do, try auto-SPOT (below).
+•   When recording CW messages for use during                   Auto-SPOT
+    CW-to-DATA, you can add ". . - - " at the end to
+    cut the idle time when they’re played back.                 To use auto-spot, first turn on C W T . Use a narrow
+                                                                bandwidth (200 to 500 Hz). Tapping S P O T will
+                                                                then automatically tune in a received signal that
+    The CW abbreviation for “and” (ES) is not used
+                                                                falls within the CWT display range.
+in data modes and might lead to confusion. Other
+prosigns can be used, including KN, SK, and AR.                 Auto-spot may not be usable if more than one
+                                                                signal is in the CWT range, if the signal is
+   If you set VFO B for CW mode rather than
+                                                                extremely weak, or if the code speed is very slow.
+

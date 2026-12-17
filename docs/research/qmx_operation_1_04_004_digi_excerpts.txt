@@ -1,0 +1,76 @@
+QRP Labs QMX operating manual, firmware 1_04_004 — the passages RTTY rests on
+==============================================================================
+
+Source: https://www.qrp-labs.com/images/qmx/manuals/operation_1_04_004.pdf
+Fetched 2026-12-17; 4696798-byte PDF; extracted with `pdftotext -layout`;
+sliced by gen_rtty_manual_excerpts.py (line numbers are the extracted text's).
+
+---- lines 349-358: The USB connection — a sound card and a serial port ----
+
+USB connector
+The USB connector is a USB-C type connector. When connected to a host PC, QMX appears as
+both a USB sound card (24-bit 110dB 48ksps) and a Virtual COM Serial port used for CAT control
+and accessing the terminal applications. It therefore effectively emulates a USB hub, with two
+devices connected (USB sound card, and Serial).
+In version 1_02_000 and above, there is a System configuration parameter which allows the
+number of Virtual COM Serial ports to be increased to 3. This permits use of a terminal emulator
+session at the same time as a Digi mode software program such as WSJT-X is connected and
+using one COM port for CAT control of the transceiver.
+Additionally the USB connection is used during bootloader mode, when the QMX appears for
+
+---- lines 1618-1632: Digi interface menu — Sideband ----
+
+and very narrow tone spacing, this parameter should be lower or zero if possible.
+
+
+
+
+  Sideband
+  USB
+This setting determines the demodulation sideband in DiGi mode. Normally Upper Sideband
+(USB) is used for all digital modes, and is the default setting. If you wish to use Lower Sideband
+
+                            QMX operating manual; firmware 1_04_004                           39
+(LSB) for some reason, you can change it here. Use the left and right arrow keys to change
+between LSB and USB.
+
+
+
+---- lines 3890-3910: Digital modes — which mode for FSK signals ----
+
+
+
+6. Operating QMX on digital modes
+Operation of the QMX transceiver on digital modes is really simple. A USB-C cable is required
+between the PC and the QMX. Naturally you need a power supply and the antenna connection
+too. QMX must be set to Digital mode or USB mode, to be able to use the PC and QMX
+combination for digital modes! Press the VOL knob to change the mode on QMX.
+For FSK modes (WSJT-X modes including WSPR and FT8, JS8Call, RTTY, etc) be sure to
+use DiGi mode for best results.
+For non-FSK modes including phase shift modes like PSK31 and multi-tone modes like
+VARA, make sure you use SSB in USB mode.
+
+
+Drivers
+The QMX audio device (USB soundcard) is standard on all PC types (Linux, Windows, Mac) and
+no additional drivers are required.
+For the Virtual COM serial port, no additional drivers are required for operation with most Linux
+distributions, Apple Mac or MS Windows 10 or Windows 11.
+For older versions of MS Windows, it may be necessary to install a driver for the serial port
+because this driver is not on your computer already by default. This driver is available from the ST
+Semiconductor website at https://www.st.com/en/development-tools/stsw-stm32102.html and is
+
+---- lines 4074-4084: The radio must be in DIGI mode to transmit ----
+
+                             QMX operating manual; firmware 1_04_004                             94
+Transmit status indication during QMX digital transmissions
+The QRP Labs QDX transceiver front panel contains a 3mm red Status LED, which can inform the
+operator the status during digital transmissions and firmware update. QMX has no such LED.
+However, QMX has an indicator on the top left character of the LCD, under the ‘A’ symbol of VFO
+A.
+Note that the transceiver must be put into DIGI mode before attempting digital transmissions from
+WSJT-X otherwise they’re just ignored.
+
+
+1. TX status is a single dot:
+

@@ -1,0 +1,92 @@
+Elecraft KX3 Owner's Manual, Revision C5 — the passages RTTY rests on
+==============================================================================
+
+Source: https://ftp.elecraft.com/KX3/Manuals%20Downloads/E740163%20KX3%20Owner's%20man%20Rev%20C5.pdf
+Fetched 2026-12-17; 3620054-byte PDF; extracted with `pdftotext -layout`;
+sliced by gen_rtty_manual_excerpts.py (line numbers are the extracted text's).
+
+---- lines 883-964: Data Modes and Text Decode And Display ----
+
+
+                                                          17
+Data Modes                                                        PSK D Mode (PSK31)
+The KX3 supports data operation via a computer                    PSK D is the KX3’s built-in implementation of
+and special software. But it can also be used in                  PSK312, a narrow-band data mode which is reliable
+RTTY and PSK31 modes without a computer via                       even at very low power levels. 5 watts or less is
+the KX3’s built-in FSK D and PSK D modes.                         strongly recommended to keep distortion low.
+    5.0 watts or lower is recommended in all                      To use PSK D, set up the KX3 as described at left
+data modes. The KX3 will reduce power, if                         for FSK D, but select the P S K D sub-mode. Before
+necessary, to maintain a safe operating temperature.              attempting to transmit in this mode, you should
+                                                                  practice tuning in signals. Try 14070-14073 kHz.
+FSK D Mode (RTTY)                                                 CWT can be used in this mode (see pg. 13).
+   MIC gain, RX/TX EQ, and CMP are not                            DATA A and AFSK A (Audio Data Modes)
+applicable to FSK D and PSK D modes.
+                                                                  Many audio-generated data transmissions can be
+FSK D (RTTY1) is the easiest data mode to use:                    heard on the bands, using PSK31, RTTY, Pactor,
+§   Tap D A T A to select data mode.                             Olivia, MFSK, JT65 and other modes. A computer,
+                                                                  sound card, and appropriate software are normally
+§   Tap D A T A again and rotate O F S / V F O B to
+                                                                  used. D A T A A mode is provided for this purpose.
+     select the F S K D sub-mode. Tap the switch                  Unlike SSB modes, DATA A disables compression
+     again to exit the sub-mode display. A dual-                  and RX/TX EQ. Upper sideband is the default.
+     passband (mark/space) filter will appear:
+                                                                  For audio-based RTTY, you can also use A F S K A .
+                                                                  Like FSK D, AFSK A provides a dual-passband
+                                                                  RTTY filter and text decode. The VFO is tuned to
+§   Hold T E X T to turn on text decode.                         the mark frequency. Lower sideband is the default.
+§   Hold C W T to turn on the tuning aid (pg. 13).               To use these audio data modes:
+You’ll now be able to copy RTTY signals. RTTY                     §   Tap D A T A twice; rotate O F S / V F O B to
+can often be found on 20 meters from 14080-14090                       select the D A T A A or A F S K A . Tap the
+kHz. (If you see only numbers and punctuation, try                     switch again to exit the sub-mode display.
+tapping D A T A twice to restore “letters” mode.)
+                                                                  §   In A F S K A mode, optionally hold T E X T to
+To transmit in FSK D mode (CW-to-Data): Plug                           turn on text decode, and C W T to turn on the
+a keyer paddle into the KEY jack, or attach a                          CW/data tuning aid.
+KXPD3 paddle. (See the CW KEY1 and CW
+                                                                  §   Connect your computer’s audio output to the
+KEY2 menu entries.) When you send CW, the KX3
+                                                                       MIC jack. (You can either wire the plug to
+will convert it to RTTY. (You’ll hear the CW
+                                                                       activate the PTT line on transmit, or use VOX.)
+sidetone as well as weak RTTY tones.) You can use
+                                                                       Connect the KX3’s PHONES jack to your
+CW message memories in FSK D mode, as well as
+                                                                       computer’s audio input. High-quality shielded
+KX3 Utility’s Terminal function (pg. 28).
+                                                                       cables should be used. You may need an
+     You cannot use a hand key for this function.                      attenuator if the drive levels are too high.
+   The KX3 adds a 4-second “idle time” (giving                    §   Refer to your data communications software
+you time to decide what to say next) after you stop                    manual to determine how to set up the KX3’s
+sending. To terminate the idle period quickly, send                    VFO for accurate frequency display.
+the character . . - - in CW. This “IM” prosign can                §   While transmitting audio data, adjust MIC gain
+also be inserted at the end of message buffers.                        for no more than 4 to 5 bars of ALC indication.
+                                                                  §   RX/TX EQ and CMP are not applicable.
+
+1
+  FSK stands for frequency-shift keying, used with RTTY
+                                                                  2
+(radioteletype). The KX3 uses a 170 Hz shift. RTTY                  PSK stands for phase-shift keying. 31 refers to the baud
+signals are encoded using a 5-level code called baudot, at        rate, 31.25 baud. PSK31 signals are encoded using a very
+a baud rate of 45 baud, or about 60 words per minute.             efficient representation called varicode.
+                                                             18
+Text Decode And Display                                          Split and XIT
+The KX3 can decode CW, PSK31 (PSK D) and                         Sometimes you’ll hear a DX station being called by
+RTTY (FSK D). CW speeds from about 8 to 70                       many other stations. To ensure that he has a clear
+WPM can be decoded. Decoded text is displayed on                 transmit channel, the DX station may say “UP” or
+VFO B. If no signal is tuned in, random characters               “DOWN” to indicate that he’s listening above or
+may be displayed.                                                below his transmit frequency. For example, in CW
+                                                                 mode he may transmit on 7025 kHz, but listen in
+To set up text decode:
+                                                                 the vicinity of 7027 kHz. In this case he would
+§   Select the desired mode (CW, FSK D, or                      periodically say “UP 2” (or just “UP”) as a
+     PSK D) using M O D E or D A T A .                           reminder of where to call him. SSB split operation
+§   If a special VFO B display mode is in effect,               is similar but may occur over a much wider range.
+     cancel it by tapping D I S P .                              To use split, first tap A B twice to set VFO B to
+§   You’ll probably want to turn on C W T as a                  the same mode, frequency, and filter settings as
+     tuning aid (pg. 13). This also enables auto-spot,           VFO A. Then tune VFO B up about 2 kHz. Finally,
+     which can automatically tune-in signals.                    hold S P L I T (the S P L I T icon will turn on). The T X
+                                                                 icon’s arrow will now point at VFO B, since VFO
+§   Hold T E X T . In DATA modes, this will
+                                                                 B is now controlling your transmit frequency.
+     alternate between D E C O N and D E C O F F .
+

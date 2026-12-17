@@ -1,0 +1,96 @@
+Elecraft KX2 Owner's Manual, Revision B2 — the passages RTTY rests on
+==============================================================================
+
+Source: https://ftp.elecraft.com/KX2/Manuals%20Downloads/KX2%20owner's%20man%20B2.pdf
+Fetched 2026-12-17; 3450977-byte PDF; extracted with `pdftotext -layout`;
+sliced by gen_rtty_manual_excerpts.py (line numbers are the extracted text's).
+
+---- lines 901-986: Data Modes — FSK D, PSK D, DATA A and AFSK A ----
+
+
+                                                           26
+Data Modes                                                        You’ll now be able to copy RTTY signals. If you see
+                                                                  only numbers and punctuation, try tapping DATA
+The KX2 supports data operation via a computer and                twice to restore “letters” mode.
+special software. But it can also be used in RTTY and
+                                                                  RTTY stations can most often be found on 20 m, from
+PSK31/PSK63 modes without a computer, thanks to
+                                                                  14080-14090 kHz. Other popular “watering holes”
+the built-in FSK D and PSK D modes.
+                                                                  include 80 m (3570-3600), 40 m (~7040 and ~7080),
+   5.0 watts or lower is recommended in all data                  17 m (~18100), and 15 m (~21080). During contests,
+modes. The KX2 will reduce power, if necessary, to                stations spread out over a much wider range.
+maintain a safe operating temperature.                            To transmit in FSK D mode (CW-to-Data): Plug a
+   Mic gain, RX/TX EQ, and TX CMP are not                         keyer paddle into the KEY jack, or attach a KXPD2 (or
+applicable to FSK D and PSK D modes.                              KXPD3) paddle at the front of the KX2. (See the CW
+                                                                  KEY1 and CW KEY2 menu entries.) When you send
+FSK D Mode (RTTY)                                                 CW, the KX2 will convert it to RTTY. (You’ll hear the
+                                                                  CW sidetone as well as weak RTTY tones.)
+FSK D (RTTY1) is the easiest data mode to use:
+                                                                  You can use CW message memories in FSK D mode,
+§   Tap D A T A to select data modes.                             as well as with KX2 Utility’s Terminal function (pg.
+§   Tap D A T A again and rotate O F S / B to select              35). FSK-D mode transmit text can also be captured
+    the FSK D sub-mode. Tap the switch again to exit              for logging purposes (see MENU:LOGGING).
+    the sub-mode display. A dual-passband                             You cannot use a hand key for FSK D transmit.
+    (mark/space) filter will appear:
+                                                                      The KX2 adds a 4-second “idle time” (giving you
+                                                                  time to decide what to say next) each time you stop
+                                                                  sending. At the end of this period, the receiver is re-
+§   Hold T E X T to turn on text decode.                          enabled. To terminate the idle period quickly, send
+§   The sideband can be reversed (MENU:ALT MD).                   the character . . - - in CW. This “IM” prosign can
+                                                                  also be inserted at the end of a message. It will not be
+§   Optionally turn on the tuning aid (CWT, pg. 21).
+                                                                  transmitted on the air, but you’ll hear it in your CW
+                                                                  sidetone.
+
+
+1                                                                 are encoded using a 5-level code called baudot, at a baud
+  FSK stands for frequency-shift keying, used with RTTY
+(radioteletype). The KX2 uses a 170 Hz shift. RTTY signals        rate of 45 baud, or about 60 words per minute.
+                                                             27
+PSK D Mode (PSK31/PSK63)                                           Audio Data Modes (DATA A and AFSK A)
+PSK D is the KX2’s built-in version of PSK31 (or                   A computer, sound card, and appropriate software can
+PSK63)2, which is highly reliable at low power levels.             be used with the KX2 for data communications. Many
+                                                                   different modes can be used in this way, including
+To use PSK D mode:
+                                                                   PSK31/63, RTTY, JT65, Pactor, Olivia, MFSK, SSTV,
+§   Tap D A T A to select data modes.                              etc. The KX2 provides DATA A mode for this
+§   Tap D A T A again and rotate O F S / B to select               purpose. DATA A automatically disables compression
+                                                                   and RX/TX EQ. Upper sideband is the default.
+    the PSK D sub-mode. Use VFO A to select 31 or
+    63 baud. Tap D A T A again to exit. A narrow                   For audio-based RTTY, you can also use AFSK A
+    receive passband will be selected.                             mode. Like FSK D, AFSK A provides a dual-passband
+                                                                   RTTY filter and text decode. The VFO is tuned to the
+§   Hold T E X T to turn on text decode. (Also see
+                                                                   mark frequency. Lower sideband is the default.
+    MENU:LOGGING for PSK-D text capture.)
+                                                                   To use audio data modes:
+§   The sideband can be reversed (MENU:ALT MD).
+                                                                   §   Tap D A T A twice; rotate O F S / B to select
+§   Optionally turn on the tuning aid (CWT, pg. 21).                   D A T A A or A F S K A . Tap D A T A to exit.
+Before attempting to transmit in this mode, you should             §   In A F S K A mode, optionally hold T E X T to turn
+practice tuning in signals. Try listening to 14070-                    on text decode. Also see CWT (pg. 21).
+14073 kHz (20 m), tuning signals in 1 Hz steps until               §   Connect your computer’s line-audio output to the
+the decode appears accurate.                                           MIC jack. Connect the KX2’s PHONES jack to
+    A PSK signal can sometimes be tuned in at                          your computer’s line-audio input. Shielded cables
+multiple VFO frequencies, separated by ~8-16 Hz. To                    should be used. You may need an attenuator if the
+ensure you’re listening on the correct frequency before                drive levels are too high.
+you transmit, use auto-spot (pg. 21).                              §   Refer to your data communications software
+For PSK D transmit, a keyer paddle directly conntected                 manual to determine how to set up the KX2’s VFO
+to the KX2 is required. Use the “IM” prosign to                        for accurate frequency display.
+terminate transmit quickly. (See previous page.)                   §   VOX can be used for data; see MENU:VOX MD.
+
+
+2
+  PSK stands for phase-shift keying. 31 and 63 refer to the
+baud rates, 31.25 or 62.5 baud. PSK signals are encoded
+using a very efficient representation called varicode.
+                                                              28
+§   While transmitting audio data, adjust MIC gain for           §   In CW, PSK-D and FSK-D modes, transmitted text
+    no more than 4 to 5 bars of ALC indication.                      can be captured (see MENU:LOGGING).
+§   RX/TX EQ and TX CMP are not applicable to                    §   Use a filter bandwidth of 0 . 3 0 kHz or less.
+    DATA A and AFSK A modes.                                     §   For further details on data modes, see pg. 27.
+Text Decode And Display
+The KX2 can decode CW, PSK31 or PSK63 (PSK D)
+and RTTY (FSK D). CW speeds from about 8 to 70
+
