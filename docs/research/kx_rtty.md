@@ -122,6 +122,19 @@ road, so `selectTextModem` changes nothing.
     may put up to a whole message on the air in the new mode; the app hands
     over nothing more, writes `RX;`, and claims no more than that. Bench
     step 9.
+12. **Whether a KX answers `IF`, `DT`, `KY`, `TB` or `TQ` with `?;`
+    throughout a transmission** (the K3 review of fix 6, 2026-12-17). G5
+    (lines 120–123): "Some commands cannot be safely handled when the K3 is
+    in a busy state, such as transmit … If a command cannot respond due to
+    such a condition, the K3 will return “?;”". It names the K3 and does not
+    say which commands. A packet after the first waits for an `IF`, a `DT`
+    and a `KY0;` asked after the packet before it. A `?;` answers its query
+    (the oldest owed) and is none of them. If a KX refuses `IF`, `DT` or `KY`
+    all the while it sends, every packet after the first waits until the
+    radio drops, after its 4-second idle, so a message longer than one packet
+    goes out in pieces. A refused `TB` or `TQ` gives the driver no count and
+    no keyed state while it sends. The end is still read from the replies
+    after the drop. Bench step 12.
 
 ## KX2 bench (dummy load; the operator's word)
 
@@ -183,3 +196,10 @@ Each step settles one open question:
     A on the same band; type `RTTY`. Read `IF;` in a terminal: mode digit 6
     means `MD6;DT2;` left FSK D normal, 9 that it came up reversed (the pane
     then says *DATA REV…*, and a second `RTTY` should clear it).
+12. **Question 12**, by hand. Disconnect the app. Put the radio in FSK D
+    into the dummy load. In KX2 Utility's Terminal (or a terminal on the
+    port), send `KY ` and 24 characters. Then send `IF;DT;KY;TB;TQ;` at
+    once, and again every half second until the radio drops. Note which of
+    the five come back `?;` while it sends. If `IF`, `DT` or `KY` do, also
+    send a 60-character message from the app and note whether it goes out
+    whole or in pieces, with drops between them.
