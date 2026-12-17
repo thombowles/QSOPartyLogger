@@ -1595,10 +1595,11 @@ roads, and the Messages editor's RTTY tab picks one: **RTTY is sent and read
 by** *The radio's own modem* or *This app's modem* (`⌥⌘O`). One is used; the
 other is never used in its place.
 
-**The default is the radio's own modem.** Until this release a K3 had only
-the app's modem, so if you used RTTY on a K3 before, the RTTY tab now reads
-*The radio's own modem* until you choose *This app's modem* again. Which road
-is the default is yours to overturn.
+**The default is the radio's own modem.** RTTY on a K3 is new in this
+release — no earlier build sent or read RTTY on one by either road — so
+there is no earlier choice to carry over: the RTTY tab reads *The radio's own
+modem* until you choose *This app's modem*. Which road is the default is
+yours to overturn.
 
 **The radio's own modem, FSK D.** Nothing to wire beyond the CAT cable, no
 sound card. Typing `RTTY` sends `MD6;DT2;MD6;` — DATA, then **FSK D**, then
