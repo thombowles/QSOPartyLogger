@@ -482,8 +482,9 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
 ([Sending RTTY](#sending-rtty)). Nothing in the pane itself transmits.
 
 - **When it shows.** The radio is in the mode RTTY uses on it (on a Flex, its
-  own `RTTY` mode — typing `RTTY` puts it there — or `DIGL` picked by hand;
-  over TCI, `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not
+  own `RTTY` mode — typing `RTTY` puts it there, directly or through
+  AetherSDR's TCI server — or `DIGL` picked by hand; through any other TCI
+  server, `DIGL` — typing `RTTY` puts it there), and the WSJT-X link is not
   running.
   Type `FT8`, put the radio in another mode, or start the decode list (⇧⌘F),
   and the pane goes, the receive stream stops and the calls heard are emptied.
@@ -494,8 +495,8 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   radio bar, on the band map, in every contact logged, in every spot sent and
   in the CQ memory (⌘J) is the **mark**. On a Flex in its `RTTY` mode the
   radio shows the mark itself, so the number in the app is the number in
-  SmartSDR, with no arithmetic; in `DIGL` — on a Flex or over TCI — the mark
-  is 2125 Hz below the dial.
+  SmartSDR (or AetherSDR, over TCI), with no arithmetic; in `DIGL` — on a
+  Flex or over TCI — the mark is 2125 Hz below the dial.
   Every way the app tunes the radio — a typed QSY, a spot or band-map click,
   ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the frequency that puts the mark
   there. Outside RTTY nothing changes: the frequency is the dial, as before.
@@ -630,24 +631,41 @@ air:* a real signal's decode, which way Align moves, and which way the radio's
 app takes lower sideband; if nothing decodes on a clean signal, or Align moves
 the wrong way, that is the line to change.
 
-**Over TCI (AetherSDR, ExpertSDR3).** The pane shows while the slice that has
-focus is in `DIGL`; typing `RTTY` selects it (a server that does not list
-`DIGL` is sent nothing). The frequency shown is the mark, 2125 Hz below the
-dial. Receive audio is TCI's own audio stream for the slice that has focus,
-asked for when the pane shows and stopped when it goes. It follows a focus
-change, though not while a message is going out on the old slice (then
-afterwards), and it is left running when a message ends, so decoding carries
-on. FT8 and a linked WSJT-X stay on `DIGU`, with no pane. The server's own
-`RTTY` mode, picked by hand, shows no pane: the app does not know where the
-mark is in it, and an F-key, ESM or **Send a test** is refused with *Over TCI
-this app's RTTY uses the lower data mode. Type RTTY in the call field to
-select it.* (the same words are in the log, category `rtty`). If the server
-reports a `DIGL` offset other than 0, the pane does not show either, and the
-refusal names the offset and asks for it at 0: the TCI document does not say
-how that offset moves the frequency the server reports. The app asks the
-server for that offset once, when it connects (a read, which keys nothing);
-until an answer comes the pane shows as it would at 0, so a server that never
-answers still has one. Through AetherSDR on a Flex:
+**Over TCI (AetherSDR, ExpertSDR3).** Receive audio is TCI's own audio stream
+for the slice that has focus, asked for when the pane shows and stopped when
+it goes. It follows a focus change, though not while a message is going out
+on the old slice (then afterwards), and it is left running when a message
+ends, so decoding carries on. FT8 and a linked WSJT-X stay on `DIGU`, with no
+pane. Which mode RTTY uses depends on the server:
+
+- **Through AetherSDR, the radio's own `RTTY` mode** (since 2026-12-15, on
+  the operator's word: the first trial selected `DIGL` and showed no pane).
+  Typing `RTTY` selects it, the pane shows, and the frequency shown is the
+  radio's own number — the mark — exactly as on the direct connection.
+  AetherSDR's TCI `rtty` is the FlexRadio's RTTY mode and it reports the
+  slice's frequency unchanged
+  ([`docs/research/tci_sources.md`](docs/research/tci_sources.md), *The
+  server's own RTTY mode*). **TCI has no command that reads the radio's RTTY
+  mark and shift**, so the app takes them as the radio's defaults, 2125 and
+  170 Hz: if they were changed in SmartSDR or AetherSDR, set them back — over
+  TCI the app cannot see that they differ and nothing will decode. `DIGL`
+  picked by hand also shows the pane, with the mark 2125 Hz below the dial;
+  the radio's DIGL offset (2210 Hz out of the box) changes nothing, because
+  AetherSDR reports the slice's frequency whatever the offset.
+- **Through any other server, `DIGL`.** Typing `RTTY` selects it (a server
+  that does not list `DIGL` is sent nothing), and the mark is 2125 Hz below
+  the dial. That server's own `RTTY` mode, picked by hand, shows no pane: the
+  app does not know where the mark is in it, and an F-key, ESM or **Send a
+  test** is refused with *Over TCI this app's RTTY uses the lower data mode.
+  Type RTTY in the call field to select it.* (the same words are in the log,
+  category `rtty`). If such a server reports a `DIGL` offset other than 0,
+  the pane does not show either, and the refusal names the offset and asks
+  for it at 0: the TCI document does not say how that offset moves the
+  frequency the server reports. The app asks for the offset once, when it
+  connects (a read, which keys nothing); until an answer comes the pane shows
+  as it would at 0.
+
+Through AetherSDR on a Flex:
 
 - **The DAX Audio applet's TX stream toggle must read *Selected*** for TCI —
   AetherSDR carries TCI transmit audio on it and refuses to key without it
@@ -658,11 +676,22 @@ answers still has one. Through AetherSDR on a Flex:
   processing (PROC, equaliser, compression) off for RTTY — anything there
   distorts the tones.
 
-**Not yet tried on the air**, any of it — and four questions in the receive
-path are open until the air settles them:
+**Transmit over TCI through AetherSDR 26.12.2 comes out chopped — use the
+direct connection to transmit until AetherSDR fixes it.** Tried on the air
+2026-12-15 and 2026-12-17: an RTTY message and a phone recording alike reach
+the radio as 21 ms of audio, 21 ms of silence, about half of it missing.
+AetherSDR's DAX audio bridge feeds its transmit stream at the same time as
+the TCI audio (its log counts those blocks; AetherSDR issue #7827, open, fix
+not in 26.12.3), and the app, which answers every audio request, cannot work
+round it ([`docs/research/tci_sources.md`](docs/research/tci_sources.md)).
+Selecting the mode and the pane showing were seen on the air (and found the
+two faults fixed above); a real signal's decode is still untried — and four
+questions in the receive path are open until the air
+settles them:
 
 - In `DIGL` the TCI document says a two-channel audio stream is "a complex
-  signal", and does not say which channel is the audio. The app takes the
+  signal", and does not say which channel is the audio; AetherSDR's source
+  has no mode branch there and sends its stereo pair. The app takes the
   first. If a clean signal does not decode, this is the first thing to check.
 - Audio blocks stamped with a receiver number other than the slice the app
   follows are dropped. If AetherSDR stamps them otherwise, nothing reaches
@@ -1487,7 +1516,8 @@ What to expect:
   **Esc** unkeys at once. Nothing is keyed until a message asks, and no
   audio stream is opened until a message asks or the RTTY pane shows.
 - **RTTY with the built-in modem works over the same connection.** Typing
-  `RTTY` selects `DIGL` on the slice that has focus, the pane shows, and the
+  `RTTY` selects the radio's own `RTTY` mode on the slice that has focus
+  (`DIGL` through a server other than AetherSDR), the pane shows, and the
   frequency shown is the mark. The receive audio is TCI's own audio stream, which
   keys nothing, and messages go out as phone messages do. What to set in
   AetherSDR for it, and the questions still open until it is tried on
@@ -2381,7 +2411,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5153 unit tests**, none of which need hardware, a network or a microphone —
+**5158 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

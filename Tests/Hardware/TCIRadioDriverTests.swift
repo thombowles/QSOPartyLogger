@@ -362,7 +362,7 @@ final class TCIRadioDriverTests: XCTestCase {
         rig.driver.setMode(rawMode: "CW")
         rig.driver.setMode(rawMode: "RTTY")
         rig.driver.setMode(rawMode: "FM")
-        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,cw;", "modulation:1,digl;", "modulation:1,fm;"])
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,cw;", "modulation:1,rtty;", "modulation:1,fm;"])
     }
 
     func testSetModeNotOfferedSendsNothing() {
@@ -1251,15 +1251,66 @@ final class TCIRadioDriverTests: XCTestCase {
     private static let typeRTTY = "Over TCI this app's RTTY uses the lower data mode. Type RTTY in the call field "
         + "to select it."
 
-    /// The mode word `RTTY` selects `digl`; a server that does not list it
-    /// is sent nothing.
-    func testRTTYSelectsTheLowerDataMode() {
+    /// Any server but AetherSDR: its own `rtty` is a mode no banked source
+    /// places the mark in.
+    private static let anotherServer = "device:ExpertSDR3;"
+
+    /// Through AetherSDR the mode word `RTTY` selects the server's own
+    /// `rtty` — the FlexRadio's RTTY mode (operator, 2026-12-15) — and
+    /// `digl` only if the server does not list it.
+    func testRTTYSelectsAetherSDRsOwnRTTYMode() {
         let rig = readyDriver()
+        rig.driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,rtty;"])
+        rig.transport.serverSends(text: "modulations_list:usb,lsb,cw,digu,digl;")
+        rig.driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,rtty;", "modulation:1,digl;"])
+    }
+
+    /// Through any other server `RTTY` selects `digl`; one that does not
+    /// list it is sent nothing — not its own `rtty`.
+    func testRTTYSelectsTheLowerDataModeOnAnotherServer() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: Self.anotherServer)
         rig.driver.setMode(rawMode: "RTTY")
         XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,digl;"])
         rig.transport.serverSends(text: "modulations_list:usb,lsb,cw,digu,rtty;")
         rig.driver.setMode(rawMode: "RTTY")
         XCTAssertEqual(rig.transport.clientTexts, ["modulation:1,digl;"])
+    }
+
+    /// AetherSDR's `rtty` is the FlexRadio's RTTY mode and the frequency it
+    /// reports is the slice's, which there is the mark.
+    func testInAetherSDRsRTTYModeTheFrequencyIsTheMark() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,rtty;")
+        XCTAssertEqual(rig.reports.states.last?.rawMode, "RTTY")
+        XCTAssertEqual(rig.reports.states.last?.frequencyHz, 7_030_000)
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(rig.driver.rttyTones, .lowerSideband)
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+    }
+
+    /// AetherSDR reports the slice's frequency with no offset applied, and
+    /// the FlexRadio's DIGL offset is 2210 Hz out of the box: the relation
+    /// stands (seen on the air 2026-12-15, where withholding it hid the pane).
+    func testAetherSDRsDIGLOffsetDoesNotWithholdTheRelation() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: "modulation:1,digl;digl_offset:2210;")
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        XCTAssertNil(rig.driver.rttyUnreadyReason)
+    }
+
+    /// The server's name decides, so its arrival is published like any
+    /// other change to the relation.
+    func testTheServersNameArrivingLateIsPublished() {
+        let rig = readyDriver()
+        rig.transport.serverSends(text: Self.anotherServer + "modulation:1,rtty;")
+        XCTAssertNil(rig.driver.rttyDialRelation)
+        let before = rig.reports.states.count
+        rig.transport.serverSends(text: "device:AetherSDR;")
+        XCTAssertEqual(rig.reports.states.count, before + 1)
+        XCTAssertEqual(rig.driver.rttyDialRelation, .markIsDial(audio: .lower))
     }
 
     /// WSJT-X's data mode through the Commander relay is `DIGI`, still the
@@ -1293,12 +1344,12 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertNil(rig.driver.rttyUnreadyReason)
     }
 
-    /// The server's own `rtty` mode (a Flex behind AetherSDR, picked by
-    /// hand): no source says where the mark is in it, so no relation — and
-    /// the operator is told how to get the one that has one.
-    func testTheServersOwnRTTYModeSaysWhatToType() {
+    /// Another server's own `rtty` mode: no source says where the mark is
+    /// in it, so no relation — and the operator is told how to get the one
+    /// that has one.
+    func testAnotherServersOwnRTTYModeSaysWhatToType() {
         let rig = readyDriver()
-        rig.transport.serverSends(text: "modulation:1,rtty;")
+        rig.transport.serverSends(text: Self.anotherServer + "modulation:1,rtty;")
         XCTAssertEqual(rig.reports.states.last?.rawMode, "RTTY")
         XCTAssertNil(rig.driver.rttyDialRelation)
         XCTAssertEqual(rig.driver.rttyUnreadyReason, Self.typeRTTY)
@@ -1325,6 +1376,12 @@ final class TCIRadioDriverTests: XCTestCase {
             XCTAssertEqual(rig.reports.states.count, before + 1, mode)
         }
         XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
+        rig.transport.serverSends(text: Self.anotherServer)
+        for mode in ["rtty", "digl", "digu"] {
+            let before = rig.reports.states.count
+            rig.transport.serverSends(text: "modulation:1,\(mode);")
+            XCTAssertEqual(rig.reports.states.count, before + 1, mode)
+        }
     }
 
     func testTheRelationFollowsTheFollowedReceiver() {
@@ -1340,10 +1397,11 @@ final class TCIRadioDriverTests: XCTestCase {
 
     /// TCI 2.1 4.2 has `DIGL_OFFSET` and does not say how it moves the
     /// frequency the server reports in `digl`. The relation is stated only
-    /// with no offset reported, or 0; another withholds it, in words.
+    /// with no offset reported, or 0; another withholds it, in words — for
+    /// a server whose source has not been read.
     func testANonZeroDIGLOffsetWithholdsTheRelation() {
         let rig = readyDriver()
-        rig.transport.serverSends(text: "modulation:1,digl;")
+        rig.transport.serverSends(text: Self.anotherServer + "modulation:1,digl;")
         let before = rig.reports.states.count
         rig.transport.serverSends(text: "digl_offset:1500;")
         XCTAssertNil(rig.driver.rttyDialRelation)
@@ -1376,7 +1434,7 @@ final class TCIRadioDriverTests: XCTestCase {
     /// anything else withholds it with the reason.
     func testANonZeroOffsetReplyWithholdsTheMark() {
         let rig = readyDriver()
-        rig.transport.serverSends(text: "modulation:1,digl;")
+        rig.transport.serverSends(text: Self.anotherServer + "modulation:1,digl;")
         XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125), "no answer yet")
         rig.transport.serverSends(text: "digl_offset:0;")
         XCTAssertEqual(rig.driver.rttyDialRelation, .markBelowDial(hz: 2125))
@@ -1409,7 +1467,7 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertNil(rig.driver.rttyUnreadyReason)
 
         let broken = readyDriver()
-        broken.transport.serverSends(text: "modulation:1,rtty;")
+        broken.transport.serverSends(text: Self.anotherServer + "modulation:1,rtty;")
         XCTAssertNotNil(broken.driver.rttyUnreadyReason)
         broken.transport.serverSends(raw: Data([0x82, 0x7F, 0, 0, 0, 0, 0x80, 0, 0, 0]))
         XCTAssertNil(broken.driver.rttyDialRelation)

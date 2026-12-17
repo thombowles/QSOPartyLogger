@@ -171,6 +171,19 @@ final class TCIProtocolTests: XCTestCase {
                                            offered: ["usb", "lsb", "digu", "rtty"]), "digu")
     }
 
+    /// A server whose own `rtty` has a known mark gets it when it lists it,
+    /// and `digl` when it does not, or before its list has arrived.
+    func testRTTYIsTheServersOwnModeWhereItsMarkIsKnown() {
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000,
+                                           offered: ["usb", "digl", "rtty"], serversOwnRTTY: true), "rtty")
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000,
+                                           offered: ["usb", "digl"], serversOwnRTTY: true), "digl")
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "RTTY", frequencyHz: 14_080_000,
+                                           offered: [], serversOwnRTTY: true), "digl")
+        XCTAssertEqual(TCIProtocol.tciName(forAppMode: "DIGI", frequencyHz: 14_080_000,
+                                           offered: ["usb", "digu", "rtty"], serversOwnRTTY: true), "digu")
+    }
+
     /// The sideband of the server's data modes; nil for its own `rtty` and
     /// every other mode.
     func testDataSidebandOfTheServersModes() {

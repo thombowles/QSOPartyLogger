@@ -157,8 +157,8 @@ enum TCIProtocol {
 
     /// The sideband of a server's data mode — `digl`, `digu` (4.2
     /// `MODULATION`; the document's own names) — and nil for every other
-    /// mode, including a server's own `rtty`, where no banked source says
-    /// where the mark is.
+    /// mode, including a server's own `rtty`: what is known of that mode
+    /// (AetherSDR's) is stated by the driver's `rttyDialRelation`.
     static func dataSideband(tciName: String) -> DataSideband? {
         switch tciName.lowercased() {
         case "digl": .lower
@@ -173,20 +173,25 @@ enum TCIProtocol {
     ///
     /// "RTTY" is the lower data mode, `digl`, where the app's own tones put
     /// the mark 2125 Hz below the dial (design 2026-12-09, "The mark
-    /// frequency"); never a server's own `rtty`. "DIGI" — FT8, FT4, PSK31, a
-    /// linked program's data mode — stays on the upper one, `digu`.
+    /// frequency") — unless `serversOwnRTTY` says this server's own `rtty`
+    /// is a mode whose mark is known (AetherSDR's, the FlexRadio's RTTY
+    /// mode; `docs/research/tci_sources.md`, "The server's own RTTY mode")
+    /// and the server lists it: then `rtty`, as the operator asked on
+    /// 2026-12-15. "DIGI" — FT8, FT4, PSK31, a linked program's data mode —
+    /// stays on the upper one, `digu`.
     ///
     /// `offered` is the server's `MODULATIONS_LIST`, lower-cased. Empty means
     /// the list has not arrived, not that nothing is allowed; a non-empty list
     /// that lacks the name means the server does not have that mode.
-    static func tciName(forAppMode mode: String, frequencyHz: Int, offered: Set<String>) -> String? {
+    static func tciName(forAppMode mode: String, frequencyHz: Int, offered: Set<String>,
+                        serversOwnRTTY: Bool = false) -> String? {
         let name: String
         switch mode.uppercased() {
         case "CW": name = "cw"
         case "USB": name = "usb"
         case "LSB": name = "lsb"
         case "SSB": name = frequencyHz >= 10_000_000 ? "usb" : "lsb"
-        case "RTTY": name = "digl"
+        case "RTTY": name = serversOwnRTTY && offered.contains("rtty") ? "rtty" : "digl"
         case "DIGI": name = "digu"
         case "AM": name = "am"
         case "FM": name = !offered.contains("fm") && offered.contains("nfm") ? "nfm" : "fm"

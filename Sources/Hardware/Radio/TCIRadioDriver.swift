@@ -53,14 +53,19 @@ import Foundation
 ///     are delivered as mono; any other receiver's are dropped. The stream
 ///     follows the focus, except out from under a keyed play: then after it.
 ///     A receive stream keys nothing (Article 11, "RTTY").
-///   - The mode word `RTTY` is the lower data mode, `digl`, where the app's
-///     own tones put the mark 2125 Hz below the dial; `rttyDialRelation`
-///     says so while the followed receiver is in it, and only while the
-///     server has reported no `digl_offset` or 0 (TCI 2.1 4.2 has the
-///     setting and does not say how it moves the reported frequency). `DIGI`
-///     (FT8, a linked program) is `digu`, with no relation. A server's own
-///     `rtty` mode states none either, and tells the operator to type
-///     `RTTY`: no banked source says where the mark is in it.
+///   - The mode word `RTTY`. Through AetherSDR (`device:AetherSDR;`) it is
+///     the server's own `rtty`, which is the FlexRadio's RTTY mode: the
+///     frequency reported is the mark, and `rttyDialRelation` says so —
+///     taking the radio's mark and shift as its defaults, 2125 and 170 Hz,
+///     which TCI cannot read. Through any other server it is the lower data
+///     mode, `digl`, where the app's own tones put the mark 2125 Hz below
+///     the dial; there the relation is stated only while the server has
+///     reported no `digl_offset` or 0 (TCI 2.1 4.2 has the setting and does
+///     not say how it moves the reported frequency), and such a server's own
+///     `rtty` states none and tells the operator to type `RTTY`. AetherSDR
+///     reports the slice's frequency whatever the offset, so `digl` picked
+///     by hand there states the mark 2125 Hz below the dial at any offset.
+///     `DIGI` (FT8, a linked program) is `digu`, with no relation.
 final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, ProgramTransmitCapable,
                             ReceiveAudioCapable, RTTYTonesCapable, @unchecked Sendable {
 
@@ -158,6 +163,10 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     private var lastPublished: RadioState?
     /// `digl_offset:<hz>;` as the server last reported it; nil until it does.
     private var diglOffsetHz: Int?
+    /// Whether the server named itself AetherSDR (`device:AetherSDR;`, the
+    /// first lines of its initial state). Decides what `rtty` and a
+    /// `digl_offset` mean: both are read from that program's source.
+    private var serverIsAetherSDR = false
     /// The relation and the reason as last published with the state, so
     /// what the app reads with a state report matches that report.
     private var publishedRelation: RTTYDialRelation?
@@ -300,6 +309,7 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             offered = []
             lastPublished = nil
             diglOffsetHz = nil
+            serverIsAetherSDR = false
             publishedRelation = nil
             publishedUnreadyReason = nil
             lastWPM = nil
@@ -345,11 +355,12 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     }
 
     func setMode(rawMode: String) {
-        let (trx, frequency, offered): (Int, Int, Set<String>) = lock.withLock {
+        let (trx, frequency, offered, ownRTTY): (Int, Int, Set<String>, Bool) = lock.withLock {
             let trx = focused ?? 0
-            return (trx, receivers[trx]?.frequencyHz ?? 14_000_000, self.offered)
+            return (trx, receivers[trx]?.frequencyHz ?? 14_000_000, self.offered, serverIsAetherSDR)
         }
-        guard let name = TCIProtocol.tciName(forAppMode: rawMode, frequencyHz: frequency, offered: offered) else {
+        guard let name = TCIProtocol.tciName(forAppMode: rawMode, frequencyHz: frequency, offered: offered,
+                                             serversOwnRTTY: ownRTTY) else {
             return
         }
         sendCommand(TCIProtocol.modulation(trx: trx, name: name))
@@ -536,6 +547,14 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
                 $0[trx, default: Receiver()].rawMode = TCIProtocol.appRawMode(tciName: args[1])
                 $0[trx, default: Receiver()].tciMode = args[1].lowercased()
             }
+        case "device":
+            // `device:AetherSDR;` — the program's own name for itself.
+            guard let name = args.first else { return }
+            lock.lock()
+            serverIsAetherSDR = name.lowercased() == "aethersdr"
+            let state = publishableStateLocked()
+            lock.unlock()
+            if let state { onStateChange?(state) }
         case "digl_offset":
             // 4.2: `DIGL_OFFSET:arg1;`, Hz — one setting for the server.
             guard args.count == 1, let hz = Int(args[0]) else { return }
@@ -612,7 +631,8 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
             isTransmitting: transmitting,
             dataSideband: followed.tciMode.flatMap(TCIProtocol.dataSideband(tciName:))
         )
-        let (relation, reason) = Self.rtty(tciMode: followed.tciMode, diglOffsetHz: diglOffsetHz)
+        let (relation, reason) = Self.rtty(tciMode: followed.tciMode, diglOffsetHz: diglOffsetHz,
+                                           aetherSDR: serverIsAetherSDR)
         guard state != lastPublished || relation != publishedRelation || reason != publishedUnreadyReason
         else { return nil }
         lastPublished = state
@@ -624,8 +644,9 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     // MARK: RTTY tones (RTTYTonesCapable)
 
     /// In the lower data mode the app's tones put the mark 2125 Hz below the
-    /// dial (design 2026-12-09, "The mark frequency"). Stated only for the
-    /// followed receiver, as last published with the state.
+    /// dial (design 2026-12-09, "The mark frequency"); in AetherSDR's `rtty`
+    /// the frequency reported is the mark. Stated only for the followed
+    /// receiver, as last published with the state.
     var rttyDialRelation: RTTYDialRelation? { lock.withLock { publishedRelation } }
 
     /// Always the app's own lower-sideband tones, 2125 / 2295 Hz: nothing on
@@ -646,22 +667,30 @@ final class TCIRadioDriver: InternalKeyerDriver, AudioStreamTransmitCapable, Pro
     private static let markBelowDialHz = Int(RTTYTones.lowerSideband.mark)
 
     /// The relation, or why there is none although the receiver is in an
-    /// RTTY mode:
-    ///   - `digl`: the mark 2125 Hz below the dial — unless the server has
-    ///     reported a `DIGL_OFFSET` other than 0. TCI 2.1 4.2 gives the
-    ///     setting ("Adjust the frequency offset for DIGL mode", 0–4 kHz)
-    ///     and does not say whether it moves the `VFO` the server reports
-    ///     (`docs/research/tci_sources.md`), so the relation is stated only
-    ///     with no offset reported, or 0.
-    ///   - the server's own `rtty`: no source says where the mark is in it.
+    /// RTTY mode. What AetherSDR does is read from its source
+    /// (`docs/research/tci_sources.md`, "The server's own RTTY mode"):
+    ///   - AetherSDR's `rtty` is the FlexRadio's RTTY mode, and the `vfo` it
+    ///     reports is the slice's frequency — there, the mark. The audio is
+    ///     the radio's lower-sideband pair at its `rtty_mark` and
+    ///     `rtty_shift`, which TCI has no command to read: taken as the
+    ///     radio's defaults, 2125 and 170 Hz (`verified: partial`).
+    ///   - `digl`: the mark 2125 Hz below the dial. AetherSDR reports the
+    ///     slice's frequency with no offset applied, so its `digl_offset`
+    ///     (the FlexRadio's, 2210 Hz by default) changes nothing. For any
+    ///     other server TCI 2.1 4.2 gives the setting ("Adjust the frequency
+    ///     offset for DIGL mode", 0–4 kHz) and does not say whether it moves
+    ///     the `VFO` reported, so the relation is stated only with no offset
+    ///     reported, or 0.
+    ///   - another server's own `rtty`: no source says where the mark is.
     ///   - `digu` (FT8's) and every other mode: nothing.
-    private static func rtty(tciMode: String?, diglOffsetHz: Int?) -> (RTTYDialRelation?, String?) {
+    private static func rtty(tciMode: String?, diglOffsetHz: Int?,
+                             aetherSDR: Bool) -> (RTTYDialRelation?, String?) {
         switch tciMode {
         case "digl":
-            if let offset = diglOffsetHz, offset != 0 { return (nil, diglOffsetReason(hz: offset)) }
+            if !aetherSDR, let offset = diglOffsetHz, offset != 0 { return (nil, diglOffsetReason(hz: offset)) }
             return (.markBelowDial(hz: markBelowDialHz), nil)
         case "rtty":
-            return (nil, serversRTTYModeReason)
+            return aetherSDR ? (.markIsDial(audio: .lower), nil) : (nil, serversRTTYModeReason)
         default:
             return (nil, nil)
         }

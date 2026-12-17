@@ -119,7 +119,16 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   non-zero offset moves the reported frequency**, so the driver reads it once
   at `ready` (4.2's read form, `DIGL_OFFSET;`) and states the relation only
   until an answer arrives, or with 0 — an open question, as is where the
-  mark is in a server's own `rtty` mode (no relation stated there). AetherSDR does not convert the spec's `^ ~ *`
+  mark is in a server's own `rtty` mode (no relation stated there). **Both
+  are answered for AetherSDR, from its source (read 2026-12-15, after the
+  first trial on the air showed `digl_offset:2210;` and no pane):** its
+  `rtty` is the FlexRadio's RTTY mode, its `vfo` is the slice's frequency
+  with nothing added, and its `digl_offset` is the slice's own setting. So
+  for a server that names itself `device:AetherSDR;` the mode word `RTTY`
+  selects `rtty`, the frequency reported there is the mark, and a DIGL offset
+  withholds nothing. `verified: partial`: TCI cannot read the radio's
+  `rtty_mark` / `rtty_shift`, so the driver takes the radio's defaults (2125,
+  170) where the direct driver reads them. AetherSDR does not convert the spec's `^ ~ *`
   replacements back, so the driver removes `: , ;` from CW text rather than
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from

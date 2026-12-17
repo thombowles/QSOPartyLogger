@@ -29,7 +29,7 @@ What the driver takes from it, by section:
 | `PROTOCOL`, `DEVICE`, `TRX_COUNT`, `MODULATIONS_LIST`, `READY` | 4.1 |
 | `VFO`, `MODULATION`, `TRX` (with the `tci` source for a phone message; with no source — the examples `TRX:0,true;` and `TRX:0,false;` — for a linked program that brings its own audio), `CW_MACROS_SPEED`, `CW_KEYER_SPEED` | 4.2 |
 | `AUDIO_SAMPLERATE`, `AUDIO_START`, `AUDIO_STOP` — for a phone message and, since 2026-12-15, for receive audio | 4.3 |
-| `DIGL_OFFSET` — read once at `ready`; the relation to the mark is stated only with no answer yet, or 0 (below, *The mark*) | 4.2 |
+| `DIGL_OFFSET` — read once at `ready`; for a server other than AetherSDR the relation to the mark is stated only with no answer yet, or 0 (below, *The mark*) | 4.2 |
 | `RX_AUDIO_STREAM` blocks and the DIGL/DIGU complex-versus-real rule (below, *Receive audio*) | 3.4 |
 | Empty arguments are discarded; a logical argument is true for `true` or `1`; unknown commands get no reply | 4.7 |
 
@@ -91,10 +91,71 @@ frequency and mode are not known yet states none (not the previous
 receiver's), and the link going down — a close frame, or a stream that
 cannot be read — clears it, as `stop()` does.
 
-Nor does the document (or anything banked) say where the mark is in a
-server's own `rtty` mode, which AetherSDR lists (`TciProtocol.cpp` 397,
-above). The driver states no relation there and tells the operator to type
-`RTTY`, which selects `digl`.
+Nor does the document say where the mark is in a server's own `rtty` mode.
+For a server other than AetherSDR the driver states no relation there and
+tells the operator to type `RTTY`, which selects `digl`.
+
+### The server's own RTTY mode — AetherSDR (read 2026-12-15)
+
+Read after the first trial on the air (2026-12-15): AetherSDR answered the
+offset read with `digl_offset:2210;`, the guard above withheld the relation,
+and no pane showed; and the operator's standing decision (2026-12-10) is that
+a Flex uses its own RTTY mode. AetherSDR commit `0bd3a8f373`, fetched
+2026-12-15 as text without line numbers, so cited by function. Only the
+first part of `TciServer.cpp` was read verbatim.
+
+| Fact the driver relies on | Where |
+| --- | --- |
+| The radio's mode `RTTY` is reported as `rtty`, and a client's `rtty` sets the slice's mode to `RTTY`; `DIGL` ↔ `digl`, `DIGU` ↔ `digu` | `TciProtocol.cpp`, `smartsdrToTci`, `tciToSmartSDR`, `cmdModulation` |
+| `vfo` is the slice's frequency rounded to Hz — no DIGL offset, RTTY mark or CW pitch added or subtracted, in the initial state or in an answer | `TciProtocol.cpp`, `cmdVfo` and the initial-state burst |
+| `digl_offset;` is answered with the slice's own DIGL offset (the handler's body was read in summary, not verbatim) | `TciProtocol.cpp`, `cmdDiglOffset` |
+| No command with `rtty` in its name exists: the radio's `rtty_mark` / `rtty_shift` cannot be read or set over TCI | `TciProtocol.cpp`, `handleCommand` dispatch |
+| A receive block's header carries the receiver number of the client's own numbering, and a client that asked for one receiver gets only that one's | `TciIoWorker.cpp`, `encodeRxAudio`, `receivePcm` |
+| Receive blocks are the stereo pair when two channels are asked for; there is no branch on the mode | `TciIoWorker.cpp`, `encodeRxAudio` |
+
+What follows, in the driver, for a server whose `device` line says
+`AetherSDR`:
+
+- The mode word `RTTY` sends `rtty` when the server lists it, `digl`
+  otherwise.
+- Reported `rtty`: the frequency is the mark (`.markIsDial(audio: .lower)`) —
+  what the direct FlexRadio driver states in that mode
+  (`flex_rtty_mode.md`). **`verified: partial`:** the direct driver states it
+  only when the radio's `rtty_mark` and `rtty_shift` are 2125 and 170; over
+  TCI they cannot be read and are taken as those defaults.
+- Reported `digl`: the mark is 2125 Hz below the dial whatever
+  `digl_offset` says, as the direct driver has it.
+
+### Transmit audio is chopped by AetherSDR 26.12.2 (on the air, 2026-12-15 and 2026-12-17)
+
+Two recordings made in AetherSDR of the operator's own transmissions over
+TCI — an RTTY message (2026-12-15) and a 1 kHz phone recording
+(2026-12-17) — measured in 1 ms and 5 ms steps: audio for 22 ms (sometimes
+43), silence for 21 ms (sometimes 42), throughout; 2.48 s of tone against
+2.37 s of silence in the RTTY message, whose length was not stretched. 21.33
+ms is one `TX_CHRONO` block. The same RTTY message over the direct FlexRadio
+connection had no such gaps. The driver answered every request (the play
+ended in the clip's own length), with both channels the same.
+
+AetherSDR's log on those days counts blocks from its DAX audio bridge
+arriving at the full real-time rate whether or not anything plays into its
+"AetherSDR TX" device (`AudioEngine: DAX TX audio dropped before the radio,
+reason=no_tx_context … blocks_in=…`, about 187 a second, while in receive),
+and logs no drop during the TCI transmissions. AetherSDR issue #7827 (opened
+2026-12-12, open) describes that bridge's silent blocks interleaved with a
+TCI client's packets; its fix, pull request #7829, was open and unreleased on
+2026-12-17 (latest release 26.12.3). Issue and pull request were read in
+summary, not line by line; the reporter is on Linux, and that the Mac's case
+is the same fault is an inference from the log lines above.
+
+Nothing in the driver changes for it. **Not explained:** the operator saw no
+power out at all on those transmissions.
+
+**Not read:** whether the two channels of a receive block are the same
+audio; which audio a receiver's stream is tapped from (the constructor's
+comment says the per-slice tap bypasses the speaker's gain and mute); the
+rest of `handleTrxRequest`. **Untried on the air:** receive and transmit in
+`rtty` over TCI.
 
 **Explicitly partial — receive audio** (all three open, **untried on the
 air**):
