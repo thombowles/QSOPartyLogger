@@ -65,6 +65,27 @@ final class RTTYMultiReceiverTests: XCTestCase {
         XCTAssertEqual(trimmed(collector.list[0].text), line)
     }
 
+    /// On the upper sideband the mark is the higher tone. The modem sends and
+    /// reads that way round when it is told the tones, at either rate.
+    func testTheMarkAboveTheSpaceIsSentAndReadBack() {
+        let upper = RTTYTones(mark: 2295, space: 2125)
+        let over = "CQ RU K5ZD K5ZD CQ"
+        for sampleRate in [24_000.0, 48_000.0] {
+            let clip = RTTYSender.clip(for: over, sampleRate: sampleRate, tones: upper).samples
+            let receiver = RTTYMultiReceiver(sampleRate: sampleRate, tones: upper)
+            let collector = Collector()
+            collector.take(receiver.process(clip))
+            collector.take(receiver.process([Float](repeating: 0, count: Int(2 * sampleRate))))
+            XCTAssertEqual(collector.list.map { trimmed($0.text) }, [over], "rate \(sampleRate)")
+            // The same audio read with the tones the other way round is not it.
+            let reversed = RTTYMultiReceiver(sampleRate: sampleRate, tones: .lowerSideband)
+            let wrong = Collector()
+            wrong.take(reversed.process(clip))
+            wrong.take(reversed.process([Float](repeating: 0, count: Int(2 * sampleRate))))
+            XCTAssertFalse(wrong.list.map { trimmed($0.text) }.contains(over), "rate \(sampleRate)")
+        }
+    }
+
     func testTwoTransmissionsTwoSecondsApartAreTwoBursts() {
         let receiver = RTTYMultiReceiver(sampleRate: rate)
         let collector = Collector()

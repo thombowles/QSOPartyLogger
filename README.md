@@ -837,7 +837,10 @@ goes to the log.
   sound card — the K3 family and the QMX until their own commits), no radio
   audio output chosen on a sound-card radio, the digital mode is not RTTY,
   the WSJT-X link is running, or the radio is not in the data mode RTTY uses
-  on it. Enter is then the plain log key it is in the other digital modes.
+  on it. A radio heard whose sending is not yet proven on the air says so in
+  its own words, and is sent nothing by any key — not by *Radio command*, not
+  by *VOX* with an output chosen. Enter is then the plain log key it is in the
+  other digital modes.
 - **FT8, FT4 and PSK31**: the F-keys send nothing (WSJT-X makes its own
   messages), and the line under them says so. Before this build they keyed
   the CW message.
@@ -2506,7 +2509,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5228 unit tests**, none of which need hardware, a network or a microphone —
+**5231 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

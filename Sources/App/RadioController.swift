@@ -1466,6 +1466,11 @@ extension RadioController {
     var rttyStatus: RTTYPathStatus {
         if let forced = rttyStatusForcedForTesting { return forced }
         guard isConnected else { return .notReady(reason: Self.rttyNoRadioReason) }
+        // A radio heard but not yet proven to send says so, and no key —
+        // CAT or VOX — makes its tones go anywhere.
+        if let refusal = (driver as? any RTTYTonesCapable)?.rttySendRefusal {
+            return .notReady(reason: refusal)
+        }
         if streamer == nil {
             guard rttyHearsThroughASoundCard else { return .notReady(reason: Self.rttyNoStreamReason) }
             switch voicePathStatus {

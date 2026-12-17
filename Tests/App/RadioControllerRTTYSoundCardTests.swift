@@ -20,6 +20,7 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
+        var rttySendRefusal: String?
         private var _keys: [Bool] = []
         var keys: [Bool] { lock.withLock { _keys } }
         func start(transport: any SerialTransport) {}
@@ -36,6 +37,7 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         var onKeyerSpeedChange: (@Sendable (Int) -> Void)?
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
+        var rttySendRefusal: String?
         func start(transport: any SerialTransport) {}
         func stop() {}
         func setFrequency(hz: Int) {}
@@ -162,6 +164,43 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: RadioController.rttyNoStreamReason))
         r.radio.sendRTTY("CQ", settings: r.settings)
         XCTAssertTrue(r.players.all.isEmpty, "nothing played through the Mac")
+    }
+
+    /// A radio heard through a sound card whose driver refuses tones —
+    /// sending through it not yet proven on the air — takes none by any key:
+    /// not by VOX with an output chosen, not by CAT. Its words are the
+    /// reason, and the pane still shows.
+    func testARadioThatRefusesTonesTakesNoneByVOXOrCAT() {
+        let why = "Sending RTTY through this radio is not tried yet."
+        let settings = makeSettings()
+        settings.voicePTT = .vox
+        let vox = VOXOnlyDriver()
+        vox.rttySendRefusal = why
+        let r = rig(vox, settings: settings)
+        XCTAssertEqual(r.radio.voicePathStatus, .readyOverDevice(name: "USB Audio CODEC"),
+                       "precondition: the sound-card road is otherwise ready")
+        XCTAssertTrue(r.radio.rttyHearsThroughASoundCard, "it is still heard")
+        XCTAssertTrue(r.radio.rttyPaneShows)
+        XCTAssertEqual(r.radio.rttyStatus, .notReady(reason: why))
+        r.radio.sendRTTY("CQ TEST", settings: r.settings)
+        XCTAssertTrue(r.players.all.isEmpty, "nothing played toward the radio")
+
+        let cat = CATDriver()
+        cat.rttySendRefusal = why
+        let c = rig(cat)
+        XCTAssertEqual(c.radio.rttyStatus, .notReady(reason: why))
+        c.radio.sendRTTY("CQ TEST", settings: c.settings)
+        XCTAssertTrue(c.players.all.isEmpty)
+        XCTAssertEqual(cat.keys, [], "nothing keyed")
+    }
+
+    /// The default says nothing: a driver that never refuses sends as before.
+    func testADriverThatSaysNothingRefusesNothing() {
+        XCTAssertNil((VOXOnlyDriver() as any RTTYTonesCapable).rttySendRefusal)
+        let settings = makeSettings()
+        settings.voicePTT = .vox
+        let r = rig(VOXOnlyDriver(), settings: settings)
+        XCTAssertEqual(r.radio.rttyStatus, .ready)
     }
 
     // MARK: Sending

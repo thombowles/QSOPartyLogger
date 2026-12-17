@@ -154,10 +154,17 @@ protocol RTTYTonesCapable: RadioDriver {
     /// stated, or the radio is simply not in an RTTY mode. Additive: the
     /// default is nil, so a driver that never withholds says nothing.
     var rttyUnreadyReason: String? { get }
+    /// Why tones this app makes are not sent to this radio at all, although
+    /// it is heard — a road not yet proven on the air — in words for the
+    /// operator. While non-nil nothing is played toward the radio by any
+    /// key, CAT or VOX. Additive: the default is nil, so a driver that says
+    /// nothing sends as before.
+    var rttySendRefusal: String? { get }
 }
 
 extension RTTYTonesCapable {
     var rttyUnreadyReason: String? { nil }
+    var rttySendRefusal: String? { nil }
 }
 
 /// The sound-card path: plays a clip to an output device and keys the radio
