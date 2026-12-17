@@ -140,6 +140,15 @@ final class RadioRegistryTests: XCTestCase {
         XCTAssertEqual(stating, ["qrplabs-qmx", "flex-6000", "tci"])
     }
 
+    /// A radio's own modem — text over CAT, sent and read by the radio — is
+    /// claimed by its driver, never assumed (Article 11, "RTTY"). No driver
+    /// claims it yet; the task that gives a radio its modem changes this
+    /// expectation for that radio alone.
+    func testNoRadioHasATextModemYet() {
+        let modems = RadioRegistry.all.filter { $0.makeDriver() is any TextModemCapable }.map(\.id)
+        XCTAssertEqual(modems, [])
+    }
+
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make
     /// it silently return whichever was listed first.
     func testRadioIDsAreUnique() {

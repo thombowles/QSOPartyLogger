@@ -167,6 +167,51 @@ extension RTTYTonesCapable {
     var rttySendRefusal: String? { nil }
 }
 
+/// A radio whose own modem takes text over CAT, sends it as RTTY itself, and
+/// hands back the text it decodes (Article 11, "RTTY", as amended 2026-12-09
+/// and 2026-12-17; Article 13's `TextModemCapable` row). The driver owns the
+/// radio's bytes — entering the modem's mode, the packets and their pacing
+/// against the radio's buffer, the received-text poll, the stop — and nothing
+/// in the app layer names the radio (Article 10).
+///
+/// Chosen, never fallen back to: where a driver is also `RTTYTonesCapable`,
+/// the operator's choice (`selectTextModem`) decides which of the two roads
+/// the mode word RTTY selects and which relation is stated; the app never
+/// switches between them by itself. Nothing keys on connect: a received-text
+/// poll is not a transmission, and nothing goes on the air until `sendText`.
+protocol TextModemCapable: RadioDriver {
+    /// Which of the radio's RTTY roads the operator chose. For a driver that
+    /// also states RTTY tones, this decides what the mode word RTTY selects
+    /// and which relation is stated. A driver with only the modem ignores false.
+    func selectTextModem(_ on: Bool)
+    /// Stated while the radio is in the mode its modem sends and reads RTTY in.
+    var textModemDialRelation: RTTYDialRelation? { get }
+    /// Why it is withheld, in words saying what to change; default nil.
+    var textModemUnreadyReason: String? { get }
+    /// Begin reading the text the modem decodes. Keys nothing.
+    func startTextReceive()
+    /// Stop reading it. Stopping when not reading does nothing.
+    func stopTextReceive()
+    /// Text as the radio hands it over, in pieces as they arrive. May be
+    /// called from any thread.
+    var onTextReceived: (@Sendable (String) -> Void)? { get set }
+    /// One at a time. Every event names its play; `.finished` is the radio's
+    /// own end, after it has left transmit.
+    func sendText(_ text: String, play: Int)
+    /// Stops the message in flight; its `.stopped` carries its own number.
+    func stopText()
+    /// Every event names the play it is about, as on
+    /// `AudioStreamTransmitCapable`, so a late event from the message before
+    /// cannot be taken for the one on the air. May be called from any thread.
+    var onTextSendEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)? { get set }
+    /// The characters of `text` the modem will not be handed.
+    func textModemUnsendable(in text: String) -> [Character]
+}
+
+extension TextModemCapable {
+    var textModemUnreadyReason: String? { nil }
+}
+
 /// The sound-card path: plays a clip to an output device and keys the radio
 /// around it. A protocol so `RadioController` is tested against a fake.
 protocol VoicePlaying: AnyObject {
