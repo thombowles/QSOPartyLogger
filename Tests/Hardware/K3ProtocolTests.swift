@@ -54,9 +54,10 @@ final class MockSerialTransport: SerialTransport, @unchecked Sendable {
         }
     }
 
-    /// A poll string, or the family's poll with the extras a KX adds, in the
-    /// order it adds them — `DT;` in DATA, then `KY;` always, `TB;` while the
-    /// text is read, `TQ;` while a message is out.
+    /// A poll string, or the family's poll with the extras a driver adds, in
+    /// the order it adds them — on a KX `DT;` in DATA, then `KY;` always; on
+    /// a K3 `KY;` only while a message is out; on both `TB;` while the text
+    /// is read, `TQ;` while a message is out.
     static func isPoll(_ write: String) -> Bool {
         if pollStrings.contains(write) { return true }
         guard write.hasPrefix(ElecraftProtocol.pollCommands) else { return false }
@@ -64,7 +65,7 @@ final class MockSerialTransport: SerialTransport, @unchecked Sendable {
         while let extra = ["DT;", "KY;", "TB;", "TQ;"].first(where: { rest.hasPrefix($0) }) {
             rest = rest.dropFirst(extra.count)
         }
-        return rest.isEmpty && write.contains(ElecraftProtocol.cmdPollBuffer)
+        return rest.isEmpty
     }
 }
 
@@ -860,9 +861,11 @@ final class K3ProtocolTests: XCTestCase {
     }
 
     /// `MD6;` is DATA; `DT1;` is AFSK A — "Use DT only when the transceiver
-    /// is in DATA mode", so the mode goes first.
+    /// is in DATA mode", so the mode goes first. On this road: the radio's
+    /// own modem is the default, and selects FSK D (`K3TextModemTests`).
     func testRTTYSelectsDataThenAFSKA() {
         let (driver, transport) = startedK3()
+        driver.selectTextModem(false)
         driver.setMode(rawMode: "RTTY")
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
     }
@@ -882,6 +885,8 @@ final class K3ProtocolTests: XCTestCase {
         ]
         for (mode, hz, bytes) in cases {
             XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: mode, frequencyHz: hz), bytes, mode)
+            XCTAssertEqual(ElecraftK3Driver.cmdSetMode(rawMode: mode, frequencyHz: hz, radioModem: true), bytes,
+                           "\(mode) is the same on either RTTY road")
             XCTAssertEqual(ElecraftProtocol.cmdSetMode(rawMode: mode, frequencyHz: hz), bytes, mode)
         }
         XCTAssertNil(ElecraftK3Driver.cmdSetMode(rawMode: "???", frequencyHz: 14_000_000))

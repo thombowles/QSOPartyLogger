@@ -501,7 +501,8 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   in the CQ memory (⌘J) is the **mark**. On a Flex in its `RTTY` mode the
   radio shows the mark itself, so the number in the app is the number in
   SmartSDR (or AetherSDR, over TCI), with no arithmetic; so it is on a K3 in
-  AFSK A, whose VFO "displays the RTTY mark frequency" (Owner's Manual D10);
+  AFSK A, whose VFO "displays the RTTY mark frequency" (Owner's Manual D10),
+  and in FSK D, which D10 calls "identical to AFSK A" but for its modulation;
   in `DIGL` — on a Flex or over TCI — the mark is 2125 Hz below the dial.
   Every way the app tunes the radio — a typed QSY, a spot or band-map click,
   ⌘↑/⌘↓, ⌘J, ⇧⌘←/⇧⌘→ — takes a mark and sends the frequency that puts the mark
@@ -806,8 +807,9 @@ opened; only a key, ESM's Return, Repeat CQ or the Messages editor's **Send a te
 
 **Through a sound card.** A radio with no audio stream of its own that states
 its RTTY tones (the QMX, untried on the air — see *Playing recordings and
-RTTY tones through a QMX*; the K3 in AFSK A, untried on the air — see *RTTY
-through a K3*; each other radio comes in its own commit) is sent
+RTTY tones through a QMX*; the K3 in AFSK A with *This app's modem* chosen,
+untried on the air — see *RTTY through a K3*; each other radio comes in its
+own commit) is sent
 the tones the way a phone recording goes to it: played into the **Radio audio
 out** device, keyed by **PTT** — *Radio command* keys it over CAT for the
 tones, with the recordings' lead of silence before them and 100 ms after;
@@ -833,7 +835,9 @@ goes to the log.
 **Through the radio's own modem.** A radio whose own modem takes text over
 CAT, sends it as RTTY itself and hands back what it reads is sent the text: no
 tones, no output device, no level, no PTT — the radio keys itself. (The KX3 / KX2 is the first radio wired this way —
-see *Elecraft KX3 / KX2* under radios; each other radio comes in its own commit.) What goes is what the
+see *Elecraft KX3 / KX2* under radios — and the K3 / K3S the second, beside
+the app's tones — see *RTTY through a K3*; each other radio comes in its own
+commit.) What goes is what the
 pane shows behind `›`: upper case, without what RTTY cannot carry, and without
 any character that radio's modem is not handed — the note under an RTTY field
 in the Messages editor names those too (*The radio's modem won't send …*)
@@ -1272,9 +1276,10 @@ county grid groups by contest and then by state.
 **Elecraft K3 / K3S** over serial at 4800–38400 baud, with live frequency, mode
 and TX polling, and the band stamped onto each QSO. The app asks which model
 answered and what options are fitted, so it knows how many voice memories the
-rig actually has before it offers you any. RTTY goes through a sound card with
-the app's modem, in AFSK A — see *RTTY through a K3* (not yet tried on the
-air).
+rig actually has before it offers you any. RTTY has two roads, and you pick
+one: **the radio's own modem** in FSK D over the CAT cable — **the default** —
+or a sound card with the app's modem, in AFSK A. See *RTTY through a K3*
+(neither yet tried on the air).
 
 **Elecraft KX3 / KX2** over the ACC jack, at the same rates and with the same
 live polling and the same two on-board voice memories. They are a separate
@@ -1563,10 +1568,46 @@ still one setting away — *Phone messages play from: The radio's voice memories
 ### RTTY through a K3
 
 **Not yet tried on the air** (`verified: partial`;
-[`docs/research/k3_rtty.md`](docs/research/k3_rtty.md)). The app's modem
-hears the K3 through a sound card and sends it tones the same way, in the
-DATA mode's **AFSK A** sub-mode, keyed over CAT as recordings are. CAT stays
-on the RS-232 port (a USB-to-DB9 adapter does).
+[`docs/research/k3_rtty.md`](docs/research/k3_rtty.md)). A K3 has two RTTY
+roads, and the Messages editor's RTTY tab picks one: **RTTY is sent and read
+by** *The radio's own modem* or *This app's modem* (`⌥⌘O`). One is used; the
+other is never used in its place.
+
+**The default is the radio's own modem.** Until this release a K3 had only
+the app's modem, so if you used RTTY on a K3 before, the RTTY tab now reads
+*The radio's own modem* until you choose *This app's modem* again. Which road
+is the default is yours to overturn.
+
+**The radio's own modem, FSK D.** Nothing to wire beyond the CAT cable, no
+sound card. Typing `RTTY` sends `MD6;DT2;` — DATA, then **FSK D**. On the
+radio: hold **DATA MD** and check the data rate on VFO A is **45**; hold
+**TEXT DEC** and select **ON** (a **T** appears under the DATA icon — the app
+does not turn decode on); hold **PITCH** and choose mark 2125, shift 170.
+The pane's messages go to the radio as text in packets of 24 characters or
+fewer, each only after a fresh mode read (`IF;KY;`), and the radio keys
+itself — the app never writes `TX;` for them. The decode is read with `TB;`,
+only while the pane shows (never `TT1;`, which a P3 between the Mac and the
+radio would break). A message ends when the radio's buffer is empty and it is
+back in receive — the K3 idles keyed "for about 4 seconds" after the last
+character (D10), so the end is read late by that much. Esc sends the radio's
+end-of-text (`^D`) and `RX;`. The radio is handed only letters, figures, the
+space and `/ ? . , -`. Outside FSK D the pane withholds itself with *The
+radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select
+it.*, and in DATA REV with *The radio is in DATA REV, which turns FSK D over.
+Type RTTY in the call field to select the normal sense.*; if the radio leaves
+FSK D mid-message, the rest is dropped and the send says why. **What the pane
+lacks on this road:** no dimmed characters, no tuning display and no Align;
+the frequency shown is the dial, taken as the mark ("FSK D is identical to
+AFSK A, except that Direct modulation is used", D10). Open, and on the bench
+list in the research note: how a message ends, whether `^D` jumps the queue,
+which characters go, whether the radio echoes its own text, whether `KY` text
+goes at 45.45 baud or at the keyer speed, whether the mark/shift can be read,
+and the K3S.
+
+**This app's modem, AFSK A.** The app's modem hears the K3 through a sound
+card and sends it tones the same way, in the DATA mode's **AFSK A** sub-mode,
+keyed over CAT as recordings are. CAT stays on the RS-232 port (a USB-to-DB9
+adapter does).
 
 1. **Wiring** (Owner's Manual D10). The K3's **LINE OUT** to the sound card's
    input: "Normally, the left channel is main receiver audio … post-AGC but
@@ -1578,10 +1619,11 @@ on the RS-232 port (a USB-to-DB9 adapter does).
    170 Hz** — the app's tones are 2125 / 2295 Hz and it cannot read the
    setting over CAT, so it takes it on trust. Leave the sideband normal (no
    **REV**).
-3. **In the app:** Messages → **RTTY** (`⇧⌘Y`): the sound card's input as
-   **Radio audio in**, its output as **Radio audio out**, **PTT** on *Radio
-   command*. Type `RTTY` in the call field: the app sends `MD6;DT1;` — DATA,
-   then AFSK A — and the pane shows.
+3. **In the app:** Messages → **RTTY** (`⇧⌘Y`): **RTTY is sent and read by**
+   *This app's modem* (`⌥⌘O`), the sound card's input as **Radio audio in**,
+   its output as **Radio audio out**, **PTT** on *Radio command*. Type `RTTY`
+   in the call field: the app sends `MD6;DT1;` — DATA, then AFSK A — and the
+   pane shows.
 4. **Level:** send a test (`⌥⌘T`) into a dummy load and set the RTTY level so
    the ALC meter barely moves — D10's audio-shift modes need "the MIC level
    [set] while watching the ALC meter".
@@ -2744,7 +2786,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5381 unit tests**, none of which need hardware, a network or a microphone —
+**5417 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

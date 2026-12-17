@@ -143,11 +143,13 @@ final class RadioRegistryTests: XCTestCase {
 
     /// A radio's own modem — text over CAT, sent and read by the radio — is
     /// claimed by its driver, never assumed (Article 11, "RTTY"). The KX3 /
-    /// KX2 claims it (its modem over CAT); the task that gives another radio
-    /// its modem changes this expectation for that radio alone.
+    /// KX2 claims it (its modem over CAT), and the K3 / K3S beside the app's
+    /// tones; the task that gives another radio its modem changes this
+    /// expectation for that radio alone.
     func testTheRadiosWithATextModem() {
         let modems = RadioRegistry.all.filter { $0.makeDriver() is any TextModemCapable }.map(\.id)
-        XCTAssertEqual(modems, ["elecraft-kx"])
+        XCTAssertEqual(Set(modems), ["elecraft-k3", "elecraft-kx"])
+        XCTAssertEqual(modems.count, 2)
     }
 
     /// `descriptor(id:)` is a lookup by id; two radios sharing one would make

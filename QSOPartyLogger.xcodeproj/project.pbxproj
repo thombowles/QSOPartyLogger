@@ -598,6 +598,7 @@
 		D0D1F31090A7D5B23D094EAD /* SpotDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47B5C2B4B0E3D55FBFEA997 /* SpotDraftTests.swift */; };
 		D240D4137D8059D559EB4730 /* BandMapBoltTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB374D27C23DB9AA6B34190D /* BandMapBoltTests.swift */; };
 		D2D3AA5DB73681EC5F10A4B4 /* ExportByteIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 467A86C4318DAE5CA99EEEF6 /* ExportByteIdentityTests.swift */; };
+		D342B271490520F58A8A2090 /* K3TextModemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F0D8E2DB4802B5E2A8E177 /* K3TextModemTests.swift */; };
 		D3877536C753E23BBA86DEE4 /* ClusterHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF36ECEA568E47C2F9D6778 /* ClusterHistoryTests.swift */; };
 		D3C262F0AB8FAFD31D1B4EB6 /* ScoreFactorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEF6EE3217F107C7332AC6D /* ScoreFactorTests.swift */; };
 		D4B3F5AB7BBEA456930BBD86 /* RTTYMultiReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B4D94D34A16F532ABBF5B3 /* RTTYMultiReceiverTests.swift */; };
@@ -1353,6 +1354,7 @@
 		E178815CECB3CA7EA9B358A7 /* SCPStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPStore.swift; sourceTree = "<group>"; };
 		E1D208B580B17873109D7EE5 /* nyqp-inside-vhf-fm-digital.log */ = {isa = PBXFileReference; path = "nyqp-inside-vhf-fm-digital.log"; sourceTree = "<group>"; };
 		E1E6305A1D5D177F6DF014E0 /* Advisor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Advisor.swift; sourceTree = "<group>"; };
+		E1F0D8E2DB4802B5E2A8E177 /* K3TextModemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = K3TextModemTests.swift; sourceTree = "<group>"; };
 		E2487DA19106B9F0451DCE0C /* LogWindowTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogWindowTabs.swift; sourceTree = "<group>"; };
 		E3177912A8EE7884EB3A8082 /* cqwwcw.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cqwwcw.json; sourceTree = "<group>"; };
 		E38D5373C8EDE7E7BA93645C /* BandMapBoltAttachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapBoltAttachment.swift; sourceTree = "<group>"; };
@@ -2138,6 +2140,7 @@
 				9FBEB434114457D69D1718C4 /* FlexDAXStreamerTests.swift */,
 				E544AF9D2BD44EEFEC54BDF6 /* FlexRadioDriverTests.swift */,
 				E53DC8597A1A918FA7CB32D4 /* K3ProtocolTests.swift */,
+				E1F0D8E2DB4802B5E2A8E177 /* K3TextModemTests.swift */,
 				C2DD03F2A0464D759CD172A8 /* KeyerTimingTests.swift */,
 				27B58709B2EFF6DABC1D312A /* KXProtocolTests.swift */,
 				FB4F3865A2F070239B8E7F26 /* LoopbackListenerFakes.swift */,
@@ -2829,6 +2832,7 @@
 				ABDD0E4BC39F882357AA73DC /* IndianaQSOPartyTests.swift in Sources */,
 				7C432C2A33658F48ADF44099 /* IowaQSOPartyTests.swift in Sources */,
 				097E888A0ACA42B4ED11F066 /* K3ProtocolTests.swift in Sources */,
+				D342B271490520F58A8A2090 /* K3TextModemTests.swift in Sources */,
 				591917314FC2BFC85D1FB151 /* KXProtocolTests.swift in Sources */,
 				1C435A7CF041FD09A750BDC7 /* KentuckyQSOPartyTests.swift in Sources */,
 				9F3E246A218E966A51DC14C3 /* KeyDiagnosticsTests.swift in Sources */,

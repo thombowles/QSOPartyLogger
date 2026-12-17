@@ -1777,3 +1777,53 @@ and change the received mark tone and shift") can be read over CAT — G5 has
 no such command — and whether 2125 Hz is among its choices (D10 names only
 "The lowest mark tone selection (915 Hz)"). The README asks for mark 2125,
 shift 170. `ElecraftProtocol` and the KX driver are unchanged.
+
+## Radio protocols — Elecraft RTTY: the K3's own modem, FSK D over `KY` / `TB` (2026-12-17)
+
+`ElecraftK3Driver` is also `TextModemCapable`: the K3 in DATA with the FSK D
+sub-mode, text handed over as `KY` packets and the decode read with `TB`,
+beside the app's AFSK A road and chosen, never fallen back to. **The radio's
+own modem is the default road** (design call 9); before this commit a K3 had
+only the app's road. **verified: partial** — not tried on the air; the table,
+open questions 5–12 and the bench are in [`k3_rtty.md`](research/k3_rtty.md).
+
+- **Programmer's Reference, Rev. G5** (banked in full): `DT` "2 (FSK D)" —
+  `RTTY` is `MD6;DT2;` on this road and `MD6;DT1;` on the app's; `IF` field
+  `d` read at index 34, so an `IF` is a full mode read and no `DT;` is polled;
+  `KY` "[text] is 0 to 24 characters", "KYn; where n is 0 (CW text buffer not
+  full) or 1 (buffer full)", the blank form never `KYW`, "^D (EOT, ASCII 04)
+  Quickly terminates transmission; use with CW-to-DATA" (Esc and the bound
+  write `KY ^D;RX;`), and its prosign and command characters, which are never
+  handed over; `TB` "rr is the count of received CW/data characters available
+  (00-40)", "if there are more than 9 characters remaining to be sent, then t
+  will be 9", "After the K3 responds to a TB command, it clears the RX count";
+  `TT` "TB must be used rather than TT if a P3 panadapter is attached" — so
+  `TT1;` is never written; `TQ` for the start and the end; `TX` "Applies to
+  all modes except direct data, i.e. FSK-D and PSK-D" — so `TX;` is never
+  written for text; `RX` "Terminates transmit in all modes"; `MD` "9
+  (DATA-REV)" and note 2's "AFSK A/FSK D" pair — DATA-REV refused; `KS`
+  "008-050" — the bound's slowest speed.
+- **K3 Owner's Manual, Rev. D10**
+  ([`k3_owners_d10_data_excerpts.txt`](research/k3_owners_d10_data_excerpts.txt)):
+  "FSK D is identical to AFSK A, except that Direct modulation is used, via
+  FSK IN, ASCII, or the keyer paddle … The text decoder can be used in this
+  mode" — the dial taken as the mark, `.markIsDial(audio: nil)`; "To send,
+  insert text into a “KY” command"; "Hold TEXT DEC, then select ON" — the
+  README's step, since the app does not turn decode on; "the K3 will remain in
+  a data idle state for about 4 seconds before dropping" — an empty buffer
+  while keyed is not the end, and the bound's 10 s margin covers it; "send BT,
+  which is not transmitted as data" — `=` (BT in `KY`) is not handed over.
+- **K3S Owner's Manual, Rev. A1**
+  ([`k3s_owners_a1_data_excerpts.txt`](research/k3s_owners_a1_data_excerpts.txt)):
+  "Use VFO A to choose a data rate for AFSK A/FSK D (45/75 bps)" — 45 is
+  assumed; ". . - - " (IMmediately exit) "is not transmitted as data" — not
+  used.
+
+Not banked, and said so: how a message ends in FSK D (`TQ` and `TB`'s `t`
+through the idle), whether `^D` jumps a full buffer, which characters `KY`
+sends in RTTY, whether `TB` echoes sent text, whether `KY` text goes at 45.45
+baud or at the keyer speed, whether the mark/shift is readable over CAT, and
+the K3S. The queue, its single end, the bound and the fresh-mode gate are
+duplicated from `ElecraftKXDriver`, which is unchanged; a later `elecraft:`
+commit may fold the two. The tests' `MockSerialTransport.isPoll` now takes a
+poll with `TB;` and no `KY;` (the K3's, while the pane shows) as a poll.

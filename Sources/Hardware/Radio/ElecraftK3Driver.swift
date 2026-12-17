@@ -23,10 +23,15 @@ import Foundation
 /// and sent as tones into LINE IN, keyed by the same `TX;`/`RX;`. In AFSK A
 /// "The VFO displays the RTTY mark frequency, and LSB is “normal”" (Owner's
 /// Manual D10, Data Modes), so the dial is the mark. The sub-mode is `IF`'s
-/// field `d` under `K31` (G5). The radio's own modem — FSK D over `KY`/`TB`
-/// — is a later road beside this one, not a fallback from it.
+/// field `d` under `K31` (G5).
+///
+/// RTTY with the radio's own modem (`TextModemCapable`): DATA, sub-mode
+/// FSK D, the text handed over as `KY` packets and the decode read with `TB`.
+/// A road beside the app's, chosen by the operator (`selectTextModem`) and
+/// never fallen back to; it is the road until the operator chooses the
+/// other. What is open is in `docs/research/k3_rtty.md`.
 final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlCapable, RTTYTonesCapable,
-    @unchecked Sendable {
+    TextModemCapable, @unchecked Sendable {
 
     static let baudRates = ElecraftProtocol.baudRates
 
@@ -86,6 +91,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     // MARK: Lifecycle
 
     func start(transport: any SerialTransport) {
+        updateExtraPoll()
         session.start(
             transport: transport,
             setup: ElecraftProtocol.setupCommands,
@@ -97,7 +103,18 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
 
     func stop() {
         session.stop()
+        sequence.lock()
+        defer { sequence.unlock() }
         lock.lock()
+        // The road chosen is the operator's and outlives a connection; the
+        // modem's state does not.
+        pendingChunks.removeAll()
+        awaitingBuffer = false
+        readingText = false
+        discardNextText = false
+        keyed = false
+        ifSincePacket = false
+        textPlay = nil
         lastState = nil
         lastWPM = nil
         voiceStatus = .unsupported
@@ -128,24 +145,27 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     }
 
     func setMode(rawMode: String) {
-        let freq = lock.withLock { lastState?.frequencyHz ?? 14_000_000 }
-        guard let cmd = Self.cmdSetMode(rawMode: rawMode, frequencyHz: freq) else { return }
+        let (freq, radioModem) = lock.withLock { (lastState?.frequencyHz ?? 14_000_000, onTextModem) }
+        guard let cmd = Self.cmdSetMode(rawMode: rawMode, frequencyHz: freq, radioModem: radioModem) else { return }
         session.write(cmd)
     }
 
     /// The family's mode bytes, with the data sub-mode after `MD6;` for the
     /// two modes that need one — "Use DT only when the transceiver is in
-    /// DATA mode" (G5 `DT`), so the mode goes first. `RTTY` is AFSK A, the
-    /// sub-mode this app's tones are made for; `DIGI` (a linked program,
-    /// WSJT-X) is DATA A, "used in most cases" (D10), so FT8 after RTTY is not
-    /// left in the RTTY sub-mode. Every other mode is the family's, byte for
-    /// byte.
-    static func cmdSetMode(rawMode: String, frequencyHz: Int) -> String? {
+    /// DATA mode" (G5 `DT`), so the mode goes first. `RTTY` is the sub-mode
+    /// of the road the operator chose (`selectTextModem`): AFSK A for this
+    /// app's tones, FSK D for the radio's own modem. `DIGI` (a linked
+    /// program, WSJT-X) is DATA A, "used in most cases" (D10), so FT8 after
+    /// RTTY is not left in an RTTY sub-mode. Every other mode is the
+    /// family's, byte for byte. `radioModem` defaults to false so this reads
+    /// as it did before the radio's modem was a road; the driver itself
+    /// starts on the radio's modem.
+    static func cmdSetMode(rawMode: String, frequencyHz: Int, radioModem: Bool = false) -> String? {
         guard let cmd = ElecraftProtocol.cmdSetMode(rawMode: rawMode, frequencyHz: frequencyHz) else {
             return nil
         }
         switch rawMode.uppercased() {
-        case "RTTY": return cmd + ElecraftProtocol.cmdSetDataSubMode(.afskA)
+        case "RTTY": return cmd + ElecraftProtocol.cmdSetDataSubMode(radioModem ? .fskD : .afskA)
         case "DIGI": return cmd + ElecraftProtocol.cmdSetDataSubMode(.dataA)
         default: return cmd
         }
@@ -171,7 +191,7 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     // MARK: RTTY — heard and sent through a sound card (RTTYTonesCapable)
     //
     // This is the whole of the app's-modem road on this radio. The radio's
-    // own modem, when it comes, is chosen beside it (`selectTextModem`), and
+    // own modem is chosen beside it (`selectTextModem`), and
     // `selectTextModem(false)` is exactly this.
 
     /// The data sub-modes, as `DT` and `IF`'s `d` name them — "0 (DATA A),
@@ -235,6 +255,408 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             default: nil
             }
         }
+    }
+
+    // MARK: RTTY — the radio's own modem (TextModemCapable)
+    //
+    // DATA, sub-mode FSK D: "FSK D is identical to AFSK A, except that
+    // Direct modulation is used, via FSK IN, ASCII, or the keyer paddle …
+    // text decoder can be used in this mode" (D10, Data Modes). The text goes
+    // out as `KY` packets — G5 `TT`: "see the KY <text>; command for sending
+    // ASCII data as CW, RTTY, or PSK31" — and the decode is read with `TB`,
+    // never `TT1;`: "TB must be used rather than TT if a P3 panadapter is
+    // attached" (G5). What G5 and the manuals leave open is in
+    // `docs/research/k3_rtty.md`; each is taken on its conservative side.
+    //
+    // **Duplicated from `ElecraftKXDriver`** — the sequence lock, the play,
+    // its one end, the bound and the fresh-mode gate — because that file is
+    // not this radio's to edit in this commit. What differs: the sub-mode is
+    // `IF`'s field `d`, so an `IF` alone is a fresh mode read (no `DT;`), and
+    // the K3's CW is keyed on a line, so the packet queue is the modem's
+    // alone. A later `elecraft:` commit may fold the two into one.
+
+    /// Held across every decision about the text queue and its writes and
+    /// reports — a reply, a send, Esc, a timer — so a packet is never written
+    /// after the stop that dropped its queue, and a message's events arrive
+    /// in order and end exactly once. Recursive, because a reply that ends a
+    /// message may pump the queue. Taken before `lock`, never inside it.
+    private let sequence = NSRecursiveLock()
+
+    typealias After = @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
+
+    private let after: After
+
+    /// `after` runs work later; tests hold it and run it themselves.
+    init(after: @escaping After = { delay, work in
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay, execute: work)
+    }) {
+        self.after = after
+    }
+
+    /// Never started this long after the first packet: the radio took the
+    /// text and did not key. Four polls. In FSK D a `KY` packet is itself
+    /// the transmit — "just hit the paddle, send a message, or use a
+    /// KY<text> packet" (G5 `TX`).
+    static let textStartDeadline: TimeInterval = 4 * ElecraftSession.pollInterval
+
+    /// What a message may run past its characters' own time: the K3's data
+    /// idle — "Whenever you pause, the K3 will remain in a data idle state
+    /// for about 4 seconds before dropping" (D10) — the start deadline, and
+    /// the polls that see it end.
+    static let textEndMargin: TimeInterval = 10
+
+    /// The keyer speed the bound assumes until the radio has reported one:
+    /// the slowest `KS` takes — "nnn is 008-050" (G5).
+    static let slowestKeyerSpeed = 8
+
+    /// How long `remaining` may keep the radio keyed, from now, plus
+    /// `textEndMargin`: the larger of the code's own time — 45.45 baud, 7.5
+    /// bits a character, every FIGS and LTRS shift counted — and the keyer's
+    /// time at `wpm`, since G5 calls `KY` "CW or CW-to-DATA Keying from Text"
+    /// and which of the two the radio keeps is open (k3_rtty.md). The data
+    /// rate is the operator's ("Use VFO A to choose a data rate for AFSK
+    /// A/FSK D (45/75 bps)", K3S A1); 45 is the slower and is assumed.
+    static func textBound(remaining: String, wpm: Int?) -> TimeInterval {
+        let baudot = Double(Baudot.encode(remaining).count) * RTTYTiming.bitsPerCharacter / RTTYTiming.baud
+        let keyer = KeyerTiming.totalDurationMs(text: remaining, wpm: wpm ?? slowestKeyerSpeed) / 1000
+        return max(baudot, keyer) + textEndMargin
+    }
+
+    /// The marks handed over besides letters, figures and the space: each is
+    /// a CW character and a Baudot figure, and none is one of G5's `KY`
+    /// prosign or command characters (`( + = % * !`, `< > @`, `^D`). Which
+    /// characters `KY` sends in RTTY is open; until the bench says, nothing
+    /// else is handed over.
+    static let textModemMarks: Set<Character> = ["/", "?", ".", ",", "-"]
+
+    static func isCertainlySendable(_ character: Character) -> Bool {
+        if character.isWhitespace { return true }
+        guard character.isASCII else { return false }
+        return character.isUppercase || character.isNumber || textModemMarks.contains(character)
+    }
+
+    /// Said outside FSK D. On this road typing RTTY sends `MD6;DT2;`.
+    static let textModemNeedsFSKDReason =
+        "The radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select it."
+
+    /// Said in DATA-REV — `MD` "9 (DATA-REV)" (G5), whose reversed pair is
+    /// "AFSK A/FSK D" (G5 `MD`, note 2): FSK D there sends turned over.
+    /// Typing RTTY sends `MD6;`, DATA in its normal sense.
+    static let textModemDataReverseReason =
+        "The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select the normal sense."
+
+    var onTextReceived: (@Sendable (String) -> Void)?
+    var onTextSendEvent: (@Sendable (_ play: Int, TransmitAudioEvent) -> Void)?
+
+    /// The road the operator chose: the radio's own modem until told
+    /// otherwise (design call 9; `AppSettings.rttyModemChoice` defaults to
+    /// it too). Decides only what `setMode(rawMode: "RTTY")` selects; the
+    /// relations follow the sub-mode the radio reports, which never states
+    /// both (AFSK A states the tones', FSK D the modem's).
+    private var onTextModem = true
+    /// Text still to be handed to the radio, already cut to packet size.
+    private var pendingChunks: [String] = []
+    /// A `KY;` is outstanding for a packet waiting on room or a mode read.
+    private var awaitingBuffer = false
+    private var readingText = false
+    /// The first `TB` after the decode is asked for holds what the radio
+    /// decoded before — "After the K3 responds to a TB command, it clears the
+    /// RX count to zero" (G5) — so it is read and dropped, never shown as new.
+    private var discardNextText = false
+    /// `TQ`'s last answer while a message is out; cleared when it ends.
+    private var keyed = false
+    /// An `IF` — mode and sub-mode both — has been read since the last
+    /// packet went: the mode the next packet is gated on is newer than it.
+    private var ifSincePacket = false
+    /// Counts accepted messages, so a timer of one never ends another.
+    private var textGeneration = 0
+
+    private struct TextPlay {
+        let play: Int
+        let generation: Int
+        var started = false
+        /// A `TB` has shown the buffer empty since the start, with every
+        /// packet handed over.
+        var emptySeen = false
+        /// Every character handed to the radio so far, in order.
+        var handedOver = ""
+        /// How many of them the radio may still hold: `TB`'s `t` below 9 —
+        /// "if there are more than 9 characters remaining to be sent, then t
+        /// will be 9" (G5) — otherwise what was handed over and not yet seen
+        /// to leave.
+        var radioHolds = 0
+        /// Which arming of the bound is current; an older one does nothing.
+        var boundArm = 0
+    }
+    private var textPlay: TextPlay?
+
+    /// What the timer writes now (the tests read it).
+    var pollString: String { session.pollString }
+
+    private var isDataReverseLocked: Bool { lastModeDigit == K3Mode.dataReverse.rawValue }
+    private var inFSKDLocked: Bool { lastModeDigit == K3Mode.data.rawValue && lastSubMode == .fskD }
+    private var handedOverLocked: Bool { pendingChunks.isEmpty && !awaitingBuffer }
+
+    /// What each packet with more behind it is followed by: the mode (with
+    /// its sub-mode, under `K31`), then the room — answered in that order.
+    static let cmdFreshModeThenRoom = ElecraftProtocol.cmdPollIF + ElecraftProtocol.cmdPollBuffer
+
+    func selectTextModem(_ on: Bool) {
+        lock.withLock { onTextModem = on }
+    }
+
+    /// FSK D "is identical to AFSK A, except that Direct modulation is used"
+    /// (D10), and in AFSK A "The VFO displays the RTTY mark frequency".
+    var textModemDialRelation: RTTYDialRelation? {
+        lock.withLock { inFSKDLocked } ? .markIsDial(audio: nil) : nil
+    }
+
+    var textModemUnreadyReason: String? {
+        lock.withLock {
+            inFSKDLocked ? nil : isDataReverseLocked ? Self.textModemDataReverseReason : Self.textModemNeedsFSKDReason
+        }
+    }
+
+    func startTextReceive() {
+        lock.withLock {
+            if !readingText { discardNextText = true }
+            readingText = true
+        }
+        updateExtraPoll()
+    }
+
+    func stopTextReceive() {
+        lock.withLock { readingText = false }
+        updateExtraPoll()
+    }
+
+    func textModemUnsendable(in text: String) -> [Character] {
+        var seen: [Character] = []
+        for character in text.uppercased() where !Self.isCertainlySendable(character) && !seen.contains(character) {
+            seen.append(character)
+        }
+        return seen
+    }
+
+    func sendText(_ text: String, play: Int) {
+        let words = String(text.uppercased().map { $0.isWhitespace ? " " : $0 }.filter(Self.isCertainlySendable))
+        let chunks = ElecraftProtocol.kyChunks(for: words)
+        sequence.lock()
+        defer { sequence.unlock() }
+        lock.lock()
+        let refusal: String? =
+            if textPlay != nil { "A message is already going out on the radio's modem." }
+            else if isDataReverseLocked { "The radio is in DATA REV; its modem would send the text turned over." }
+            else if !inFSKDLocked { "The radio is not in FSK D, the mode its modem sends in." }
+            else if chunks.isEmpty { "Nothing in the message is a character the radio's modem is handed." }
+            else { nil }
+        var accepted = 0
+        var bound: TimeInterval = 0
+        if refusal == nil {
+            textGeneration += 1
+            accepted = textGeneration
+            let current = TextPlay(play: play, generation: accepted)
+            textPlay = current
+            pendingChunks = chunks
+            // The first packet waits for a mode read made after this, as
+            // every later one does: what the radio said before the key was
+            // pressed is not evidence.
+            awaitingBuffer = true
+            ifSincePacket = false
+            bound = boundLocked(current)
+        }
+        lock.unlock()
+        if let refusal {
+            onTextSendEvent?(play, .failed(refusal))
+            return
+        }
+        let generation = accepted
+        updateExtraPoll()
+        session.write(Self.cmdFreshModeThenRoom)
+        after(Self.textStartDeadline) { [weak self] in self?.startDeadlinePassed(generation: generation) }
+        armBound(generation: generation, arm: 0, delay: bound)
+    }
+
+    /// Esc: the queue dropped, then `^D` — "Quickly terminates transmission;
+    /// use with CW-to-DATA" — and `RX;`, "Terminates transmit in all modes"
+    /// (G5). Reported once, under the play's own number.
+    func stopText() {
+        endText(write: ElecraftProtocol.cmdEndOfText + ElecraftProtocol.cmdReceive) { _ in .stopped }
+    }
+
+    /// Hand the next packet over — only in FSK D, and only after an `IF`
+    /// newer than the packet before it, so when the operator changes mode
+    /// mid-message at most the packet already handed over goes out in the
+    /// new one. A `KY0;` with no such read before it releases nothing.
+    private func pump() {
+        sequence.lock()
+        defer { sequence.unlock() }
+        lock.lock()
+        guard var current = textPlay, !pendingChunks.isEmpty else {
+            awaitingBuffer = false
+            lock.unlock()
+            return
+        }
+        guard inFSKDLocked else {
+            lock.unlock()
+            checkTextAgainstMode()
+            return
+        }
+        guard ifSincePacket else {
+            lock.unlock()
+            return
+        }
+        let chunk = pendingChunks.removeFirst()
+        let more = !pendingChunks.isEmpty
+        awaitingBuffer = more
+        ifSincePacket = false
+        current.handedOver += chunk
+        current.radioHolds += chunk.count
+        current.boundArm += 1
+        textPlay = current
+        let bound = (current.generation, current.boundArm, boundLocked(current))
+        lock.unlock()
+        session.write(ElecraftProtocol.cmdSendText(chunk) + (more ? Self.cmdFreshModeThenRoom : ""))
+        armBound(generation: bound.0, arm: bound.1, delay: bound.2)
+    }
+
+    /// The one way a message ends. Under `sequence`, the play is checked
+    /// (`generation`, when given, must still be the one in flight, and `due`
+    /// must hold of it), dropped with its queue, `bytes` written and the
+    /// event reported — so a play ends exactly once, a timer of an earlier
+    /// play never ends a later one, and nothing of it is reported after.
+    /// `keyed` is cleared with it, since `TQ;` leaves the poll and the last
+    /// `TQ1;` would otherwise hold back every decode after.
+    @discardableResult
+    private func endText(generation: Int? = nil, write bytes: String?,
+                         if due: (TextPlay) -> Bool = { _ in true },
+                         report: (TextPlay) -> TransmitAudioEvent) -> Bool {
+        sequence.lock()
+        defer { sequence.unlock() }
+        lock.lock()
+        guard let current = textPlay, generation == nil || current.generation == generation, due(current) else {
+            lock.unlock()
+            return false
+        }
+        textPlay = nil
+        keyed = false
+        pendingChunks.removeAll()
+        awaitingBuffer = false
+        lock.unlock()
+        updateExtraPoll()
+        if let bytes { session.write(bytes) }
+        onTextSendEvent?(current.play, report(current))
+        return true
+    }
+
+    /// The bound for `play` from now, over what it has not yet been seen to
+    /// send. Precondition: `lock` is held.
+    private func boundLocked(_ play: TextPlay) -> TimeInterval {
+        let inRadio = String(play.handedOver.suffix(play.radioHolds))
+        return Self.textBound(remaining: inRadio + pendingChunks.joined(), wpm: lastWPM)
+    }
+
+    private func armBound(generation: Int, arm: Int, delay: TimeInterval) {
+        after(delay) { [weak self] in self?.boundPassed(generation: generation, arm: arm) }
+    }
+
+    private func startDeadlinePassed(generation: Int) {
+        endText(generation: generation, write: ElecraftProtocol.cmdReceive, if: { !$0.started }) { play in
+            .failed(play.handedOver.isEmpty
+                ? "The radio did not confirm it was in FSK D; nothing was sent."
+                : "The radio took the text and did not transmit.")
+        }
+    }
+
+    /// Still on the air past its characters' time — the bound armed last,
+    /// which progress keeps pushing on (`pump`, `handleTB`).
+    private func boundPassed(generation: Int, arm: Int) {
+        endText(generation: generation, write: ElecraftProtocol.cmdEndOfText + ElecraftProtocol.cmdReceive,
+                if: { $0.boundArm == arm }) { _ in
+            .failed("The radio was still sending long after the message should have ended; it was told to stop.")
+        }
+    }
+
+    /// `KY;TB;TQ;` while a message is out, `TB;` while the decode is read,
+    /// nothing otherwise: outside those the poll is the family's, byte for
+    /// byte, and a K3 that never sends text never sees a `KY`.
+    private func updateExtraPoll() {
+        let extra = lock.withLock {
+            (textPlay != nil ? ElecraftProtocol.cmdPollBuffer : "")
+                + (readingText || textPlay != nil ? ElecraftProtocol.cmdPollText : "")
+                + (textPlay != nil ? ElecraftProtocol.cmdPollTransmit : "")
+        }
+        session.setExtraPoll(extra)
+    }
+
+    /// After an `IF`: a message out of FSK D fails, and what is left of it is
+    /// dropped — it would otherwise go out in whatever the radio is in now —
+    /// and the radio is told to receive.
+    private func checkTextAgainstMode() {
+        let reversed = lock.withLock { isDataReverseLocked }
+        endText(write: ElecraftProtocol.cmdReceive, if: { _ in !self.inFSKDLocked }) { _ in
+            .failed(reversed
+                ? "The radio went to DATA REV mid-message, which turns FSK D over; the rest was not sent."
+                : "The radio left FSK D, the mode its modem sends in, mid-message; the rest was not sent.")
+        }
+    }
+
+    private func handleTQ(_ isKeyed: Bool) {
+        sequence.lock()
+        defer { sequence.unlock() }
+        lock.lock()
+        keyed = isKeyed
+        var started: Int?
+        if var current = textPlay, isKeyed, !current.started {
+            current.started = true
+            textPlay = current
+            started = current.play
+        }
+        lock.unlock()
+        if let started { onTextSendEvent?(started, .started) }
+        if !isKeyed {
+            endText(write: nil, if: { $0.started && $0.emptySeen && self.handedOverLocked }) { _ in .finished }
+        }
+    }
+
+    private func handleTB(pending: Int, text: String) {
+        sequence.lock()
+        defer { sequence.unlock() }
+        lock.lock()
+        var started: Int?
+        var bound: (generation: Int, arm: Int, delay: TimeInterval)?
+        if var current = textPlay {
+            if pending > 0 {
+                if !current.started {
+                    current.started = true
+                    started = current.play
+                }
+                current.emptySeen = false
+            } else if current.started, handedOverLocked {
+                current.emptySeen = true
+            }
+            // Progress: the radio holds fewer (or, from a reply in flight,
+            // more) characters than last thought — armed again from now.
+            let holds = pending < 9 ? pending : max(current.radioHolds, 9)
+            if holds != current.radioHolds {
+                current.radioHolds = holds
+                current.boundArm += 1
+                bound = (current.generation, current.boundArm, boundLocked(current))
+            }
+            textPlay = current
+        }
+        // Whether `TB` returns this station's own text while it sends is
+        // open: nothing read while keyed, or while a message of ours is out,
+        // is taken as heard. Nor anything outside FSK D — in CW, `TB` is the
+        // CW decode. The first reply after the pane asks is dropped.
+        let stale = readingText && discardNextText
+        if stale { discardNextText = false }
+        let deliver = readingText && !stale && inFSKDLocked && !text.isEmpty && textPlay == nil
+            && !keyed && !(lastState?.isTransmitting ?? false)
+        lock.unlock()
+        if let started { onTextSendEvent?(started, .started) }
+        if let bound { armBound(generation: bound.generation, arm: bound.arm, delay: bound.delay) }
+        if deliver { onTextReceived?(text) }
     }
 
     // MARK: Voice memories
@@ -310,6 +732,9 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
     // MARK: RX plumbing
 
     private func handle(response: String) {
+        // One reply at a time, against sends, Esc and the timers.
+        sequence.lock()
+        defer { sequence.unlock() }
         if let state = ElecraftProtocol.parseIF(response) {
             // `parseIF` read the mode digit at [29]; the sub-mode is [34].
             // A change in either changes what `rttyDialRelation` states, so
@@ -321,7 +746,11 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
             lastState = state
             lastModeDigit = digit
             lastSubMode = subMode
+            // A new mode read, sub-mode and all: the next packet may go on it.
+            ifSincePacket = true
             lock.unlock()
+            // A message out of FSK D ends here, before anything else is said.
+            checkTextAgainstMode()
             if changed {
                 onStateChange?(state)
             }
@@ -352,6 +781,20 @@ final class ElecraftK3Driver: RadioDriver, VoiceMessageCapable, TransmitControlC
         }
         if let ic = ElecraftProtocol.parseIC(response) {
             handleIcons(ic)
+            return
+        }
+        if let pair = ElecraftProtocol.parseTB(response) {
+            handleTB(pending: pair.pending, text: pair.text)
+            return
+        }
+        if let isKeyed = ElecraftProtocol.parseTQ(response) {
+            handleTQ(isKeyed)
+            return
+        }
+        if let full = ElecraftProtocol.parseKY(response) {
+            // Room: hand over the next packet. Full: wait — `KY;` rides on
+            // the poll while a message is out, so a wait always ends.
+            if !full { pump() }
             return
         }
         if let wpm = ElecraftProtocol.parseKS(response) {

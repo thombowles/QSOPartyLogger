@@ -1,11 +1,12 @@
-# K3 / K3S RTTY: this app's modem, AFSK A through a sound card
+# K3 / K3S RTTY: this app's modem in AFSK A, and the radio's own in FSK D
 
 **verified: partial.** The bytes come from the Programmer's Reference and the
 radio settings from the owner's manuals. Nothing here has been tried on a
 radio. The open questions are listed below, with the bench steps that would
 settle each one.
 
-Written 2026-12-17 for `ElecraftK3Driver`'s `RTTYTonesCapable` conformance.
+Written 2026-12-17 for `ElecraftK3Driver`'s `RTTYTonesCapable` conformance;
+the radio's own modem (`TextModemCapable`) is the last section.
 The operator's radio is a **K3** (not a K3S): CAT over its RS-232 port
 through a USB-to-DB9 adapter, audio through the rear LINE IN / LINE OUT jacks
 and an external sound card.
@@ -103,13 +104,88 @@ manual and says it is untried.
    whether REV shows and the pane goes with *…DATA REV…* (question 3).
 7. Start WSJT-X through the app: the radio should go to DATA A (`DT0`).
 
-## What the radio's own modem (FSK D over `KY` / `TB`) can take from this
+## The radio's own modem: FSK D over `KY` / `TB` (second commit, 2026-12-17)
 
-- `cmdSetMode` is the K3's own; the modem road changes only `RTTY`'s
-  sub-mode (`DT2;`), and `selectTextModem(false)` is exactly this road.
-- The mode digit and the sub-mode are already kept from every `IF`, and a
-  change in either is reported; FSK D is `lastModeDigit == "6" && lastSubMode
-  == .fskD`, with no `DT;` poll needed on a K3 (the KX reads `DT;` because
-  its `IF` digit is unsettled).
-- DATA-REV (9) is already told apart.
-- G5 `TX` says `KY` text is how FSK D transmits, and `TX;` is ignored there.
+**verified: partial** — written from G5, D10 and A1 alone; not tried on a
+radio. `ElecraftK3Driver` is now also `TextModemCapable`. The two roads are
+chosen, never fallen back to (Article 11): the operator's *RTTY is sent and
+read by* picks one. **The radio's own modem is the default** (design call 9;
+`AppSettings.rttyModemChoice` already defaulted to it, and the K3 had only
+the app's road until now). That default is the operator's to overturn.
+
+The KX's modem (`kx_rtty.md`) is the worked example. Two things differ. A K3
+reads its sub-mode from `IF`'s field `d` under `K31`, so one `IF` is a full
+mode read and no `DT;` is polled. Its CW is keyed on a line, so the `KY`
+queue is the modem's alone. The queue, the single end, the bound and the
+fresh-mode gate are **duplicated** from `ElecraftKXDriver` (that file was not
+this commit's to edit); a later `elecraft:` commit may fold them together.
+
+| Behaviour | Bytes | Source |
+| --- | --- | --- |
+| `RTTY` selects DATA, then FSK D, on this road | `MD6;DT2;` | G5 `DT`: "2 (FSK D)"; "Use DT only when the transceiver is in DATA mode". On the app's road it is still `MD6;DT1;`, and `DIGI` is `MD6;DT0;` on both. The choice itself writes nothing |
+| The dial is the mark, in FSK D | `.markIsDial(audio: nil)` | D10 (excerpt lines 85–92): "FSK D is identical to AFSK A, except that Direct modulation is used, via FSK IN, ASCII, or the keyer paddle … The text decoder can be used in this mode"; AFSK A "displays the RTTY mark frequency" (lines 76–80) |
+| Withheld outside FSK D (AFSK A, DATA A, PSK D, CW, a sub-mode not read) | *The radio's own modem sends RTTY in FSK D. Type RTTY in the call field to select it.* | AFSK A is the other road's: the two relations are never both stated, since each needs its own sub-mode |
+| Withheld in DATA-REV | *The radio is in DATA REV, which turns FSK D over. Type RTTY in the call field to select the normal sense.* | G5 `MD`: "9 (DATA-REV)"; note 2: "AFSK A/FSK D" share one norm/rev setting |
+| Nothing on connect; the poll is the family's | `IF;KS;IC;` | Article 11. `TB;` joins the poll only while the RTTY pane shows; `KY;TB;TQ;` only while a message is out. A K3 that never sends text never sees a `KY` (`testDriverNeverSendsKY`) |
+| The decode is read with `TB`, never `TT` | `TB;` | G5 `TB` (lines 1199–1207): "rr is the count of received CW/data characters available (00-40)"; "After the K3 responds to a TB command, it clears the RX count to zero". G5 `TT` (lines 1240–1242): "TB must be used rather than TT if a P3 panadapter is attached" |
+| The first `TB` after the pane shows is dropped | — | It holds what the radio decoded before; G5 gives no other way to empty it |
+| Nothing read while keyed, while a message of ours is out, or outside FSK D is shown as heard | — | Whether `TB` echoes sent text is open (question 8). In CW, `TB` is the CW decode |
+| Text goes as `KY` packets of 24 or fewer | `KY CQ TEST…;` | G5 `KY` (lines 669–673): "[text] is 0 to 24 characters"; the blank form, never `KYW` ("processing of any following host commands will be delayed … e.g., KS"). D10 (lines 107–109): "To send, insert text into a “KY” command (e.g., “KY CQ DE N6KR;”)" |
+| Each packet waits for an `IF` newer than the packet before it, then room | `IF;KY;` after each packet with more behind it | G5 `KY`: "KYn; where n is 0 (CW text buffer not full) or 1 (buffer full)". A mode change mid-message lets at most the packet already handed over out in the new mode |
+| Leaving FSK D (or going to DATA-REV) mid-message drops the rest and unkeys | `RX;` | G5 `RX` (lines 1083–1084): "Terminates transmit in all modes" |
+| `TX;` is never written for text | — | G5 `TX` (lines 1253–1257): "Applies to all modes except direct data, i.e. FSK-D and PSK-D. (In these cases, just hit the paddle, send a message, or use a KY<text> packet …)" |
+| Started on `TQ1;` or a `TB` count above 0 | `TQ;` | G5 `TQ` (lines 1234–1238) |
+| Ended when the count is 0, every packet handed over, and `TQ0;` | — | D10 (lines 301–304): "Whenever you pause, the K3 will remain in a data idle state for about 4 seconds before dropping" — an empty buffer while still keyed is not the end |
+| Never started 2 s after the first packet: fails | `RX;` | Four polls |
+| Still keyed past its time: stopped, fails | `KY ^D;RX;` | The larger of 45.45 baud (shifts counted) and CW at the last `KS` (8 WPM before one is read), plus 10 s, armed again from each sign of progress. G5 `KY`: "^D (EOT, ASCII 04) Quickly terminates transmission; use with CW-to-DATA" |
+| Esc | `KY ^D;RX;` | as above |
+| Characters handed over | letters, figures, space, `/ ? . , -` | G5 `KY` maps `( + = % * !` to prosigns and gives `< > @` meanings of their own; `=` is BT, which D10 says "is not transmitted as data" but extends the idle |
+
+### Open questions (the radio's own modem)
+
+5. **How a message ends in FSK D.** Whether `TQ` reads 1 through the whole
+   message and the 4-second idle, and 0 after; whether `TB`'s `t` falls as
+   the characters leave. The driver needs both.
+6. **Whether `^D` jumps the queue.** G5 says it "Quickly terminates
+   transmission"; whether a `KY ^D;` behind a full buffer is acted on at once
+   or after the buffer drains is not said. Esc also writes `RX;`.
+7. **Which characters `KY` sends in RTTY.** G5 lists the prosign mappings for
+   CW; what FSK D does with them, and with the five marks the driver keeps, is
+   not said.
+8. **Whether `TB` returns this station's own text** while it sends. Nothing
+   read while keyed is taken as heard.
+9. **Whether `KY` text goes at 45.45 baud or at the keyer speed.** G5 calls
+   `KY` "CW or CW-to-DATA Keying from Text"; the bound takes the longer.
+   The data rate itself is the operator's — "Use VFO A to choose a data rate
+   for AFSK A/FSK D (45/75 bps)" (A1, line 221; D10 lines 108–112: "The DATA
+   MD display also shows the data speed in bps on VFO A … select them by
+   rotating VFO A") — and 45 is assumed.
+10. **Whether the mark and shift can be read over CAT** (question 1 again);
+    the decode needs the radio's PITCH setting to match the station heard.
+11. **Whether the `. . - -` "IMmediately exit" character** (A1, line 324:
+    "This character is not transmitted as data") is reachable over `KY`. The
+    driver does not use it; it waits out the 4-second idle.
+12. **The K3S.** Unbenched; the same commands are documented for it.
+
+### K3 bench — the radio's own modem (dummy load)
+
+1. Connect the app (Elecraft K3 / K3S, the RS-232 port, 38400). Messages ›
+   RTTY: *RTTY is sent and read by* **The radio's own modem**.
+2. Type `RTTY`. The radio should show DATA, FSK D (hold DATA MD), 45 bps on
+   VFO A. Hold **TEXT DEC** and select **ON**: a **T** appears below the
+   DATA icon (D10). Hold PITCH: 2125 / 170.
+3. Tune a known RTTY signal. The pane should fill with what the radio's own
+   decode shows on VFO B (question 10 if it does not).
+4. Into a dummy load at low power, send F1 with a 60-character message. Copy
+   it on a second receiver. Note how long it takes (question 9 — 45.45 baud
+   is about 10 s; 8 WPM would be minutes), whether the radio bar reads the
+   end only after the radio drops (question 5), and whether the pane shows
+   your own text (question 8).
+5. Send `CQ ( + = % * ! / ? . , -` from a Messages field and watch the second
+   receiver (question 7; the app leaves out all but `/ ? . , -`).
+6. Start a long message and press Esc mid-way: note whether the radio stops at
+   once (question 6).
+7. Mid-message, tap MODE to CW: the message stops with *…left FSK D…*; at most
+   one packet of text goes out as CW.
+8. Choose *This app's modem* and type `RTTY`: the radio goes to AFSK A
+   (`DT1`), and the app's-modem bench above applies.
