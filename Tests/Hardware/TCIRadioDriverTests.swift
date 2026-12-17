@@ -275,6 +275,40 @@ final class TCIRadioDriverTests: XCTestCase {
         XCTAssertEqual(rig.reports.states, before)
     }
 
+    // MARK: Which modes a recording may key in (the gate, 2026-12-17)
+
+    /// Every phone mode the banked names hold — TCI 2.1's examples (`AM`,
+    /// `LSB`, `USB`, `FM`, `NFM`) and AetherSDR's list (`usb`, `lsb`, `am`,
+    /// `sam`, `fm`, `nfm`) — reaches the app as one of its voice modes
+    /// through the driver's own reading of `modulation:`, and the app's gate
+    /// lets a recording key in it. The direct Flex connection says the same
+    /// of the same radio's modes. USB and LSB — the operator's SSB — exactly
+    /// as before.
+    func testEveryPhoneModeTheServerReportsIsAVoiceMode() {
+        for (server, app) in [("usb", "USB"), ("lsb", "LSB"), ("USB", "USB"), ("LSB", "LSB"),
+                              ("am", "AM"), ("sam", "AM"), ("fm", "FM"), ("nfm", "FM"), ("NFM", "FM")] {
+            let rig = readyDriver()
+            rig.transport.serverSends(text: "modulation:1,cw;modulation:1,\(server);")
+            XCTAssertEqual(rig.reports.states.last?.rawMode, app, server)
+            XCTAssertEqual(rig.reports.states.last?.modeClass, .phone, server)
+            XCTAssertNil(RadioController.recordingModeReason(rawMode: rig.reports.states.last?.rawMode), server)
+        }
+    }
+
+    /// CW and the data modes are not phone. `dsb` is on AetherSDR's list
+    /// but no banked page says what it is, and the direct Flex connection's
+    /// banked list does not have it: left as the server names it, and
+    /// refused, on both connections. `wfm` is on no banked list.
+    func testNoOtherModeTheServerReportsIsAVoiceMode() {
+        for server in ["cw", "cwr", "digu", "digl", "rtty", "dsb", "wfm"] {
+            let rig = readyDriver()
+            rig.transport.serverSends(text: "modulation:1,usb;modulation:1,\(server);")
+            XCTAssertNotEqual(rig.reports.states.last?.modeClass, .phone, server)
+            XCTAssertNotNil(RadioController.recordingModeReason(rawMode: rig.reports.states.last?.rawMode),
+                            server)
+        }
+    }
+
     func testAnotherReceiversChangesDoNotPublish() {
         let rig = readyDriver()
         let before = rig.reports.states

@@ -1927,6 +1927,11 @@ What to expect:
   AetherSDR for it, and the questions still open until it is tried on
   the air, are under [RTTY with the built-in
   modem](#rtty-with-the-built-in-modem), *Over TCI*.
+- **Voice modes agree with the direct Flex connection.** A receiver in `usb`,
+  `lsb`, `am`, `sam`, `fm` or `nfm` is in a voice mode, where a recording
+  keys (`sam` logs as AM, `nfm` as FM); `cw`, `cwr`, the data modes, and
+  `dsb` or any other name not banked are not, and a recording is refused
+  there with the reason.
 
 For phone messages, in AetherSDR:
 
@@ -2815,7 +2820,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5438 unit tests**, none of which need hardware, a network or a microphone —
+**5440 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

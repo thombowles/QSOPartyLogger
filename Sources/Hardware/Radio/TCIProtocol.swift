@@ -146,10 +146,19 @@ enum TCIProtocol {
     /// mode this table has never heard of still shows as itself. The three
     /// data modes are all `RTTY` here; the driver keeps the server's own name
     /// beside it, for the sideband and the mark.
+    ///
+    /// The phone modes are the app's voice modes, so the recordings gate
+    /// reads them as the direct Flex connection reads the same radio's
+    /// (2026-12-17): `nfm` is FM, and AetherSDR's `sam` (its list,
+    /// `TciProtocol.cpp` 397; the radio's "Synchronous Amplitude
+    /// Modulation", flex_smartsdr_supported_modes.txt) is AM. `dsb` is on
+    /// that list with no banked meaning, and `wfm` on none: both pass
+    /// through, and are refused.
     static func appRawMode(tciName: String) -> String {
         switch tciName.lowercased() {
         case "cw", "cwr": "CW"
         case "fm", "nfm": "FM"
+        case "am", "sam": "AM"
         case "digu", "digl", "rtty": "RTTY"
         default: tciName.uppercased()
         }

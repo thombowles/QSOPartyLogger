@@ -133,6 +133,15 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   replacing them. **Nothing was captured from a running server or tried on the
   air** when this was written: the initial-state fixture is constructed from
   the cited source lines.
+- TCI voice modes (2026-12-17, for the recordings gate): the names are TCI
+  2.1's `MODULATION` / `MODULATIONS_LIST` examples (`AM`, `LSB`, `USB`, `FM`,
+  `NFM`) and AetherSDR's `modulations_list:usb,lsb,cw,cwr,am,sam,dsb,fm,nfm,digu,digl,rtty;`
+  (`TciProtocol.cpp` 397, [`tci_sources.md`](research/tci_sources.md)).
+  `usb`, `lsb`, `am`, `fm`, `nfm` and `sam` are voice modes — `sam` as AM,
+  read as the same radio's "Synchronous Amplitude Modulation"
+  ([`flex_smartsdr_supported_modes.txt`](research/flex_smartsdr_supported_modes.txt)),
+  so the direct Flex connection and TCI agree. `dsb` has no banked meaning
+  and `wfm` no banked source: both pass through, and are refused.
 
 - skeeter (NJQRP Skeeter Hunt): rules from W2LJ's blog page
   (w2lj.blogspot.com/p/njqrp-skeeter-hunt.html, the current 15th-Annual/2026

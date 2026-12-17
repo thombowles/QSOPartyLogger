@@ -122,7 +122,8 @@ final class TCIProtocolTests: XCTestCase {
         XCTAssertEqual(TCIProtocol.appRawMode(tciName: "digu"), "RTTY")
         XCTAssertEqual(TCIProtocol.appRawMode(tciName: "digl"), "RTTY")
         XCTAssertEqual(TCIProtocol.appRawMode(tciName: "rtty"), "RTTY")
-        XCTAssertEqual(TCIProtocol.appRawMode(tciName: "sam"), "SAM")
+        XCTAssertEqual(TCIProtocol.appRawMode(tciName: "sam"), "AM")
+        XCTAssertEqual(TCIProtocol.appRawMode(tciName: "dsb"), "DSB")
     }
 
     func testModeMapOut() {
