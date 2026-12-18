@@ -551,6 +551,17 @@ final class QMXProtocolTests: XCTestCase {
         XCTAssertLessThan(QRPLabsQMXDriver.rttyToneLevel, 1)
     }
 
+    /// Operating manual 1_04_004: in Digi mode the receive filter is "the
+    /// default 150-3200Hz wide filter used for Digital modes". The driver
+    /// states it, so the app shows the whole of it and finds the signals in
+    /// it — bench, 2026-12-18: "It's hard to dial in on a signal."
+    func testTheDigiPassbandIsStatedWholeAndHoldsTheTones() {
+        let (driver, _, _) = connected()
+        XCTAssertEqual(driver.rttyReceivePassbandHz, 150.0...3200.0)
+        XCTAssertTrue(QRPLabsQMXDriver.rttyReceivePassbandHz.contains(driver.rttyTones.mark))
+        XCTAssertTrue(QRPLabsQMXDriver.rttyReceivePassbandHz.contains(driver.rttyTones.space))
+    }
+
     /// Design 2026-12-09: "QMX: upper sideband, so the mark is the higher
     /// tone and mark = dial + mark tone". CAT manual, `TA`: "The actual
     /// transmission RF frequency is the USB Dial frequency plus the

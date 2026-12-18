@@ -336,6 +336,13 @@ final class QRPLabsQMXDriver: RadioDriver, TransmitControlCapable, RTTYTonesCapa
     static let rttyToneLevel = 0.95
     var rttyToneLevel: Double? { Self.rttyToneLevel }
 
+    /// In Digi mode the QMX's receive filter is fixed and wide — operating
+    /// manual 1_04_004: "the default 150-3200Hz wide filter used for Digital
+    /// modes" — its narrow filters are CW's alone, and it has no panadapter.
+    /// On the bench, 2026-12-18: "It's hard to dial in on a signal."
+    static let rttyReceivePassbandHz = 150.0...3200.0
+    var rttyReceivePassbandHz: ClosedRange<Double>? { Self.rttyReceivePassbandHz }
+
     var rttyDialRelation: RTTYDialRelation? {
         lock.withLock {
             lastMode == .fsk && lastSideband == .upper

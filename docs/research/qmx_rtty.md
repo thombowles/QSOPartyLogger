@@ -190,6 +190,18 @@ uncommitted fixes).** From the unified log and the operator's words.
   Digital modes"; the narrow filters are CW's, centred 500 to 950 Hz. No
   narrower filter for Digi mode is named in the manual or the CAT manual.
 
+**2026-12-18 (same radio).** Asked what was too wide, the operator: "It's
+hard to dial in on a signal." The log of that sitting has dozens of bursts
+of two to six characters with no call, and one Align refused ("no signal:
+the squelch is shut") — a signal more than 60 Hz off the markers, which is
+further than the decoder or Align reach, on a radio with only a knob to
+close the distance. The filter cannot be narrowed, so the driver now states
+it (`rttyReceivePassbandHz`, 150–3200 Hz, the manual's words above) and the
+app shows the whole of it with the RTTY signals in it found, and retunes to
+one by key or click. *Not yet tried on the radio:* whether the brackets land
+on real signals, whether a jump puts one on tune, and how the strip reads
+on a crowded band.
+
 None yet.
 
 **The bench that settles sending (design risk 10).** Dummy load on the QMX;

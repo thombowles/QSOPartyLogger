@@ -1432,6 +1432,12 @@ that E on the bench (2026-12-17), so for this radio the tones go at 95 % of
 full scale and the RTTY tab shows *95 %, set for this radio* where the level
 control would be. The Mac's own output volume for the QMX's sound card still
 counts: set it to full in Audio MIDI Setup. Output power is set on the radio.
+**Tuning one in:** in Digi mode the QMX's receive filter is fixed at
+150–3200 Hz (its narrow filters are CW's), and it has no panadapter, so the
+RTTY pane shows that whole passband with every RTTY signal in it bracketed:
+**⌥⌘↑ / ⌥⌘↓** step to the next one up or down the band, a click takes one,
+and **⇧⌘T** takes the nearest. The logger's frequency is the mark; the QMX's
+own display reads 2295 Hz lower, its dial.
 
 **FlexRadio 6000 / 8000** over TCP/IP (SmartSDR API, port 4992). Push-based
 slice status — no polling — with CW through the radio's CWX keyer,
@@ -2893,7 +2899,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5510 unit tests**, none of which need hardware, a network or a microphone —
+**5511 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
