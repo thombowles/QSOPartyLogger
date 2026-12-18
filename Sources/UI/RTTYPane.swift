@@ -218,6 +218,17 @@ struct RTTYPane: View {
     /// table's floor when the window is at its smallest.
     static let textHeight: CGFloat = 96
 
+    /// The wide strip, where the radio states its passband.
+    private var passbandStrip: RTTYPassbandView? {
+        guard store.hasTuning, let passband = store.passband else { return nil }
+        return RTTYPassbandView(levels: store.passbandLevels, signals: store.signals, tones: store.tones,
+                                passband: passband, runsUp: Self.runsUp(radio.rttyMarkRelation)) { [store, radio] hz in
+            if case .tuned = radio.jumpRTTY(toAudioHz: hz, signals: store.signals, tones: store.tones) {
+                store.passbandMoved()
+            }
+        }
+    }
+
     /// Whether the wide strip draws low audio on the left: it draws up the
     /// band to the right, so on lower sideband the audio is drawn reversed.
     /// Upper sideband's way where the radio does not say.
@@ -227,18 +238,21 @@ struct RTTYPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            RTTYPaneHeader(store: store, radio: radio)
             // A radio with wide audio and no panadapter: the whole of what
-            // it passes, to tune by.
-            if store.hasTuning, let passband = store.passband {
-                RTTYPassbandView(levels: store.passbandLevels, signals: store.signals, tones: store.tones,
-                                 passband: passband, runsUp: Self.runsUp(radio.rttyMarkRelation)) { hz in
-                    if case .tuned = radio.jumpRTTY(toAudioHz: hz, signals: store.signals, tones: store.tones) {
-                        store.passbandMoved()
+            // it passes, to tune by — in the header's own row where the
+            // window is wide enough for it, in a row of its own where not.
+            if let strip = passbandStrip {
+                ViewThatFits(in: .horizontal) {
+                    RTTYPaneHeader(store: store, radio: radio, inlineStrip: strip)
+                    VStack(alignment: .leading, spacing: 4) {
+                        RTTYPaneHeader(store: store, radio: radio)
+                        strip
+                            .frame(height: RTTYPassbandView.height)
+                            .help(RTTYPassbandView.helpText)
                     }
                 }
-                .frame(height: RTTYPassbandView.height)
-                .help(RTTYPassbandView.helpText)
+            } else {
+                RTTYPaneHeader(store: store, radio: radio)
             }
             RTTYTextView(store: store, status: status, onWord: onWord)
                 .frame(minHeight: 0, idealHeight: Self.textHeight, maxHeight: Self.textHeight)
@@ -256,6 +270,9 @@ struct RTTYPane: View {
 struct RTTYPaneHeader: View {
     let store: RTTYStore
     let radio: RadioController
+    /// The whole passband, drawn in this row between the mode and the
+    /// tuning display — where the pane found the row wide enough for it.
+    var inlineStrip: RTTYPassbandView?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -265,7 +282,15 @@ struct RTTYPaneHeader: View {
                 .help("The mark — the frequency logged and spotted in RTTY")
             Text("RTTY")
                 .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
+            if let inlineStrip {
+                inlineStrip
+                    .frame(minWidth: RTTYPassbandView.inlineMinWidth, idealWidth: RTTYPassbandView.inlineMinWidth,
+                           maxWidth: .infinity)
+                    .frame(height: RTTYPassbandView.inlineHeight)
+                    .help(RTTYPassbandView.helpText)
+            } else {
+                Spacer(minLength: 8)
+            }
             // A radio's own modem hands over text and no audio: no tuning.
             if store.hasTuning {
                 RTTYTuningView(spectrum: store.spectrum, tones: store.tones)
@@ -366,8 +391,22 @@ struct RTTYPassbandView: View {
     var onPick: (Double) -> Void = { _ in }
 
     static let height: CGFloat = 30
-    /// The range drawn below the peak.
-    static let rangeDB: Float = 45
+    /// In the header's row: its height there, and the least width worth
+    /// drawing 3 kHz in — narrower than this and it takes a row of its own.
+    static let inlineHeight: CGFloat = 22
+    static let inlineMinWidth: CGFloat = 360
+    /// The passband's floor is drawn this far above the bottom, and a
+    /// signal this far over the floor reaches the top (a stronger one
+    /// raises the top with it): noise is a low line, signals stand on it.
+    static let floorMarginDB: Float = 3
+    static let fullScaleDB: Float = 25
+
+    /// The levels drawn at the bottom and the top of the strip.
+    static func scale(for levels: [Float]) -> (bottom: Float, top: Float) {
+        guard !levels.isEmpty else { return (0, 1) }
+        let floor = levels.sorted()[levels.count / 2]
+        return (floor - floorMarginDB, max(levels.max() ?? floor, floor + fullScaleDB))
+    }
     /// The band along the top that holds the signals' brackets.
     static let bracketBand: CGFloat = 6
     static let helpText = "Everything the radio hears. A bracket marks an RTTY signal: click it, or press ⌥⌘↑ / ⌥⌘↓ "
@@ -418,10 +457,10 @@ struct RTTYPassbandView: View {
         let n = levels.count
         if n > 0 {
             let width = size.width / CGFloat(n)
-            let peak = levels.max() ?? 0
+            let (bottom, top) = Self.scale(for: levels)
             let room = size.height - Self.bracketBand
             for (i, level) in levels.enumerated() {
-                let share = CGFloat(max(0, min(1, (level - (peak - Self.rangeDB)) / Self.rangeDB)))
+                let share = CGFloat(max(0, min(1, (level - bottom) / (top - bottom))))
                 let column = runsUp ? i : n - 1 - i
                 let bar = CGRect(x: CGFloat(column) * width, y: size.height - share * room,
                                  width: max(1, width), height: share * room)

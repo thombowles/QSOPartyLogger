@@ -592,8 +592,10 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   three kilohertz of audio, is the hard part ("It's hard to dial in on a
   signal", on the bench, 2026-12-18). Where the radio's driver states the
   audio it passes in its RTTY mode — wide, fixed, and no panadapter to tune
-  by — the pane shows all of it in a strip under the header: up the band to
-  the right, the two markers where the decoder listens, and a green bracket
+  by — the pane shows all of it in a strip in the header's own row (in a row
+  under it where the window is too narrow for that), scaled from the
+  passband's floor so noise is a low line and a signal stands on it: up the
+  band to the right, the two markers where the decoder listens, and a green bracket
   over every RTTY signal the app finds (two tones the shift apart, each 8 dB
   over the passband's floor, with a dip between; the mean of the last
   second, so a signal that stops is gone a second later). **⌥⌘↑ / ⌥⌘↓**
@@ -2899,7 +2901,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5511 unit tests**, none of which need hardware, a network or a microphone —
+**5512 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

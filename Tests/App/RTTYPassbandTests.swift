@@ -358,6 +358,21 @@ final class RTTYPassbandTests: XCTestCase {
         XCTAssertTrue(RTTYPane.runsUp(nil))
     }
 
+    /// Noise is a low line and a signal stands on it: the floor (the median
+    /// column) is drawn a little above the bottom, 25 dB over it is the
+    /// top, and a stronger signal raises the top with it.
+    func testTheStripIsScaledFromItsFloor() {
+        var levels = [Float](repeating: -80, count: 100)
+        var scale = RTTYPassbandView.scale(for: levels)
+        XCTAssertEqual(scale.bottom, -83)
+        XCTAssertEqual(scale.top, -55)
+        levels[40] = -20
+        scale = RTTYPassbandView.scale(for: levels)
+        XCTAssertEqual(scale.bottom, -83)
+        XCTAssertEqual(scale.top, -20)
+        XCTAssertEqual(RTTYPassbandView.scale(for: []).top, 1)
+    }
+
     func testTheStripSaysHowManySignalsItFound() {
         XCTAssertEqual(RTTYPassbandView.accessibilityValue([]), "No RTTY signal found")
         XCTAssertEqual(RTTYPassbandView.accessibilityValue([at(900)]), "1 RTTY signal found")
@@ -381,8 +396,10 @@ final class RTTYPassbandTests: XCTestCase {
         func pane(_ store: RTTYStore) -> RTTYPane {
             RTTYPane(store: store, radio: RadioController(), status: { _ in .unworked })
         }
-        XCTAssertEqual(minimum(of: pane(wide)).height - minimum(of: pane(plain)).height,
-                       RTTYPassbandView.height + 4, accuracy: 0.5, "the strip and its spacing")
+        // In its own row at most — in the header's row where that is wide
+        // enough, and then the pane is a few points taller, not a row.
+        XCTAssertLessThanOrEqual(minimum(of: pane(wide)).height - minimum(of: pane(plain)).height,
+                                 RTTYPassbandView.height + 4.5, "the strip and its spacing")
         XCTAssertLessThanOrEqual(minimum(of: pane(wide)).width, 560 - 24)
         let window = minimum(of: MainView(document: LogDocument(), rttyStore: wide))
         XCTAssertLessThanOrEqual(window.width, 560, "minimum with the strip \(window)")
