@@ -1699,6 +1699,15 @@ extension RadioController {
         String(text.filter { Baudot.unsendable(in: String($0)).isEmpty }).uppercased()
     }
 
+    /// The tones' level the connected radio states for itself
+    /// (`RTTYTonesCapable.rttyToneLevel`), which then stands in for the
+    /// operator's; nil when the operator's level is the one used.
+    var rttyRadioLevel: Double? {
+        guard isConnected, let level = (driver as? any RTTYTonesCapable)?.rttyToneLevel,
+              level.isFinite else { return nil }
+        return min(1, max(0, level))
+    }
+
     /// Send `text` as RTTY. With a message already on the air it waits, and
     /// starts on that message's real end; one message waits at most, and a
     /// newer one replaces it. Not ready, or nothing in `text` RTTY can carry:
@@ -1712,7 +1721,7 @@ extension RadioController {
             RTTYStore.log.notice("send refused: nothing in it RTTY can carry (\(text.count, privacy: .public) characters)")
             return
         }
-        let level = AppSettings.boundedRTTYLevel(settings.rttyLevel)
+        let level = rttyRadioLevel ?? AppSettings.boundedRTTYLevel(settings.rttyLevel)
         let out = RTTYSoundCardOut(deviceUID: settings.voiceOutputDeviceUID, ptt: settings.voicePTT,
                                    leadMs: settings.voicePTTLeadMs)
         observeTerminationIfNeeded()
@@ -1778,7 +1787,9 @@ extension RadioController {
     private func startRTTY(_ text: String, level: Double, out: RTTYSoundCardOut) -> Bool {
         if rttyUsesRadioModem { return startRTTYOnTheRadiosModem(text) }
         guard let tones = (driver as? any RTTYTonesCapable)?.rttyTones else { return false }
-        let gain = Float(AppSettings.boundedRTTYLevel(level))
+        // Bounded where it was chosen (`sendRTTY`): the operator's level to
+        // its range, a radio's own to full scale.
+        let gain = Float(min(1, max(0, level.isFinite ? level : 0)))
         let clipRate = streamer?.transmitSampleRate ?? AudioFileIO.recordingSampleRate
         let clip = RTTYSender.clip(for: text, sampleRate: clipRate, tones: tones).scaled(by: gain)
         guard !clip.isEmpty else { return false }

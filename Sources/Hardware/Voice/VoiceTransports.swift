@@ -163,11 +163,18 @@ protocol RTTYTonesCapable: RadioDriver {
     /// is that road's). Additive: the default is nil, so a driver that says
     /// nothing sends as before.
     var rttySendRefusal: String? { get }
+    /// The tones' peak this radio must be given, as a share of full scale —
+    /// for a radio that reads the tones' frequency from its sound card and
+    /// keys on their level, where the operator's level (held to half of full
+    /// scale, for a transmitter that is driven by it) would never key it.
+    /// nil, the default, is every other radio: the operator's level is used.
+    var rttyToneLevel: Double? { get }
 }
 
 extension RTTYTonesCapable {
     var rttyUnreadyReason: String? { nil }
     var rttySendRefusal: String? { nil }
+    var rttyToneLevel: Double? { nil }
 }
 
 /// A radio whose own modem takes text over CAT, sends it as RTTY itself, and

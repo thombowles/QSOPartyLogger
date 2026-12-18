@@ -21,6 +21,7 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
         var rttyDialRelation: RTTYDialRelation? = .markBelowDial(hz: 2125)
         var rttyTones = RTTYTones.lowerSideband
         var rttySendRefusal: String?
+        var rttyToneLevel: Double?
         private var _keys: [Bool] = []
         var keys: [Bool] { lock.withLock { _keys } }
         func start(transport: any SerialTransport) {}
@@ -230,6 +231,27 @@ final class RadioControllerRTTYSoundCardTests: XCTestCase {
     }
 
     // MARK: Sending
+
+    /// A radio that keys on the tones' level is given the level it states,
+    /// not the operator's — whose range stops at half of full scale, below
+    /// what such a radio keys at (a QMX flashed its "E", 2026-12-17).
+    func testARadioThatStatesItsLevelIsSentThatLevel() throws {
+        let driver = CATDriver()
+        driver.rttyToneLevel = 0.9
+        let r = rig(driver)
+        XCTAssertEqual(r.radio.rttyRadioLevel, 0.9)
+        r.radio.sendRTTY("CQ TEST KE5CW", settings: r.settings)
+        let play = try XCTUnwrap(r.players.last?.plays.first)
+        XCTAssertEqual(play.audio, RTTYSender.clip(for: "CQ TEST KE5CW", sampleRate: 48_000, tones: .lowerSideband)
+            .scaled(by: 0.9))
+        XCTAssertEqual(RTTYSendControls.radioLevelText(0.9), "90 %, set for this radio")
+    }
+
+    /// Every other radio: the operator's level, as before.
+    func testARadioThatStatesNoLevelHasNone() {
+        XCTAssertNil((VOXOnlyDriver() as any RTTYTonesCapable).rttyToneLevel)
+        XCTAssertNil(rig().radio.rttyRadioLevel)
+    }
 
     func testASendPlaysTonesAtTheDevicesRateAndKeysOverCAT() throws {
         let driver = CATDriver()

@@ -267,6 +267,12 @@ struct RTTYSendControls: View {
         AppSettings.boundedRTTYLevel(Double(percent) / 100)
     }
 
+    /// What stands where the level control would, on a radio that states
+    /// its own level.
+    nonisolated static func radioLevelText(_ level: Double) -> String {
+        "\(Int((level * 100).rounded())) %, set for this radio"
+    }
+
     private var percentBinding: Binding<Int> {
         Binding(
             get: { Self.percent(settings.rttyLevel) },
@@ -279,22 +285,31 @@ struct RTTYSendControls: View {
         HStack(spacing: 8) {
             Text("RTTY level")
                 .font(.callout)
-            Slider(value: $settings.rttyLevel, in: AppSettings.rttyLevelRange)
-                .frame(width: 120)
-                .accessibilityLabel("RTTY level")
-                .help("The tones' peak, as a share of full scale, up to half. Set it, and the radio's own "
-                      + "transmit level, for no ALC with full power out")
-            // The keyboard's way to the level: Tab reaches this field from the
-            // F-key fields, with or without Full Keyboard Access.
-            HStack(spacing: 2) {
-                TextField("", value: percentBinding, format: .number)
+            if let fixed = radio.rttyRadioLevel {
+                // The radio states the level it must be given: nothing to set.
+                Text(Self.radioLevelText(fixed))
                     .font(.callout.monospacedDigit())
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 34)
-                    .accessibilityLabel("RTTY level in percent")
-                    .help("The level in percent, 0 to 50 — Tab here, type it, and Tab on")
-                Text("%")
-                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .help("This radio keys on the tones' level, so they are sent at the level it needs. "
+                          + "Set the Mac's output volume for the radio's sound card to full")
+            } else {
+                Slider(value: $settings.rttyLevel, in: AppSettings.rttyLevelRange)
+                    .frame(width: 120)
+                    .accessibilityLabel("RTTY level")
+                    .help("The tones' peak, as a share of full scale, up to half. Set it, and the radio's own "
+                          + "transmit level, for no ALC with full power out")
+                // The keyboard's way to the level: Tab reaches this field from
+                // the F-key fields, with or without Full Keyboard Access.
+                HStack(spacing: 2) {
+                    TextField("", value: percentBinding, format: .number)
+                        .font(.callout.monospacedDigit())
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 34)
+                        .accessibilityLabel("RTTY level in percent")
+                        .help("The level in percent, 0 to 50 — Tab here, type it, and Tab on")
+                    Text("%")
+                        .font(.callout)
+                }
             }
             Button("Send a test") {
                 radio.sendRTTY(RadioController.rttyTestText(myCall: myCall), settings: settings)
