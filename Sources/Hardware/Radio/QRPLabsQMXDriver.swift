@@ -325,6 +325,17 @@ final class QRPLabsQMXDriver: RadioDriver, TransmitControlCapable, RTTYTonesCapa
 
     var rttyTones: RTTYTones { Self.rttyUpperTones }
 
+    /// In Digi mode the QMX keys on the level of the audio from the PC and
+    /// reads only its frequency: operating manual 1_04_004, Digi menu, "Rise
+    /// threshold … 80 … a percentage signal level of maximum, above which the
+    /// transmitter will be keyed down", and the display's flashing 'E' "in
+    /// digital mode, that the PC volume is insufficient". Tones at the
+    /// operator's level — half of full scale at most — flashed that 'E' and
+    /// keyed nothing on the bench, 2026-12-17. One tone at a time, so 95 %
+    /// of full scale clips nothing; the RF level is the radio's, not this.
+    static let rttyToneLevel = 0.95
+    var rttyToneLevel: Double? { Self.rttyToneLevel }
+
     var rttyDialRelation: RTTYDialRelation? {
         lock.withLock {
             lastMode == .fsk && lastSideband == .upper

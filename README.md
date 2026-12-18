@@ -1401,6 +1401,14 @@ print (garbled, or nothing), the QMX's Digi menu settings, and the RTTY
 level, into [`docs/research/qmx_rtty.md`](docs/research/qmx_rtty.md)'s bench
 record, and the app goes back to refusing tones for this radio in a commit
 of its own. What rests on what, and what is still open, is in that file.
+**The level is the radio's, not yours:** in Digi mode a QMX keys on the level
+of the audio it is fed (Digi menu › Rise threshold, 80 % of maximum by
+default) and flashes an **E** on its display when "the PC volume is
+insufficient". The RTTY level stops at 50 %, which keyed nothing and flashed
+that E on the bench (2026-12-17), so for this radio the tones go at 95 % of
+full scale and the RTTY tab shows *95 %, set for this radio* where the level
+control would be. The Mac's own output volume for the QMX's sound card still
+counts: set it to full in Audio MIDI Setup. Output power is set on the radio.
 
 **FlexRadio 6000 / 8000** over TCP/IP (SmartSDR API, port 4992). Push-based
 slice status — no polling — with CW through the radio's CWX keyer,
@@ -2862,7 +2870,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5463 unit tests**, none of which need hardware, a network or a microphone —
+**5464 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

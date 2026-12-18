@@ -540,6 +540,17 @@ final class QMXProtocolTests: XCTestCase {
         for _ in 0..<100 where !condition() { Thread.sleep(forTimeInterval: 0.01) }
     }
 
+    /// Manual 1_04_004: Rise threshold 80 % of maximum keys the transmitter,
+    /// and a flashing 'E' says the PC volume is insufficient — seen at the
+    /// operator's 50 %, 2026-12-17. The driver states a level above the
+    /// threshold, below full scale.
+    func testTheTonesLevelIsAboveTheRiseThreshold() {
+        let (driver, _, _) = connected()
+        XCTAssertEqual(driver.rttyToneLevel, 0.95)
+        XCTAssertGreaterThan(QRPLabsQMXDriver.rttyToneLevel, 0.80)
+        XCTAssertLessThan(QRPLabsQMXDriver.rttyToneLevel, 1)
+    }
+
     /// Design 2026-12-09: "QMX: upper sideband, so the mark is the higher
     /// tone and mark = dial + mark tone". CAT manual, `TA`: "The actual
     /// transmission RF frequency is the USB Dial frequency plus the

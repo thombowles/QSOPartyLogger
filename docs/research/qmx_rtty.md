@@ -148,6 +148,48 @@ In the app:
 
 ## Bench record
 
+**2026-12-17, first try (KE5CW's QMX, trial build at ebe166e).** Read from
+the app's unified log (`rtty` category) and the operator's report.
+
+- `Q1;` was answered and `IF` mode 6 read as Digi: the pane showed and the
+  send was allowed (open questions 1 and 6 hold so far; the reply's bytes
+  were not captured).
+- **Send:** 17 characters, 4.62 s of tones at 48 000 Hz, level 0.50 (the
+  operator's level control's top), `TX;` … `RX;`. The radio's display
+  flashed **E** — operating manual 1_04_004: "A Flashing inverted/normal ‘E’
+  indicates in digital mode, that the PC volume is insufficient" — and the
+  Digi menu's Rise threshold is "80 … a percentage signal level of maximum,
+  above which the transmitter will be keyed down". Nothing was decoded
+  anywhere; whether RF left the radio was not measured. *Change:* the driver
+  states `rttyToneLevel` 0.95 and the app sends at it. Whether 95 % clears
+  the E is the next try; the Mac's output volume for the device was not read.
+- **Receive:** the capture opened at 48 000 Hz, and about 80 ms later the
+  engine posted a configuration change and stopped; reopened three times in
+  a row the same way, then *could not be opened*, every ten seconds (39
+  times). *Change:* the same engine is started again in place. Whether that
+  settles on this device is the next try.
+
+**2026-12-17, second and third tries (same radio, trial builds on the
+uncommitted fixes).** From the unified log and the operator's words.
+
+- **Receive settled:** opened at 48 000 Hz, one configuration change 80–136 ms
+  later, "started again in place", then `receiving` with no further change —
+  twice, on two launches.
+- **Send at 0.95:** `send: 14 characters, 3.80 s of tones at 48000 Hz, level
+  0.95, through a sound card`, started and finished. The operator: "It
+  works". (The try before it still went at 0.50 — a second bound in the send
+  path — and still flashed E.) *Not recorded:* what decoded it, if anything
+  but the radio's own display and power reading; the second-receiver
+  `RYRYRYRY` decode this file's bench asks for is still to be written down.
+- The Mac reported the device's two output channels muted
+  (`kAudioDevicePropertyMute` = 1) before and after the send that worked, so
+  that reading does not mean silence on this device.
+- **Receive filter:** the operator finds it too wide. Operating manual
+  1_04_004, CW passband: "The “None” option disables the CW filter completely
+  and the audio filter remains the default 150-3200Hz wide filter used for
+  Digital modes"; the narrow filters are CW's, centred 500 to 950 Hz. No
+  narrower filter for Digi mode is named in the manual or the CAT manual.
+
 None yet.
 
 **The bench that settles sending (design risk 10).** Dummy load on the QMX;
@@ -156,7 +198,9 @@ RTTY at 45.45 baud, 170 Hz shift, on the QMX's transmit frequency.
 
 1. QMX in Digi mode, Digi menu › Sideband USB, VOX OFF, IQ Mode off, low
    power. App connected, PTT *Radio command*, **Radio audio out** and **Radio
-   audio in** both the QMX's sound card, RTTY level 25 %.
+   audio in** both the QMX's sound card. The level is the driver's (95 % of
+   full scale, bench record below); the Mac's output volume for the QMX's
+   sound card at full.
 2. Type `RTTY`; the RTTY pane shows, the frequency it shows is the dial plus
    2295 Hz. Set the second receiver's mark there (or its dial so its decoder
    sees 2295 / 2125 Hz with the mark higher).
