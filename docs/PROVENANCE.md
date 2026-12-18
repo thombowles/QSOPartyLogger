@@ -1708,6 +1708,38 @@ Open, and named in the note with the bench steps that settle each one:
   deadline runs from the first packet (the K3 review's K2); a first packet
   that never goes fails with what the radio said.
 
+## Radio protocols — KX3 / KX2 RTTY, this app's tones in AFSK A (2026-12-18)
+
+`ElecraftKXDriver` also conforms to `RTTYTonesCapable`: a second road beside
+the radio's own modem, chosen by the operator and never fallen back to. The
+radio is in DATA, sub-mode AFSK A, heard at its PHONES jack and sent tones at
+its MIC jack through a sound card, keyed by `TX;`/`RX;`. Every fact and open
+question is in [`kx_rtty.md`](research/kx_rtty.md) (**verified: partial**;
+untried on a radio).
+
+- **Programmer's Reference, Rev. G5**: `DT` "1 (AFSK A)" after `MD6;`; `TX`
+  "Applies to all modes except direct data, i.e. FSK-D and PSK-D".
+- **KX2 Owner's Manual, Rev. B2**, and **KX3 Owner's Manual, Rev. C5** — the
+  same two PDFs fetched 2026-12-17; further passages sliced from them on
+  2026-12-18 by `gen_rtty_manual_excerpts.py` into
+  [`kx2_owners_b2_data_excerpts.txt`](research/kx2_owners_b2_data_excerpts.txt)
+  and [`kx3_owners_c5_data_excerpts.txt`](research/kx3_owners_c5_data_excerpts.txt):
+  - "For audio-based RTTY, you can also use AFSK A mode … The VFO is tuned
+    to the mark frequency. Lower sideband is the default."
+  - `MENU:ALT MD`: "AFSK A and FSK D use LSB. ALT selects the other sideband
+    (data reverse)".
+  - `MENU:PITCH`: "In FSK-D mode (RTTY), the mark tone is 915 Hz (fixed)".
+  - `MENU:VOX MD` and the alert *CONNECT DATA IN TO MIC JACK*.
+  - KX3 C5, PITCH: "Mark or center pitch is shown in some data modes."
+
+Open, and named in the note with the bench steps that settle each:
+
+- The AFSK A mark tone. The app's tones are 915 / 1085 Hz, **inferred** from
+  FSK D's stated 915 Hz and "Like FSK D, AFSK A provides a dual-passband
+  RTTY filter"; no banked source states it for AFSK A.
+- The receive level at the PHONES jack, which follows the AF gain knob.
+- Whether `TX;` keys the radio in AFSK A with VOX off for data.
+
 ## Radio protocols — QMX RTTY, heard (2026-12-17)
 
 `QRPLabsQMXDriver` states RTTY tones and is heard through the QMX's own USB

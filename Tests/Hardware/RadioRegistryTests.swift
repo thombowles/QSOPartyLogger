@@ -132,13 +132,14 @@ final class RadioRegistryTests: XCTestCase {
     /// app their receive audio — the Flex, over its own `dax_rx` stream, and a
     /// radio behind a TCI server, over TCI's audio stream. Those two state
     /// their RTTY tones and dial relation, and so do two heard through a sound
-    /// card: the K3 in AFSK A, and the QMX in Digi mode. The task that gives
-    /// another radio either changes this expectation for that radio alone.
+    /// card: the K3 and the KX3 / KX2 in AFSK A, and the QMX in Digi mode. The
+    /// task that gives another radio either changes this expectation for
+    /// that radio alone.
     func testWhichRadiosReceiveAudioAndWhichStateRTTYTones() {
         let receiving = RadioRegistry.all.filter { $0.makeDriver() is any ReceiveAudioCapable }.map(\.id)
         XCTAssertEqual(receiving, ["flex-6000", "tci"])
         let stating = RadioRegistry.all.filter { $0.makeDriver() is any RTTYTonesCapable }.map(\.id)
-        XCTAssertEqual(stating, ["elecraft-k3", "qrplabs-qmx", "flex-6000", "tci"])
+        XCTAssertEqual(stating, ["elecraft-k3", "elecraft-kx", "qrplabs-qmx", "flex-6000", "tci"])
     }
 
     /// A radio's own modem — text over CAT, sent and read by the radio — is

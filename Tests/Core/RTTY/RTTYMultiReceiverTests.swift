@@ -86,6 +86,28 @@ final class RTTYMultiReceiverTests: XCTestCase {
         }
     }
 
+    /// Tones low in the audio — a mark at 915 Hz with the space 170 Hz above
+    /// it, where a radio's own RTTY filter may sit — are sent and read back
+    /// as the usual pair is, at either rate, and are not read by a receiver
+    /// told the usual pair.
+    func testTonesLowInTheAudioAreSentAndReadBack() {
+        let low = RTTYTones(mark: 915, space: 1085)
+        let over = "CQ RU K5ZD K5ZD CQ"
+        for sampleRate in [24_000.0, 48_000.0] {
+            let clip = RTTYSender.clip(for: over, sampleRate: sampleRate, tones: low).samples
+            let receiver = RTTYMultiReceiver(sampleRate: sampleRate, tones: low)
+            let collector = Collector()
+            collector.take(receiver.process(clip))
+            collector.take(receiver.process([Float](repeating: 0, count: Int(2 * sampleRate))))
+            XCTAssertEqual(collector.list.map { trimmed($0.text) }, [over], "rate \(sampleRate)")
+            let usual = RTTYMultiReceiver(sampleRate: sampleRate, tones: .lowerSideband)
+            let wrong = Collector()
+            wrong.take(usual.process(clip))
+            wrong.take(usual.process([Float](repeating: 0, count: Int(2 * sampleRate))))
+            XCTAssertFalse(wrong.list.map { trimmed($0.text) }.contains(over), "rate \(sampleRate)")
+        }
+    }
+
     func testTwoTransmissionsTwoSecondsApartAreTwoBursts() {
         let receiver = RTTYMultiReceiver(sampleRate: rate)
         let collector = Collector()

@@ -1,4 +1,4 @@
-# KX3 / KX2 RTTY: the radio's own modem over CAT
+# KX3 / KX2 RTTY: the radio's own modem over CAT, and this app's tones
 
 **verified: partial.** The bytes come from the Programmer's Reference. The
 radio settings come from the owner's manuals. Nothing here has been tried on
@@ -47,8 +47,10 @@ Written 2026-12-17 for `ElecraftKXDriver`'s `TextModemCapable` conformance.
 | The mark is the dial | `.markIsDial(audio: nil)` in FSK D | **Inference.** This is open question 6 |
 
 The modem is never chosen as a fallback, and connecting writes nothing for it:
-no mode, no `DT`, no `TB`, no `KY` packet and no `TX`. The radio has one RTTY
-road, so `selectTextModem` changes nothing.
+no mode, no `DT`, no `TB`, no `KY` packet and no `TX`. Since 2026-12-18 the
+radio has a second road, this app's tones in AFSK A (the section after the
+bench steps); `selectTextModem` decides which sub-mode `RTTY` selects, and
+writes nothing itself.
 
 ## OPEN QUESTIONS
 
@@ -203,3 +205,68 @@ Each step settles one open question:
     the five come back `?;` while it sends. If `IF`, `DT` or `KY` do, also
     send a 60-character message from the app and note whether it goes out
     whole or in pieces, with drops between them.
+
+## This app's modem: tones in AFSK A (2026-12-18)
+
+Added 2026-12-18 for `ElecraftKXDriver`'s `RTTYTonesCapable` conformance,
+after the operator's KX2 bench of the radio's own modem ("it shows decoeded
+text and the messages were sent to the kx2 via cat") and his asking for an
+audio road beside it. **verified: partial**: nothing below has been tried on
+a radio.
+
+Sources are the ones above. The owner's-manual passages added for this road
+are in the same two excerpt files, sliced by the same generator: KX2 B2
+`MENU:ALT MD`, `MENU:PITCH`, `MENU:VOX MD` and the *CONNECT DATA IN TO MIC
+JACK* alert; KX3 C5 `PITCH`.
+
+| Behaviour | Bytes | Source |
+| --- | --- | --- |
+| The road is the operator's choice; the radio's own modem is the default | none: choosing writes nothing | Article 11 as amended 2026-12-09: chosen, never fallen back to. The default matches the K3's |
+| `RTTY` on this road selects DATA, then AFSK A | `MD6;DT1;` | G5 `DT`: "1 (AFSK A)", "Use DT only when the transceiver is in DATA mode". KX2 B2: "For audio-based RTTY, you can also use AFSK A mode" |
+| The frequency shown is the mark, on the lower sideband | `.markIsDial(audio: .lower)` while `IF` reads mode 6 and `DT;` answers 1 | KX2 B2 and KX3 C5: "The VFO is tuned to the mark frequency. Lower sideband is the default." KX2 B2 `MENU:ALT MD`: "AFSK A and FSK D use LSB" |
+| The tones are mark 915 Hz, space 1085 Hz | — | **Inference; question 13.** KX2 B2 `MENU:PITCH`: "In FSK-D mode (RTTY), the mark tone is 915 Hz (fixed)"; "Like FSK D, AFSK A provides a dual-passband RTTY filter"; "The KX2 uses a 170 Hz shift". On the lower sideband the mark, the higher radio frequency, is the lower audio tone |
+| Keyed over CAT | `TX;` before the tones, `RX;` after, as for a recording | G5 `TX`: "Applies to all modes except direct data, i.e. FSK-D and PSK-D". KX2 B2 `MENU:VOX MD`: "If VOX is OFF, transmit must be started by tapping XMIT (otherwise known as PTT …)"; "In audio data modes, VOX starts transmit when a computer connected to the mic jack outputs an audio signal" — VOX is the operator's other choice, in the app's PTT picker |
+| Withheld in FSK D, PSK D, DATA A, and before `DT` answers | *This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it.* | G5 `TX`, as above: tones would be played into a radio in receive. KX2 B2: DATA A's "Upper sideband is the default", and nothing says its dial is the mark |
+| Withheld in DATA-REV | *The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select DATA again, or set MENU:ALT MD back to normal on the radio.* | KX2 B2 `MENU:ALT MD`: "ALT selects the other sideband (data reverse) for the current data submode, turning on the REV icon". Whether that reads as `IF` mode 9 is question 8 |
+| No wide passband is stated, and no level of the radio's own | — | AFSK A's receive filter is the radio's "dual-passband RTTY filter"; the transmitter is driven by the tones' level ("adjust MIC gain for no more than 4 to 5 bars of ALC indication") |
+| The radio's own modem is still FSK D alone | no `KY` text in AFSK A, on either road | as above |
+| The audio | computer out to the **MIC** jack, **PHONES** jack to computer in | KX2 B2: "Connect your computer's line-audio output to the MIC jack. Connect the KX2's PHONES jack to your computer's line-audio input"; alert *CONNECT DATA IN TO MIC JACK*: "an external audio source must be plugged into the mic jack. This disconnects the internal mic." |
+
+`DIGI` (a linked program) is still `MD6;` alone, so after RTTY on this road
+the radio stays in AFSK A until the operator, or the program's own setup,
+selects DATA A. That is as it was for FSK D; the K3 driver forces DATA A, and
+whether the KX should is the operator's to decide.
+
+### Open, for this road
+
+13. **The AFSK A mark tone.** The manuals give 915 Hz for FSK D only. The
+    app's tones are 915 / 1085 Hz on the inference that AFSK A's filter is
+    FSK D's. If the radio's mark is elsewhere, the app decodes nothing where
+    the radio's own decode reads, and its tones go out off the dial by the
+    difference. The radio can say: "Mark or center pitch is shown in some
+    data modes" (KX3 C5, PITCH). Bench step A.
+14. **The receive level at the PHONES jack.** It follows the AF gain knob;
+    the manuals give no fixed-level output on a KX2. Bench step B.
+15. **Whether `TX;` keys the radio in AFSK A with `MENU:VOX MD` off for
+    data**, as G5 says it should. Bench step C.
+
+### KX2 bench for this road (dummy load; the operator's word)
+
+Wiring: the Digirig's audio out to the KX2's **MIC** jack, the KX2's
+**PHONES** jack to the Digirig's audio in, and the CAT cable on ACC as
+before. In the app: Messages, RTTY tab, **RTTY is sent and read by** *This
+app's modem* (`⌥⌘O`), the Digirig as **Radio audio in** and **Radio audio
+out**, **PTT** on *Radio command*. Type `RTTY`: the app sends `MD6;DT1;`.
+
+A. **Question 13.** With the radio showing AFSK A, press **PITCH** (hold
+   KYR) and note the mark it shows. Then hold **TEXT** and tune an RTTY
+   signal until the radio's own decode reads; note whether the app's pane
+   reads the same text at the same dial, with the tuning display's two peaks
+   on its markers.
+B. **Question 14.** Note the AF gain setting at which the pane's level sits
+   mid-scale, and whether the decode holds as the knob moves.
+C. **Question 15.** Into the dummy load at 5 W or less ("5.0 watts or lower
+   is recommended in all data modes"), send the test (`⌥⌘T`), then F1. Note
+   whether the radio keys and unkeys with the message, and set MIC gain for
+   "no more than 4 to 5 bars of ALC indication". Have a second receiver read
+   it, and note the frequency it reads the mark at against the dial.

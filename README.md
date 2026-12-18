@@ -874,9 +874,9 @@ goes to the log.
 **Through the radio's own modem.** A radio whose own modem takes text over
 CAT, sends it as RTTY itself and hands back what it reads is sent the text: no
 tones, no output device, no level, no PTT — the radio keys itself. (The KX3 / KX2 is the first radio wired this way —
-see *Elecraft KX3 / KX2* under radios — and the K3 / K3S the second, beside
-the app's tones — see *RTTY through a K3*; each other radio comes in its own
-commit.) What goes is what the
+see *Elecraft KX3 / KX2* under radios — and the K3 / K3S the second; both
+have it beside the app's tones — see *RTTY through a K3*; each other radio
+comes in its own commit.) What goes is what the
 pane shows behind `›`: upper case, without what RTTY cannot carry, and without
 any character that radio's modem is not handed — the note under an RTTY field
 in the Messages editor names those too (*The radio's modem won't send …*)
@@ -1330,7 +1330,40 @@ CW survives that (speed still changes mid-message, Esc still stops the
 transmission); what changes is that the radio does the element timing. See
 *Keying a KX2 or KX3* below.
 
-**RTTY on a KX3 / KX2 uses the radio's own modem, over the same one CAT cable.
+**RTTY on a KX3 / KX2 has two roads, and you pick one** in the Messages
+editor's RTTY tab — **RTTY is sent and read by** *The radio's own modem* (the
+default) or *This app's modem* (`⌥⌘O`). One is used; the other is never used
+in its place.
+
+**This app's modem, through a sound card, in AFSK A. Not yet tried on the
+air** (`verified: partial`; [`docs/research/kx_rtty.md`](docs/research/kx_rtty.md)).
+
+- **Wiring** (KX2 Owner's Manual B2): the sound card's output to the radio's
+  **MIC** jack, and the radio's **PHONES** jack to the sound card's input,
+  beside the CAT cable. A Digirig with its KX2 cables is both.
+- **In the app:** *This app's modem*, the sound card as **Radio audio in**
+  and **Radio audio out**, **PTT** on *Radio command* (the app sends `TX;`
+  and `RX;` around each message). Typing `RTTY` then sends `MD6;DT1;` — DATA
+  with the **AFSK A** sub-mode — and the pane shows.
+- **The frequency shown is the mark**: in AFSK A "The VFO is tuned to the
+  mark frequency. Lower sideband is the default."
+- **The tones are 915 / 1085 Hz**, and that is an inference. The manual gives
+  915 Hz as the mark for FSK D ("the mark tone is 915 Hz (fixed)") and says
+  AFSK A has the same kind of dual-passband RTTY filter; it does not state
+  the AFSK A mark. In AFSK A, press **PITCH** on the radio: if it shows a
+  mark other than 915, this road will not decode or send where the dial
+  says — use the radio's own modem, and note what you saw.
+- **Levels.** Receive audio follows the radio's AF gain knob. For transmit
+  the manual asks for "no more than 4 to 5 bars of ALC indication", set with
+  the RTTY level and the radio's MIC gain, at "5.0 watts or lower".
+- **No wide passband strip here.** AFSK A's receive filter is the radio's
+  narrow RTTY filter, so the pane shows only the audio around the tones;
+  tune by the pane's tuning display, Align (`⇧⌘T`) and the radio's own CWT.
+- **Withheld, with the reason**, in FSK D, PSK D and DATA A (*This app's
+  RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field
+  to select it.*) and in DATA REV.
+
+**The radio's own modem uses the same one CAT cable.
 There is nothing to wire and no sound card to choose.**
 
 - **The radio's side.** Typing `RTTY` sends `MD6;DT2;`, which puts the radio
@@ -2901,7 +2934,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5512 unit tests**, none of which need hardware, a network or a microphone —
+**5523 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

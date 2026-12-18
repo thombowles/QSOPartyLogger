@@ -90,3 +90,11 @@ To set up text decode:
                                                                  B is now controlling your transmit frequency.
      alternate between D E C O N and D E C O F F .
 
+---- lines 711-715: PITCH — the mark pitch is shown in some data modes ----
+
+PITCH    sets the sidetone pitch in CW mode, and
+                                                              level selected by the P W R control. This is useful
+the tone-encode pitch in FM mode (pg. 15). Mark
+                                                              with external wattmeters and antenna tuners. If the
+or center pitch is shown in some data modes.
+

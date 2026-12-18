@@ -68,6 +68,14 @@ MANUALS = {
         [
             (901, 986, "Data Modes — FSK D, PSK D, DATA A and AFSK A",
              "mark frequency. Lower sideband is the default"),
+            (1459, 1461, "MENU:ALT MD — the data sub-modes' sidebands",
+             "FSK D use LSB"),
+            (1655, 1657, "MENU:PITCH — the FSK D mark tone",
+             "the mark tone is 915 Hz (fixed)"),
+            (1797, 1803, "MENU:VOX MD — VOX and PTT in the audio data modes",
+             "VOX starts transmit when a computer connected to the mic jack"),
+            (2097, 2099, "Alert — audio data modes take their audio at the "
+             "MIC jack", "CONNECT DATA IN TO MIC JACK"),
         ],
     ),
     "kx3": (
@@ -78,6 +86,8 @@ MANUALS = {
         [
             (883, 964, "Data Modes and Text Decode And Display",
              "the mark frequency. Lower sideband is the default"),
+            (711, 715, "PITCH — the mark pitch is shown in some data modes",
+             "or center pitch is shown in some data modes"),
         ],
     ),
     "qmx": (

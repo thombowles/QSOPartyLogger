@@ -436,19 +436,139 @@ final class KXTextModemTests: XCTestCase {
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;")
     }
 
-    /// This radio offers one RTTY road, its own modem: the choice writes
-    /// nothing and changes nothing.
-    func testSelectingTheAppsModemChangesNothing() {
+    /// The choice of road writes nothing; it decides the sub-mode the next
+    /// `RTTY` selects — AFSK A for this app's tones (G5 `DT`: "1 (AFSK A)"),
+    /// FSK D for the radio's own modem, which is the road until told
+    /// otherwise.
+    func testTheRoadChosenDecidesTheSubModeRTTYSelects() {
         let (driver, transport, _, _) = startedKX2()
         put(transport)
-        let relation = driver.textModemDialRelation
         driver.selectTextModem(false)
-        XCTAssertEqual(driver.textModemDialRelation, relation)
+        XCTAssertEqual(transport.writtenExcludingPolls, "", "choosing commands nothing")
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
+        transport.clearWritten()
         driver.selectTextModem(true)
-        XCTAssertEqual(driver.textModemDialRelation, relation)
         XCTAssertEqual(transport.writtenExcludingPolls, "")
         driver.setMode(rawMode: "RTTY")
         XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT2;")
+    }
+
+    /// The road is the operator's and outlives a connection.
+    func testTheRoadChosenOutlivesAReconnect() {
+        let (driver, transport, _, _) = startedKX2()
+        driver.selectTextModem(false)
+        driver.stop()
+        driver.start(transport: transport)
+        transport.clearWritten()
+        driver.setMode(rawMode: "RTTY")
+        XCTAssertEqual(transport.writtenExcludingPolls, "MD6;DT1;")
+    }
+
+    // MARK: This app's tones, in AFSK A (RTTYTonesCapable)
+
+    /// KX2 B2 and KX3 C5: "For audio-based RTTY, you can also use AFSK A
+    /// mode … The VFO is tuned to the mark frequency. Lower sideband is the
+    /// default." The mark tone is the one the manual gives for the radio's
+    /// RTTY filter — "In FSK-D mode (RTTY), the mark tone is 915 Hz (fixed)"
+    /// (KX2 B2, MENU:PITCH), AFSK A having "Like FSK D … a dual-passband
+    /// RTTY filter" — with the manual's 170 Hz shift above it in the audio.
+    func testInAFSKATheFrequencyShownIsTheMarkAndTheTonesAreTheRadiosOwn() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport, inData: "1")
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertEqual(driver.rttyTones, RTTYTones(mark: 915, space: 1085))
+        XCTAssertNil(driver.rttyUnreadyReason)
+        XCTAssertNil(driver.textModemDialRelation, "AFSK A is not the radio's modem's mode")
+    }
+
+    /// G5 `TX`: "Applies to all modes except direct data, i.e. FSK-D and
+    /// PSK-D" — tones would be played into a radio in receive; in DATA A
+    /// "Upper sideband is the default" and the dial is not the mark.
+    func testOutsideAFSKATheAppsTonesAreWithheldWithTheReason() {
+        let (driver, transport, _, _) = startedKX2()
+        for subMode: Character in ["2", "0", "3"] {
+            put(transport, inData: subMode)
+            XCTAssertNil(driver.rttyDialRelation, "DT\(subMode)")
+            XCTAssertEqual(driver.rttyUnreadyReason, ElecraftKXDriver.rttyNeedsAFSKAReason, "DT\(subMode)")
+        }
+        XCTAssertEqual(
+            ElecraftKXDriver.rttyNeedsAFSKAReason,
+            "This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it."
+        )
+    }
+
+    /// In DATA before `DT` has answered, the sub-mode is not known: nothing
+    /// is stated.
+    func testInDataBeforeTheSubModeIsSaidNothingIsStated() {
+        let (driver, transport, _, _) = startedKX2()
+        transport.inject(ifReply(mode: "6"))
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftKXDriver.rttyNeedsAFSKAReason)
+    }
+
+    /// KX2 B2, MENU:ALT MD: "AFSK A and FSK D use LSB. ALT selects the other
+    /// sideband (data reverse)". G5 `MD`: "9 (DATA-REV)".
+    func testInDataRevTheAppsTonesAreWithheld() {
+        let (driver, transport, _, _) = startedKX2()
+        transport.inject(ifReply(mode: "9"))
+        transport.inject("DT1;")
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertEqual(driver.rttyUnreadyReason, ElecraftKXDriver.rttyDataReverseReason)
+        XCTAssertTrue(ElecraftKXDriver.rttyDataReverseReason.contains("ALT MD"))
+    }
+
+    func testOutsideDataTheTonesStateNothingAndGiveNoReason() {
+        let (driver, transport, _, _) = startedKX2()
+        XCTAssertNil(driver.rttyDialRelation, "nothing read yet")
+        XCTAssertNil(driver.rttyUnreadyReason)
+        inCW(transport)
+        XCTAssertNil(driver.rttyDialRelation)
+        XCTAssertNil(driver.rttyUnreadyReason)
+    }
+
+    /// The radio's own turn of OFS/B from FSK D to AFSK A is followed: the
+    /// tones' relation comes, the modem's goes, and the app hears of it.
+    func testTheTonesRelationFollowsTheRadio() {
+        let (driver, transport, _, heard) = startedKX2()
+        put(transport, inData: "2")
+        XCTAssertNil(driver.rttyDialRelation)
+        let before = heard.states
+        transport.inject("DT1;")
+        XCTAssertEqual(heard.states, before + 1)
+        XCTAssertEqual(driver.rttyDialRelation, .markIsDial(audio: .lower))
+        XCTAssertNil(driver.textModemDialRelation)
+    }
+
+    /// AFSK A's receive filter is the radio's narrow RTTY filter, so no wide
+    /// passband is stated; and the radio is driven by the tones' level, so
+    /// the level stays the operator's.
+    func testNoWidePassbandAndNoLevelOfItsOwnAreStated() {
+        let (driver, _, _, _) = startedKX2()
+        XCTAssertNil(driver.rttyReceivePassbandHz)
+        XCTAssertNil(driver.rttyToneLevel)
+        XCTAssertNil(driver.rttySendRefusal)
+    }
+
+    /// The radio's own modem is never handed text in AFSK A, whichever road
+    /// is chosen: its mode is FSK D alone.
+    func testTheRadiosModemIsNotHandedTextInAFSKA() {
+        let (driver, transport, _, heard) = startedKX2()
+        driver.selectTextModem(false)
+        put(transport, inData: "1")
+        driver.sendText("CQ TEST", play: 7)
+        XCTAssertFalse(transport.allWritten.contains("KY "), transport.allWritten)
+        guard case .failed = heard.events.last?.event else { return XCTFail("\(heard.events)") }
+    }
+
+    /// Tones are keyed by `TX;` and unkeyed by `RX;` (G5 `TX`: "Same as
+    /// activating PTT"), which AFSK A obeys; nothing of the modem is written.
+    func testInAFSKATheRadioIsKeyedByTXAndRX() {
+        let (driver, transport, _, _) = startedKX2()
+        put(transport, inData: "1")
+        driver.setTransmit(true)
+        driver.setTransmit(false)
+        XCTAssertEqual(transport.writtenExcludingPolls, "TX;RX;")
     }
 
     // MARK: Article 11 — nothing on connect

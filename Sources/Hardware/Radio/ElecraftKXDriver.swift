@@ -25,12 +25,17 @@ import Foundation
 /// by tapping MSG then a digit (`VoiceMessageCapable`), and `TX;`/`RX;` around
 /// a recording the Mac plays through a sound card (`TransmitControlCapable`).
 ///
-/// RTTY is the radio's own modem (`TextModemCapable`), in DATA, sub-mode
-/// FSK D: text handed over as `KY` packets through the queue CW uses, the
-/// decode read with `TB` while the pane shows. There is no tones road. What
-/// is still open is in `docs/research/kx_rtty.md`.
+/// RTTY has two roads, and the operator picks (`selectTextModem`); one is
+/// never used in the other's place. The radio's own modem
+/// (`TextModemCapable`), the road until told otherwise: DATA, sub-mode
+/// FSK D, text handed over as `KY` packets through the queue CW uses, the
+/// decode read with `TB` while the pane shows. And this app's modem
+/// (`RTTYTonesCapable`, Article 11 as amended 2026-12-09): DATA, sub-mode
+/// AFSK A, heard through the PHONES jack and sent as tones into the MIC
+/// jack, keyed by the same `TX;`/`RX;` a recording is. What is still open
+/// on either is in `docs/research/kx_rtty.md`.
 final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapable,
-                              TransmitControlCapable, TextModemCapable, @unchecked Sendable {
+                              TransmitControlCapable, RTTYTonesCapable, TextModemCapable, @unchecked Sendable {
 
     static let baudRates = ElecraftProtocol.baudRates
 
@@ -269,15 +274,18 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     }
 
     func setMode(rawMode: String) {
-        let (freq, model) = lock.withLock { (lastState?.frequencyHz ?? 14_000_000, self.model) }
+        let (freq, model, radioModem) = lock.withLock {
+            (lastState?.frequencyHz ?? 14_000_000, self.model, onTextModem)
+        }
         guard let cmd = ElecraftProtocol.cmdSetMode(rawMode: rawMode, frequencyHz: freq, model: model)
         else { return }
-        // RTTY is the radio's own modem's: DATA, then FSK D ("MD6" then `DT2`,
-        // "Use DT only when the transceiver is in DATA mode", G5). `DIGI` —
-        // a linked program's data mode — stays `MD6;` alone: its sub-mode is
-        // the operator's.
+        // RTTY is DATA, then the sub-mode of the road the operator chose:
+        // FSK D for the radio's own modem, AFSK A for this app's tones ("MD6"
+        // then `DT2` or `DT1`, "Use DT only when the transceiver is in DATA
+        // mode", G5). `DIGI` — a linked program's data mode — stays `MD6;`
+        // alone: its sub-mode is the operator's.
         let rtty = rawMode.uppercased() == "RTTY"
-        session.write(cmd + (rtty ? ElecraftProtocol.cmdSetDataSubMode(.fskD) : ""))
+        session.write(cmd + (rtty ? ElecraftProtocol.cmdSetDataSubMode(radioModem ? .fskD : .afskA) : ""))
     }
 
     /// The radio's own keyer speed — which on this radio is also the app's,
@@ -292,6 +300,63 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
 
     func setTransmit(_ on: Bool) {
         session.write(on ? ElecraftProtocol.cmdTransmit : ElecraftProtocol.cmdReceive)
+    }
+
+    // MARK: RTTY — heard and sent through a sound card (RTTYTonesCapable)
+    //
+    // DATA, sub-mode AFSK A: "For audio-based RTTY, you can also use AFSK A
+    // mode. Like FSK D, AFSK A provides a dual-passband RTTY filter and text
+    // decode. The VFO is tuned to the mark frequency. Lower sideband is the
+    // default." (KX2 B2, KX3 C5, Audio Data Modes.) The audio: "Connect your
+    // computer's line-audio output to the MIC jack. Connect the KX2's PHONES
+    // jack to your computer's line-audio input." Keyed by `setTransmit`
+    // above — `TX;` "Applies to all modes except direct data, i.e. FSK-D and
+    // PSK-D" (G5). This is the whole of the app's-modem road on this radio;
+    // `selectTextModem(false)` is what makes `RTTY` select it.
+
+    /// The tones for AFSK A: the mark at 915 Hz and the space the manual's
+    /// 170 Hz shift ("The KX2 uses a 170 Hz shift") above it in the audio —
+    /// on the lower sideband the lower audio tone is the higher radio
+    /// frequency, which is the mark.
+    ///
+    /// **Inference (`kx_rtty.md`, question 13; `verified: partial`).** The
+    /// manual gives the mark tone for FSK D alone: "In FSK-D mode (RTTY),
+    /// the mark tone is 915 Hz (fixed)" (KX2 B2, MENU:PITCH). Of AFSK A it
+    /// says only "Like FSK D, AFSK A provides a dual-passband RTTY filter",
+    /// so the same filter, and so the same tones, are taken; tones anywhere
+    /// else would fall outside it. The radio itself can say: "Mark or center
+    /// pitch is shown in some data modes" (KX3 C5, PITCH).
+    static let afskATones = RTTYTones(mark: 915, space: 1085)
+
+    var rttyTones: RTTYTones { Self.afskATones }
+
+    /// AFSK A: "The VFO is tuned to the mark frequency. Lower sideband is
+    /// the default."
+    var rttyDialRelation: RTTYDialRelation? {
+        lock.withLock { inAFSKALocked } ? .markIsDial(audio: .lower) : nil
+    }
+
+    /// Said in DATA with any sub-mode but AFSK A, or before `DT` has said
+    /// one. In FSK D and PSK D the radio ignores `TX;` (G5), so tones would
+    /// be played into a radio in receive; in DATA A "Upper sideband is the
+    /// default" and nothing says the dial is the mark.
+    static let rttyNeedsAFSKAReason =
+        "This app's RTTY tones need the radio's AFSK A data mode. Type RTTY in the call field to select it."
+
+    /// Said in DATA-REV (`MD` "9 (DATA-REV)", G5): "AFSK A and FSK D use
+    /// LSB. ALT selects the other sideband (data reverse) for the current
+    /// data submode" (KX2 B2, MENU:ALT MD), which turns the tones over.
+    static let rttyDataReverseReason =
+        "The radio is in DATA REV, which turns the tones over. Type RTTY in the call field to select DATA again, or set MENU:ALT MD back to normal on the radio."
+
+    var rttyUnreadyReason: String? {
+        lock.withLock {
+            switch lastModeDigit {
+            case K3Mode.dataReverse.rawValue: Self.rttyDataReverseReason
+            case K3Mode.data.rawValue: subMode == .afskA ? nil : Self.rttyNeedsAFSKAReason
+            default: nil
+            }
+        }
     }
 
     // MARK: RTTY — the radio's own modem (TextModemCapable)
@@ -437,11 +502,19 @@ final class ElecraftKXDriver: RadioDriver, InternalKeyerDriver, VoiceMessageCapa
     private var isDataLocked: Bool { lastState?.rawMode == "RTTY" }
     private var isDataReverseLocked: Bool { lastModeDigit == K3Mode.dataReverse.rawValue }
     private var inFSKDLocked: Bool { lastModeDigit == K3Mode.data.rawValue && subMode == .fskD }
+    private var inAFSKALocked: Bool { lastModeDigit == K3Mode.data.rawValue && subMode == .afskA }
     private var handedOverLocked: Bool { pendingChunks.isEmpty && !awaitingBuffer }
 
-    /// This radio has one RTTY road, its own modem: the choice changes
-    /// nothing.
-    func selectTextModem(_ on: Bool) {}
+    /// The road the operator chose: the radio's own modem until told
+    /// otherwise, as on the K3. Decides only what `setMode(rawMode: "RTTY")`
+    /// selects; the relations follow the sub-mode the radio reports, which
+    /// never states both (AFSK A states the tones', FSK D the modem's). The
+    /// operator's, so it outlives a connection (`stop` leaves it).
+    private var onTextModem = true
+
+    func selectTextModem(_ on: Bool) {
+        lock.withLock { onTextModem = on }
+    }
 
     var textModemDialRelation: RTTYDialRelation? {
         // **Open (kx_rtty.md):** the manuals say "The VFO is tuned to the

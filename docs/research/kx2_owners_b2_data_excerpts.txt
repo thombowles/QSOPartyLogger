@@ -94,3 +94,31 @@ Text Decode And Display
 The KX2 can decode CW, PSK31 or PSK63 (PSK D)
 and RTTY (FSK D). CW speeds from about 8 to 70
 
+---- lines 1459-1461: MENU:ALT MD — the data sub-modes' sidebands ----
+
+                   DATA modes: DATA A and PSK D normally use USB, while AFSK A and
+                   FSK D use LSB. A L T selects the other sideband (data reverse) for the current data
+                   submode, turning on the R E V icon.
+
+---- lines 1655-1657: MENU:PITCH — the FSK D mark tone ----
+
+PITCH        0.60       Sets the CW sidetone pitch in kHz. This is also the pitch of CW signals when
+                        centered in the receiver’s passband. Note: In PSK-D mode (PSK31/63), the center
+                        pitch is 1000 Hz (fixed). In FSK-D mode (RTTY), the mark tone is 915 Hz (fixed).
+
+---- lines 1797-1803: MENU:VOX MD — VOX and PTT in the audio data modes ----
+
+VOX MD    ON (CW)        If VOX is O F F , transmit must be started by tapping X M I T (otherwise known as
+                         PTT, or push-to-talk operation).
+             OFF         In CW mode, setting VOX MD to O N allows “hit-the-key” transmit. In voice
+          (voice, AF     modes, VOX=O N allows transmit to start when you start speaking. In audio data
+             data)       modes, VOX starts transmit when a computer connected to the mic jack outputs an
+                         audio signal. VOX is always O N in PSK-D and FSK-D modes; PTT is not
+                         available.
+
+---- lines 2097-2099: Alert — audio data modes take their audio at the MIC jack ----
+
+  CONNECT DATA IN TO MIC JACK                     In AF data modes (DATA-A, AFSK-A), an external audio
+                                                  source must be plugged into the mic jack. This disconnects
+                                                  the internal mic.
+
