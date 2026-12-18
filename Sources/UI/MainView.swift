@@ -2807,7 +2807,15 @@ struct MainView: View {
             }
         // ⇧⌘T: the signal onto the markers.
         case .alignRTTY:
-            radio.alignRTTY(squelchOpen: rttyStore.isSquelchOpen, offsetHz: rttyStore.offsetHz)
+            if case .tuned = radio.alignRTTY(squelchOpen: rttyStore.isSquelchOpen, offsetHz: rttyStore.offsetHz,
+                                             signals: rttyStore.signals, tones: rttyStore.tones) {
+                rttyStore.passbandMoved()
+            }
+        // ⌥⌘↑ / ⌥⌘↓: the next RTTY signal found in the passband.
+        case .jumpRTTYSignal(let step):
+            if case .tuned = radio.jumpRTTY(step, signals: rttyStore.signals, tones: rttyStore.tones) {
+                rttyStore.passbandMoved()
+            }
         }
     }
 

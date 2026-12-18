@@ -1360,9 +1360,11 @@ extension RadioController {
     /// lower-sideband pair when it states none). Nil otherwise.
     var rttyReceiveSource: RTTYStore.Source? {
         if rttyUsesRadioModem, let modem = driver as? any TextModemCapable { return .text(modem) }
-        let tones = (driver as? any RTTYTonesCapable)?.rttyTones ?? .lowerSideband
-        if let audio = driver as? any ReceiveAudioCapable { return .audio(audio, tones: tones) }
-        if let soundCardSource { return .audio(soundCardSource, tones: tones) }
+        let stated = driver as? any RTTYTonesCapable
+        let tones = stated?.rttyTones ?? .lowerSideband
+        let passband = stated?.rttyReceivePassbandHz
+        if let audio = driver as? any ReceiveAudioCapable { return .audio(audio, tones: tones, passband: passband) }
+        if let soundCardSource { return .audio(soundCardSource, tones: tones, passband: passband) }
         return nil
     }
 
@@ -1993,6 +1995,19 @@ extension RadioController {
     nonisolated static let alignNotRTTYReason = "the RTTY pane is not showing"
     nonisolated static let alignUnknownSenseReason = "the radio shows the mark itself, and which way its tones run is not known"
     nonisolated static let alignOnTuneReason = "already on the markers"
+    nonisolated static let jumpNoneUpReason = "no RTTY signal found above this one in the passband"
+    nonisolated static let jumpNoneDownReason = "no RTTY signal found below this one in the passband"
+    nonisolated static let jumpNoPassbandReason = "this radio's whole passband is not shown"
+
+    /// Whether higher in the audio is higher on the band, nil where the
+    /// relation does not say which sideband the audio runs on.
+    nonisolated static func audioRunsUp(_ relation: RTTYDialRelation) -> Bool? {
+        switch relation {
+        case .markBelowDial, .markIsDial(audio: .lower): false
+        case .markAboveDial, .markIsDial(audio: .upper): true
+        case .markIsDial(audio: nil): nil
+        }
+    }
 
     /// The shown mark that puts a signal `offsetHz` off the receiver's tones
     /// on them, rounded to 1 Hz; nil where the relation does not say which
@@ -2017,8 +2032,15 @@ extension RadioController {
     /// Align, with the pane's tuning as it stands: only with the squelch
     /// open, never while a message is on the air (every QSY stops one), and
     /// only in RTTY. Each press, and each refusal with its reason, is logged.
+    ///
+    /// With the squelch shut and `signals` found across the radio's passband
+    /// (a radio that states one), Align takes the nearest of them instead —
+    /// any distance inside the passband — and the next press, with the
+    /// decoder on it, trims.
     @discardableResult
-    func alignRTTY(squelchOpen: Bool, offsetHz: Double) -> RTTYAlignOutcome {
+    func alignRTTY(squelchOpen: Bool, offsetHz: Double, signals: [RTTYPassbandSignal] = [],
+                   tones: RTTYTones = .lowerSideband) -> RTTYAlignOutcome {
+        if !squelchOpen, !signals.isEmpty { return jumpRTTY(.nearest, signals: signals, tones: tones) }
         let outcome = alignOutcome(squelchOpen: squelchOpen, offsetHz: offsetHz)
         switch outcome {
         case .tuned(let from, let to):
@@ -2041,5 +2063,78 @@ extension RadioController {
         }
         guard target != mark else { return .refused(Self.alignOnTuneReason) }
         return .tuned(fromHz: mark, toHz: target)
+    }
+
+    // MARK: Jumping to a signal found in the passband
+
+    /// Retune so the signal `step` asks for, of those found across the
+    /// passband, sits on the markers: the next one up the band or down it,
+    /// or the nearest. The operator moving the radio by a key, as Align is —
+    /// the transmit frequency goes with it, and nothing moves by itself.
+    /// Refused as Align is; each press and each refusal is logged.
+    @discardableResult
+    func jumpRTTY(_ step: RTTYSignalStep, signals: [RTTYPassbandSignal], tones: RTTYTones) -> RTTYAlignOutcome {
+        let outcome = jumpOutcome(tones: tones) { relation in
+            guard let runsUp = Self.audioRunsUp(relation) else { return .refused(Self.alignUnknownSenseReason) }
+            guard let signal = RTTYPassbandSignal.pick(step, from: signals, tones: tones, audioRunsUp: runsUp) else {
+                switch step {
+                case .up: return .refused(Self.jumpNoneUpReason)
+                case .down: return .refused(Self.jumpNoneDownReason)
+                case .nearest: return .refused(Self.alignNoSignalReason)
+                }
+            }
+            return .found(signal.offsetHz(from: tones))
+        }
+        return carryOut(outcome, what: "jump \(step)")
+    }
+
+    /// A click at `audioHz` in the wide strip: the found signal there, if
+    /// one is within reach of the click, else that very spot, goes midway
+    /// between the markers.
+    @discardableResult
+    func jumpRTTY(toAudioHz audioHz: Double, signals: [RTTYPassbandSignal], tones: RTTYTones) -> RTTYAlignOutcome {
+        let outcome = jumpOutcome(tones: tones) { _ in
+            let signal = RTTYPassbandSignal.nearest(to: audioHz, in: signals)
+                ?? RTTYPassbandSignal(centreHz: audioHz, strengthDB: 0)
+            return .found(signal.offsetHz(from: tones))
+        }
+        return carryOut(outcome, what: "jump to \(Int(audioHz.rounded())) Hz of audio")
+    }
+
+    private enum JumpChoice {
+        case found(Double)
+        case refused(String)
+    }
+
+    private func jumpOutcome(tones: RTTYTones, choose: (RTTYDialRelation) -> JumpChoice) -> RTTYAlignOutcome {
+        guard isConnected, let relation = rttyMarkRelation, let mark = radioState?.frequencyHz else {
+            return .refused(Self.alignNotRTTYReason)
+        }
+        guard !rttyIsSending else { return .refused(Self.alignSendingReason) }
+        guard (driver as? any RTTYTonesCapable)?.rttyReceivePassbandHz != nil else {
+            return .refused(Self.jumpNoPassbandReason)
+        }
+        switch choose(relation) {
+        case .refused(let reason):
+            return .refused(reason)
+        case .found(let offset):
+            guard offset.isFinite,
+                  let target = Self.alignTargetHz(markHz: mark, relation: relation, offsetHz: offset) else {
+                return .refused(Self.alignUnknownSenseReason)
+            }
+            guard target != mark else { return .refused(Self.alignOnTuneReason) }
+            return .tuned(fromHz: mark, toHz: target)
+        }
+    }
+
+    private func carryOut(_ outcome: RTTYAlignOutcome, what: String) -> RTTYAlignOutcome {
+        switch outcome {
+        case .tuned(let from, let to):
+            RTTYStore.log.notice("\(what, privacy: .public): mark \(from, privacy: .public) Hz → \(to, privacy: .public) Hz")
+            setFrequency(kHz: Double(to) / 1000)
+        case .refused(let reason):
+            RTTYStore.log.notice("\(what, privacy: .public) refused: \(reason, privacy: .public)")
+        }
+        return outcome
     }
 }

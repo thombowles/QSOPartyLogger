@@ -218,6 +218,7 @@ enum KeyDiagnostics {
         case .moveHeardSelection(let delta): return delta < 0 ? "calls heard up" : "calls heard down"
         case .takeHeardCall: return "take the selected call heard, else the ghost"
         case .alignRTTY: return "align RTTY"
+        case .jumpRTTYSignal(let step): return step == .up ? "next RTTY signal up" : "next RTTY signal down"
         }
     }
 }

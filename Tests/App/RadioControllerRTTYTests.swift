@@ -439,7 +439,7 @@ final class RadioControllerRTTYTests: XCTestCase {
         defer { radio.disconnect() }
         XCTAssertTrue(radio.rttyHearsThroughASoundCard)
         XCTAssertEqual(devices.built, ["codec"])
-        guard case .audio(let source, let tones) = try XCTUnwrap(radio.rttyReceiveSource) else { return }
+        guard case .audio(let source, let tones, _) = try XCTUnwrap(radio.rttyReceiveSource) else { return }
         XCTAssertEqual((source as? SoundCardReceiveAudio)?.deviceUID, "codec")
         XCTAssertEqual(tones.mark, 2295)
         XCTAssertEqual(tones.space, 2125)

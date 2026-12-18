@@ -159,6 +159,9 @@ enum KeyMonitorGate {
         /// ⇧⌘T while the RTTY pane shows: tune so the signal sits on the
         /// markers ("Align").
         case alignRTTY
+        /// ⌥⌘↑ / ⌥⌘↓ while the RTTY pane shows: the next RTTY signal found
+        /// up the band, or down it.
+        case jumpRTTYSignal(RTTYSignalStep)
     }
 
     /// One press of ⇧⌘← / ⇧⌘→, in hertz.
@@ -307,6 +310,9 @@ enum KeyMonitorGate {
             if !decodeListLive { mapped = nil }
         case .alignRTTY:
             if !rttyPaneLive { mapped = nil }
+        // Outside RTTY ⌥ changes nothing: the pair steps spots, as ⌘↑ / ⌘↓.
+        case .jumpRTTYSignal(let step) where !rttyPaneLive:
+            mapped = step == .up ? .nextSpot : .previousSpot
         default:
             break
         }
@@ -349,6 +355,10 @@ enum KeyMonitorGate {
         // top — so these two cases must come before the unshifted ones.
         case 126 where shift: return .moveDecodeSelection(by: -1)  // ↑
         case 125 where shift: return .moveDecodeSelection(by: 1)  // ↓
+        // With ⌥, in RTTY: the next RTTY signal found up the band, or down
+        // it (2026-12-18) — the same axis as the spots, the band's.
+        case 126 where option: return .jumpRTTYSignal(.up)
+        case 125 where option: return .jumpRTTYSignal(.down)
         case 126: return .nextSpot  // ↑
         case 125: return .previousSpot  // ↓
         // The horizontal axis is the VFO, and only with ⇧: ⇧⌘←/⇧⌘→ nudge it

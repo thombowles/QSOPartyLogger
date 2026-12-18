@@ -245,6 +245,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same; with nothing selected, take the ghost call if it is a call heard (never a spot's), in Run or S&P. Keys nothing. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
 | `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal (the reading is cleared while this station transmits, so just after a message Align waits for a fresh one), while a message is on the air, or outside RTTY. Not `⇧⌥⌘T` |
+| `⌥⌘↑` / `⌥⌘↓` | RTTY, on a radio whose whole receive passband is shown: retune to the next RTTY signal found up / down the band, so it sits on the markers. Your transmit frequency moves with the radio. Nothing with no signal that way, while a message is on the air, or on a radio with no wide strip. Outside RTTY the pair steps spots, as `⌘↑` / `⌘↓` |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
 | `⇧⌘S` | Spot — yourself in Run, the call field in S&P — to the DX cluster, the QSO Party Hub and POTA, whichever apply, from one sheet |
@@ -586,6 +587,28 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   already on tune; each press and each refusal is in the log (category
   `rtty`). An Align moves at most 60 Hz, inside the default digital tuning
   tolerance (300 Hz), so Run stays Run.
+- **The whole passband, for a radio with no panadapter.** The decoder and
+  Align reach 60 Hz; getting a signal that close by ear, with a knob, across
+  three kilohertz of audio, is the hard part ("It's hard to dial in on a
+  signal", on the bench, 2026-12-18). Where the radio's driver states the
+  audio it passes in its RTTY mode — wide, fixed, and no panadapter to tune
+  by — the pane shows all of it in a strip under the header: up the band to
+  the right, the two markers where the decoder listens, and a green bracket
+  over every RTTY signal the app finds (two tones the shift apart, each 8 dB
+  over the passband's floor, with a dip between; the mean of the last
+  second, so a signal that stops is gone a second later). **⌥⌘↑ / ⌥⌘↓**
+  retune the radio to the next found signal up or down the band; a **click**
+  on the strip takes the signal clicked, or puts the spot clicked between
+  the markers where none was found; and **⇧⌘T**, when the decoder has no
+  signal, takes the nearest found one instead of doing nothing — then trims
+  as before once the decoder is on it. All three are you moving the radio:
+  the transmit frequency goes with it, nothing retunes by itself, none of
+  them acts while a message is on the air, and each press is in the log
+  (category `rtty`). Any move of the dial clears the strip until it has
+  heard the new place (about a fifth of a second). A jump beyond the digital
+  tuning tolerance ends Run and clears the calls heard, as any QSY does. A
+  radio whose driver states no passband — one with a panadapter, or a filter
+  the operator sets — has no strip, and these keys do nothing there.
 - **Text from the radio's own modem.** Where the radio's own modem reads RTTY
   and hands the app its text, that text fills the same pane: one line per
   transmission (a line ends after a second with no text, and one that runs a
@@ -2870,7 +2893,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5464 unit tests**, none of which need hardware, a network or a microphone —
+**5510 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

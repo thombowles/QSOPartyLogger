@@ -169,12 +169,20 @@ protocol RTTYTonesCapable: RadioDriver {
     /// scale, for a transmitter that is driven by it) would never key it.
     /// nil, the default, is every other radio: the operator's level is used.
     var rttyToneLevel: Double? { get }
+    /// The audio the radio hands over in that mode, low edge to high, in Hz
+    /// — for a radio whose receive filter there is wide and fixed, and which
+    /// has no panadapter to tune by: the app then shows the whole of it and
+    /// finds the RTTY signals in it. nil, the default, is every other radio:
+    /// only the audio around the tones is shown. A fact about the radio,
+    /// from its manual; it starts nothing.
+    var rttyReceivePassbandHz: ClosedRange<Double>? { get }
 }
 
 extension RTTYTonesCapable {
     var rttyUnreadyReason: String? { nil }
     var rttySendRefusal: String? { nil }
     var rttyToneLevel: Double? { nil }
+    var rttyReceivePassbandHz: ClosedRange<Double>? { nil }
 }
 
 /// A radio whose own modem takes text over CAT, sends it as RTTY itself, and

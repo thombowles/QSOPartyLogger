@@ -60,6 +60,7 @@ enum ShortcutLegend {
         Item(keys: "⇧⌘↑ ⇧⌘↓", action: "calls heard (RTTY) or decode list"),
         Item(keys: "⇧⌘Return", action: "take the call heard or answer the decode"),
         Item(keys: "⇧⌘T", action: "align RTTY"),
+        Item(keys: "⌥⌘↑ ⌥⌘↓", action: "next RTTY signal"),
         Item(keys: "⇧⌘B", action: "bolt the band map"),
         Item(keys: "⇧⌘L", action: "send the log to RUMlogNG"),
         Item(keys: "⌥⌘L", action: "copy contacts to in-state logs"),

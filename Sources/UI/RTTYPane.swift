@@ -218,9 +218,28 @@ struct RTTYPane: View {
     /// table's floor when the window is at its smallest.
     static let textHeight: CGFloat = 96
 
+    /// Whether the wide strip draws low audio on the left: it draws up the
+    /// band to the right, so on lower sideband the audio is drawn reversed.
+    /// Upper sideband's way where the radio does not say.
+    static func runsUp(_ relation: RTTYDialRelation?) -> Bool {
+        relation.flatMap(RadioController.audioRunsUp) ?? true
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             RTTYPaneHeader(store: store, radio: radio)
+            // A radio with wide audio and no panadapter: the whole of what
+            // it passes, to tune by.
+            if store.hasTuning, let passband = store.passband {
+                RTTYPassbandView(levels: store.passbandLevels, signals: store.signals, tones: store.tones,
+                                 passband: passband, runsUp: Self.runsUp(radio.rttyMarkRelation)) { hz in
+                    if case .tuned = radio.jumpRTTY(toAudioHz: hz, signals: store.signals, tones: store.tones) {
+                        store.passbandMoved()
+                    }
+                }
+                .frame(height: RTTYPassbandView.height)
+                .help(RTTYPassbandView.helpText)
+            }
             RTTYTextView(store: store, status: status, onWord: onWord)
                 .frame(minHeight: 0, idealHeight: Self.textHeight, maxHeight: Self.textHeight)
             RTTYHeardRow(store: store, status: status, onCall: onCall)
@@ -329,6 +348,102 @@ struct RTTYTuningView: View {
             }
         }
         .accessibilityLabel("Tuning display")
+    }
+}
+
+/// The whole receive passband, up the band to the right: the audio relative
+/// to its own peak, the mark and space markers where the decoder listens,
+/// and a bracket over each RTTY signal found. A click retunes the radio so
+/// what was clicked sits on the markers (the found signal there, if one is);
+/// ⌥⌘↑ / ⌥⌘↓ step through the found signals from the keyboard.
+struct RTTYPassbandView: View {
+    let levels: [Float]
+    let signals: [RTTYPassbandSignal]
+    let tones: RTTYTones
+    let passband: ClosedRange<Double>
+    /// Low audio on the left (upper sideband); false draws it reversed.
+    var runsUp = true
+    var onPick: (Double) -> Void = { _ in }
+
+    static let height: CGFloat = 30
+    /// The range drawn below the peak.
+    static let rangeDB: Float = 45
+    /// The band along the top that holds the signals' brackets.
+    static let bracketBand: CGFloat = 6
+    static let helpText = "Everything the radio hears. A bracket marks an RTTY signal: click it, or press ⌥⌘↑ / ⌥⌘↓ "
+        + "for the next one up or down the band, and the radio retunes so it sits on the markers. "
+        + "⇧⌘T takes the nearest. Your transmit frequency moves with the radio."
+
+    /// Where `hz` of audio is drawn, 0 at the left edge and 1 at the right.
+    static func fraction(of hz: Double, passband: ClosedRange<Double>, runsUp: Bool) -> Double {
+        let position = RTTYPassbandScope.position(of: hz, in: passband)
+        return runsUp ? position : 1 - position
+    }
+
+    /// The audio frequency drawn at `fraction` across the strip.
+    static func hz(at fraction: Double, passband: ClosedRange<Double>, runsUp: Bool) -> Double {
+        RTTYPassbandScope.hz(at: runsUp ? fraction : 1 - fraction, in: passband)
+    }
+
+    /// "3 RTTY signals", for VoiceOver.
+    static func accessibilityValue(_ signals: [RTTYPassbandSignal]) -> String {
+        switch signals.count {
+        case 0: "No RTTY signal found"
+        case 1: "1 RTTY signal found"
+        default: "\(signals.count) RTTY signals found"
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            Canvas { context, size in
+                draw(&context, size)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { point in
+                guard geometry.size.width > 0 else { return }
+                onPick(Self.hz(at: Double(point.x / geometry.size.width), passband: passband, runsUp: runsUp))
+            }
+        }
+        .background(Color.secondary.opacity(0.08))
+        .accessibilityElement()
+        .accessibilityLabel("Receive passband")
+        .accessibilityValue(Self.accessibilityValue(signals))
+    }
+
+    private func draw(_ context: inout GraphicsContext, _ size: CGSize) {
+        func x(_ hz: Double) -> CGFloat {
+            CGFloat(Self.fraction(of: hz, passband: passband, runsUp: runsUp)) * size.width
+        }
+        let n = levels.count
+        if n > 0 {
+            let width = size.width / CGFloat(n)
+            let peak = levels.max() ?? 0
+            let room = size.height - Self.bracketBand
+            for (i, level) in levels.enumerated() {
+                let share = CGFloat(max(0, min(1, (level - (peak - Self.rangeDB)) / Self.rangeDB)))
+                let column = runsUp ? i : n - 1 - i
+                let bar = CGRect(x: CGFloat(column) * width, y: size.height - share * room,
+                                 width: max(1, width), height: share * room)
+                context.fill(Path(bar), with: .color(.secondary))
+            }
+        }
+        for hz in [tones.mark, tones.space] {
+            var marker = Path()
+            marker.move(to: CGPoint(x: x(hz), y: 0))
+            marker.addLine(to: CGPoint(x: x(hz), y: size.height))
+            context.stroke(marker, with: .color(.accentColor), lineWidth: 1)
+        }
+        let half = abs(tones.space - tones.mark) / 2
+        for signal in signals {
+            let a = x(signal.centreHz - half), b = x(signal.centreHz + half)
+            var bracket = Path()
+            bracket.move(to: CGPoint(x: min(a, b), y: Self.bracketBand))
+            bracket.addLine(to: CGPoint(x: min(a, b), y: 1.5))
+            bracket.addLine(to: CGPoint(x: max(a, b), y: 1.5))
+            bracket.addLine(to: CGPoint(x: max(a, b), y: Self.bracketBand))
+            context.stroke(bracket, with: .color(.green), lineWidth: 1.5)
+        }
     }
 }
 

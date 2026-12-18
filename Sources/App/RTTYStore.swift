@@ -136,6 +136,19 @@ final class RTTYStore {
     /// relation, `RadioController.alignUnknownSenseReason`).
     private(set) var hasTuning = true
 
+    // MARK: The whole passband (a radio with wide audio and no panadapter)
+
+    /// The columns of `passbandLevels`.
+    nonisolated static let passbandBins = 240
+    /// What the radio passes, in audio Hz, as its driver states it; nil for
+    /// a radio that states none — no wide strip, no signals found.
+    private(set) var passband: ClosedRange<Double>?
+    /// The whole passband, `passbandBins` levels in dB, low audio first;
+    /// empty with no passband, and just after a QSY.
+    private(set) var passbandLevels: [Float] = []
+    /// The RTTY signals found in the passband, lowest in the audio first.
+    private(set) var signals: [RTTYPassbandSignal] = []
+
     // MARK: The calls heard, picked (design "Keys"; ruling R20)
 
     /// The call ⇧⌘↑ / ⇧⌘↓ have selected in the row, nil when none. While
@@ -196,6 +209,10 @@ final class RTTYStore {
     @ObservationIgnored private var stallTimer: Timer?
     @ObservationIgnored private var lastArrivalAt: Date?
     @ObservationIgnored private var seenArrivals = 0
+    /// The dial last reported, and how many times it has moved: a passband
+    /// reading carries the count it was made under.
+    @ObservationIgnored private var lastDialHz: Int?
+    @ObservationIgnored private var scopeEpoch = 0
 
     init() {}
 
@@ -205,8 +222,10 @@ final class RTTYStore {
     enum Source {
         /// Receive audio — a radio's own stream or a sound card — and the
         /// tones to listen for, which the caller states: the store does not
-        /// ask its source for them.
-        case audio(any ReceiveAudioSource, tones: RTTYTones)
+        /// ask its source for them. `passband` is what the radio passes,
+        /// where its driver states it: the whole of it is then shown and
+        /// searched for signals.
+        case audio(any ReceiveAudioSource, tones: RTTYTones, passband: ClosedRange<Double>? = nil)
         /// Text the radio's own modem decodes and hands over (Article 11,
         /// "RTTY"): no audio, no tones, no tuning.
         case text(any TextModemCapable)
@@ -219,8 +238,8 @@ final class RTTYStore {
         /// audio key.
         var key: AnyHashable {
             switch self {
-            case .audio(let source, let tones):
-                AnyHashable(AudioKey(object: source, mark: tones.mark, space: tones.space))
+            case .audio(let source, let tones, let passband):
+                AnyHashable(AudioKey(object: source, mark: tones.mark, space: tones.space, passband: passband))
             case .text(let modem):
                 AnyHashable(TextKey(object: modem))
             }
@@ -238,15 +257,18 @@ final class RTTYStore {
             let object: AnyObject
             let mark: Double
             let space: Double
+            let passband: ClosedRange<Double>?
 
             static func == (a: AudioKey, b: AudioKey) -> Bool {
-                a.object === b.object && a.mark == b.mark && a.space == b.space
+                a.object === b.object && a.mark == b.mark && a.space == b.space && a.passband == b.passband
             }
 
             func hash(into hasher: inout Hasher) {
                 hasher.combine(ObjectIdentifier(object))
                 hasher.combine(mark)
                 hasher.combine(space)
+                hasher.combine(passband?.lowerBound)
+                hasher.combine(passband?.upperBound)
             }
         }
     }
@@ -285,8 +307,8 @@ final class RTTYStore {
         if sourceKey == offered.key, pipeline != nil || textModem != nil { return }
         detach()
         switch offered {
-        case .audio(let audio, let tones):
-            attach(audio, tones: tones, key: offered.key)
+        case .audio(let audio, let tones, let passband):
+            attach(audio, tones: tones, passband: passband, key: offered.key)
         case .text(let modem):
             attach(modem, key: offered.key)
         }
@@ -329,11 +351,15 @@ final class RTTYStore {
         for burst in burster.tick(at: now()) { receive(burst) }
     }
 
-    private func attach(_ audio: any ReceiveAudioSource, tones: RTTYTones, key: AnyHashable) {
+    private func attach(_ audio: any ReceiveAudioSource, tones: RTTYTones, passband: ClosedRange<Double>?,
+                        key: AnyHashable) {
         self.tones = tones
         let rate = audio.receiveSampleRate
         let pipeline = RTTYReceivePipeline(sampleRate: rate, tones: tones, bins: Self.spectrumBins,
-                                           publishInterval: Self.publishInterval)
+                                           publishInterval: Self.publishInterval,
+                                           passband: passband, passbandBins: Self.passbandBins)
+        // The scope may have clamped it to what the sample rate carries.
+        self.passband = pipeline.passband
         streamCount += 1
         let id = streamCount
         pipeline.deliver = { [weak self] update in
@@ -348,6 +374,7 @@ final class RTTYStore {
             }
         }
         pipeline.setPaused(isTransmitting)
+        pipeline.resetScope(epoch: scopeEpoch)
         source = audio
         sourceKey = key
         self.pipeline = pipeline
@@ -419,6 +446,23 @@ final class RTTYStore {
         if !spectrum.isEmpty { spectrum = [] }
         if isSquelchOpen { isSquelchOpen = false }
         if offsetHz != 0 { offsetHz = 0 }
+        if passband != nil { passband = nil }
+        forgetPassband()
+    }
+
+    /// The radio was just told to move — a jump, a click on the strip, an
+    /// Align: the signals found are where they were, not where they will
+    /// be, so a second press before the radio reports its new dial finds
+    /// none to act on, instead of jumping again by the same distance.
+    func passbandMoved() {
+        scopeEpoch &+= 1
+        pipeline?.resetScope(epoch: scopeEpoch)
+        forgetPassband()
+    }
+
+    private func forgetPassband() {
+        if !passbandLevels.isEmpty { passbandLevels = [] }
+        if !signals.isEmpty { signals = [] }
     }
 
     // MARK: Decoded text in
@@ -435,6 +479,12 @@ final class RTTYStore {
         if !isTransmitting {
             if isSquelchOpen != update.isSquelchOpen { isSquelchOpen = update.isSquelchOpen }
             if update.isSquelchOpen, offsetHz != update.offsetHz { offsetHz = update.offsetHz }
+        }
+        // A reading of the passband made before the last QSY is of another
+        // stretch of the band: not taken.
+        if update.scopeEpoch == scopeEpoch, !isTransmitting {
+            if passbandLevels != update.passbandLevels { passbandLevels = update.passbandLevels }
+            if signals != update.signals { signals = update.signals }
         }
         for burst in update.bursts { receive(burst) }
     }
@@ -523,6 +573,7 @@ final class RTTYStore {
         if on {
             if isSquelchOpen { isSquelchOpen = false }
             if offsetHz != 0 { offsetHz = 0 }
+            forgetPassband()
         }
         pipeline?.setPaused(on)
         // As the decoder forgets the transmission open, so does the modem's
@@ -617,6 +668,13 @@ final class RTTYStore {
     /// move beyond `toleranceHz` from where the calls were heard empties the
     /// row.
     func tuned(toHz hz: Int?, toleranceHz: Int) {
+        // Any move at all, and what was heard across the passband is
+        // somewhere else in it: the scope starts again, and a jump key
+        // pressed now waits for a reading made here.
+        if hz != lastDialHz {
+            lastDialHz = hz
+            passbandMoved()
+        }
         guard let hz, status != .hidden else {
             heardAtHz = nil
             return
@@ -713,6 +771,11 @@ final class RTTYReceivePipeline: @unchecked Sendable {
         var spectrum: [Float]
         var offsetHz: Double
         var isSquelchOpen: Bool
+        /// The whole passband and the signals in it; empty with no scope.
+        var passbandLevels: [Float] = []
+        var signals: [RTTYPassbandSignal] = []
+        /// The count `resetScope` last handed in.
+        var scopeEpoch = 0
     }
 
     /// Set once, before the first sample.
@@ -725,14 +788,26 @@ final class RTTYReceivePipeline: @unchecked Sendable {
 
     // Touched only on `queue`.
     private let receiver: RTTYMultiReceiver
+    private let scope: RTTYPassbandScope?
+    private let passbandBins: Int
+    private var scopeEpoch = 0
     private let bins: Int
     private let publishEvery: Int
     private var pending: [RTTYBurst] = []
     private var sincePublished = 0
     private var published = false
 
-    init(sampleRate: Double, tones: RTTYTones, bins: Int, publishInterval: TimeInterval) {
-        receiver = RTTYMultiReceiver(sampleRate: sampleRate, tones: tones)
+    /// The passband the scope looks across, nil with none.
+    var passband: ClosedRange<Double>? { scope?.passband }
+
+    init(sampleRate: Double, tones: RTTYTones, bins: Int, publishInterval: TimeInterval,
+         passband: ClosedRange<Double>? = nil, passbandBins: Int = 0) {
+        let receiver = RTTYMultiReceiver(sampleRate: sampleRate, tones: tones)
+        self.receiver = receiver
+        scope = passband.map {
+            RTTYPassbandScope(sampleRate: receiver.sampleRate, passband: $0, shiftHz: abs(tones.space - tones.mark))
+        }
+        self.passbandBins = passbandBins
         self.bins = bins
         publishEvery = max(1, Int((publishInterval * sampleRate).rounded()))
     }
@@ -753,6 +828,7 @@ final class RTTYReceivePipeline: @unchecked Sendable {
         queue.async { [self] in
             guard !isIdle else { return }
             let changed = receiver.process(samples)
+            scope?.process(samples)
             for burst in changed {
                 if let i = pending.firstIndex(where: { $0.id == burst.id }) {
                     pending[i] = burst
@@ -768,8 +844,13 @@ final class RTTYReceivePipeline: @unchecked Sendable {
     }
 
     private func publish() {
-        let update = Update(bursts: pending, spectrum: receiver.spectrum(bins: bins),
+        var update = Update(bursts: pending, spectrum: receiver.spectrum(bins: bins),
                             offsetHz: receiver.offsetHz, isSquelchOpen: receiver.isSquelchOpen)
+        if let scope {
+            update.passbandLevels = scope.levels(bins: passbandBins)
+            update.signals = scope.signals()
+            update.scopeEpoch = scopeEpoch
+        }
         pending = []
         sincePublished = 0
         published = true
@@ -783,8 +864,18 @@ final class RTTYReceivePipeline: @unchecked Sendable {
         if on {
             queue.async { [self] in
                 receiver.reset()
+                scope?.reset()
                 pending = []
             }
+        }
+    }
+
+    /// The radio moved: the scope forgets what it averaged, and what it
+    /// publishes from now carries `epoch`.
+    func resetScope(epoch: Int) {
+        queue.async { [self] in
+            scope?.reset()
+            scopeEpoch = epoch
         }
     }
 
