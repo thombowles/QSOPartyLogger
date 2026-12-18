@@ -512,6 +512,15 @@ final class StreamResampler: @unchecked Sendable {
 /// to `onChange` on a queue of its own, never from inside the callback, so
 /// the capture may be closed and reopened from there.
 final class EngineAudioInput: AudioInput, @unchecked Sendable {
+    private static let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "rtty")
+    /// How often one engine is started again in place before its changes
+    /// are told upward.
+    private static let restartsInPlace = 2
+    /// Counted on the change queue only.
+    private final class RestartCount: @unchecked Sendable {
+        private var count = 0
+        func next() -> Int { count += 1; return count }
+    }
     private let lock = NSLock()
     private var engine: AVAudioEngine?
     private var observer: (any NSObjectProtocol)?
@@ -559,11 +568,12 @@ final class EngineAudioInput: AudioInput, @unchecked Sendable {
         guard status == noErr else { throw AudioInputError.deviceRefused(deviceUID, status) }
         let format = engine.inputNode.inputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioInputError.noInput(deviceUID) }
-        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
+        let tap: AVAudioNodeTapBlock = { buffer, _ in
             guard let data = buffer.floatChannelData else { return }
             let n = Int(buffer.frameLength)
             onSamples(Array(UnsafeBufferPointer(start: data[0], count: n)))
         }
+        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: format, block: tap)
         lock.withLock { self.engine = engine }
         do {
             try engine.start()
@@ -576,9 +586,35 @@ final class EngineAudioInput: AudioInput, @unchecked Sendable {
         // can close an engine that is then started anyway.
         let changeQueue = self.changeQueue
         let tell: @Sendable (AudioInputChange) -> Void = { change in changeQueue.async { onChange(change) } }
+        // An engine given a device other than the default one says its
+        // configuration changed a moment after it starts, and stops itself:
+        // seen on a QMX's sound card, 2026-12-17, 80 ms after every open, so
+        // that a new engine on each change never settled. The same engine is
+        // started again in place — no device is set, so nothing changes
+        // again — while the rate is the one the capture was opened at. A
+        // different rate, a start that fails, or a third change in this
+        // engine's life is told upward, where the capture is opened afresh.
+        let restarts = RestartCount()
         let observer = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { _ in
-            tell(.engineReconfigured)
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self, weak engine] _ in
+            changeQueue.async {
+                guard let self, let engine, self.lock.withLock({ self.engine === engine }) else { return }
+                let now = engine.inputNode.inputFormat(forBus: 0)
+                guard restarts.next() <= Self.restartsInPlace,
+                      now.sampleRate == format.sampleRate, now.channelCount > 0 else {
+                    onChange(.engineReconfigured)
+                    return
+                }
+                engine.inputNode.removeTap(onBus: 0)
+                engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: now, block: tap)
+                do {
+                    try engine.start()
+                    Self.log.notice("sound card \(deviceUID, privacy: .public): the engine reconfigured itself; started again in place at \(now.sampleRate, privacy: .public) Hz")
+                } catch {
+                    Self.log.notice("sound card \(deviceUID, privacy: .public): the engine reconfigured itself and would not start again: \(error.localizedDescription, privacy: .public)")
+                    onChange(.engineReconfigured)
+                }
+            }
         }
         let block: AudioObjectPropertyListenerBlock = { count, addresses in
             for address in UnsafeBufferPointer(start: addresses, count: Int(count)) {

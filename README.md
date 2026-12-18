@@ -784,7 +784,10 @@ and decoding carries on — up to three times in ten seconds; a capture that
 keeps being reopened is stopped with *could not be opened* rather than left
 to chop the decoding, and ten seconds later the app opens the device again
 by itself, with nothing to toggle (one rate change can count twice, so two
-in quick succession are enough to stop it). Audio at a rate other than the one the device had
+in quick succession are enough to stop it). An engine that says its
+configuration changed just after it starts — every open of a QMX's sound
+card did, on the bench, 2026-12-17, which stopped the capture each time — is
+started again in place, twice at most, before that counts as a change. Audio at a rate other than the one the device had
 when the pane opened is converted to it. *Known limit:* that conversion is
 linear with no anti-alias filter, so where the device's rate was raised
 after the pane opened (48 kHz to 96 kHz, say) whatever it carries above half
