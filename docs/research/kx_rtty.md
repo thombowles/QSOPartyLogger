@@ -270,3 +270,17 @@ C. **Question 15.** Into the dummy load at 5 W or less ("5.0 watts or lower
    whether the radio keys and unkeys with the message, and set MIC gain for
    "no more than 4 to 5 bars of ALC indication". Have a second receiver read
    it, and note the frequency it reads the mark at against the dial.
+
+### KX2 bench record for this road
+
+- **2026-12-20, receive, no signal.** Radio asked over CAT at 38400 baud:
+  `MD6;DT1;` from CW-or-DATA, then `MD;` answered `MD6;` and `DT;` answered
+  `DT1;`; `DT0;`, `DT2;` and `DT3;` were each read back the same way. So a
+  KX2 takes `DT` for every sub-mode and answers `DT;` in DATA. With the
+  Digirig on PHONES and the pane showing (log: "receive audio starting at
+  48000 Hz, mark 915 Hz, space 1085 Hz"), the operator's word and his
+  picture of the pane: "humps are on the markers" — band noise through the
+  AFSK A filter peaks at each of the app's two tones. **Question 13 is
+  supported on receive**: the filter sits on 915 / 1085 Hz. `MENU:PITCH`
+  read 0.64, the CW sidetone, and says nothing of the mark. Not yet: a
+  signal decoded by both the radio and the app at one dial, and any send.
