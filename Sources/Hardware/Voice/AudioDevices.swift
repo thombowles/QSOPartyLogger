@@ -47,6 +47,20 @@ enum AudioDevices {
         return rate
     }
 
+    /// The UID of the Mac's default output device as it is now, nil when
+    /// there is none. Reads a property; opens nothing.
+    static func defaultOutputUID() -> String? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var id = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id) == noErr,
+              id != kAudioObjectUnknown else { return nil }
+        return uid(of: id)
+    }
+
     // MARK: CoreAudio plumbing
 
     static let devicesAddress = AudioObjectPropertyAddress(

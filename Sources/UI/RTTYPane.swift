@@ -19,6 +19,9 @@ struct RTTYPaneSlot: View {
     /// The digital tuning tolerance: a QSY further than this from where the
     /// calls were heard empties the row.
     let qsyToleranceHz: Int
+    /// The device the radio's transmit audio goes out on: the receive audio
+    /// is never played there (`RTTYStore.radioOutputUID`).
+    var radioOutputUID: String? = nil
     /// The band map's verdict on a call, at the frequency the pane is on.
     let status: (String) -> SpotStatus
     /// The entry row's context, for an offer made from what was heard.
@@ -125,6 +128,7 @@ struct RTTYPaneSlot: View {
             }
         }
         .onAppear(perform: follow)
+        .onChange(of: radioOutputUID) { store.radioOutputUID = radioOutputUID }
         .onChange(of: radio.rttyPaneShows) { follow() }
         .onChange(of: radio.isConnected) { follow() }
         // A reconnect brings a new driver: its stream, not the old one's.
@@ -146,6 +150,7 @@ struct RTTYPaneSlot: View {
     /// The store follows the radio: the pane shows, the stream starts or
     /// stops, and why is logged.
     private func follow() {
+        store.radioOutputUID = radioOutputUID
         let shows = radio.rttyPaneShows
         let source = shows ? radio.rttyReceiveSource : nil
         store.update(showing: shows, source: source,
@@ -303,9 +308,58 @@ struct RTTYPaneHeader: View {
                     .foregroundStyle(.secondary)
                     .help("How far the signal is from the markers")
             }
+            if store.hasTuning { monitorButton }
             badge
         }
         .font(.callout)
+    }
+
+    /// The receive audio on this Mac's own output, or not (⇧⌘H). It never
+    /// takes the keyboard from the entry row.
+    private var monitorButton: some View {
+        Button {
+            store.toggleMonitor()
+        } label: {
+            Image(systemName: Self.monitorSymbol(store.monitor))
+                .foregroundStyle(Self.monitorIsRefused(store.monitor) ? Color.orange : Color.secondary)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help(Self.monitorHelp(store.monitor))
+        .accessibilityLabel("Hear receive audio on this Mac")
+        .accessibilityValue(Self.monitorValue(store.monitor))
+        .shortcutHint("⇧⌘H")
+    }
+
+    static func monitorSymbol(_ monitor: RTTYStore.Monitor) -> String {
+        switch monitor {
+        case .off: "speaker.slash"
+        case .on: "speaker.wave.2.fill"
+        case .unavailable: "speaker.badge.exclamationmark"
+        }
+    }
+
+    static func monitorIsRefused(_ monitor: RTTYStore.Monitor) -> Bool {
+        if case .unavailable = monitor { return true }
+        return false
+    }
+
+    static func monitorValue(_ monitor: RTTYStore.Monitor) -> String {
+        switch monitor {
+        case .off: "Off"
+        case .on: "On"
+        case .unavailable(let reason): reason
+        }
+    }
+
+    /// The button's help: what it does while off or on, why not while it
+    /// cannot play.
+    static func monitorHelp(_ monitor: RTTYStore.Monitor) -> String {
+        switch monitor {
+        case .off: "Hear the radio's receive audio on this Mac's speakers (⇧⌘H)"
+        case .on: "The radio's receive audio is playing on this Mac's sound output — set how loud with the Mac's volume (⇧⌘H turns it off)"
+        case .unavailable(let reason): "\(reason) (⇧⌘H turns it off)"
+        }
     }
 
     @ViewBuilder private var badge: some View {

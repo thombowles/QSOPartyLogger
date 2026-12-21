@@ -149,6 +149,119 @@ final class RTTYStore {
     /// The RTTY signals found in the passband, lowest in the audio first.
     private(set) var signals: [RTTYPassbandSignal] = []
 
+    // MARK: The receive audio, heard on this Mac
+
+    /// Whether the receive audio is being played on this Mac, or why not.
+    enum Monitor: Equatable {
+        case off
+        case on
+        /// Asked for, and not playing: the words say why.
+        case unavailable(String)
+    }
+
+    nonisolated static let monitorSameDeviceReason = "The Mac's sound output is the device the radio's transmit "
+        + "audio goes out on, so the receive audio is not played there — it would go back into the radio. "
+        + "Choose the Mac's speakers as its output in System Settings › Sound."
+    nonisolated static let monitorNoOutputReason = "This Mac has no sound output to play the receive audio on."
+    nonisolated static let monitorNoAudioReason = "There is no receive audio to play: the radio's own modem hands "
+        + "over text, not audio."
+    nonisolated static let monitorWaitingReason = "Nothing to play until the radio's receive audio is coming in."
+    nonisolated static let monitorFailedReason = "The Mac's sound output could not be opened to play the receive audio."
+    /// More reopens than this after the Mac's output changed, in one asking,
+    /// is an output that will not settle.
+    nonisolated static let monitorReopenLimit = 5
+
+    /// The receive audio on this Mac's own output (⇧⌘H): off until asked
+    /// for, every run. It plays what the source delivers, transmissions
+    /// included, and keys nothing.
+    private(set) var monitor: Monitor = .off
+    /// Where it is played. Set by tests before the pane shows.
+    @ObservationIgnored var monitorOutput: any ReceiveAudioMonitoring = EngineReceiveMonitor()
+    /// The device the radio's transmit audio goes out on, nil when none is
+    /// chosen: the monitor never plays there.
+    @ObservationIgnored var radioOutputUID: String? {
+        didSet { if radioOutputUID != oldValue { refreshMonitor() } }
+    }
+    @ObservationIgnored private var monitorWanted = false
+    @ObservationIgnored private var monitorOpen = false
+    @ObservationIgnored private var monitorOpens = 0
+    @ObservationIgnored private var monitorReopens = 0
+
+    /// ⇧⌘H, or the pane's speaker button.
+    func toggleMonitor() {
+        monitorWanted.toggle()
+        monitorReopens = 0
+        Self.log.notice("receive monitor \(self.monitorWanted ? "asked for" : "turned off", privacy: .public)")
+        refreshMonitor()
+    }
+
+    /// Put the monitor where it should be: playing while it is wanted, there
+    /// is receive audio, and the Mac's output is not the radio's.
+    private func refreshMonitor() {
+        closeMonitor()
+        guard monitorWanted else {
+            setMonitor(.off)
+            return
+        }
+        guard let source else {
+            setMonitor(.unavailable(textModem != nil ? Self.monitorNoAudioReason : Self.monitorWaitingReason))
+            return
+        }
+        guard let output = monitorOutput.outputDeviceUID else {
+            setMonitor(.unavailable(Self.monitorNoOutputReason))
+            return
+        }
+        guard output != radioOutputUID else {
+            setMonitor(.unavailable(Self.monitorSameDeviceReason))
+            return
+        }
+        monitorOpens += 1
+        let id = monitorOpens
+        do {
+            try monitorOutput.start(sampleRate: source.receiveSampleRate) { [weak self] in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.monitorStopped(id) }
+                }
+            }
+        } catch {
+            Self.log.notice("receive monitor not opened: \(error.localizedDescription, privacy: .public)")
+            setMonitor(.unavailable(Self.monitorFailedReason))
+            return
+        }
+        monitorOpen = true
+        setMonitor(.on)
+    }
+
+    /// The output stopped by itself — the Mac's output changed. Looked at
+    /// again: the new output may be the radio's.
+    private func monitorStopped(_ id: Int) {
+        guard monitorOpen, id == monitorOpens else { return }
+        monitorOpen = false
+        monitorReopens += 1
+        guard monitorReopens <= Self.monitorReopenLimit else {
+            Self.log.notice("receive monitor: the Mac's output will not settle; not opened again")
+            setMonitor(.unavailable(Self.monitorFailedReason))
+            return
+        }
+        refreshMonitor()
+    }
+
+    private func closeMonitor() {
+        guard monitorOpen else { return }
+        monitorOpen = false
+        monitorOutput.stop()
+    }
+
+    private func setMonitor(_ new: Monitor) {
+        guard new != monitor else { return }
+        monitor = new
+        switch new {
+        case .off: Self.log.notice("receive monitor off")
+        case .on: Self.log.notice("receive monitor playing on the Mac's output")
+        case .unavailable(let why): Self.log.notice("receive monitor not playing: \(why, privacy: .public)")
+        }
+    }
+
     // MARK: The calls heard, picked (design "Keys"; ruling R20)
 
     /// The call ⇧⌘↑ / ⇧⌘↓ have selected in the row, nil when none. While
@@ -334,6 +447,7 @@ final class RTTYStore {
         Self.log.notice("pane shown; reading the radio's own modem")
         modem.startTextReceive()
         startStallTimer()
+        refreshMonitor()
     }
 
     private func textArrived(_ text: String, from id: Int) {
@@ -367,7 +481,10 @@ final class RTTYStore {
                 MainActor.assumeIsolated { self?.apply(update, from: id) }
             }
         }
-        audio.onReceiveAudio = { [pipeline] samples in pipeline.feed(samples) }
+        audio.onReceiveAudio = { [pipeline, monitorOutput] samples in
+            pipeline.feed(samples)
+            monitorOutput.play(samples)
+        }
         audio.onReceiveAudioEvent = { [weak self] event in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.receiveAudioDidReport(event, from: id) }
@@ -382,6 +499,7 @@ final class RTTYStore {
         Self.log.notice("pane shown; receive audio starting at \(rate, privacy: .public) Hz, mark \(tones.mark, privacy: .public) Hz, space \(tones.space, privacy: .public) Hz")
         audio.startReceiveAudio()
         startStallTimer()
+        refreshMonitor()
     }
 
     /// Stop the stream this store started, if any. Its callbacks go first,
@@ -407,6 +525,7 @@ final class RTTYStore {
         sourceKey = nil
         stopStallTimer()
         resetTuning()
+        refreshMonitor()
     }
 
     /// The stream ended or failed on the radio's side. A start cut off by a
@@ -440,6 +559,7 @@ final class RTTYStore {
         resetTuning()
         clearHeard()
         status = .notReady(reason)
+        refreshMonitor()
     }
 
     private func resetTuning() {

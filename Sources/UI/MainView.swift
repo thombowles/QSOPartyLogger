@@ -576,6 +576,7 @@ struct MainView: View {
         RTTYPaneSlot(
             store: rttyStore, radio: radio, document: document, flow: flow, spotStore: spotStore,
             qsyToleranceHz: settings.tuningToleranceHz.hz(for: .digital),
+            radioOutputUID: settings.voiceOutputDeviceUID,
             status: rttyCallStatus,
             context: { operatingContext },
             onTakeCall: { takeHeardCall($0, how: .click) }
@@ -2816,6 +2817,8 @@ struct MainView: View {
             if case .tuned = radio.jumpRTTY(step, signals: rttyStore.signals, tones: rttyStore.tones) {
                 rttyStore.passbandMoved()
             }
+        // ⇧⌘H: the receive audio on this Mac, or not.
+        case .toggleRTTYMonitor: rttyStore.toggleMonitor()
         }
     }
 

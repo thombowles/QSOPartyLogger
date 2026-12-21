@@ -245,6 +245,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same; with nothing selected, take the ghost call if it is a call heard (never a spot's), in Run or S&P. Keys nothing. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
 | `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal (the reading is cleared while this station transmits, so just after a message Align waits for a fresh one), while a message is on the air, or outside RTTY. Not `⇧⌥⌘T` |
+| `⇧⌘H` | RTTY: hear the receive audio on this Mac's sound output — on or off (also the speaker button in the pane). Refused, with the reason on the button, when the Mac's output is the device the radio's transmit audio goes out on. Nothing outside RTTY |
 | `⌥⌘↑` / `⌥⌘↓` | RTTY, on a radio whose whole receive passband is shown: retune to the next RTTY signal found up / down the band, so it sits on the markers. Your transmit frequency moves with the radio. Nothing with no signal that way, while a message is on the air, or on a radio with no wide strip. Outside RTTY the pair steps spots, as `⌘↑` / `⌘↓` |
 | `⌥⌘F` | Bring the WSJT-X window forward — to call CQ or watch the waterfall |
 | `FT8` / `FT4` in the call field | As before, and with the WSJT-X link up also switches WSJT-X's mode |
@@ -611,6 +612,19 @@ Return and Repeat CQ send the RTTY messages as tones the app makes
   tuning tolerance ends Run and clears the calls heard, as any QSY does. A
   radio whose driver states no passband — one with a panadapter, or a filter
   the operator sets — has no strip, and these keys do nothing there.
+- **Hear it on the Mac.** **⇧⌘H**, or the speaker button in the pane's
+  header, plays the receive audio the pane is decoding on the Mac's own sound
+  output — for a radio whose phones jack is taken by the sound card's cable,
+  which silences its speaker. Off every time the app starts; set how loud
+  with the Mac's volume. It plays on the Mac's default output and nowhere
+  else, and it is refused, with the reason on the button (orange, in its
+  tooltip), when that output is the very device the radio's transmit audio
+  goes out on: receive audio must never go back into the radio. What your own
+  transmission sounds like there is whatever the radio hands back while it
+  sends. The two devices run on different clocks, so a block is dropped now
+  and then rather than let the sound fall behind — a faint click, not a
+  fault. With the radio's own modem there is no audio, and the button is not
+  shown. Never tried on the air (built 2026-12-20).
 - **Text from the radio's own modem.** Where the radio's own modem reads RTTY
   and hands the app its text, that text fills the same pane: one line per
   transmission (a line ends after a second with no text, and one that runs a
@@ -1340,7 +1354,9 @@ air** (`verified: partial`; [`docs/research/kx_rtty.md`](docs/research/kx_rtty.m
 
 - **Wiring** (KX2 Owner's Manual B2): the sound card's output to the radio's
   **MIC** jack, and the radio's **PHONES** jack to the sound card's input,
-  beside the CAT cable. A Digirig with its KX2 cables is both.
+  beside the CAT cable. A Digirig with its KX2 cables is both. The plug in
+  PHONES silences the radio's speaker: **⇧⌘H** plays the receive audio on
+  the Mac instead.
 - **In the app:** *This app's modem*, the sound card as **Radio audio in**
   and **Radio audio out**, **PTT** on *Radio command* (the app sends `TX;`
   and `RX;` around each message). Typing `RTTY` then sends `MD6;DT1;` — DATA
@@ -2934,7 +2950,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5523 unit tests**, none of which need hardware, a network or a microphone —
+**5539 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

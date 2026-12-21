@@ -162,6 +162,9 @@ enum KeyMonitorGate {
         /// ⌥⌘↑ / ⌥⌘↓ while the RTTY pane shows: the next RTTY signal found
         /// up the band, or down it.
         case jumpRTTYSignal(RTTYSignalStep)
+        /// ⇧⌘H while the RTTY pane shows: the receive audio played on this
+        /// Mac's own output, or not ("hear").
+        case toggleRTTYMonitor
     }
 
     /// One press of ⇧⌘← / ⇧⌘→, in hertz.
@@ -270,8 +273,8 @@ enum KeyMonitorGate {
     /// `rttyPaneLive` is whether the RTTY pane shows. Then the same three
     /// chords drive its calls heard instead — the pane is hidden whenever
     /// the WSJT-X link runs, so the two are never both live, and the pane
-    /// wins if they ever were — and ⇧⌘T aligns. Otherwise ⇧⌘T passes
-    /// through.
+    /// wins if they ever were — ⇧⌘T aligns, and ⇧⌘H plays the receive audio
+    /// on this Mac. Otherwise ⇧⌘T and ⇧⌘H pass through.
     ///
     /// `rttySending` is whether an RTTY message is on the air or waiting.
     /// Then Esc in a sheet is consumed: it stops the message and nothing
@@ -308,7 +311,7 @@ enum KeyMonitorGate {
             mapped = .takeHeardCall
         case .moveDecodeSelection, .answerDecode:
             if !decodeListLive { mapped = nil }
-        case .alignRTTY:
+        case .alignRTTY, .toggleRTTYMonitor:
             if !rttyPaneLive { mapped = nil }
         // Outside RTTY ⌥ changes nothing: the pair steps spots, as ⌘↑ / ⌘↓.
         case .jumpRTTYSignal(let step) where !rttyPaneLive:
@@ -396,6 +399,10 @@ enum KeyMonitorGate {
         // with ⌥: ⌥⌘T is the Messages editor's test send, and ⇧⌥⌘T is
         // neither.
         case 17 where shift && !option: return .alignRTTY  // 't'
+        // ⇧⌘H — hear the RTTY receive audio on this Mac. ⌘H alone is the
+        // system's Hide and ⌥⌘H its Hide Others: both stay free. Inert
+        // outside RTTY.
+        case 4 where shift && !option: return .toggleRTTYMonitor  // 'h'
         default: return nil
         }
     }
