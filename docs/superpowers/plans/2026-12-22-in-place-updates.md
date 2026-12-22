@@ -67,6 +67,19 @@ ad-hoc signed, a throwaway key, the feed on this Mac:
   and the window was moved down by exactly that. It fails the same way on a
   branch without this change.
 
-Not tried: the real key (its keychain prompt needs Tom), Developer ID and
-notarization, a download from GitHub, a copy in /Applications, and Check for
+Developer ID, later the same day. Xcode signs with a certificate Apple keeps
+and notarizes through the account in its settings (`-exportArchive`, method
+`developer-id`, destination `upload`, then `-exportNotarizedApp`); no
+certificate or password is on this Mac.
+
+- **99.0.1 ad-hoc → 99.0.3 Developer ID:** installed at quit, notarized,
+  accepted by Gatekeeper. **Its first open then stopped before any window**,
+  in `_libsecinit_appsandbox`, behind a macOS prompt: the sandbox container
+  had been made by an app with a different signature. So the change of
+  signature costs one prompt, at the first open, and nobody should meet it in
+  a contest. The prompt was left for Tom; what follows Allow is not tried.
+- **99.0.5 → 99.0.6, both Developer ID, under an id with no older data:**
+  updated at quit, opened again, no prompt either time.
+
+Not tried: a download from GitHub, a copy in /Applications, and Check for
 Updates… by hand.

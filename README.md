@@ -2486,6 +2486,11 @@ that has this.
   waiting before the contest still installs if you quit during it.
 - **Check for Updates… (`⌥⌘U`, in the app menu)** looks now, at any time, and
   is the one thing that opens an update window.
+- **The first Developer ID version asks once.** Releases up to 1.11.0 had no
+  lasting signature, so the first time a newer one opens, macOS asks whether
+  it may use the existing copy's data, and the app does not open until that is
+  answered. It is this app's own settings; without them it cannot open. Later
+  updates do not ask. Open it once before a contest, not during one.
 - **Two Macs, one logs folder:** let both update. A log saved by a newer
   version can be refused by an older one ([below](#files-and-export)); it is
   never damaged.
@@ -3055,9 +3060,10 @@ compares.
 - The update key's private half is in the login keychain (account
   `QSOPartyLogger`); its public half is `SUPublicEDKey` in `project.yml`. **Back
   it up.** Without it no installed copy can be updated.
-- With a *Developer ID Application* certificate in the keychain the script also
-  signs with it and notarizes, using a `notarytool` profile named
-  `QSOPartyLogger`. Without one the app is ad-hoc signed.
+- The app is signed with an Apple Developer ID and notarized, through the
+  account in Xcode › Settings › Accounts. Apple keeps the certificate, so there
+  is none in the keychain and no password to store. If signing fails the script
+  stops; `ADHOC=1` asks for an ad-hoc signature instead.
 - Every other build, `Tools/make-dmg.sh`'s included, has no feed and never
   updates itself.
 
