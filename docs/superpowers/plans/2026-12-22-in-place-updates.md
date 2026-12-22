@@ -50,3 +50,23 @@ Developer ID. Executed inline in one session.
 - Clock set back: a last check in the future must not stop checks for good.
 - Feed missing or offline: a background check says nothing.
 - An update is already waiting: no further background check in that run.
+
+## Bench record, 2026-12-22
+
+Two builds from `Tools/release.sh` under `org.b5n.QSOPartyLogger.updatetest`,
+ad-hoc signed, a throwaway key, the feed on this Mac:
+
+- **99.0.1 → 99.0.2.** Opened with a log; one check 60 s later, download and
+  staging with no window but the log's own. At quit it became 99.0.2, its
+  signature valid, and did not reopen. The log file was byte-identical.
+- **99.0.2 opened**, checked, and downloaded nothing.
+- **One bit flipped in the DMG:** refused. The app stayed 99.0.1, no window.
+- **Suite:** 5557 tests, 2 skipped, 1 failure:
+  `WindowFrameMemoryTests.testALoneWindowIsRestoredToTheSavedFrame`. The test
+  puts a window's top at y 1120; the attached screen's usable height is 1050,
+  and the window was moved down by exactly that. It fails the same way on a
+  branch without this change.
+
+Not tried: the real key (its keychain prompt needs Tom), Developer ID and
+notarization, a download from GitHub, a copy in /Applications, and Check for
+Updates… by hand.

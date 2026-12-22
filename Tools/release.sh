@@ -17,12 +17,19 @@ cd "$(dirname "$0")/.."
 NOTES="${1:?usage: Tools/release.sh notes.md [output-dir]}"
 [ -s "$NOTES" ] || { echo "No release notes at $NOTES" >&2; exit 1; }
 
-# For the updater's own bench test only: another id, version or feed.
+# For the updater's own bench test only: another id, version or feed, and a
+# throwaway key (TEST_KEY_FILE, with its public half in TEST_PUBLIC_KEY) so the
+# real one is not touched. A throwaway key is refused for the real app.
 BUNDLE_ID="${BUNDLE_ID:-org.b5n.QSOPartyLogger}"
 REPO_URL="${REPO_URL:-https://github.com/thombowles/QSOPartyLogger/releases}"
 FEED_URL="${FEED_URL:-$REPO_URL/latest/download/appcast.xml}"
 NOTARY_PROFILE="QSOPartyLogger"
 KEY_ACCOUNT="QSOPartyLogger"
+KEY=(--account "$KEY_ACCOUNT")
+if [ -n "${TEST_KEY_FILE:-}" ]; then
+    [ "$BUNDLE_ID" != "org.b5n.QSOPartyLogger" ] || { echo "A test key needs a test BUNDLE_ID" >&2; exit 1; }
+    KEY=(--ed-key-file "$TEST_KEY_FILE")
+fi
 
 VERSION="$(awk '$1 == "MARKETING_VERSION:" { print $2 }' project.yml)"
 BUILD="$(awk '$1 == "CURRENT_PROJECT_VERSION:" { print $2 }' project.yml)"
@@ -60,6 +67,12 @@ if [ -n "${TEST_VERSION:-}${TEST_BUILD:-}" ]; then
     plutil -replace CFBundleVersion -string "$BUILD" "$PLIST"
 fi
 
+if [ -n "${TEST_KEY_FILE:-}" ]; then
+    plutil -replace SUPublicEDKey -string "$TEST_PUBLIC_KEY" "$PLIST"
+    # The bench feed is plain HTTP from this Mac.
+    plutil -replace NSAppTransportSecurity.NSAllowsLocalNetworking -bool YES "$PLIST"
+fi
+
 echo "==> Signing (${IDENTITY:-ad-hoc})"
 codesign -d --entitlements "$STAGE/entitlements.plist" --xml "$DERIVED/Build/Products/Release/QSOPartyLogger.app" 2>/dev/null
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
@@ -88,7 +101,7 @@ expect CFBundleShortVersionString "$VERSION"
 expect CFBundleVersion "$BUILD"
 expect SUFeedURL "$FEED_URL"
 # The keychain's key, or installed copies would refuse the update.
-expect SUPublicEDKey "$("$SPARKLE_BIN/generate_keys" --account "$KEY_ACCOUNT" -p)"
+expect SUPublicEDKey "${TEST_PUBLIC_KEY:-$("$SPARKLE_BIN/generate_keys" --account "$KEY_ACCOUNT" -p)}"
 SIGNED="$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)"
 grep -q "$BUNDLE_ID-spks" <<<"$SIGNED" || { echo "The installer entitlement is missing" >&2; exit 1; }
 ! grep -q get-task-allow <<<"$SIGNED" || { echo "This is a debuggable build" >&2; exit 1; }
@@ -109,9 +122,9 @@ DMG="$STAGE/feed/QSOPartyLogger.dmg"
 hdiutil create -volname "QSO Party Logger" -srcfolder "$STAGE/dmg" -ov -format UDZO -quiet "$DMG"
 [ -z "$IDENTITY" ] || codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 cp "$NOTES" "$STAGE/feed/QSOPartyLogger.md"
-"$SPARKLE_BIN/generate_appcast" --account "$KEY_ACCOUNT" --embed-release-notes --maximum-deltas 0 \
+"$SPARKLE_BIN/generate_appcast" "${KEY[@]}" --embed-release-notes --maximum-deltas 0 \
     --download-url-prefix "$DOWNLOAD_PREFIX" "$STAGE/feed"
-"$SPARKLE_BIN/sign_update" --account "$KEY_ACCOUNT" --verify "$STAGE/feed/appcast.xml"
+"$SPARKLE_BIN/sign_update" "${KEY[@]}" --verify "$STAGE/feed/appcast.xml"
 
 mkdir -p "$OUT"
 mv "$DMG" "$STAGE/feed/appcast.xml" "$OUT/"
