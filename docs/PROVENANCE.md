@@ -331,6 +331,21 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   is mapped: `ARRLRTTY_2027-002.txt` is on the N1MM listing (listed
   2026-01-07), not yet read or banked. Research write-up:
   [`arrlrtty_rules.md`](research/arrlrtty_rules.md).
+- cqwpxrtty (CQ WPX RTTY Contest): rules, dates, log format and contest name
+  from the sponsor's own site (cqwpxrtty.com, `/rules.htm`, `/cabrillo.htm`
+  and `/logs.htm`), all fetched 2026-12-22 and banked as text with each
+  page's sha256 in
+  [`cqwpxrtty_rules_2027.txt`](research/cqwpxrtty_rules_2027.txt). **The rules
+  page still carried the 2026 edition on that date**; the 2027 dates are the
+  home page's, and the generator checks its formula ("second full weekend of
+  February") against all four years the sponsor prints. The generator,
+  [`gen_cqwpxrtty.py`](research/gen_cqwpxrtty.py), asserts every quoted
+  sentence, and that the prefix rule is word for word the one
+  `WPXPrefix.swift` was written from
+  ([`cqwpx_rules_2026.txt`](research/cqwpx_rules_2026.txt)). Countries and
+  continents are found through the bundled `cty.dat`. No token list and no
+  call history file. Research write-up:
+  [`cqwpxrtty_rules.md`](research/cqwpxrtty_rules.md).
 - wfd (Winter Field Day): rules from the Winter Field Day Association's own
   page (winterfieldday.org/sop.php) and the rules PDF it links
   (`2027-rules-v3.pdf`, cover "Version 3, 04 OCT 2026", Last-Modified

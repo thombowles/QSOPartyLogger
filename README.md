@@ -5,9 +5,9 @@ rules — counties, points, multipliers, bonus stations — so the score in the
 sidebar is the score you claim. County lines log the way sponsors ask for them,
 CW keys straight off the serial port, and spots arrive with the county attached.
 It also runs the ARRL 10-Meter, 160-Meter, International DX and November
-Sweepstakes contests, the ARRL RTTY Roundup, ARRL Field Day and Winter Field
-Day, each from its
-sponsor's own rules ([below](#arrl-contests-and-winter-field-day)).
+Sweepstakes contests, the ARRL RTTY Roundup, the CQ WPX RTTY Contest, ARRL Field
+Day and Winter Field Day, each from its sponsor's own rules
+([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)).
 
 Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
@@ -133,7 +133,7 @@ Per-party detail — what's unusual about each, and every known limitation — i
 [docs/PARTIES.md](docs/PARTIES.md). Sources and fetch dates are in
 [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
-## ARRL contests and Winter Field Day
+## ARRL contests, CQ WPX RTTY and Winter Field Day
 
 Beside the parties, the app carries contests whose exchange is not "a report
 and a place" — each built from its sponsor's own rules, like a party, and
@@ -145,6 +145,7 @@ running the sponsor has announced.
 | ARRL 10-Meter Contest | Dec 12–13, 2026 | 0000Z Sat – 2359Z Sun; 36 of the 48 hours | RS(T) + state or province (W/VE), Mexican state (XE), or serial number (DX) | States + DC, provinces, Mexican states and DXCC entities — each once on phone and once on CW |
 | ARRL RTTY Roundup | Jan 2–3, 2027 | 1800Z Sat – 2359Z Sun; 24 of the 30 hours single-op, in at most two breaks | RST + state or province (W/VE) or serial number (DX) — RTTY only | States + DC, provinces and DXCC entities, each once for the whole contest |
 | Winter Field Day | Jan 23–24, 2027 | 1600Z Sat – 2159Z Sun | Class (`3O`) + ARRL/RAC section, `MX` or `DX` | None — QSO points × (objectives claimed + 1) |
+| CQ WPX RTTY Contest | Feb 13–14, 2027 | 0000Z Sat – 2359Z Sun; 30 of the 48 hours single-op, breaks of an hour or more | RST + serial number, from everyone — RTTY only | Callsign prefixes (`W1`, `DL2`, `PA0`), each once for the whole contest |
 | ARRL International DX Contest, CW | Feb 20–21, 2027 | 0000Z Sat – 2359Z Sun | RST + state or province (from W/VE) or power (from DX) | W/VE: DXCC entities per band. DX: states and provinces per band |
 | ARRL International DX Contest, Phone | Mar 6–7, 2027 | 0000Z Sat – 2359Z Sun | RS + state or province (from W/VE) or power (from DX) | As the CW weekend |
 | ARRL Field Day | Jun 26–27, 2027 | 1800Z Sat – 2059Z Sun | Class (`3A`) + ARRL/RAC section or `DX` | None — QSO points × power multiplier, plus the bonus points you claim |
@@ -193,8 +194,8 @@ with your own call where the exchange carries it — `A KE5CW 71 NTX` in
 Sweepstakes, `3A NTX` on Field Day — and the default F-key messages are
 built from what your side sends: `{RST} {EXCH}` in the DX, 10-Meter and
 160-Meter contests and from a W/VE station in the RTTY Roundup (`{RST}
-{SERIAL}` from a DX one, after `CQ RU`), `{SERIAL} {EXCH}` in Sweepstakes, `{EXCH}` alone on
-Field Day.
+{SERIAL}` from a DX one, after `CQ RU`), `{RST} {SERIAL}` in CQ WPX RTTY,
+`{SERIAL} {EXCH}` in Sweepstakes, `{EXCH}` alone on Field Day.
 
 **The log, the score and the files.** The log table's exchange columns show
 what was sent and received, piece by piece; Edit Contact (`⌘E`) has the same
@@ -2372,6 +2373,8 @@ name parties.
   - **ARRL RTTY Roundup** — no file yet: the listing carries one, not yet
     read and checked, so there is no download row in Contest Setup. A
     state or province is offered from your own logs; a serial number never.
+  - **CQ WPX RTTY** — no file, and nothing for one to offer: the exchange is
+    a report and a serial number.
 - **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
   listing during 2026, so the MST reads the CWOPS file for names — many of
   the same operators — and ignores that file's number-or-place column. The
@@ -2950,7 +2953,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5539 unit tests**, none of which need hardware, a network or a microphone —
+**5559 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
