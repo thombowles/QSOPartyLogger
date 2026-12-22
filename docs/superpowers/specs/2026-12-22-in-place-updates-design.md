@@ -1,6 +1,8 @@
 # In-place updates — design
 
-Status: **proposed, awaiting Tom's approval.** Nothing is built.
+Status: **approved by Tom, 2026-12-22** ("whatever your recommend"), Developer
+ID included. Where reading Sparkle's source changed this, the
+[plan](../plans/2026-12-22-in-place-updates.md) says so.
 
 ## Intent
 
@@ -47,8 +49,8 @@ having to reinstall."
 
 ## Design (approach 1)
 
-- **Checking:** once a day, in the background, with no first-launch question
-  (`SUEnableAutomaticChecks` YES). No check starts while a radio is connected
+- **Checking:** once a day, in the background, with no first-launch question, on
+  the app's own schedule (`SUEnableAutomaticChecks` NO). No check starts while a radio is connected
   or an open log's contest is running.
 - **Installing:** downloaded silently, installed when Tom quits
   (`SUAutomaticallyUpdate`). The app never restarts itself.
@@ -76,8 +78,8 @@ having to reinstall."
   including a quit during that contest.
 - Logs shared between Macs: if a release raises the log schema, the Mac that
   has not updated yet refuses the newer log until it updates.
-- Not established from Sparkle's documentation: updating an ad-hoc signed app
-  in production. It is to be proven with a throwaway bundle id before release.
+- Sparkle's source accepts an ad-hoc signed app; no update of this app has been
+  tried yet. To be proven with a throwaway bundle id before release.
 
 ## Needs Tom
 

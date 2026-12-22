@@ -22,6 +22,12 @@ settings:
     # hanging before it could connect to the host app, so the suite is worth
     # more than the convenience. Revisit only with a provisioning profile
     # that the test host can actually launch under.
+packages:
+  # The updater (design 2026-12-22). Pinned: a newer Sparkle is a deliberate
+  # commit, like any other source this app trusts.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
 targets:
   QSOPartyLogger:
     type: application
@@ -47,9 +53,15 @@ targets:
       - path: Resources/Contests
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.b5n.QSOPartyLogger
+        # Empty on purpose: a build with no feed never updates itself, which
+        # is every development, trial and test build. Tools/release.sh is the
+        # only thing that sets it.
+        UPDATE_FEED_URL: ""
         CODE_SIGN_ENTITLEMENTS: Resources/QSOPartyLogger.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
@@ -80,6 +92,21 @@ targets:
             qsopartyhub.com:
               NSExceptionAllowsInsecureHTTPLoads: true
               NSIncludesSubdomains: true
+        # The updater (Sparkle; design 2026-12-22). The app keeps its own
+        # schedule (`AppUpdater`), so Sparkle's is off, and with it Sparkle's
+        # first-launch question. The key's private half is in Tom's login
+        # keychain, account QSOPartyLogger: lose it and no installed copy can
+        # be updated again.
+        SUFeedURL: "$(UPDATE_FEED_URL)"
+        SUPublicEDKey: "DH7FMFeJT0UluswU18YPZcJJP84wVnxYnhoQ8TvL5F8="
+        SUEnableAutomaticChecks: false
+        SUAllowsAutomaticUpdates: true
+        SUAutomaticallyUpdate: true
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
+        SUAllowsPackageUpdates: false
+        SUEnableInstallerLauncherService: true
         CFBundleDocumentTypes:
           - CFBundleTypeName: QSO Party Log
             CFBundleTypeRole: Editor
@@ -125,6 +152,11 @@ targets:
         com.apple.security.device.usb: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.bookmarks.app-scope: true
+        # Sparkle's installer reports to the app over these two, and a
+        # sandboxed app may look up no others.
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - "$(PRODUCT_BUNDLE_IDENTIFIER)-spks"
+          - "$(PRODUCT_BUNDLE_IDENTIFIER)-spki"
   QSOPartyLoggerTests:
     type: bundle.unit-test
     platform: macOS

@@ -264,6 +264,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌥⌘A` | Toggle what the Advisor optimises: Score ↔ QSOs |
 | `⌘A` | Select every row in the log (`⇧`-click for a range, `⌘`-click for scattered rows) |
 | `⌘.` | Dismiss the spots-already-used badge for this sitting |
+| `⌥⌘U` | Check for [updates](#updates) now (also in the app menu) — opens a window, so not a key for mid-contest |
 | `⌘/` | Shortcut hints on / off (also Help › Keyboard Shortcut Hints): every button wears its key, and a legend under the message buttons lists the keys that have no button, with a "last key" readout of what the app received |
 | `14025`, `7.040`, `146.52`, `40M`, `222`, `902`, `1296`, `CW`, `SSB`, `FM`, `AM`, `RTTY`, `FT8`, `FT4`, `PSK31` in the call field | QSY, change band, change mode — `SSB` picks the band's conventional sideband (LSB below 10 MHz, USB above, USB on 60 m). A typed mode sticks with no radio connected too |
 
@@ -2467,6 +2468,28 @@ The cached file lives in `~/Library/Application Support/QSOPartyLogger/SCP/`.
   season doesn't read as a small one. (The old `Contest History.qphistory`
   archive is no longer read or written — delete it when you like.)
 
+## Updates
+
+The app keeps itself up to date; new contests and new features arrive the same
+way. There is nothing to download or drag after the first install of a version
+that has this.
+
+- **Once a day it looks** at this project's GitHub releases, downloads a newer
+  version in the background, and checks its signature. Anything not signed
+  with this app's own update key is refused.
+- **It installs when you quit.** The app never restarts itself and never opens
+  an update window unasked. One grey line under the entry row says a version is
+  waiting.
+- **Never while you are operating.** No check goes out, and the line stays
+  hidden, while a radio is connected, while an open log's contest is running,
+  or within two hours of a contact in an open log. An update that was already
+  waiting before the contest still installs if you quit during it.
+- **Check for Updates… (`⌥⌘U`, in the app menu)** looks now, at any time, and
+  is the one thing that opens an update window.
+- **Two Macs, one logs folder:** let both update. A log saved by a newer
+  version can be refused by an older one ([below](#files-and-export)); it is
+  never damaged.
+
 ## Files and export
 
 Each contest is a `.qplog` file (JSON, with undo). New logs auto-save into your
@@ -2950,7 +2973,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5539 unit tests**, none of which need hardware, a network or a microphone —
+**5557 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -3015,6 +3038,31 @@ Four notes for anyone working in here:
   itself before opening a save panel and says so inline, with the remedy: quit
   and reopen. Build to a path nobody is running from (`Tools/make-dmg.sh` uses
   `build/Release`), and install releases in /Applications.
+
+### Making a release
+
+```bash
+Tools/release.sh notes.md
+```
+
+It builds the version `project.yml` states, signs it, and writes two files:
+`QSOPartyLogger.dmg` and `appcast.xml`, the signed feed installed copies read.
+It publishes nothing. **Both files go on every GitHub release**: a latest
+release without `appcast.xml` stops every installed copy from finding updates.
+`CURRENT_PROJECT_VERSION` must go up each time — it is what the updater
+compares.
+
+- The update key's private half is in the login keychain (account
+  `QSOPartyLogger`); its public half is `SUPublicEDKey` in `project.yml`. **Back
+  it up.** Without it no installed copy can be updated.
+- With a *Developer ID Application* certificate in the keychain the script also
+  signs with it and notarizes, using a `notarytool` profile named
+  `QSOPartyLogger`. Without one the app is ad-hoc signed.
+- Every other build, `Tools/make-dmg.sh`'s included, has no feed and never
+  updates itself.
+
+The updater is [Sparkle](https://sparkle-project.org) 2.11.0, the app's one
+third-party package, pinned in `project.yml`.
 
 ## Adding a radio
 

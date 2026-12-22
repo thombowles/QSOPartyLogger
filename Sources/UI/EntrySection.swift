@@ -335,6 +335,16 @@ struct EntrySection: View {
             .padding(.horizontal, 14)
             .padding(.bottom, 4)
         }
+        // An update waiting for the app to quit. Quiet grey, no button, and
+        // gone while operating (`UpdatePolicy.isOperating`).
+        if let notice = AppUpdater.shared.notice {
+            Label(notice, systemImage: "arrow.down.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 4)
+        }
         // What became of the contact in the other open logs — "Also logged
         // in TQP as WA", or why it was not copied. Quiet grey: it is news,
         // not a fault. The next contact's line replaces it.

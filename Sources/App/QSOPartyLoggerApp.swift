@@ -14,6 +14,14 @@ struct QSOPartyLoggerApp: App {
             LogWindowPlacement.windowPlacement(MainActor.assumeIsolated { LogWindowPlacement.saved() })
         }
         .commands {
+            // The one thing that may open an update window, because the
+            // operator chose it. Greyed in a build with no feed. Reads the
+            // bundle only — never `AppSettings.shared` (below).
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { AppUpdater.shared.checkNow() }
+                    .keyboardShortcut("u", modifiers: [.command, .option])
+                    .disabled(!AppUpdater.shared.isAvailable)
+            }
             // Help › Keyboard Shortcut Hints (⌘/): every button wears its key,
             // and the log window lists the keys that have no button. From the
             // log window itself the key monitor answers ⌘/ first; this item is

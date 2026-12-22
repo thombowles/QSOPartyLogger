@@ -1,0 +1,52 @@
+# In-place updates — plan
+
+**Spec:** `docs/superpowers/specs/2026-12-22-in-place-updates-design.md`, approved
+by Tom 2026-12-22 ("whatever your recommend"): Sparkle, the signing key and
+Developer ID. Executed inline in one session.
+
+## What reading Sparkle 2.11.0's source changed
+
+- `SUUpdateValidator` accepts an ad-hoc signed app ("adhoc signing can be used
+  at minimum") and a change of signing identity, as long as the EdDSA key is
+  the same. So Developer ID can come after the first release that has the
+  updater. The spec's open question is answered in source, not yet in practice.
+- A check refused through `mayPerformUpdateCheck` still stamps the last-check
+  date, so it would wait another full day. The app therefore keeps its own
+  schedule: `SUEnableAutomaticChecks` NO, `SUAllowsAutomaticUpdates` and
+  `SUAutomaticallyUpdate` YES. Sparkle's timer, first-launch question and
+  one-week reminder then never run.
+
+## Global constraints
+
+- Nothing takes the keyboard or restarts the app unless Tom chose the menu item.
+- A build has a feed only if the release script gave it one (`UPDATE_FEED_URL`,
+  empty by default), so development, trial and test builds never update.
+- Tests touch no network and never start Sparkle.
+
+## Tasks
+
+1. **Policy** — `Sources/Core/Updates/UpdatePolicy.swift`, tests in
+   `Tests/Core/UpdatePolicyTests.swift`. Pure: `isOperating(_:now:)` and
+   `shouldCheck(...)`. Operating = radio connected, an open log's window is
+   running, or a contact in the last two hours (POTA and event logs have no
+   window).
+2. **Updater** — `Sources/App/AppUpdater.swift` over an `UpdateEngine`
+   protocol, tests with a fake in `Tests/App/AppUpdaterTests.swift`.
+   `SparkleUpdateEngine` is the only file that imports Sparkle. Project:
+   package pinned to exactly 2.11.0, Info.plist keys, two mach-lookup names.
+3. **Surface** — "Check for Updates…" (⌥⌘U) in the app menu; one grey line in
+   the notice strip, hidden while operating. README and keyboard table.
+4. **Release script** — `Tools/release.sh`: build with the feed, sign nested
+   code and app, notarize when a Developer ID exists, DMG, signed appcast.
+   Never publishes.
+5. **Proof** — compile; release script run; then, when Tom allows an app
+   launch, a throwaway bundle id updated from one version to the next, and the
+   full suite when he allows a test run.
+
+## Review focus
+
+- A radio connects between the check and the download finishing: nothing shows.
+- Mac asleep past a day: one check on wake, not several.
+- Clock set back: a last check in the future must not stop checks for good.
+- Feed missing or offline: a background check says nothing.
+- An update is already waiting: no further background check in that run.

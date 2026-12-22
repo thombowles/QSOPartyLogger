@@ -71,6 +71,10 @@ final class LogLinker {
         log.notice("registered \(LogDocument.contestShortLabel(partyID: document.log.partyID), privacy: .public) — \(self.entries.count) open")
     }
 
+    /// Every log open in a window — `AppUpdater` asks whether any is being
+    /// operated.
+    var openDocuments: [LogDocument] { entries.compactMap(\.document) }
+
     func unregister(_ document: LogDocument) {
         let before = entries.count
         entries.removeAll { $0.document == nil || $0.document === document }

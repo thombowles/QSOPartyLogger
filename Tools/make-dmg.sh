@@ -3,6 +3,9 @@
 #
 #   Tools/make-dmg.sh [output.dmg]
 #
+# For a trial build. It has no update feed, so it never updates itself; a
+# release is Tools/release.sh.
+#
 # The app is ad-hoc signed (no Developer ID), so first launch on another Mac
 # needs right-click → Open. Fine for personal/private distribution.
 set -euo pipefail

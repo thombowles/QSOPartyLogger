@@ -1375,6 +1375,7 @@ struct MainView: View {
             // After the broadcaster, so RUMlogNG hears the original first.
             LogLinker.shared.handle(change, in: document)
         }
+        AppUpdater.shared.start()
         LogLinker.shared.register(
             document,
             keep: { keepLinkedChange() },

@@ -16,6 +16,14 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// Standing weekly sessions, for a contest whose sponsor prints a
     /// formula and no dates (`WeeklySession`). Empty everywhere else.
     let weeklySessions: [WeeklySession]
+
+    /// The operating windows that matter at `date` — the rule
+    /// `PartyDefinition.scheduleWindows(around:)` states, for every contest.
+    func scheduleWindows(around date: Date) -> [PartyDefinition.ScheduleWindow] {
+        if let schedule, !schedule.isEmpty { return schedule }
+        return WeeklySession.windows(weeklySessions, around: date)
+    }
+
     let bands: [Band]
     let modeClasses: [ModeClass]
     /// Concrete modes that count when a class is too coarse (a RTTY-only
