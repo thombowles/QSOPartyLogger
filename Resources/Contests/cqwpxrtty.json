@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 2,
+  "id": "cqwpxrtty",
+  "name": "CQ WPX RTTY Contest",
+  "family": "dx",
+  "sponsor": "CQ WPX RTTY Contest Committee",
+  "notes": "verified: partial - CQ WPX RTTY Contest, 2027 running: 0000 UTC Saturday 13 February through 2359 UTC Sunday 14 February 2027. Rules: https://cqwpxrtty.com/rules.htm, the 2026 edition; dates: https://cqwpxrtty.com/ ('Contest is always second full weekend of February.'); log format: https://cqwpxrtty.com/cabrillo.htm and /logs.htm; all fetched 2026-12-22. Cabrillo CONTEST: CQ-WPX-RTTY, which the log page calls the only name accepted. Research: docs/research/cqwpxrtty_rules.md; raw sources: docs/research/cqwpxrtty_rules_2027.txt. AS MODELLED: 80, 40, 20, 15 and 10 m ('Only the 3.5, 7, 14, 21, and 28 MHz bands may be used.'), RTTY only ('Only RTTY (45.45 Baud, 170 Hz) is permitted.'): a row in any other mode is an invalid-mode row. Exchange, from everyone: 'RST report plus a progressive contact serial number starting with 001 for the first contact.' A station counts once per band ('A station may be worked once on each band for QSO point credit:'). Points: 'Contacts between stations on different continents are worth three (3) points on 28, 21, and 14 MHz and six (6) points on 7 and 3.5 MHz.' 'Contacts between stations on the same continent, but different countries, are worth two (2) points on 28, 21, and 14 MHz and four (4) points on 7 and 3.5 MHz.' 'Contacts between stations in the same country are worth 1 point on 28, 21, and 14 MHz and two (2) points on 7 and 3.5 MHz.' Multipliers are prefixes, once for the log ('Each PREFIX is counted only once regardless of the band or number of times the same prefix is worked.'), read from the worked callsign ('A PREFIX is the letter/numeral combination which forms the first part of the amateur call. Examples: N8, W8, WD8, HG1, HG19, KC2, OE2, OE25, LY1000, etc.' 'Example: PA/N8BJQ would become PA0.' 'Example: XEFTJW would count as XE0.' 'Maritime mobile, mobile, /A, /E, /J, /P, or other license class identifiers do not count as prefixes.'). Score = QSO points x prefixes. 'Single Operator stations may operate 30 of the 48 hours - off times must be a minimum of 60 minutes during which no QSO is logged.' Contacts past 30 hours stay in the log and earn nothing. 'Multi-operator stations may operate the full 48 hours.' Logs are due within 48 hours of the end ('All entries must be submitted WITHIN 48 HOURS after the end of the contest'). OPEN QUESTIONS: OPEN QUESTION 1: The rules read are the 2026 edition. On 2026-12-22 the sponsor's home page gives the 2027 dates and its rules page is still headed 'The 2026 CQ World-Wide WPX RTTY Contest'. Read the rules page again before the 2027 running. OPEN QUESTION 2: What a country is. Points turn on 'the same country' and 'different countries', and the rules define neither. The app reads both callsigns through cty.dat, which lists a few Worked All Europe countries (Sicily, for one) apart from their DXCC entity: for an entrant in Europe they are different countries here. A station outside Europe is not affected. A /MM is read by its callsign, and a callsign cty.dat does not know pays the same-country points, the least there are. OPEN QUESTION 3: QRP in the Cabrillo header. The rules have the category ('Single Operator QRP (All Band or Single Band): Total output power must not exceed 5 watts.') and the sponsor's Cabrillo page lists only HIGH and LOW for CATEGORY-POWER. The app writes QRP, the Cabrillo specification's own word. KNOWN LIMITATIONS: KNOWN LIMITATION 1: A contact whose received serial number was not logged still scores. 'All logs, including Multi-Op, must include both sent and received serial numbers.' and 'Contacts with an incorrectly received exchange are removed with no additional penalty.' The app never requires a received serial number, in any contest, so a row with the number left empty earns its points and its prefix here, and the claimed score can run higher than the sponsor's. Copy the number on every contact. KNOWN LIMITATION 2: A single-band entry's score counts every band. 'Only contacts made on the band specified in the Cabrillo header will be considered for scoring purposes.' With a single band chosen in Contest Setup the Cabrillo header names it and the log keeps every contact, as the rules ask, but the score shown, and the CLAIMED-SCORE: line, include contacts on the other bands. An all-band entry is not affected. KNOWN LIMITATION 3: One transmitter only. 'Multi-Two, Multi-Unlimited and Multi-Distributed entrants use separate serial number sequences on each band.' The app runs one number sequence for the whole log, so Contest Setup offers the single-operator categories and Multi-One ('Use a single serial number sequence for the entire log.') and not the others. Multi-One's limit is not counted: 'A maximum of ten (10) band changes may be made in any clock hour (00 through 59 minutes).' KNOWN LIMITATION 4: The Classic overlay's own score is not shown. 'If the log shows more than 24 hours of operation, only the first 24 hours will be counted for the overlay score.' The app writes the CATEGORY-OVERLAY: line and scores the 30-hour entry; the sponsor works out the overlay score. Nor does it check the overlay's other terms: no alerting assistance, one radio. Rookie and Youth entrants put a date in SOAPBOX:, which the app leaves blank: add it to the file. KNOWN LIMITATION 5: The Cabrillo LOCATION: line is the ARRL/RAC section entered in Contest Setup, which is not part of the exchange. 'U.S. stations must indicate the station location in the CABRILLO header (e.g., LOCATION: OH).' The Cabrillo page: 'ARRL/RAC section for US/VE, otherwise DX [required for US, optional for others]'. A log whose Setup was never given a section says DX.",
+  "caveats": [
+    {
+      "kind": "scoreAffecting",
+      "summary": "A contact logged without its serial number still scores; the sponsor removes it",
+      "detail": "KNOWN LIMITATION 1: A contact whose received serial number was not logged still scores. 'All logs, including Multi-Op, must include both sent and received serial numbers.' and 'Contacts with an incorrectly received exchange are removed with no additional penalty.' The app never requires a received serial number, in any contest, so a row with the number left empty earns its points and its prefix here, and the claimed score can run higher than the sponsor's. Copy the number on every contact."
+    },
+    {
+      "kind": "scoreAffecting",
+      "summary": "Single-band entries: the score shown counts every band; the sponsor counts only yours",
+      "detail": "KNOWN LIMITATION 2: A single-band entry's score counts every band. 'Only contacts made on the band specified in the Cabrillo header will be considered for scoring purposes.' With a single band chosen in Contest Setup the Cabrillo header names it and the log keeps every contact, as the rules ask, but the score shown, and the CLAIMED-SCORE: line, include contacts on the other bands. An all-band entry is not affected."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "Countries are read from callsigns through cty.dat; the rules do not define one",
+      "detail": "OPEN QUESTION 2: What a country is. Points turn on 'the same country' and 'different countries', and the rules define neither. The app reads both callsigns through cty.dat, which lists a few Worked All Europe countries (Sicily, for one) apart from their DXCC entity: for an entrant in Europe they are different countries here. A station outside Europe is not affected. A /MM is read by its callsign, and a callsign cty.dat does not know pays the same-country points, the least there are."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "QRP is written as CATEGORY-POWER: QRP, which the sponsor's Cabrillo page does not list",
+      "detail": "OPEN QUESTION 3: QRP in the Cabrillo header. The rules have the category ('Single Operator QRP (All Band or Single Band): Total output power must not exceed 5 watts.') and the sponsor's Cabrillo page lists only HIGH and LOW for CATEGORY-POWER. The app writes QRP, the Cabrillo specification's own word."
+    },
+    {
+      "kind": "provenance",
+      "summary": "Built from the 2026 rules; the 2027 text was not yet published on 2026-12-22",
+      "detail": "OPEN QUESTION 1: The rules read are the 2026 edition. On 2026-12-22 the sponsor's home page gives the 2027 dates and its rules page is still headed 'The 2026 CQ World-Wide WPX RTTY Contest'. Read the rules page again before the 2027 running."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Multi-Two, Multi-Unlimited and Distributed are not offered; Multi-One band changes are not counted",
+      "detail": "KNOWN LIMITATION 3: One transmitter only. 'Multi-Two, Multi-Unlimited and Multi-Distributed entrants use separate serial number sequences on each band.' The app runs one number sequence for the whole log, so Contest Setup offers the single-operator categories and Multi-One ('Use a single serial number sequence for the entire log.') and not the others. Multi-One's limit is not counted: 'A maximum of ten (10) band changes may be made in any clock hour (00 through 59 minutes).'"
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "The Classic overlay's separate 24-hour score is not shown",
+      "detail": "KNOWN LIMITATION 4: The Classic overlay's own score is not shown. 'If the log shows more than 24 hours of operation, only the first 24 hours will be counted for the overlay score.' The app writes the CATEGORY-OVERLAY: line and scores the 30-hour entry; the sponsor works out the overlay score. Nor does it check the overlay's other terms: no alerting assistance, one radio. Rookie and Youth entrants put a date in SOAPBOX:, which the app leaves blank: add it to the file."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "Cabrillo LOCATION: is the ARRL/RAC section you give Contest Setup; with none given it says DX",
+      "detail": "KNOWN LIMITATION 5: The Cabrillo LOCATION: line is the ARRL/RAC section entered in Contest Setup, which is not part of the exchange. 'U.S. stations must indicate the station location in the CABRILLO header (e.g., LOCATION: OH).' The Cabrillo page: 'ARRL/RAC section for US/VE, otherwise DX [required for US, optional for others]'. A log whose Setup was never given a section says DX."
+    }
+  ],
+  "schedule": [
+    {
+      "start": "2027-02-13T00:00:00Z",
+      "end": "2027-02-15T00:00:00Z"
+    }
+  ],
+  "bands": [
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m"
+  ],
+  "modeClasses": [
+    "digital"
+  ],
+  "allowedRawModes": [
+    "RTTY"
+  ],
+  "sides": [
+    {
+      "id": "all",
+      "label": "Everyone",
+      "predicate": {
+        "kind": "always"
+      },
+      "workedPredicate": {
+        "kind": "always"
+      }
+    }
+  ],
+  "exchange": [
+    {
+      "id": "rst",
+      "kind": "rst",
+      "sentBy": {
+        "all": {}
+      },
+      "cabrilloWidth": 3
+    },
+    {
+      "id": "serial",
+      "kind": "serial",
+      "label": "Nr",
+      "sentBy": {
+        "all": {}
+      },
+      "fixed": false,
+      "required": true,
+      "cabrilloWidth": 6
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "prefix",
+      "term": "prefix",
+      "termPlural": "prefixes",
+      "resolvers": [
+        {
+          "kind": "wpxPrefix"
+        }
+      ],
+      "counting": {
+        "all": "once"
+      },
+      "layout": "workedOnly"
+    }
+  ],
+  "points": [
+    {
+      "when": [
+        {
+          "relation": "differentContinent",
+          "band": [
+            "80m",
+            "40m"
+          ]
+        }
+      ],
+      "points": 6
+    },
+    {
+      "when": [
+        {
+          "relation": "differentContinent"
+        }
+      ],
+      "points": 3
+    },
+    {
+      "when": [
+        {
+          "relation": "sameContinent",
+          "band": [
+            "80m",
+            "40m"
+          ]
+        }
+      ],
+      "points": 4
+    },
+    {
+      "when": [
+        {
+          "relation": "sameContinent"
+        }
+      ],
+      "points": 2
+    },
+    {
+      "when": [
+        {
+          "band": [
+            "80m",
+            "40m"
+          ]
+        }
+      ],
+      "points": 2
+    },
+    {
+      "points": 1
+    }
+  ],
+  "dupe": {
+    "scope": "band",
+    "locationSensitive": false
+  },
+  "operatingTime": {
+    "maxMinutes": 1800,
+    "minOffMinutes": 60,
+    "appliesTo": {
+      "operator": "SINGLE-OP"
+    }
+  },
+  "categories": {
+    "operator": [
+      "SINGLE-OP",
+      "MULTI-OP",
+      "CHECKLOG"
+    ],
+    "assisted": [
+      "NON-ASSISTED",
+      "ASSISTED"
+    ],
+    "power": [
+      "HIGH",
+      "LOW",
+      "QRP"
+    ],
+    "band": [
+      "ALL",
+      "80M",
+      "40M",
+      "20M",
+      "15M",
+      "10M"
+    ],
+    "mode": [
+      "RTTY"
+    ],
+    "transmitter": [
+      "ONE"
+    ],
+    "station": [
+      "FIXED"
+    ],
+    "overlay": [
+      "TB-WIRES",
+      "ROOKIE",
+      "CLASSIC",
+      "YOUTH"
+    ]
+  },
+  "cabrillo": {
+    "contest": "CQ-WPX-RTTY",
+    "location": "section",
+    "transmitterColumn": true,
+    "categoryMode": "RTTY"
+  }
+}

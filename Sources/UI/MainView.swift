@@ -392,7 +392,8 @@ struct MainView: View {
                     advisorInput: advisorInput, onTune: tune,
                     bandModeCounts: liveScore.bandModeCounts,
                     showsEventSpread: isEventLog,
-                    contest: liveScore.contestScoreboard
+                    contest: liveScore.contestScoreboard,
+                    hoursLimit: OperatingHours.Limit(party: party, standalone: flow.standaloneContest)
                 )
             }
         }

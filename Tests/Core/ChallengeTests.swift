@@ -25,7 +25,7 @@ final class ChallengeTests: XCTestCase {
         XCTAssertEqual(
             Set(mapped),
             bundledIDs.subtracting(
-                ["meqp", "in7qpne", "naqpcw", "naqpssb", "skeeter", "fobb", "sst", "mst", "cwt", "wrt"]))
+                ["meqp", "in7qpne", "naqpcw", "naqprtty", "naqpssb", "skeeter", "fobb", "sst", "mst", "cwt", "wrt"]))
 
         XCTAssertNil(calendar.approvedContests.first { $0.name.localizedCaseInsensitiveContains("maine") })
         XCTAssertEqual(calendar.contest(partyID: "njqp")?.name, "New Jersey QSO Party")

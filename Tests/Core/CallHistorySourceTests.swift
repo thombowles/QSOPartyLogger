@@ -18,7 +18,7 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(source.token, "QSOPARTY AL")
     }
 
-    /// 50 of the 53 bundled parties have a source upstream — 48 on the N1MM
+    /// 52 of the 55 bundled parties have a source upstream — 50 on the N1MM
     /// listing (the K1USN SST's `K1USNSST` file and the CWT's `CWOPS` file
     /// joined 2026-12-07) plus two
     /// sponsor rosters (the Skeeter Hunt's sheet and FOBB's report). A party joining or leaving this set changes what the app
@@ -38,7 +38,7 @@ final class CallHistorySourceTests: XCTestCase {
         XCTAssertEqual(without, ["azqp", "mdc", "vtqp"],
                        "no QSOP_AZ, QSOP_MD/MDC or QSOP_VT file exists in the "
                        + "504-file inventory of 2026-07-28")
-        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 51)
+        XCTAssertEqual(PartyCatalog.loadBundled().count - without.count, 52)
     }
 
     /// The two non-N1MM sources, each a sponsor's own roster: the Skeeter
@@ -90,6 +90,9 @@ final class CallHistorySourceTests: XCTestCase {
         let ssb = try XCTUnwrap(PartyCatalog.party(id: "naqpssb")?.callHistory)
         XCTAssertEqual(ssb.filePrefix, "NAQPSSB")
         XCTAssertEqual(ssb.token, "NAQPSSB")
+        let rtty = try XCTUnwrap(PartyCatalog.party(id: "naqprtty")?.callHistory)
+        XCTAssertEqual(rtty.filePrefix, "NAQPRTTY")
+        XCTAssertEqual(rtty.token, "NAQPRTTY")
     }
 
     // MARK: Filename claims

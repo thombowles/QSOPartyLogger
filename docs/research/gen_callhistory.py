@@ -61,7 +61,8 @@ COMBINED_TOKENS = {
 
 # The NAQPs are N1MM contest modules, not QSOPARTY sub-states; their files
 # carry the module name as a bare comment.
-NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB")}
+NAQP = {"naqpcw": ("NAQPCW", "NAQPCW"), "naqpssb": ("NAQPSSB", "NAQPSSB"),
+        "naqprtty": ("NAQPRTTY", "NAQPRTTY")}
 
 # The standing weekly CW contests are N1MM contest modules too (a built-in
 # log type or the sponsor's User Defined Contest); their files carry the

@@ -5,9 +5,9 @@ rules — counties, points, multipliers, bonus stations — so the score in the
 sidebar is the score you claim. County lines log the way sponsors ask for them,
 CW keys straight off the serial port, and spots arrive with the county attached.
 It also runs the ARRL 10-Meter, 160-Meter, International DX and November
-Sweepstakes contests, the ARRL RTTY Roundup, ARRL Field Day and Winter Field
-Day, each from its
-sponsor's own rules ([below](#arrl-contests-and-winter-field-day)).
+Sweepstakes contests, the ARRL RTTY Roundup, the CQ WPX RTTY Contest, ARRL Field
+Day and Winter Field Day, each from its sponsor's own rules
+([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)).
 
 Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
@@ -37,13 +37,13 @@ never costs contacts.
 
 ## Supported parties
 
-All 54 below are bundled, each built from the sponsor's own rules — with the
+All 55 below are bundled, each built from the sponsor's own rules — with the
 official county list wherever the party has one. **Every US state and regional
 QSO party running from 2026-07-24 through 2026-12-31 is included**, and the
 season's earlier parties are in as well; three parties remain to be added, plus
 the Canadian Prairies, which is blocked because its districts are published
 only as images. Two four-hour QRP sprints — the NJQRP Skeeter Hunt and the ARS
-Flight of the Bumblebees — join the two NAQPs as the catalogue's non-state
+Flight of the Bumblebees — join the three NAQPs as the catalogue's non-state
 contests, and so do four standing weekly ones: the K1USN Slow Speed Test, an
 hour of CW at 20 WPM or less, twice a week; the ICWC Medium Speed Test, an
 hour at 20–25 WPM, three times a week; the CWops Test (CWT), an hour
@@ -69,6 +69,7 @@ runnings of that length.
 | --- | --- | --- | --- |
 | North American QSO Party, CW | Jan 10 + Aug 1 | 12 h each | 46 NA entities |
 | North American QSO Party, SSB | Jan 17 + Aug 15 | 12 h each | 46 NA entities |
+| North American QSO Party, RTTY | Feb 27 + Jul 17, 2027 | 12 h each | 46 NA entities |
 | Vermont QSO Party | Feb 7 | 48 h | 14 counties |
 | Minnesota QSO Party | Feb 7 | 10 h | 87 counties |
 | British Columbia QSO Party | Feb 7 | 20 h | 43 districts |
@@ -133,7 +134,7 @@ Per-party detail — what's unusual about each, and every known limitation — i
 [docs/PARTIES.md](docs/PARTIES.md). Sources and fetch dates are in
 [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
-## ARRL contests and Winter Field Day
+## ARRL contests, CQ WPX RTTY and Winter Field Day
 
 Beside the parties, the app carries contests whose exchange is not "a report
 and a place" — each built from its sponsor's own rules, like a party, and
@@ -145,6 +146,7 @@ running the sponsor has announced.
 | ARRL 10-Meter Contest | Dec 12–13, 2026 | 0000Z Sat – 2359Z Sun; 36 of the 48 hours | RS(T) + state or province (W/VE), Mexican state (XE), or serial number (DX) | States + DC, provinces, Mexican states and DXCC entities — each once on phone and once on CW |
 | ARRL RTTY Roundup | Jan 2–3, 2027 | 1800Z Sat – 2359Z Sun; 24 of the 30 hours single-op, in at most two breaks | RST + state or province (W/VE) or serial number (DX) — RTTY only | States + DC, provinces and DXCC entities, each once for the whole contest |
 | Winter Field Day | Jan 23–24, 2027 | 1600Z Sat – 2159Z Sun | Class (`3O`) + ARRL/RAC section, `MX` or `DX` | None — QSO points × (objectives claimed + 1) |
+| CQ WPX RTTY Contest | Feb 13–14, 2027 | 0000Z Sat – 2359Z Sun; 30 of the 48 hours single-op, breaks of an hour or more | RST + serial number, from everyone — RTTY only | Callsign prefixes (`W1`, `DL2`, `PA0`), each once for the whole contest |
 | ARRL International DX Contest, CW | Feb 20–21, 2027 | 0000Z Sat – 2359Z Sun | RST + state or province (from W/VE) or power (from DX) | W/VE: DXCC entities per band. DX: states and provinces per band |
 | ARRL International DX Contest, Phone | Mar 6–7, 2027 | 0000Z Sat – 2359Z Sun | RS + state or province (from W/VE) or power (from DX) | As the CW weekend |
 | ARRL Field Day | Jun 26–27, 2027 | 1800Z Sat – 2059Z Sun | Class (`3A`) + ARRL/RAC section or `DX` | None — QSO points × power multiplier, plus the bonus points you claim |
@@ -193,8 +195,8 @@ with your own call where the exchange carries it — `A KE5CW 71 NTX` in
 Sweepstakes, `3A NTX` on Field Day — and the default F-key messages are
 built from what your side sends: `{RST} {EXCH}` in the DX, 10-Meter and
 160-Meter contests and from a W/VE station in the RTTY Roundup (`{RST}
-{SERIAL}` from a DX one, after `CQ RU`), `{SERIAL} {EXCH}` in Sweepstakes, `{EXCH}` alone on
-Field Day.
+{SERIAL}` from a DX one, after `CQ RU`), `{RST} {SERIAL}` in CQ WPX RTTY,
+`{SERIAL} {EXCH}` in Sweepstakes, `{EXCH}` alone on Field Day.
 
 **The log, the score and the files.** The log table's exchange columns show
 what was sent and received, piece by piece; Edit Contact (`⌘E`) has the same
@@ -1229,6 +1231,21 @@ reads `—` rather than a confident number — two contacts ten seconds apart ar
 not 120/hr. Dupes and out-of-scope contacts are excluded, so rate and the QSO
 count beside it always agree.
 
+### Operating time
+
+Where a contest limits how long you may operate (the RTTY Roundup's 24 hours, CQ
+WPX RTTY's 30, NAQP RTTY's 10, Sweepstakes, the 10 Meter Contest and Field Day's
+24-hour class), the score card adds the hours you have **used** and have
+**left**, counted from your first contact. The Roundup also shows its **breaks**,
+since only two count.
+
+The figures answer one question: if you work a station now, does it count? So
+time used runs on through a pause. After five quiet minutes the card names the
+UTC time at which the pause becomes off time, and from then the pause is given
+back. The time left turns orange in the last hour and red at the limit, when
+more contacts won't score. A multi-operator entry in a contest that limits only
+single operators shows nothing, and a finished log keeps its final figures.
+
 ### The Advisor
 
 The app measures nearly everything a contest decision needs — four rate
@@ -2136,7 +2153,7 @@ width the header folds onto two lines instead of squeezing.
   (toolbar antenna icon), optionally automatically when a contest opens. On top
   of that, the app polls [qsopartyhub.com](http://qsopartyhub.com) for the active
   party — and unlike a cluster spot, a hub spot carries the **county**, which is
-  the multiplier you're actually chasing. 39 of the 54 bundled parties have a hub
+  the multiplier you're actually chasing. 39 of the 55 bundled parties have a hub
   page. A spot seen on both feeds is one entry.
 - **Settings** (funnel button), on three short pages so nothing has to be
   dragged to be read, and it reopens on the page you left. **Spots**: North
@@ -2338,7 +2355,7 @@ name parties.
   exchange parser for your operating role first. Offers rank below your own log
   and above a spot's claim, grey out until you accept them, and the row says
   **log what you copy**. Nothing from these files ever reaches the score.
-- 51 of the 54 bundled parties have a source upstream — 49 on the N1MM
+- 52 of the 55 bundled parties have a source upstream — 50 on the N1MM
   listing (the K1USN SST's file, the WRT's and the CWT's among them — the CWT's
   prefills the member number, or the place, with the name), and two from
   their sponsors'
@@ -2373,6 +2390,8 @@ name parties.
   - **ARRL RTTY Roundup** — no file yet: the listing carries one, not yet
     read and checked, so there is no download row in Contest Setup. A
     state or province is offered from your own logs; a serial number never.
+  - **CQ WPX RTTY** — no file, and nothing for one to offer: the exchange is
+    a report and a serial number.
 - **The ICWC MST borrows the CWT's file.** Its own N1MM file left the
   listing during 2026, so the MST reads the CWOPS file for names — many of
   the same operators — and ignores that file's number-or-place column. The
@@ -2978,7 +2997,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5557 unit tests**, none of which need hardware, a network or a microphone —
+**5606 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -3011,7 +3030,7 @@ The general contest model — token sets, sides, exchange elements, multiplier
 classes, point rules, the lowering of every bundled party into it, the cty.csv
 table, the WPX prefix rule and the exchange validator — is covered by its own
 test files under `Tests/Core/`, including a parity oracle against the party
-parser on every party whose exchange has a location (53 of the 54). Since the engine switch, the scoring engine, the
+parser on every party whose exchange has a location (54 of the 55). Since the engine switch, the scoring engine, the
 Cabrillo and ADIF exporters and the saved score snapshots all run on that
 model for every log — a party's rules reach them by being lowered into it —
 and two oracles keep them honest: a golden equivalence corpus (every bundled

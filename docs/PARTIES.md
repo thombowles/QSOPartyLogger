@@ -32,6 +32,18 @@ Entries are in contest-date order.
   phone parties`, the third full weekends instead of the second/first, and
   the `NAQP-SSB` Cabrillo header — and the test suite asserts the identity
   rather than trusting it.
+- **North American QSO Party, RTTY** (Feb 27 + Jul 17, **2027**): the RTTY event
+  of the same NCJ document, built from the 2027 edition while CW and SSB still
+  carry 2026. Same exchange, multipliers and country list as the CW party; five
+  bands, because there are "no 160 meters for the RTTY contest"; RTTY alone, so
+  FT8, FT4 and PSK31 are refused; header `NAQP-RTTY`. **The first party with an
+  operating-time limit**: a single operator has 10 of the 12 hours, and the app
+  leaves later contacts out of the score. The score card shows the hours used and left.
+  Logs are due in 5 days, down from 7. `verified: partial` on one reading: the
+  rules set the 10 hours but not what happens to contacts beyond them. One
+  station logged on one band with two different locations counts twice; correct
+  the first row instead. The N1MM listing's `NAQPRTTY` file prefills the name and
+  the place; the 2027 rules want both copied on the air, so log what you hear.
 - **Vermont QSO Party** (Feb 7–8, 2026) — the season's opener, and a party of
   extremes: the **longest window (48 hours)**, the **smallest county list (14)**,
   and the **highest CW value (3 points)** of any bundled party. Built from the
@@ -752,14 +764,14 @@ in the history**, because the sponsors take a score per session.
   are refused — type `UA3`, `PY`, `YV` or `DX` — and a DX entrant types `DX`
   as their own location in Contest Setup.
 
-### ARRL contests and Winter Field Day
+### ARRL contests, CQ WPX RTTY and Winter Field Day
 
 These are not QSO parties and are not party files: each is a contest file of
 its own (`Resources/Contests/`), built from its sponsor's rules the same way —
 banked sources, a generator that asserts every quoted sentence, and tests that
 replay the sponsor's examples. The entry row, Contest Setup, the log table and
-the exports are drawn from the contest's own exchange (README, *ARRL contests
-and Winter Field Day*). Dates are the next running the sponsor has announced.
+the exports are drawn from the contest's own exchange (README, *ARRL contests,
+CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has announced.
 
 - **ARRL 10-Meter Contest** (Dec 12–13, 2026; 0000Z Saturday – 2359Z Sunday)
   — 10 m only, phone and CW, built from ARRL's rules Version 2.0. Everyone
@@ -881,6 +893,29 @@ and Winter Field Day*). Dates are the next running the sponsor has announced.
   **What a station sends is offered** as on the CW weekend, from the
   Phone weekend's own file: `ARRLDXSSB_USDX` (`ARRLDXSSB_USDX-2026-009.txt`,
   8358 stations, as listed 2026-03-07).
+- **CQ WPX RTTY Contest** (Feb 13–14, 2027; 0000Z Saturday – 2359Z Sunday) —
+  80, 40, 20, 15 and 10 m, **RTTY only**. Everyone works everyone and sends a
+  report and a serial number. **Points depend on where the two stations are**,
+  read from the callsigns: another continent 3, another country on your own
+  continent 2, your own country 1, and double that on 80 and 40 m. This is not
+  the WPX SSB/CW table. A station counts once per band. **Multipliers are
+  callsign prefixes** (`W1`, `WD8`, `DL2`; `PA/N8BJQ` is `PA0`), each once for
+  the whole contest. Single operators get 30 of the 48 hours, with breaks of
+  60 empty minutes or more; contacts past 30 hours score nothing and stay in
+  the log. Contest Setup asks for your **ARRL/RAC section**, which the Cabrillo
+  header needs and the exchange does not carry, and offers the TB-WIRES,
+  ROOKIE, CLASSIC and YOUTH overlays. Cabrillo is `CQ-WPX-RTTY`, mode `RY`.
+  **Open questions, each a caveat in the app:** the rules read are the 2026
+  edition, the 2027 text not being out on 2026-12-22; the rules do not define
+  a country, so the app uses `cty.dat`'s; and QRP is written though the
+  sponsor's Cabrillo page lists only HIGH and LOW. **Known limitations:** a
+  contact logged without its serial number still scores, where the sponsor
+  removes it; **a single-band entry's score counts every band**, where the
+  sponsor counts only the band in the header; the categories that number each
+  band separately (Multi-Two, Multi-Unlimited, Distributed) are not offered,
+  and Multi-One's band changes are not counted; the Classic overlay's own
+  24-hour score is not shown; `LOCATION:` is `DX` until Setup has a section.
+  `verified: partial`.
 - **ARRL Field Day** (Jun 26–27, 2027; 1800Z Saturday – 2059Z Sunday) —
   built from ARRL's 2026 rules (revised 4/2026) on the date ARRL's calendar
   gives for 2027; **the 2027 rules are not published yet**, which is a

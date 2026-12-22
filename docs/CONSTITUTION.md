@@ -777,6 +777,7 @@ question under Article 3, not an invitation to infer.
 | Power / station-category score multiplier | `scoreMultipliers` |
 | Operating windows | `schedule` (UTC) |
 | "Every Wednesday at 1300 – 1400z" — a standing weekly session, no dates | `weeklySessions: [{"weekday": "wednesday", "startUTC": "1300", "minutes": 60}]`, and no `schedule` (Article 19) |
+| "May operate up to 10 out of the 12 hours" — a cap past which contacts earn nothing | `operatingTime: {"maxMinutes": 600, "minOffMinutes": 30, "appliesTo": {"operator": "SINGLE-OP"}}` |
 
 A rule with no row here needs a new optional field under Article 4 — and a note
 in `notes` if you ship before the field exists.

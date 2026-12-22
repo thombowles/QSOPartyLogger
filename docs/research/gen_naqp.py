@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate Resources/Parties/naqpcw.json and naqpssb.json — the North
-American QSO Parties (NCJ), CW and SSB.
+"""Generate Resources/Parties/naqpcw.json, naqpssb.json and naqprtty.json — the
+North American QSO Parties (NCJ), CW, SSB and RTTY.
 
 Per CONSTITUTION.md Article 2: the multiplier lists are parsed, never typed.
 
@@ -29,13 +29,21 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
    DC is its own multiplier, unaliased — and both facts are asserted so a
    future checklist revision that adds DC is noticed.
 
-Sources (all banked, all fetched 2026-07-27):
+5. RTTY IS BUILT FROM THE 2027 RULES, CW AND SSB FROM THE 2026 ONES. The RTTY
+   event was added 2026-12-22, when both 2026 runnings were over and NCJ had
+   published 2027. That PDF is page images; naqp_rules_2027.txt is
+   ocr_pdf.swift's reading of it, checked against the pages by eye.
+
+Sources (2026 set, all banked, all fetched 2026-07-27):
 
   naqp_rules_2026.txt          https://www.ncjweb.com/NAQP-Rules.pdf
   naqp_paper_log_form.txt      https://ncjweb.com/NAQP-Paper-Log-Form.pdf
   arrl_dxcc_current_2026.txt   http://www2.arrl.org/files/file/DXCC/DXCC_Current.pdf
 
-  See naqpcw_rules.md / naqpssb_rules.md.
+  naqp_rules_2027.txt          the same URL, fetched 2026-12-22
+  cabrillo_v3_spec_2025.txt    wwrof.org, where 2027 rule 15 sends the reader
+
+  See naqpcw_rules.md / naqpssb_rules.md / naqprtty_rules.md.
 
 Run:  python3 docs/research/gen_naqp.py
 """
@@ -43,6 +51,7 @@ Run:  python3 docs/research/gen_naqp.py
 import json
 import os
 import re
+from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARTIES = os.path.join(HERE, "..", "..", "Resources", "Parties")
@@ -423,6 +432,125 @@ naqpssb = party(
     ),
 )
 
+# ------------------------------------------------------------ RTTY, from 2027
+flat27 = re.sub(r"\s+", " ", read("naqp_rules_2027.txt"))
+for sentence in [
+    "18:00 UTC Feb 27 to 05:59 UTC Feb 28 0600 UTC March 5 Starts last Saturday in February",
+    "18:00 UTC Jul 17 to 05:59 UTC Jul 18 0600 UTC July 23 3rd full weekend July",
+    "The contest period ends at 05:59:59 UTC.",
+    "May operate up to 10 out of the 12 hours of the contest. Off times must be at least 30 minutes in length.",
+    "greater than or equal to 31 minutes",
+    "May operate for the entire 12 hours of the contest.",
+    "Maximum of 100 W from the output of the final amplifier.",
+    "RTTY only in RTTY parties.",
+    "except no 160 meters for the RTTY contest.",
+    "Exchange: Operator name and station location (state, province, or country) for North American stations; "
+    "operator name only for non-North American stations.",
+    "All exchange information must be obtained through live, on-the-air contact between the two operators "
+    "engaged in the QSO",   # the reader dropped the full stop
+    "Multipliers are all 50 US states, including Alaska and Hawaii, the District of Columbia (DC), the",
+    "Multipliers count again on each band.",
+    "should be entered as DX in the received location field.",
+    "Stations may be worked once per band.",
+    "Multiply total valid contacts by the sum of the number of multipliers worked on each band.",
+    "Cabrillo; see www.wwrof.org/cabrillo for details.",
+    "Entries must be received no later than 5 days after the end of the contest.",
+    "RTTY: Mark Aaker, K6UFO, rttynaqpmgr@ncjweb.com",
+]:
+    assert sentence in flat27, f"2027 rules: {sentence}"
+assert "- NAQP-RTTY\n" in read("cabrillo_v3_spec_2025.txt")
+
+# The printed formulas and the printed dates agree.
+feb = [date(2027, 2, d) for d in range(1, 29)]
+assert [d for d in feb if d.weekday() == 5][-1] == date(2027, 2, 27)
+assert [date(2027, 7, d) for d in range(1, 31) if date(2027, 7, d).weekday() == 5][2] == date(2027, 7, 17)
+
+CAVEAT_TWICE = (
+    "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT LOCATIONS COUNTS AS TWO CONTACTS. "
+    "Rule 12 is 'Stations may be worked once per band', but this app's dupe check reads the "
+    "received location as part of the contact - it has to, for a county mobile in a QSO party. "
+    "So W1AW logged on 20 m as CT and again on 20 m as MA is two points here and one for the "
+    "sponsor, and the second location can add a multiplier. If the first copy was wrong, "
+    "correct that row instead of logging the station again."
+)
+CAVEAT_HOURS = (
+    "CONTACTS PAST A SINGLE OPERATOR'S TENTH HOUR ARE LEFT OUT OF THE SCORE - A READING. Rule 5 "
+    "says a single operator, assisted or not, 'May operate up to 10 out of the 12 hours of the "
+    "contest' and defines off time (30 empty minutes or more between contacts), but it does not "
+    "say what happens to a log that runs over. This app counts the first 10 hours and nothing "
+    "after them; the sponsor might treat the log another way. The score card shows the hours "
+    "used and left: stop at 10 hours and the question never arises. A multi-operator entry has all 12 hours."
+)
+NOTES_RTTY = (
+    "Rules from the sponsor's own document: 'Rules: 2027 North American QSO Party "
+    "(CW/SSB/RTTY)', NCJ (National Contest Journal), printed NCJ October/November 2026, "
+    "fetched from ncjweb.com 2026-12-22. The PDF is page images, so the banked text is a "
+    "machine reading checked against the pages. This party is its RTTY event; the CW and SSB "
+    "parties here are still built from the 2026 edition. NOT A STATE QSO PARTY: it adds "
+    "nothing to the State QSO Party Challenge. TWO RUNNINGS IN 2027: 1800 UTC 27 February to "
+    "0559:59 UTC 28 February, and 1800 UTC 17 July to 0559:59 UTC 18 July. EXCHANGE IS NAME + "
+    "LOCATION AND NOTHING ELSE - no RST, no serial; stations outside North America send a name "
+    "only and are logged as DX. NEW FOR 2027: 'All exchange information must be obtained "
+    "through live, on-the-air contact between the two operators engaged in the QSO.' Log what "
+    "you copy, not what a prefill offers. RTTY ONLY ('RTTY only in RTTY parties') - FT8, FT4 "
+    "and PSK31 are refused. ONE POINT PER VALID CONTACT, stations worked once per band. "
+    "MULTIPLIERS COUNT AGAIN ON EACH BAND: 50 US states plus DC, 13 Canadian provinces and "
+    "territories, and the same 46-of-47 other-NA-entity list as the CW and SSB parties, "
+    "generated by gen_naqp.py from the sponsor's paper-log checklist and the ARRL DXCC List. "
+    "Your own state counts. DX pays its point and never multiplies. Cuba is CM on the "
+    "sponsor's checklist - typing CO credits Colorado. Bands 80/40/20/15/10 m: 'no 160 meters "
+    "for the RTTY contest'. SINGLE OPERATORS HAVE 10 OF THE 12 HOURS; a break is off time when "
+    "30 whole minutes pass with no contact. QRP (5 W) and Low "
+    "(100 W) are entry categories, not factors; over 100 W is a check log. The 2027 Limited "
+    "Antennas Overlay carries no awards and is not offered here. Cabrillo CONTEST header "
+    "NAQP-RTTY, from the Cabrillo specification at wwrof.org that rule 15 points to. LOGS ARE "
+    "DUE WITHIN 5 DAYS, two fewer than in 2026: 0600 UTC March 5 and 0600 UTC July 23, at "
+    "ncjweb.com/naqplogsubmit. Contest manager: Mark Aaker, K6UFO, rttynaqpmgr@ncjweb.com. Not "
+    "modelled, deliberately: the 10-minute band timer of the two-transmitter class (rule "
+    "5C(vi)) and the sponsor-side NIL/bust penalties of rule 12. verified: partial - every "
+    "rule is the sponsor's sentence but one reading, marked OPEN QUESTION below. Nothing may "
+    "follow the last marked item below: the caveats pass (gen_caveats.py) copies each item's "
+    f"body from the notes. KNOWN LIMITATION 1: {CAVEAT_HI} KNOWN LIMITATION 2: {CAVEAT_TWICE} "
+    f"OPEN QUESTION 3: {CAVEAT_HOURS} KNOWN LIMITATION 4: {CAVEAT_LOCATION} "
+    f"KNOWN LIMITATION 5: {CAVEAT_4U1}"
+)
+
+naqprtty = party(
+    "naqprtty",
+    "North American QSO Party, RTTY",
+    "NAQP-RTTY",
+    "digital",
+    [
+        {"start": "2027-02-27T18:00:00Z", "end": "2027-02-28T06:00:00Z"},
+        {"start": "2027-07-17T18:00:00Z", "end": "2027-07-18T06:00:00Z"},
+    ],
+    NOTES_RTTY,
+)
+naqprtty["validBands"].remove("160m")
+naqprtty["excludedModes"] = ["FT8", "FT4", "PSK31"]
+# Rule 5A(v)/5B(v). SO and SOA are both CATEGORY-OPERATOR SINGLE-OP.
+naqprtty["operatingTime"] = {
+    "maxMinutes": 600, "minOffMinutes": 30, "appliesTo": {"operator": "SINGLE-OP"},
+}
+naqprtty["caveats"][1:1] = [
+    {
+        "kind": "scoreAffecting",
+        "summary": "A station logged twice on one band with two different locations counts as "
+                   "two contacts - correct the first row instead.",
+        "detail": CAVEAT_TWICE,
+    },
+    {
+        "kind": "ruleInference",
+        "summary": "Single operators: contacts past your 10th operating hour are left out of "
+                   "the score. The rules set the limit but not what happens beyond it.",
+        "detail": CAVEAT_HOURS,
+    },
+]
+for caveat in naqprtty["caveats"]:
+    assert caveat["detail"] in naqprtty["notes"] and len(caveat["summary"]) < 160
+assert "verified: partial" in naqprtty["notes"]
+assert naqprtty["counties"] == naqpcw["counties"]
+
 # The caveat details above are copied into notes verbatim (Article 2's rule
 # that `detail` is never retyped) — prove the copy holds.
 for p in (naqpcw, naqpssb):
@@ -431,8 +559,14 @@ for p in (naqpcw, naqpssb):
     assert "verified: partial" not in p["notes"].lower(), \
         "NAQP is fully verified — the marker must not appear"
 
-for p, fname in ((naqpcw, "naqpcw.json"), (naqpssb, "naqpssb.json")):
+for p, fname in ((naqpcw, "naqpcw.json"), (naqpssb, "naqpssb.json"), (naqprtty, "naqprtty.json")):
     path = os.path.join(PARTIES, fname)
+    # The call history block is gen_callhistory.py's; keep it across a rerun.
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            block = json.load(f).get("callHistory")
+        if block:
+            p["callHistory"] = block
     with open(path, "w", encoding="utf-8") as f:
         json.dump(p, f, indent=2, ensure_ascii=False)
         f.write("\n")

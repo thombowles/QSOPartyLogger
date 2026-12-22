@@ -14,7 +14,7 @@ final class PartyCatalogTests: XCTestCase {
             Set(parties.map(\.id)),
             ["alqp", "arqp", "azqp", "bcqp", "coqp", "cqp", "deqp", "fobb", "fqp", "gaqp", "hqp", "iaqp", "in7qpne", "idqp", "ilqp", "inqp", "ksqp", "kyqp", "mdc",
              "meqp", "miqp",
-             "laqp", "mnqp", "moqp", "msqp", "naqpcw", "naqpssb", "ncqp", "ndqp", "neqp", "newenglandqp", "nhqp", "nmqp", "njqp", "nyqp", "ohqp", "okqp", "oqp", "paqp", "qcqp", "scqp", "sdqp", "sevenqp", "skeeter", "sst", "mst", "cwt", "tnqp", "tqp", "vaqp", "vtqp",
+             "laqp", "mnqp", "moqp", "msqp", "naqpcw", "naqprtty", "naqpssb", "ncqp", "ndqp", "neqp", "newenglandqp", "nhqp", "nmqp", "njqp", "nyqp", "ohqp", "okqp", "oqp", "paqp", "qcqp", "scqp", "sdqp", "sevenqp", "skeeter", "sst", "mst", "cwt", "tnqp", "tqp", "vaqp", "vtqp",
              "warun", "wiqp", "wrt"]
         )
     }
@@ -49,7 +49,7 @@ final class PartyCatalogTests: XCTestCase {
     /// words — member or not, every station is a point. The WRT is the
     /// seventh: "Everyone Works Everyone", "1 Point per QSO".
     func testOutOfStateCreditRestrictionPerParty() {
-        let unrestricted: Set<String> = ["cwt", "fobb", "meqp", "mst", "naqpcw", "naqpssb", "skeeter", "sst", "wrt"]
+        let unrestricted: Set<String> = ["cwt", "fobb", "meqp", "mst", "naqpcw", "naqprtty", "naqpssb", "skeeter", "sst", "wrt"]
         for party in PartyCatalog.loadBundled() {
             XCTAssertEqual(
                 party.outStateWorksHomeStationsOnly,
@@ -90,6 +90,9 @@ final class PartyCatalogTests: XCTestCase {
             // WRT: the page names no dupe rule (read as once per band) and
             // does not say whether a VE station's "State" is its province.
             "wrt",
+            // NAQP RTTY: the rules set a single operator's 10 hours but not
+            // what happens to contacts past them.
+            "naqprtty",
         ]
         for party in PartyCatalog.loadBundled() {
             XCTAssertEqual(
@@ -295,6 +298,6 @@ final class PartyCatalogTests: XCTestCase {
     func testBundledLoadIsMemoised() {
         let a = PartyCatalog.loadBundled(), b = PartyCatalog.loadBundled()
         XCTAssertEqual(a.map(\.id), b.map(\.id))
-        XCTAssertEqual(a.count, 54)
+        XCTAssertEqual(a.count, 55)
     }
 }

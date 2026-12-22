@@ -42,6 +42,14 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     }
     private let cqLabelRaw: String?
 
+    /// The most an entrant may operate, where the sponsor caps it and counts
+    /// only what is inside the cap — "May operate up to 10 out of the 12 hours
+    /// of the contest. Off times must be at least 30 minutes in length"
+    /// (NAQP). Lowered to `ContestDefinition.operatingTime` as it stands. Nil
+    /// is no limit, which is every party written before this field existed
+    /// (constitution Article 4).
+    let operatingTime: OperatingTimeRule?
+
     /// The operating windows that matter at `date`: the dated `schedule`
     /// where the party has one — returned untouched, so every dated party
     /// reads exactly as it did — else the weekly sessions' occurrences from
@@ -1076,7 +1084,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case validBands, points, dupeScope, multipliers, bonuses, oneByOne
         case schedule, counties, notes, scoreMultipliers, homeStationPoints
         case countyPointFactor, memberExchange
-        case hubSpots, callHistory
+        case hubSpots, callHistory, operatingTime
         case weeklySessionsRaw = "weeklySessions"
         case cqLabelRaw = "cqLabel"
         case entryClassesRaw = "entryClasses"

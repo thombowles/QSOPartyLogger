@@ -28,7 +28,7 @@ enum PartyLowering {
             // `hasHomeRegion: false`; a single-side contest has no pairing.
             pairing: p.outStateWorksHomeStationsOnly && p.hasHomeRegion ? [outsideID: [insideID]] : nil,
             sideRules: sideRules(for: p, sideIDs: sideIDs), bonuses: p.bonuses,
-            scoreFactors: scoreFactors(for: p),
+            scoreFactors: scoreFactors(for: p), operatingTime: p.operatingTime,
             cabrillo: CabrilloSpec(contest: p.cabrilloContest, location: p.hasHomeRegion ? .state : .entrantToken,
                                    homeLocation: p.hasHomeRegion ? p.homeState : nil,
                                    // The generic Cabrillo template's ex1 slot: today's exporter always writes

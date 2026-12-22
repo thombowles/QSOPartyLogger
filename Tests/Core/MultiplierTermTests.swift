@@ -24,7 +24,7 @@ final class MultiplierTermTests: XCTestCase {
     /// Nations HQ, Desecheo I. and Aves I., which are entities and not
     /// countries.
     func testNAQPCountsEntities() throws {
-        for id in ["naqpcw", "naqpssb"] {
+        for id in ["naqpcw", "naqprtty", "naqpssb"] {
             let party = try XCTUnwrap(PartyCatalog.party(id: id))
             XCTAssertEqual(party.countyTerm, "NA entity", id)
             XCTAssertEqual(party.countyTermPlural, "NA entities", id)
