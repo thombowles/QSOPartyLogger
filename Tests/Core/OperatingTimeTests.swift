@@ -126,16 +126,16 @@ final class OperatingTimeTests: XCTestCase {
     }
 
     /// Additive (Article 4): a v1 party may carry a limit, it reaches the model
-    /// unchanged, and no bundled party had one before the field existed.
-    func testAPartysLimitIsLoweredAndNoBundledPartyHasOne() throws {
+    /// unchanged, and NAQP RTTY is the one bundled party with a limit.
+    func testAPartysLimitIsLoweredAndOnlyNAQPRTTYHasOne() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "wrt", withExtension: "json", subdirectory: "Parties"))
         var json = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         json["operatingTime"] = ["maxMinutes": 600, "minOffMinutes": 30, "appliesTo": ["operator": "SINGLE-OP"]] as [String: Any]
         let limited = try PartyCatalog.decode(try JSONSerialization.data(withJSONObject: json))
         XCTAssertEqual(try PartyLowering.lower(limited).operatingTime,
                        OperatingTimeRule(maxMinutes: 600, minOffMinutes: 30, appliesTo: ["operator": "SINGLE-OP"]))
-        XCTAssertEqual(PartyCatalog.loadBundled().filter { $0.operatingTime != nil }.map(\.id), [])
-        for party in PartyCatalog.loadBundled() { XCTAssertNil(try PartyLowering.lower(party).operatingTime, party.id) }
+        XCTAssertEqual(PartyCatalog.loadBundled().filter { $0.operatingTime != nil }.map(\.id), ["naqprtty"])
+        for party in PartyCatalog.loadBundled() { XCTAssertEqual(try PartyLowering.lower(party).operatingTime, party.operatingTime, party.id) }
     }
 
     /// `ContestDefinition.validate` refuses a rule with `minOffMinutes` below

@@ -274,6 +274,17 @@
   "token": "NAQPCW",
   "tokenVerified": true
  },
+ "naqprtty": {
+  "bytes": 76012,
+  "filePrefix": "NAQPRTTY",
+  "listedDate": "2026-08-20",
+  "matchedComment": "# NAQPRTTY",
+  "orderLine": "!!Order!!,Call,Name,State,UserText,",
+  "pageURL": "https://n1mmwp.hamdocs.com/mmfiles/naqprtty-txt/",
+  "resolvedFile": "NAQPRTTY.txt",
+  "token": "NAQPRTTY",
+  "tokenVerified": true
+ },
  "naqpssb": {
   "bytes": 73212,
   "filePrefix": "NAQPSSB",

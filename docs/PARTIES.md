@@ -32,6 +32,18 @@ Entries are in contest-date order.
   phone parties`, the third full weekends instead of the second/first, and
   the `NAQP-SSB` Cabrillo header — and the test suite asserts the identity
   rather than trusting it.
+- **North American QSO Party, RTTY** (Feb 27 + Jul 17, **2027**): the RTTY event
+  of the same NCJ document, built from the 2027 edition while CW and SSB still
+  carry 2026. Same exchange, multipliers and country list as the CW party; five
+  bands, because there are "no 160 meters for the RTTY contest"; RTTY alone, so
+  FT8, FT4 and PSK31 are refused; header `NAQP-RTTY`. **The first party with an
+  operating-time limit**: a single operator has 10 of the 12 hours, and the app
+  leaves later contacts out of the score. It does not show the hours used.
+  Logs are due in 5 days, down from 7. `verified: partial` on one reading: the
+  rules set the 10 hours but not what happens to contacts beyond them. One
+  station logged on one band with two different locations counts twice; correct
+  the first row instead. The N1MM listing's `NAQPRTTY` file prefills the name and
+  the place; the 2027 rules want both copied on the air, so log what you hear.
 - **Vermont QSO Party** (Feb 7–8, 2026) — the season's opener, and a party of
   extremes: the **longest window (48 hours)**, the **smallest county list (14)**,
   and the **highest CW value (3 points)** of any bundled party. Built from the

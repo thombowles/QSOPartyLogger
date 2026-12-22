@@ -43,9 +43,11 @@ final class CaveatRosterTests: XCTestCase {
     ///
     /// **`wrt` joined 2026-12-10** on the same item, for the same reason: it
     /// counts once per band, as the CWT does.
+    ///
+    /// **`naqprtty` joined 2026-12-22** on the NAQPs' HI item and that one.
     private static let badges: Set<String> = [
         "arqp", "cwt", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
-        "moqp", "msqp", "naqpcw", "naqpssb", "neqp",
+        "moqp", "msqp", "naqpcw", "naqprtty", "naqpssb", "neqp",
         "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
     ]
 

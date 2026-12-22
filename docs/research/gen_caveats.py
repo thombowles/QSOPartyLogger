@@ -125,7 +125,7 @@ KINDS = {
     "mnqp": [
         (0, "provenance", "The 2026 rules were recovered from a web archive and cannot be re-fetched from the sponsor."),
     ],
-    # The NAQP pair's caveats are also written by gen_naqp.py, which builds
+    # The three NAQPs' caveats are also written by gen_naqp.py, which builds
     # notes and caveats from the same constants — these entries must match it
     # exactly, so running either generator leaves the files identical.
     "naqpcw": [
@@ -137,6 +137,13 @@ KINDS = {
         (0, "scoreAffecting", "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low."),
         (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
+    ],
+    "naqprtty": [
+        (0, "scoreAffecting", "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low."),
+        (1, "scoreAffecting", "A station logged twice on one band with two different locations counts as two contacts - correct the first row instead."),
+        (2, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
+        (3, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
+        (4, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     # The third scoreAffecting item — in-state rovers short the counties they
     # made 50 contacts from — left 2026-08-04 when `activatedCountyMultiplier`
@@ -312,7 +319,7 @@ VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance"
 
 def main():
     files = sorted(f for f in os.listdir(PARTIES) if f.endswith(".json"))
-    assert len(files) == 54, f"expected 54 bundled parties, found {len(files)}"
+    assert len(files) == 55, f"expected 55 bundled parties, found {len(files)}"
 
     unclassified = []
     badge_count = 0

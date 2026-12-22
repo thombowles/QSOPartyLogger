@@ -170,14 +170,16 @@ final class UpcomingContestsTests: XCTestCase {
     /// standing weekly contests, each with its next session. 2026-12-01 is
     /// a Tuesday; ICWC's MST runs at 0300Z that day, CWops' CWT on
     /// Wednesday at 1300Z, the WRT on Friday at 0145Z (Thursday night in
-    /// the US), and the K1USN SST's next session is Friday 2000Z.
-    func testSeasonOverLeavesOnlyTheWeeklyContests() {
+    /// the US), and the K1USN SST's next session is Friday 2000Z. After them
+    /// comes NAQP RTTY, the first party dated for 2027.
+    func testSeasonOverLeavesTheWeeklyContestsAndNextYearsRTTY() {
         let list = upcoming(now: "2026-12-01T00:00:00Z")
-        XCTAssertEqual(list.map(\.partyID), ["mst", "cwt", "wrt", "sst"])
+        XCTAssertEqual(list.map(\.partyID), ["mst", "cwt", "wrt", "sst", "naqprtty"])
         XCTAssertEqual(list.map(\.nextWindow.start),
                        [instant("2026-12-01T03:00:00Z"), instant("2026-12-02T13:00:00Z"),
-                        instant("2026-12-04T01:45:00Z"), instant("2026-12-04T20:00:00Z")])
-        XCTAssertEqual(list.map(\.isApproved), [false, false, false, false])
+                        instant("2026-12-04T01:45:00Z"), instant("2026-12-04T20:00:00Z"),
+                        instant("2027-02-27T18:00:00Z")])
+        XCTAssertEqual(list.map(\.isApproved), [false, false, false, false, false])
     }
 
     /// A user-installed party whose name matches a calendar contest takes

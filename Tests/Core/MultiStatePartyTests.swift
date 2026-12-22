@@ -38,10 +38,10 @@ final class MultiStatePartyTests: XCTestCase {
         let bundled = PartyCatalog.loadBundled().filter { !Self.multiState.contains($0.id) }
         XCTAssertGreaterThan(bundled.count, 30, "sanity — the catalog loaded")
 
-        // The NAQP pair are single-"state" (the NA pseudo-state) but supply
+        // The NAQPs are single-"state" (the NA pseudo-state) but supply
         // their own label deliberately: their "in-state" side is the sponsor's
         // other-NA-country list, and "Inside NA" would say nothing.
-        let labelled: Set<String> = ["naqpcw", "naqpssb"]
+        let labelled: Set<String> = ["naqpcw", "naqprtty", "naqpssb"]
 
         for party in bundled {
             XCTAssertEqual(party.homeStates, [party.homeState],
