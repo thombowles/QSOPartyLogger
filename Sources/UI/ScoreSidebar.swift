@@ -30,6 +30,9 @@ struct ScoreSidebar: View {
     /// as `score`. This view only draws it. `nil` for a party, POTA and a
     /// special event, whose sidebar is exactly as it was.
     var contest: ContestScoreboard? = nil
+    /// The contest's operating-time limit; nil, and nothing drawn, for a
+    /// contest without one.
+    var hoursLimit: OperatingHours.Limit? = nil
 
     /// Which multiplier lists the operator has collapsed, remembered per party.
     @State private var settings = AppSettings.shared
@@ -214,11 +217,18 @@ struct ScoreSidebar: View {
     /// redraws — the rosters and county chips below are outside it.
     private var totalsCard: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
-            totalsGrid(
-                rate: RateColumn.rows(
-                    RateMeter.reading(timestamps: scoredTimestamps, now: context.date)
+            VStack(alignment: .leading, spacing: 8) {
+                totalsGrid(
+                    rate: RateColumn.rows(
+                        RateMeter.reading(timestamps: scoredTimestamps, now: context.date)
+                    )
                 )
-            )
+                if let hoursLimit,
+                   let hours = OperatingHours.reading(log: log, score: score, limit: hoursLimit, now: context.date) {
+                    Divider()
+                    operatingHours(hours)
+                }
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -301,6 +311,38 @@ struct ScoreSidebar: View {
             }
         }
         .font(.callout.monospacedDigit())
+    }
+
+    /// Hours used and left, on the same tick as the rate figures.
+    private func operatingHours(_ hours: OperatingHours) -> some View {
+        let tint: Color? = hours.status == .limitReached ? .red : hours.isLow ? .orange : nil
+        return VStack(alignment: .leading, spacing: 3) {
+            heading("OPERATING TIME")
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
+                GridRow {
+                    Text("Used")
+                    Text(OperatingHours.clock(hours.usedMinutes)).gridColumnAlignment(.trailing)
+                }
+                GridRow {
+                    Text("Left").foregroundStyle(tint ?? .primary)
+                    Text(OperatingHours.clock(hours.leftMinutes)).foregroundStyle(tint ?? .primary)
+                }
+                if let breaks = hours.breaksText {
+                    GridRow {
+                        Text("Breaks")
+                        Text(breaks)
+                    }
+                }
+            }
+            .font(.callout.monospacedDigit())
+            if let status = hours.statusText {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(hours.status == .limitReached ? .red : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .help("Hours and minutes of the contest's operating limit, from your first contact, as if you worked a station now.")
     }
 
     /// Keeps the two halves of the card from reading as one run of columns.

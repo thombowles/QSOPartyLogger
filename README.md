@@ -1230,6 +1230,21 @@ reads `—` rather than a confident number — two contacts ten seconds apart ar
 not 120/hr. Dupes and out-of-scope contacts are excluded, so rate and the QSO
 count beside it always agree.
 
+### Operating time
+
+Where a contest limits how long you may operate (the RTTY Roundup's 24 hours, CQ
+WPX RTTY's 30, NAQP RTTY's 10, Sweepstakes, the 10 Meter Contest and Field Day's
+24-hour class), the score card adds the hours you have **used** and have
+**left**, counted from your first contact. The Roundup also shows its **breaks**,
+since only two count.
+
+The figures answer one question: if you work a station now, does it count? So
+time used runs on through a pause. After five quiet minutes the card names the
+UTC time at which the pause becomes off time, and from then the pause is given
+back. The time left turns orange in the last hour and red at the limit, when
+more contacts won't score. A multi-operator entry in a contest that limits only
+single operators shows nothing, and a finished log keeps its final figures.
+
 ### The Advisor
 
 The app measures nearly everything a contest decision needs — four rate
@@ -2954,7 +2969,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5578 unit tests**, none of which need hardware, a network or a microphone —
+**5588 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

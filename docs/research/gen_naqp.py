@@ -478,8 +478,8 @@ CAVEAT_HOURS = (
     "says a single operator, assisted or not, 'May operate up to 10 out of the 12 hours of the "
     "contest' and defines off time (30 empty minutes or more between contacts), but it does not "
     "say what happens to a log that runs over. This app counts the first 10 hours and nothing "
-    "after them; the sponsor might treat the log another way. The app does not show the hours "
-    "used, so keep your own clock: stop at 10 hours and the question never arises. A multi-operator entry has all 12 hours."
+    "after them; the sponsor might treat the log another way. The score card shows the hours "
+    "used and left: stop at 10 hours and the question never arises. A multi-operator entry has all 12 hours."
 )
 NOTES_RTTY = (
     "Rules from the sponsor's own document: 'Rules: 2027 North American QSO Party "

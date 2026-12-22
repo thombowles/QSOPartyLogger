@@ -95,7 +95,7 @@ The CW party's 46 entities, from the same run of `gen_naqp.py`.
   contacts). `operatingTime` 600/30 for `SINGLE-OP`; the first party to use it.
   The rules do not say what happens to contacts past the limit. The app leaves
   them out: **OPEN QUESTION 3**, the reason for `verified: partial`. The app
-  does not display the hours used.
+  shows the hours used and left on the score card.
 - The CW and SSB files do not carry this limit and remain on the 2026 edition.
 - The two-transmitter 10-minute band rule and log-check penalties are not
   modelled.

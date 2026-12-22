@@ -38,7 +38,7 @@ Entries are in contest-date order.
   bands, because there are "no 160 meters for the RTTY contest"; RTTY alone, so
   FT8, FT4 and PSK31 are refused; header `NAQP-RTTY`. **The first party with an
   operating-time limit**: a single operator has 10 of the 12 hours, and the app
-  leaves later contacts out of the score. It does not show the hours used.
+  leaves later contacts out of the score. The score card shows the hours used and left.
   Logs are due in 5 days, down from 7. `verified: partial` on one reading: the
   rules set the 10 hours but not what happens to contacts beyond them. One
   station logged on one band with two different locations counts twice; correct

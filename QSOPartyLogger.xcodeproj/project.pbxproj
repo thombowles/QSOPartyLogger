@@ -322,6 +322,7 @@
 		67A80A778F35F15BE390F382 /* BulkEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B64840D9ACF7A45698878A84 /* BulkEditSheet.swift */; };
 		67B13A24D8BA93D2A0B1B957 /* SpecialEventExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E8BD36468EB975688EE0AE /* SpecialEventExportTests.swift */; };
 		67E9F5055CF6F514A97A5DFA /* TCIAudioFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881642B5E2C122362F1D784E /* TCIAudioFrame.swift */; };
+		68201655097BFFF2E82E46F0 /* OperatingHours.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37D592366C09E78F75A5B82 /* OperatingHours.swift */; };
 		687BEAD5A2748983ABDDEDDC /* RTTYGhost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C33AE980CF743DDC4D7BB7 /* RTTYGhost.swift */; };
 		688F883E10245C3D0543C4F7 /* NewHampshireQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3451A53ECE9C61AD37E8E16C /* NewHampshireQSOPartyTests.swift */; };
 		68A357B0FC6E4E8AC3AC8F13 /* SolarGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD7B9510D707A5A3BC7B61F8 /* SolarGeometryTests.swift */; };
@@ -717,6 +718,7 @@
 		F83F61572FFAE5140A028B1E /* naqpcw-name.adi in Resources */ = {isa = PBXBuildFile; fileRef = 7213F95E6CDC798646C2340C /* naqpcw-name.adi */; };
 		F848D3A5C888BDE321E3C294 /* EntrySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9AD27E2AB7A975BB1700AB /* EntrySection.swift */; };
 		F8EA538325E986713ED66813 /* TokenSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91991260BB14DFD37004DF3B /* TokenSet.swift */; };
+		F98A06017A79B2867617DDDC /* OperatingHoursTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A549F653669848CDA99ED0D /* OperatingHoursTests.swift */; };
 		FA21443D02E0BA5E35702397 /* BandMapBoltAttachmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62964F532E8EF7DFEAAF1F91 /* BandMapBoltAttachmentTests.swift */; };
 		FA255DF473A40C79961107EF /* HubSpotClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D590A3128E841A331486E328 /* HubSpotClient.swift */; };
 		FAB198B74CB4E5D2C52222BB /* MaidenheadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369E1591F09C47EEADB9A4D7 /* MaidenheadTests.swift */; };
@@ -825,6 +827,7 @@
 		18FD9BC7F74A79F7798C7DD3 /* ElecraftSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElecraftSession.swift; sourceTree = "<group>"; };
 		198B67F829207C5E6DBB329C /* SpotRepeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotRepeat.swift; sourceTree = "<group>"; };
 		1A23E3ADEAE3B7F86B2A421E /* LogTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTable.swift; sourceTree = "<group>"; };
+		1A549F653669848CDA99ED0D /* OperatingHoursTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperatingHoursTests.swift; sourceTree = "<group>"; };
 		1AD0B60341F5F0643FF06DF6 /* MessageMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageMemory.swift; sourceTree = "<group>"; };
 		1B5620BAC49FB9D14CC47186 /* SCPDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SCPDatabase.swift; sourceTree = "<group>"; };
 		1BE324A25B998F570B53C353 /* SouthDakotaQSOPartyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SouthDakotaQSOPartyTests.swift; sourceTree = "<group>"; };
@@ -1201,6 +1204,7 @@
 		A2914E1429C4152BCF4A61DC /* ClusterProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClusterProtocolTests.swift; sourceTree = "<group>"; };
 		A2959051AC941DA30C8B6439 /* SkeeterRosterParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeeterRosterParserTests.swift; sourceTree = "<group>"; };
 		A32180B233E527AFAD59631B /* ksqp-outside.adi */ = {isa = PBXFileReference; path = "ksqp-outside.adi"; sourceTree = "<group>"; };
+		A37D592366C09E78F75A5B82 /* OperatingHours.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperatingHours.swift; sourceTree = "<group>"; };
 		A3AC73A860763A7F9B91E4F5 /* RadioInternalKeyer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioInternalKeyer.swift; sourceTree = "<group>"; };
 		A3EE6994E490B94BF6B0B2F7 /* ExchangeParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExchangeParserTests.swift; sourceTree = "<group>"; };
 		A419E7D3F61B9E82FF2FC4D5 /* RTTYStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYStoreTests.swift; sourceTree = "<group>"; };
@@ -1552,6 +1556,7 @@
 				3F5C24707F61E7C6C6E1122F /* HubSpotSource.swift */,
 				861DB04574AAEACF21FD47A6 /* MultiplierClass.swift */,
 				826129C440B9A8E8EC836802 /* MultiplierRoster.swift */,
+				A37D592366C09E78F75A5B82 /* OperatingHours.swift */,
 				8FF9844719A87DDAFF307168 /* OperatingTime.swift */,
 				C0B8D7D8A84BD8C7C8B17E58 /* PartyLowering.swift */,
 				928D9406BEDF52EBC3DD925C /* PointRule.swift */,
@@ -1836,6 +1841,7 @@
 				165BB73EC031F18935DFBE8B /* OneByOneTrackerTests.swift */,
 				D9470B675F129A683C136E00 /* OntarioQSOPartyTests.swift */,
 				797C5CEFFBDB939E217C6D60 /* OperatingFeatureTests.swift */,
+				1A549F653669848CDA99ED0D /* OperatingHoursTests.swift */,
 				6EF76C89A7FB5EC5C2DA78C7 /* OperatingTimeTests.swift */,
 				067FE6B0EB648263DEECAC66 /* OperatorAlertTests.swift */,
 				45F5C171D96E03874B5916BA /* OwnExchangeContests.swift */,
@@ -2932,6 +2938,7 @@
 				BA29F9177B9172AD408E813B /* OneByOneTrackerTests.swift in Sources */,
 				2D7E7342666EE5D877E66C2E /* OntarioQSOPartyTests.swift in Sources */,
 				821AC67E517BE893BEAAFB77 /* OperatingFeatureTests.swift in Sources */,
+				F98A06017A79B2867617DDDC /* OperatingHoursTests.swift in Sources */,
 				6E03D0D761456460A15CD764 /* OperatingTimeTests.swift in Sources */,
 				178BB230D59AA574DBF19D29 /* OperatorAlertTests.swift in Sources */,
 				2835C042C821AD5BB1E6B0EA /* OwnExchangeContests.swift in Sources */,
@@ -3237,6 +3244,7 @@
 				26DECA6D817CFDC0DBD61850 /* N1MMContactBroadcast.swift in Sources */,
 				DB19FFDDAB4DEBA1EECE1961 /* NeededMult.swift in Sources */,
 				F068DB1B3C0A793714CC7745 /* OneByOneTracker.swift in Sources */,
+				68201655097BFFF2E82E46F0 /* OperatingHours.swift in Sources */,
 				ABAD7776F500F0195A2ACDF5 /* OperatingTime.swift in Sources */,
 				D9CBAA91D8BCAD19385482BA /* PartyCatalog.swift in Sources */,
 				1DAC9D9495B4F17E4872E359 /* PartyDefinition.swift in Sources */,
