@@ -7,7 +7,8 @@ CW keys straight off the serial port, and spots arrive with the county attached.
 It also runs the ARRL 10-Meter, 160-Meter, International DX and November
 Sweepstakes contests, the ARRL RTTY Roundup, the CQ WPX RTTY Contest, ARRL Field
 Day and Winter Field Day, each from its sponsor's own rules
-([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)).
+([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)), and
+[Texas State Parks on the Air](#texas-state-parks-on-the-air-tspota).
 
 Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
@@ -2622,6 +2623,38 @@ whose contact it was: `2026-12-16 WAS-250 · W1AW/5 op KE5CW · Sent 59 ·
 Rcvd 59`. Turning it on sends nothing late; ⇧⌘L catches up what was logged
 before. Every other log is unaffected.
 
+## Texas State Parks on the Air (TSPOTA)
+
+Pick **Texas State Parks on the Air (TSPOTA)** in Contest Setup for the Lake
+Area Amateur Radio Klub's contest: Apr 17 0000Z to Apr 19 0000Z, 2027, which is
+Friday 7 PM to Sunday 7 PM in Texas. The log is a POTA log — the same row, the
+same park picker, the same board on the band map, the same **⌥⌘E** — with the
+contest's score on top. Set your park to activate; leave it empty to hunt.
+
+- **A contact counts when one of the sponsor's 80 Texas state parks is at
+  either end of it.** Anything else stays in the log and earns nothing. So does
+  a contact on 60, 30, 17 or 12 m, which the contest leaves out.
+- **The score is points × (power + parks worked + parks activated) + bonus.**
+  Phone and digital pay 1, CW 2. Power adds 3 for QRP, 2 up to 150 W and 1
+  above, from the power category in Contest Setup. A park is activated at ten
+  counting contacts in one UTC day.
+- **A station counts once per band, mode and park, at both ends**, for the whole
+  contest. FT8, FT4 and RTTY are separate modes. The DUPE warning and **NEW
+  MULT** follow the park as you type it, and the band map draws a spot red
+  while its park is still needed.
+- **The sidebar keeps the list**: all 80 parks, worked or not, the parks you
+  have activated, what your power adds, and the bonuses — K5LRK (+5), more than
+  three parks activated (+50), one activator worked in three parks (+50). The
+  entrance-sign photo (+50) is a box in Contest Setup.
+- **Send the ADIF.** The sponsor takes nothing else, by April 30, at
+  tspota.org. One file for the whole contest will do, since every contact
+  carries its parks. POTA wants its own logs as well: **⌥⌘E** writes them.
+- **FT8 and FT4 from WSJT-X carry no park.** Add the worked park to the row: a
+  hunter's contact earns nothing until you do.
+
+The rules leave some things open, and Contest Setup lists them. Rules, parks and
+the reading of each: [`docs/research/tspota_rules.md`](docs/research/tspota_rules.md).
+
 ## POTA activations on any contest
 
 Any contest log doubles as a POTA activation log. Contest Setup has a **POTA
@@ -2997,7 +3030,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5624 unit tests**, none of which need hardware, a network or a microphone —
+**5641 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
