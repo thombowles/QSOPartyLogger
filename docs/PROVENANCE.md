@@ -1291,6 +1291,12 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   open questions (one ADIF file or one per band and mode; the "call sign of
   station location used"; whether the banked copy is ARRL's current one),
   are in [`research/specialevent/SOURCES.md`](research/specialevent/SOURCES.md).
+- The W1AW states list in a Special Event Station log — the fifty
+  callsigns are read by `gen_was250.py` from ARRL's *W1AW Portable Schedule -
+  America250 WAS* (PDF dated 2026-12-22); the 2026 window, the 60 m exclusion
+  and "Contacting W1AW/Portable stations in all 50 States" are from
+  arrl.org/america250-was. Both fetched 2026-12-23, in section 3 of the same
+  SOURCES.md. The list counts contacts; ARRL's credit is LoTW's.
 - Callsign lookup — the QRZ XML Interface Specification v1.34 (the live
   server stamps 1.36; the version attribute is read as data), its
   session-key contract ("no guaranteed lifetime", cache-and-reuse, the

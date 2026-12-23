@@ -1,0 +1,8 @@
+Sentences read from https://www.arrl.org/america250-was, fetched 2026-12-23.
+Only the ones was250.json or its panel relies on; the page is ARRL's.
+
+ARRL America250 WAS runs through December 31, 2026, and is based entirely on Logbook of The World® (LoTW®) confirmations. Earning the basic award requires confirmed contacts with all 50 states made during 2026.
+Contacting W1AW/Portable stations in all 50 States.
+(except 60 Meters)
+All W1AW/portable contacts will be confirmed via LoTW.
+Ordering Deadline: February 28, 2027.
