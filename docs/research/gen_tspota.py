@@ -214,9 +214,9 @@ LIMIT_1 = (
     "Contest Setup is worth and does not check the wattage of any contact."
 )
 LIMIT_2 = (
-    "KNOWN LIMITATION 2: An FT8 or FT4 contact made through WSJT-X arrives without a park. An activator's own park is "
-    f"stamped on it; a hunter must add the worked park to the row, and so must an activator for park to park: "
-    f"'{S_SIG_INFO}'"
+    "KNOWN LIMITATION 2: An FT8 or FT4 contact made through WSJT-X arrives without the worked park. The app fills it "
+    "in when pota.app spotted the station in the last 30 minutes; otherwise add it to the row, as a hunter and for "
+    f"park to park: '{S_SIG_INFO}'"
 )
 NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3, OPEN_4, OPEN_5, OPEN_6,
                   "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2])
@@ -242,7 +242,7 @@ CAVEATS = [
      "summary": "Built from the rules on the site on 2026-12-22, which still print the 2026 weekend",
      "detail": OPEN_1},
     {"kind": "cosmetic",
-     "summary": "FT8 and FT4 contacts from WSJT-X need the worked park added by hand",
+     "summary": "FT8 and FT4 contacts from WSJT-X need the worked park added by hand unless pota.app recently spotted it",
      "detail": LIMIT_2},
     {"kind": "cosmetic",
      "summary": "The power limits are not checked against the radio",

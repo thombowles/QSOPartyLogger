@@ -58,4 +58,49 @@ final class PotaBoardSpotTests: XCTestCase {
         XCTAssertTrue(store.all.filter { $0.source == .pota }.isEmpty)
         XCTAssertEqual(store.all.filter { $0.source == .cluster }.count, 1)
     }
+
+    // MARK: Whose park
+
+    /// 2026-12-23 18:30:00 UTC.
+    private let end = Date(timeIntervalSince1970: 1_798_050_600)
+
+    private func spotted(_ call: String, _ park: String, minutesAgo: Double, _ comments: String? = nil)
+        -> PotaSpot.BoardSpot {
+        let text = end.addingTimeInterval(-minutesAgo * 60).formatted(.iso8601)
+        return .init(activator: call, reference: park, spotTime: String(text.dropLast()), comments: comments)
+    }
+
+    private func park(_ call: String, _ rows: [PotaSpot.BoardSpot], lasting minutes: Double = 1) -> String? {
+        PotaSpot.park(of: call, from: end.addingTimeInterval(-minutes * 60), to: end, on: rows)
+    }
+
+    func testARecentSpotNamesThePark() {
+        XCTAssertEqual(PotaSpot.spotDate("2026-12-23T18:30:00"), end)
+        XCTAssertEqual(park("w5aaa", [spotted("W5AAA", "US-3051", minutesAgo: 30)]), "US-3051")
+        XCTAssertNil(park("W5AAA", [spotted("W5AAA", "US-3051", minutesAgo: 31)]), "too old")
+        XCTAssertNil(park("W5BBB", [spotted("W5AAA", "US-3051", minutesAgo: 1)]))
+        XCTAssertNil(park("", [spotted("", "US-3051", minutesAgo: 1)]))
+        XCTAssertNil(park("W5AAA", [spotted("W5AAA", "K-TEST", minutesAgo: 1)]), "not a park")
+        XCTAssertNil(park("W5AAA", [.init(activator: "W5AAA", reference: "US-3051")]), "no time, no claim")
+    }
+
+    func testTheLatestSpotWins() {
+        XCTAssertEqual(park("W5AAA", [spotted("W5AAA", "US-3059", minutesAgo: 2),
+                                      spotted("W5AAA", "US-3051", minutesAgo: 20)]), "US-3059")
+    }
+
+    func testAPortableCallMatchesUnlessItIsAmbiguous() {
+        let portable = spotted("W5AAA/P", "US-3051", minutesAgo: 1)
+        XCTAssertEqual(park("W5AAA", [portable]), "US-3051")
+        XCTAssertEqual(park("W5AAA/P", [spotted("W5AAA", "US-3051", minutesAgo: 1)]), "US-3051")
+        XCTAssertNil(park("W5AAA", [portable, spotted("W5AAA/M", "US-3059", minutesAgo: 1)]))
+        XCTAssertEqual(park("W5AAA", [portable, spotted("W5AAA", "US-3059", minutesAgo: 5)]), "US-3059")
+    }
+
+    func testAStationThatWentQRTIsNoLongerAtThePark() {
+        let gone = spotted("W5AAA", "US-3051", minutesAgo: 5, "QRT, tnx all")
+        XCTAssertNil(park("W5AAA", [gone]), "begun after QRT")
+        XCTAssertEqual(park("W5AAA", [gone], lasting: 6), "US-3051", "begun before it")
+        XCTAssertEqual(park("W5AAA", [spotted("W5AAA", "US-3051", minutesAgo: 5, "QRTX")]), "US-3051")
+    }
 }

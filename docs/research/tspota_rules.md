@@ -150,4 +150,5 @@ Hill and US-13588 Post Oak Ridge. Fetch the directory again each season.
    activator by definition.
 3. **Not enforced:** the wattage limits, "fully automated contacts are
    prohibited", "Contacts made through repeaters … are not permitted".
-4. **FT8 and FT4** arrive from WSJT-X with no park: KNOWN LIMITATION 2.
+4. **FT8 and FT4** arrive from WSJT-X with no park. A pota.app spot from the last
+   30 minutes supplies it; without one it is added by hand: KNOWN LIMITATION 2.

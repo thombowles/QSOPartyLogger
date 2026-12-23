@@ -6,8 +6,10 @@ import Foundation
 //
 // The rule is the owner's "as received" (design 2026-12-06, "Logging"): a row
 // carries what WSJT-X received — the report, and the grid when there was one —
-// and nothing looked up, remembered or guessed. No county, state, name or
-// serial is written for the other station. This station's own facts (its parks,
+// and nothing remembered or guessed. No county, state, name or serial is
+// written for the other station. The one exception is its park, which FT8 has no
+// room for: the park pota.app recently spotted the station at (owner's rule,
+// 2026-12-23), handed in by the caller. This station's own facts (its parks,
 // its sent location, its run/S&P posture) are stamped as for a typed contact.
 //
 // Everything here arrives from another program, so nothing may trap: what
@@ -39,8 +41,9 @@ enum DigitalContact {
     // MARK: Rows
 
     /// The rows a WSJT-X logged contact becomes in this log. One row, or one per
-    /// county on a county line.
-    static func rows(for qso: WSJTXLoggedQSO, log: ContestLog, contest: ContestDefinition)
+    /// county on a county line. `theirPark` is where the board has the station.
+    static func rows(for qso: WSJTXLoggedQSO, log: ContestLog, contest: ContestDefinition,
+                     theirPark: String? = nil)
         -> Result<[QSO], Refusal> {
         let call = normalizedCall(qso.dxCall)
         guard !call.isEmpty else { return .failure(.emptyCall) }
@@ -54,7 +57,7 @@ enum DigitalContact {
             freqKHz: Band.wholeKHz(Double(qso.txFrequencyHz) / 1000),
             reportSent: trimmed(qso.reportSent), reportReceived: trimmed(qso.reportReceived),
             notes: exchangeNote(sent: qso.exchangeSent, received: qso.exchangeReceived),
-            time: qso.timeOff, log: log))
+            time: qso.timeOff, theirPark: theirPark, log: log))
     }
 
     /// The one builder for a logged row and for a decode's probe row, so the
@@ -67,7 +70,7 @@ enum DigitalContact {
     /// log's sent name or member element, for the same reason.
     private static func build(call: String, grid: String?, band: Band, rawMode: String, freqKHz: Int?,
                               reportSent: String, reportReceived: String, notes: String?,
-                              time: Date, log: ContestLog) -> [QSO] {
+                              time: Date, theirPark: String?, log: ContestLog) -> [QSO] {
         let modeClass = ModeClass.classify(rawMode: rawMode)
         let myParks = log.myPotaRefs.isEmpty ? nil : log.myPotaRefs
         let myLocs = (log.sentExchange[ExchangeElementID.location] ?? []).filter { !$0.isEmpty }
@@ -90,6 +93,7 @@ enum DigitalContact {
         return rows.map { row in
             var row = row
             if let grid { row.rcvd[ExchangeElementID.grid] = grid }
+            row.theirPotaRefs = theirPark.map { [$0] }
             row.notes = notes
             return row
         }
@@ -104,8 +108,8 @@ enum DigitalContact {
     /// builder as `rows(for:)`): this call, this band and mode, the decode's
     /// grid, and nothing else received. A county the app remembers for the
     /// call is never consulted, so a decode is red only where the multiplier
-    /// comes from what FT8 carries.
-    static func status(call: String, grid: String?, band: Band, rawMode: String,
+    /// comes from what FT8 carries, or from the park the row would be given.
+    static func status(call: String, grid: String?, theirPark: String? = nil, band: Band, rawMode: String,
                        log: ContestLog, contest: ContestDefinition,
                        multiplierKeys: Set<ScoreEngine.MultKey>,
                        worked: (QSO) -> Bool) -> SpotStatus {
@@ -114,15 +118,17 @@ enum DigitalContact {
         guard !call.isEmpty, !mode.isEmpty else { return .unworked }
         let rows = build(call: call, grid: grid.flatMap(normalizedGrid), band: band, rawMode: mode,
                          freqKHz: nil, reportSent: "", reportReceived: "", notes: nil,
-                         time: Date(), log: log)
+                         time: Date(), theirPark: theirPark, log: log)
         guard let probe = rows.first else { return .unworked }
         if worked(probe) { return .worked }
         // A valid row, by the engine's own classification: an allowed mode, a
         // worked side this entrant may work, nothing required missing.
         guard counts(probe, log: log, contest: contest) else { return .unworked }
-        return ScoreEngine.wouldAddMultiplier(
+        let needed = ScoreEngine.wouldAddMultiplier(
             received: [probe.rcvd], call: probe.call, band: band, modeClass: probe.modeClass,
-            log: log, contest: contest, current: multiplierKeys) ? .neededMultiplier : .unworked
+            log: log, contest: contest, current: multiplierKeys)
+            || ScoreEngine.wouldAddPark(probe.theirPotaRefs ?? [], contest: contest, current: multiplierKeys)
+        return needed ? .neededMultiplier : .unworked
     }
 
     // MARK: The notice
@@ -145,9 +151,9 @@ enum DigitalContact {
             return ModeCatalog.refusal(of: mode, contestName: contestName)
         }
         // FT8 sends no park, so where the contest counts them a contact made
-        // from outside one waits for its park to be put in by hand.
+        // from outside one needs the board's, or waits for it by hand.
         if let parks = ScoreEngine.listedParks(contest), ParkRules.listed(log.myPotaRefs, in: parks).isEmpty {
-            return "\(contestName): \(mode) contacts earn credit once their park is added to the row"
+            return "\(contestName): \(mode) contacts need a park to earn credit: filled in when pota.app spotted them in the last 30 minutes, else add it to the row"
         }
         let side = contest.resolvedSideID(log.sideID)
         let credited = contest.workableSides(for: side).contains {

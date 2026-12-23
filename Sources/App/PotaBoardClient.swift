@@ -31,6 +31,8 @@ struct URLSessionPotaBoardFetcher: PotaBoardFetching {
 @Observable
 final class PotaBoardClient {
     private(set) var spots: [Spot] = []
+    /// The same list as the board sent it, with each spot's own time.
+    private(set) var rows: [PotaSpot.BoardSpot] = []
     private(set) var console: [String] = []
     private(set) var isPolling = false
 
@@ -60,6 +62,13 @@ final class PotaBoardClient {
         isPolling = false
     }
 
+    /// The park a station was recently spotted at (`PotaSpot.park`), while
+    /// this log takes the board; a stopped feed names nobody's.
+    func recentPark(of call: String, from start: Date, to end: Date) -> String? {
+        guard isPolling else { return nil }
+        return PotaSpot.park(of: call, from: start, to: end, on: rows)
+    }
+
     /// One fetch — the poll loop's body, and the tests' direct entry.
     func pollOnce() async {
         do {
@@ -68,6 +77,7 @@ final class PotaBoardClient {
                 log("board: unreadable reply — keeping the last list")
                 return
             }
+            self.rows = rows
             spots = PotaSpot.mapToSpots(rows, now: Date())
         } catch {
             log("board: \(error.localizedDescription) — keeping the last list")

@@ -1696,6 +1696,7 @@ struct MainView: View {
         let flow = flow
         let liveScore = liveScore
         let undo = undoManager
+        let board = potaBoardClient
         let contest = DecodeListOwnership.contestSource(party: { flow.party },
                                                         standalone: { flow.standaloneContest })
         return DigitalLink.Sink(
@@ -1705,7 +1706,8 @@ struct MainView: View {
             multiplierKeys: { liveScore.multiplierKeys },
             worked: DecodeListPanel.dupeTest(document: document, contest: contest),
             undoManager: { [weak undo] in undo },
-            keep: { keepDigitalContact() }
+            keep: { keepDigitalContact() },
+            recentPark: { board.recentPark(of: $0, from: $1, to: $2) }
         )
     }
 

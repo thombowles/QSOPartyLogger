@@ -246,7 +246,22 @@ final class ParkContestTests: XCTestCase {
     func testFT8SaysThatAHuntersContactWaitsForItsPark() {
         let c = contest()
         let hunting = DigitalContact.notice(rawMode: "FT8", log: log([]), contest: c, contestName: "Park Test")
-        XCTAssertEqual(hunting, "Park Test: FT8 contacts earn credit once their park is added to the row")
+        XCTAssertEqual(hunting, "Park Test: FT8 contacts need a park to earn credit: filled in when pota.app spotted them "
+                       + "in the last 30 minutes, else add it to the row")
         XCTAssertNil(DigitalContact.notice(rawMode: "FT8", log: log([], my: ["US-0001"]), contest: c, contestName: "Park Test"))
+    }
+
+    func testAnFT8CallerAtANeededParkIsRedUntilThatParkIsWorked() {
+        let c = contest()
+        func status(_ park: String?, _ qsos: [QSO] = []) -> SpotStatus {
+            let l = log(qsos)
+            return DigitalContact.status(call: "K5Z", grid: "EM12", theirPark: park, band: .m20, rawMode: "FT8",
+                                         log: l, contest: c,
+                                         multiplierKeys: ScoreEngine.score(log: l, contest: c).multiplierKeys,
+                                         worked: { _ in false })
+        }
+        XCTAssertEqual(status("US-0001"), .neededMultiplier)
+        XCTAssertEqual(status(nil), .unworked)
+        XCTAssertEqual(status("US-0001", [row("K5A", 0, their: ["US-0001"])]), .unworked)
     }
 }

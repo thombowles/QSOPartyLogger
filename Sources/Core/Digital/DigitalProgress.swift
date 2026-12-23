@@ -33,6 +33,8 @@ enum DigitalProgress {
     struct Logged: Equatable, Sendable {
         let call: String
         let inLog: Bool
+        /// The park pota.app had them at, when the row was given one.
+        var park: String? = nil
     }
 
     /// What the message WSJT-X is sending, or last sent, is.
@@ -194,7 +196,7 @@ enum DigitalProgress {
         let step = step(of: status.txMessage)
         let raw = display(status.txMessage)
         let loggedWords = logged.map {
-            $0.inLog ? "\($0.call) logged" : "\($0.call) logged by WSJT-X — not in a log here"
+            $0.inLog ? "\($0.call) logged" + ($0.park.map { " at \($0) (pota.app)" } ?? "") : "\($0.call) logged by WSJT-X — not in a log here"
         }
 
         if status.transmitting {

@@ -782,7 +782,8 @@ dedicated POTA log's row.
   the formula adds; one 2026 published score differs from the printed rules
   (duplicates left in, own parks counted once); SSB, FM and AM are taken as one
   mode; a two-park contact is one contact. **Known limitations:** FT8 and FT4
-  contacts from WSJT-X need the worked park added by hand; power limits are not
+  contacts from WSJT-X need the worked park added by hand when pota.app has not
+  spotted the station in the last 30 minutes; power limits are not
   checked; with "hide worked stations" on, the band map hides an activator you
   have worked on this band and mode who has since moved parks.
   `verified: partial`.
