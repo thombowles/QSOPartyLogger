@@ -50,7 +50,9 @@ Everything else below is my call, marked as such.
 ## Anti-goals
 
 - **A row that claims more than was received.** No county from call history,
-  no state from a grid, no serial that was never sent.
+  no state from a grid, no serial that was never sent. (Amended 2026-12-23 at the
+  owner's request: the station's park is filled in from a pota.app spot no more
+  than 30 minutes old, and the contact line says where it came from.)
 - **A radio left keyed.** If WSJT-X, its connection, or the app's window goes
   away while the app is holding PTT for it, the radio is unkeyed at once.
 - **The entry row taken over.** N1MM copies WSJT-X's DX call into the Entry

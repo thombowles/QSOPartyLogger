@@ -346,6 +346,18 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   continents are found through the bundled `cty.dat`. No token list and no
   call history file. Research write-up:
   [`cqwpxrtty_rules.md`](research/cqwpxrtty_rules.md).
+- tspota (Texas State Parks on the Air): rules, dates, FAQ and park directory
+  from the sponsor's own site (tspota.org, Lake Area Amateur Radio Klub), all
+  fetched 2026-12-22 Texas time and banked as text with each page's sha256 in
+  [`tspota_rules_2027.txt`](research/tspota_rules_2027.txt) and
+  [`tspota_parks.tsv`](research/tspota_parks.tsv). **The rules document is dated
+  2025-04-24 and prints the 2026 weekend**; the 2027 dates are the home page's,
+  and the generator checks the about page's formula against both years. The
+  generator, [`gen_tspota.py`](research/gen_tspota.py), asserts every quoted
+  sentence and exactly 80 parks. The ten contacts that activate a park are
+  POTA's rule ([`pota/SOURCES.md`](research/pota/SOURCES.md)), which TSPOTA
+  adopts without printing. Research write-up:
+  [`tspota_rules.md`](research/tspota_rules.md).
 - wfd (Winter Field Day): rules from the Winter Field Day Association's own
   page (winterfieldday.org/sop.php) and the rules PDF it links
   (`2027-rules-v3.pdf`, cover "Version 3, 04 OCT 2026", Last-Modified

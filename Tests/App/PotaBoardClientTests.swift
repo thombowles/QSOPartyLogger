@@ -58,4 +58,18 @@ final class PotaBoardClientTests: XCTestCase {
                        "the store's age-out fades them; stop just stops asking")
         XCTAssertFalse(client.isPolling)
     }
+
+    func testAStoppedBoardNamesNoPark() async {
+        let now = Date()
+        let time = String(now.formatted(.iso8601).dropLast())
+        let row = #"[{"activator": "W5AAA", "frequency": "14074", "mode": "FT8", "reference": "US-3051", "spotTime": "\#(time)", "comments": "CQ"}]"#
+        let client = PotaBoardClient(fetcher: ScriptedFetcher([.success(row), .success(row)]))
+        await client.pollOnce()
+        XCTAssertEqual(client.rows.first?.comments, "CQ")
+        XCTAssertNil(client.recentPark(of: "W5AAA", from: now, to: now), "not polling")
+        client.start()
+        XCTAssertEqual(client.recentPark(of: "W5AAA", from: now, to: now), "US-3051")
+        client.stop()
+        XCTAssertNil(client.recentPark(of: "W5AAA", from: now, to: now))
+    }
 }

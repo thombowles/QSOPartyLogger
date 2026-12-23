@@ -61,6 +61,9 @@ final class DigitalLink {
         /// routinely a background tab or a miniaturised window, where the
         /// view's own change observer is not proven to run.
         let keep: () -> Void
+        /// The park a station was recently spotted at on pota.app, for a
+        /// contact from one time to another; nil when the board does not say.
+        var recentPark: (_ call: String, _ start: Date, _ end: Date) -> String? = { _, _, _ in nil }
     }
 
     /// Lazy, like `RadioController.shared`: the first panel builds it and
@@ -376,12 +379,14 @@ final class DigitalLink {
         observeLog()
     }
 
-    /// Re-colour the list and re-word the notice whenever the log changes.
+    /// Re-colour the list and re-word the notice whenever the log changes, or
+    /// the POTA board does: asking it here is what makes its list observed.
     private func observeLog() {
         guard let document = sink?.document else { return }
         let token = sinkToken
         withObservationTracking {
             _ = document.generation
+            _ = sink?.recentPark("", .distantPast, .distantPast)
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.sinkToken == token else { return }
@@ -572,6 +577,7 @@ final class DigitalLink {
         let band: Band?
         let rawMode: String
         let multiplierKeys: Set<ScoreEngine.MultKey>
+        let now: Date
 
         @MainActor init(_ link: DigitalLink) {
             sink = link.sink
@@ -580,6 +586,7 @@ final class DigitalLink {
             // can then never disagree about a band.
             band = link.status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) }
             rawMode = link.status?.mode ?? ""
+            now = link.now()
             multiplierKeys = contest == nil ? [] : (link.sink?.multiplierKeys() ?? [])
         }
 
@@ -589,7 +596,8 @@ final class DigitalLink {
 
         @MainActor func status(call: String, grid: String?) -> SpotStatus {
             guard let sink, let document = sink.document, let contest, let band else { return .unworked }
-            return DigitalContact.status(call: call, grid: grid, band: band, rawMode: rawMode,
+            return DigitalContact.status(call: call, grid: grid, theirPark: sink.recentPark(call, now, now),
+                                         band: band, rawMode: rawMode,
                                          log: document.log, contest: contest,
                                          multiplierKeys: multiplierKeys, worked: sink.worked)
         }
@@ -708,15 +716,16 @@ final class DigitalLink {
         let call = String(key.call.prefix(20))
         guard let sink, let document = sink.document else { return keepUnlogged(call, Self.noLogReason) }
         guard let contest = sink.contest() else { return keepUnlogged(call, Self.noContestReason) }
-        switch DigitalContact.rows(for: qso, log: document.log, contest: contest) {
+        let park = sink.recentPark(key.call, qso.timeOn, qso.timeOff)
+        switch DigitalContact.rows(for: qso, log: document.log, contest: contest, theirPark: park) {
         case .success(let rows):
             document.append(qsos: rows, undoManager: sink.undoManager())
             let band = DigitalContact.band(forHz: qso.txFrequencyHz)?.rawValue ?? "unknown band"
             let logName = sink.contestName()
-            Self.digitalLog.notice("\(call, privacy: .public) appended: \(rows.count, privacy: .public) row(s) to \(logName, privacy: .public), \(band, privacy: .public)")
+            Self.digitalLog.notice("\(call, privacy: .public) appended: \(rows.count, privacy: .public) row(s) to \(logName, privacy: .public), \(band, privacy: .public), park \(park ?? "none", privacy: .public)")
             sink.keep()
             Self.digitalLog.notice("\(call, privacy: .public) kept: the window was asked to save the log")
-            noteLogged(call, inLog: true)
+            noteLogged(call, inLog: true, park: park)
         case .failure(let refusal):
             keepUnlogged(call, refusal.reason)
         }
@@ -724,8 +733,8 @@ final class DigitalLink {
 
     /// The contact line says so until WSJT-X moves on; what that station sent
     /// during the contact is behind it.
-    private func noteLogged(_ call: String, inLog: Bool) {
-        loggedNote = DigitalProgress.Logged(call: call, inLog: inLog)
+    private func noteLogged(_ call: String, inLog: Bool, park: String? = nil) {
+        loggedNote = DigitalProgress.Logged(call: call, inLog: inLog, park: park)
         addressedToMe.removeAll { $0.from == call }
     }
 

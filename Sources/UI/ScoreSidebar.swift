@@ -186,6 +186,10 @@ struct ScoreSidebar: View {
                 Figure(label: "QRP / QRO", value: "\(score.qrpQSOs) / \(score.otherQSOs)")
             )
         }
+        // Added to the multipliers, not to the score: points × (mults + power).
+        if !eventLog, score.multiplierAddend != 0 {
+            figures.append(Figure(label: "Power", value: "+\(score.multiplierAddend)"))
+        }
         if !eventLog, !score.categoryFactor.isOne {
             figures.append(Figure(label: "Category ×", value: score.categoryFactor.displayString))
         }

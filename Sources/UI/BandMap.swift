@@ -26,6 +26,8 @@ final class BandMapModel {
     var party: PartyDefinition? {
         didSet { dropCaches() }
     }
+    /// The log's contest where no party claims it, for the parks it counts.
+    var contest: ContestDefinition?
     var log: ContestLog? {
         didSet { dropCaches() }
     }
@@ -218,11 +220,22 @@ final class BandMapModel {
         verdict(for: spot)?.needed ?? false
     }
 
+    /// Whether this spot's park is a multiplier the contest counts and the
+    /// log has not worked.
+    func isNeededPark(_ spot: Spot) -> Bool {
+        guard let contest, contest.parks != nil, let park = spot.park, let current = currentMultKeys() else { return false }
+        return ScoreEngine.wouldAddPark([park], contest: contest, current: current)
+    }
+
     /// The colour: grey for worked or superseded, red for a needed
     /// multiplier, blue otherwise. Read by the map for every spot and by the
     /// entry bar for the ghost call, so the two never disagree.
     func status(for spot: Spot) -> SpotStatus {
-        if spot.isSuperseded || isWorked(spot) { return .worked }
+        if spot.isSuperseded { return .worked }
+        // A park still needed outranks a call already worked: the activator
+        // has moved, and is a new contact there.
+        if isNeededPark(spot) { return .neededMultiplier }
+        if isWorked(spot) { return .worked }
         return verdict(for: spot)?.needed == true ? .neededMultiplier : .unworked
     }
 }
@@ -444,6 +457,7 @@ struct BandMapView: View {
         if spot.source == .hub { parts.append("via QSO Party Hub") }
         if spot.source == .pota, let park = spot.park {
             parts.append("activating \(park) — via the POTA board; tuning fills the P2P park")
+            if model.isNeededPark(spot) { parts.append("NEW MULTIPLIER") }
         }
         if spot.source == .local { parts.append("from your own log — nobody spotted him") }
         if spot.frequencyConfidence == .reconstructed {

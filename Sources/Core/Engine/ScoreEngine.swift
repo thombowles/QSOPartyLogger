@@ -90,6 +90,13 @@ enum ScoreEngine {
         /// reaches the score never drops below it (FOBB's printed "Defaults
         /// to … = 1"). 0 everywhere else, which is inert.
         var multiplierFloor = 0
+        /// What the entrant's power adds to the multiplier count, where the
+        /// contest adds it instead of scaling by it (`ScoreFactors.powerAddend`).
+        /// 0 everywhere else, which is inert.
+        var multiplierAddend = 0
+        /// Ids of the bonuses this log has earned on the air — a park bonus's
+        /// `ParkRules.Bonus.id`, a bonus station's call — for the sidebar's list.
+        var earnedBonusIDs: Set<String> = []
         /// What each row was paid, for the log list's `Pts` column — set for
         /// every row that earned points; a dupe, an invalid-mode row, an
         /// out-of-scope or out-of-time row is absent. The list prints this and
@@ -112,7 +119,7 @@ enum ScoreEngine {
         }
 
         var total: Int {
-            categoryFactor.applied(to: qsoPoints * multiplierCount) + bonusPoints
+            categoryFactor.applied(to: qsoPoints * (multiplierCount + multiplierAddend)) + bonusPoints
         }
 
         /// Unique values worked for a class, regardless of scope — for the

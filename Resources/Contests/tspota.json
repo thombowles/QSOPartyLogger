@@ -1,0 +1,535 @@
+{
+  "schemaVersion": 2,
+  "id": "tspota",
+  "name": "Texas State Parks on the Air (TSPOTA)",
+  "family": "domestic",
+  "sponsor": "Lake Area Amateur Radio Klub, K5LRK",
+  "notes": "verified: partial. Texas State Parks on the Air, 2027: 2027-04-17T00:00:00Z to 2027-04-19T00:00:00Z. Sponsor: Lake Area Amateur Radio Klub, K5LRK. Rules, FAQ and park directory: https://www.tspota.org (fetched 2026-12-22); banked as text in docs/research/tspota_rules_2027.txt and tspota_parks.tsv. Write-up: docs/research/tspota_rules.md. One side. 'Stations may be worked once per band per mode per park for QSO count.' 'Each non-duplicate phone or digital contact completed within the stated rules is worth one point.' 'Each non-duplicate CW contact completed within the stated rules is worth two points.' A contact counts only with a park of the sponsor's directory at one end of it: 'QSO with stations other than Texas State Park Activators do not count toward their Total Score.' Score: 'Total score = total QSO points X (power multiplier + Texas State Parks worked multiplier + Texas State Parks activated multiplier) + bonus points.' Logs go in as ADIF by April 30 ('ADI/ADIF files are supported for TSPOTA log submission. No other file types are supported at this time.'); Export for POTA writes one file per park, and 'You can combine all your activations into one log as long as the <MY_SIG_INFO> field indicates the activated park number for every QSO'. 'TSPOTA is not associated with POTA.' 'Activators must also submit .adi logs to POTA for the usual credits there.' OPEN QUESTIONS: OPEN QUESTION 1: The rules read are not the 2027 edition. On 2026-12-22 the rules document is dated 2025-04-24 and prints 'Operating times are from Friday, April 17 @ 7:00 PM CDT (Saturday 00:00 UTC) through Sunday, April 19, 6:59 PM CDT (23:59 UTC).', while the home page prints 'Start: Friday, April 16 @ 7:00 PM CDT (Saturday 4/17 00:00 UTC)' and 'End: Sunday, April 18, 7:00 PM CDT (Monday 4/19 00:00 UTC)'. Read the rules again before April. OPEN QUESTION 2: What activates a park. The rules credit 'Successful activation' and do not define it. The app takes POTA's definition, since 'All standard POTA rules apply.': ten counting contacts from the park within one UTC day. Fewer than ten earn their QSO points and no activation multiplier. OPEN QUESTION 3: How an activated park enters the score. 'Successful activation of two parks doubles the park ACTIVATOR's score before bonus points.' does not agree with the formula, 'Total score = total QSO points X (power multiplier + Texas State Parks worked multiplier + Texas State Parks activated multiplier) + bonus points.' The app uses the formula. OPEN QUESTION 4: The sponsor's own scoring may differ. One 2026 activator log, checked against its published score, matches the formula with duplicates still counted, without the five K5LRK points, and with its own parks counted once rather than as both worked and activated or left out of one of them. One log cannot settle which. The app follows the printed rules. OPEN QUESTION 5: What a mode is. 'Each mode (FT8, FT4, RTTY, etc.) counts as a separate contact.' The app keeps each digital mode apart, by name, and treats SSB, FM and AM as one mode, phone, as the points table does. OPEN QUESTION 6: Two parks at once. The rules do not say whether a contact made from, or with, overlapping parks is one contact or one for each park. The app counts one contact for points and credits every park. KNOWN LIMITATIONS: KNOWN LIMITATION 1: The power limits are yours to keep. 'QRP (<= 5 watts CW/Digital, <=10 watts SSB) = 3X' The app adds what the power category chosen in Contest Setup is worth and does not check the wattage of any contact. KNOWN LIMITATION 2: An FT8 or FT4 contact made through WSJT-X arrives without the worked park. The app fills it in when pota.app spotted the station in the last 30 minutes; otherwise add it to the row, as a hunter and for park to park: 'sig_info is required for every hunter QSO and for every activator Park to Park QSO.'",
+  "caveats": [
+    {
+      "kind": "ruleInference",
+      "summary": "A park counts as activated at ten contacts in one UTC day, POTA's rule; TSPOTA prints no number",
+      "detail": "OPEN QUESTION 2: What activates a park. The rules credit 'Successful activation' and do not define it. The app takes POTA's definition, since 'All standard POTA rules apply.': ten counting contacts from the park within one UTC day. Fewer than ten earn their QSO points and no activation multiplier."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "One 2026 published score differs from the printed rules; the app follows the printed rules",
+      "detail": "OPEN QUESTION 4: The sponsor's own scoring may differ. One 2026 activator log, checked against its published score, matches the formula with duplicates still counted, without the five K5LRK points, and with its own parks counted once rather than as both worked and activated or left out of one of them. One log cannot settle which. The app follows the printed rules."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "Parks activated are added, as the score formula says; another sentence says two parks double the score",
+      "detail": "OPEN QUESTION 3: How an activated park enters the score. 'Successful activation of two parks doubles the park ACTIVATOR's score before bonus points.' does not agree with the formula, 'Total score = total QSO points X (power multiplier + Texas State Parks worked multiplier + Texas State Parks activated multiplier) + bonus points.' The app uses the formula."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "Each digital mode is a separate contact; SSB, FM and AM are one mode",
+      "detail": "OPEN QUESTION 5: What a mode is. 'Each mode (FT8, FT4, RTTY, etc.) counts as a separate contact.' The app keeps each digital mode apart, by name, and treats SSB, FM and AM as one mode, phone, as the points table does."
+    },
+    {
+      "kind": "ruleInference",
+      "summary": "A contact involving two parks at once earns its points once and credits both parks",
+      "detail": "OPEN QUESTION 6: Two parks at once. The rules do not say whether a contact made from, or with, overlapping parks is one contact or one for each park. The app counts one contact for points and credits every park."
+    },
+    {
+      "kind": "provenance",
+      "summary": "Built from the rules on the site on 2026-12-22, which still print the 2026 weekend",
+      "detail": "OPEN QUESTION 1: The rules read are not the 2027 edition. On 2026-12-22 the rules document is dated 2025-04-24 and prints 'Operating times are from Friday, April 17 @ 7:00 PM CDT (Saturday 00:00 UTC) through Sunday, April 19, 6:59 PM CDT (23:59 UTC).', while the home page prints 'Start: Friday, April 16 @ 7:00 PM CDT (Saturday 4/17 00:00 UTC)' and 'End: Sunday, April 18, 7:00 PM CDT (Monday 4/19 00:00 UTC)'. Read the rules again before April."
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "FT8 and FT4 contacts from WSJT-X need the worked park added by hand unless pota.app recently spotted it",
+      "detail": "KNOWN LIMITATION 2: An FT8 or FT4 contact made through WSJT-X arrives without the worked park. The app fills it in when pota.app spotted the station in the last 30 minutes; otherwise add it to the row, as a hunter and for park to park: 'sig_info is required for every hunter QSO and for every activator Park to Park QSO.'"
+    },
+    {
+      "kind": "cosmetic",
+      "summary": "The power limits are not checked against the radio",
+      "detail": "KNOWN LIMITATION 1: The power limits are yours to keep. 'QRP (<= 5 watts CW/Digital, <=10 watts SSB) = 3X' The app adds what the power category chosen in Contest Setup is worth and does not check the wattage of any contact."
+    }
+  ],
+  "schedule": [
+    {
+      "start": "2027-04-17T00:00:00Z",
+      "end": "2027-04-19T00:00:00Z"
+    }
+  ],
+  "potaProgram": true,
+  "cqLabel": "POTA",
+  "enrichFromCallbook": true,
+  "bands": [
+    "160m",
+    "80m",
+    "40m",
+    "20m",
+    "15m",
+    "10m",
+    "6m",
+    "2m",
+    "1.25m",
+    "70cm",
+    "33cm",
+    "23cm"
+  ],
+  "modeClasses": [
+    "phone",
+    "cw",
+    "digital"
+  ],
+  "tokenSets": [
+    {
+      "id": "tspotaParks",
+      "term": "park",
+      "termPlural": "parks",
+      "tokens": [
+        {
+          "abbr": "US-2983",
+          "name": "Abilene State Park"
+        },
+        {
+          "abbr": "US-2984",
+          "name": "Atlanta State Park"
+        },
+        {
+          "abbr": "US-2985",
+          "name": "Balmorhea State Park"
+        },
+        {
+          "abbr": "US-2986",
+          "name": "Bastrop State Park"
+        },
+        {
+          "abbr": "US-2987",
+          "name": "Bentsen-Rio Grande Valley State Park"
+        },
+        {
+          "abbr": "US-2988",
+          "name": "Big Bend Ranch State Park"
+        },
+        {
+          "abbr": "US-2989",
+          "name": "Big Spring State Park"
+        },
+        {
+          "abbr": "US-2990",
+          "name": "Blanco State Park"
+        },
+        {
+          "abbr": "US-2991",
+          "name": "Bonham State Park"
+        },
+        {
+          "abbr": "US-2992",
+          "name": "Brazos Bend State Park"
+        },
+        {
+          "abbr": "US-2993",
+          "name": "Buescher State Park"
+        },
+        {
+          "abbr": "US-2994",
+          "name": "Caddo Lake State Park"
+        },
+        {
+          "abbr": "US-2995",
+          "name": "Caprock Canyons State Park"
+        },
+        {
+          "abbr": "US-2996",
+          "name": "Cedar Hill State Park"
+        },
+        {
+          "abbr": "US-2997",
+          "name": "Choke Canyon State Park"
+        },
+        {
+          "abbr": "US-2998",
+          "name": "Cleburne State Park"
+        },
+        {
+          "abbr": "US-2999",
+          "name": "Colorado Bend State Park"
+        },
+        {
+          "abbr": "US-3000",
+          "name": "Cooper Lake State Park"
+        },
+        {
+          "abbr": "US-3001",
+          "name": "Copper Breaks State Park"
+        },
+        {
+          "abbr": "US-3002",
+          "name": "Daingerfield State Park"
+        },
+        {
+          "abbr": "US-3003",
+          "name": "Davis Mountains State Park"
+        },
+        {
+          "abbr": "US-3004",
+          "name": "Dinosaur Valley State Park"
+        },
+        {
+          "abbr": "US-3005",
+          "name": "Eisenhower State Park"
+        },
+        {
+          "abbr": "US-3006",
+          "name": "Estero Llano Grande State Park"
+        },
+        {
+          "abbr": "US-3008",
+          "name": "Falcon State Park"
+        },
+        {
+          "abbr": "US-3009",
+          "name": "Fort Boggy State Park"
+        },
+        {
+          "abbr": "US-3010",
+          "name": "Fort Parker State Park"
+        },
+        {
+          "abbr": "US-3011",
+          "name": "Fort Richardson State Park"
+        },
+        {
+          "abbr": "US-3012",
+          "name": "Franklin Mountains State Park"
+        },
+        {
+          "abbr": "US-3013",
+          "name": "Galveston Island State Park"
+        },
+        {
+          "abbr": "US-3014",
+          "name": "Garner State Park"
+        },
+        {
+          "abbr": "US-3015",
+          "name": "Goliad State Park"
+        },
+        {
+          "abbr": "US-3016",
+          "name": "Goose Island State Park"
+        },
+        {
+          "abbr": "US-3017",
+          "name": "Guadalupe River State Park"
+        },
+        {
+          "abbr": "US-3018",
+          "name": "Hueco Tanks State Park"
+        },
+        {
+          "abbr": "US-3019",
+          "name": "Huntsville State Park"
+        },
+        {
+          "abbr": "US-3020",
+          "name": "Inks Lake State Park"
+        },
+        {
+          "abbr": "US-3021",
+          "name": "Kickapoo Cavern State Park"
+        },
+        {
+          "abbr": "US-3022",
+          "name": "Lake Arrowhead State Park"
+        },
+        {
+          "abbr": "US-3023",
+          "name": "Lake Bob Sandlin State Park"
+        },
+        {
+          "abbr": "US-3024",
+          "name": "Lake Brownwood State Park"
+        },
+        {
+          "abbr": "US-3025",
+          "name": "Lake Casa Blanca International State Park"
+        },
+        {
+          "abbr": "US-3026",
+          "name": "Lake Colorado City State Park"
+        },
+        {
+          "abbr": "US-3027",
+          "name": "Lake Corpus Christi State Park"
+        },
+        {
+          "abbr": "US-3028",
+          "name": "Lake Livingston State Park"
+        },
+        {
+          "abbr": "US-3029",
+          "name": "Lake Mineral Wells State Park"
+        },
+        {
+          "abbr": "US-3030",
+          "name": "Lake Somerville State Park"
+        },
+        {
+          "abbr": "US-3031",
+          "name": "Lake Tawakoni State Park"
+        },
+        {
+          "abbr": "US-3032",
+          "name": "Lake Whitney State Park"
+        },
+        {
+          "abbr": "US-3033",
+          "name": "Lockhart State Park"
+        },
+        {
+          "abbr": "US-3034",
+          "name": "Longhorn Cavern State Park"
+        },
+        {
+          "abbr": "US-3035",
+          "name": "Lyndon B. Johnson State Park"
+        },
+        {
+          "abbr": "US-3036",
+          "name": "Martin Creek Lake State Park"
+        },
+        {
+          "abbr": "US-3037",
+          "name": "Martin Dies, Jr. State Park"
+        },
+        {
+          "abbr": "US-3038",
+          "name": "McKinney Falls State Park"
+        },
+        {
+          "abbr": "US-3039",
+          "name": "Meridian State Park"
+        },
+        {
+          "abbr": "US-3040",
+          "name": "Mission Tejas State Park"
+        },
+        {
+          "abbr": "US-3041",
+          "name": "Monahans Sandhills State Park"
+        },
+        {
+          "abbr": "US-3042",
+          "name": "Mother Neff State Park"
+        },
+        {
+          "abbr": "US-3043",
+          "name": "Mustang Island State Park"
+        },
+        {
+          "abbr": "US-3044",
+          "name": "Old Tunnel State Park"
+        },
+        {
+          "abbr": "US-3045",
+          "name": "Palmetto State Park"
+        },
+        {
+          "abbr": "US-3046",
+          "name": "Palo Duro Canyon State Park"
+        },
+        {
+          "abbr": "US-3047",
+          "name": "Palo Pinto Mountains State Park"
+        },
+        {
+          "abbr": "US-3048",
+          "name": "Pedernales Falls State Park"
+        },
+        {
+          "abbr": "US-3049",
+          "name": "Possum Kingdom State Park"
+        },
+        {
+          "abbr": "US-3050",
+          "name": "Purtis Creek State Park"
+        },
+        {
+          "abbr": "US-3051",
+          "name": "Ray Roberts Lake State Park"
+        },
+        {
+          "abbr": "US-3052",
+          "name": "Resaca De La Palma State Park"
+        },
+        {
+          "abbr": "US-3053",
+          "name": "San Angelo State Park"
+        },
+        {
+          "abbr": "US-3054",
+          "name": "Sea Rim State Park"
+        },
+        {
+          "abbr": "US-3055",
+          "name": "Seminole Canyon State Park"
+        },
+        {
+          "abbr": "US-3056",
+          "name": "Sheldon Lake State Park"
+        },
+        {
+          "abbr": "US-3057",
+          "name": "South Llano River State Park"
+        },
+        {
+          "abbr": "US-3058",
+          "name": "Stephen F. Austin State Park"
+        },
+        {
+          "abbr": "US-3059",
+          "name": "Tyler State Park"
+        },
+        {
+          "abbr": "US-3060",
+          "name": "Village Creek State Park"
+        },
+        {
+          "abbr": "US-3061",
+          "name": "Walter Umphrey State Park"
+        },
+        {
+          "abbr": "US-3496",
+          "name": "Davis Hill State Park"
+        },
+        {
+          "abbr": "US-13588",
+          "name": "Post Oak Ridge State Park"
+        }
+      ]
+    }
+  ],
+  "sides": [
+    {
+      "id": "all",
+      "label": "Everyone",
+      "predicate": {
+        "kind": "always"
+      },
+      "workedPredicate": {
+        "kind": "always"
+      }
+    }
+  ],
+  "exchange": [
+    {
+      "id": "rst",
+      "kind": "rst",
+      "sentBy": {
+        "all": {}
+      }
+    }
+  ],
+  "multipliers": [
+    {
+      "id": "park",
+      "term": "park worked",
+      "termPlural": "parks worked",
+      "resolvers": [],
+      "counting": {
+        "all": "once"
+      },
+      "roster": "tspotaParks"
+    },
+    {
+      "id": "parkActivated",
+      "term": "park activated",
+      "termPlural": "parks activated",
+      "resolvers": [],
+      "counting": {
+        "all": "once"
+      },
+      "layout": "workedOnly"
+    }
+  ],
+  "parks": {
+    "set": "tspotaParks",
+    "workedClass": "park",
+    "activatedClass": "parkActivated",
+    "activationMinQSOs": 10,
+    "bonuses": [
+      {
+        "id": "activatedFour",
+        "label": "Activate more than three parks",
+        "kind": "parksActivated",
+        "count": 4,
+        "points": 50
+      },
+      {
+        "id": "sameCallThree",
+        "label": "Work one activator in three parks",
+        "kind": "sameCallParks",
+        "count": 3,
+        "points": 50
+      }
+    ]
+  },
+  "points": [
+    {
+      "when": [
+        {
+          "modeClass": [
+            "cw"
+          ]
+        }
+      ],
+      "points": 2
+    },
+    {
+      "points": 1
+    }
+  ],
+  "dupe": {
+    "scope": "bandMode",
+    "perMyPark": true,
+    "perTheirPark": true,
+    "digitalByMode": true
+  },
+  "bonuses": [
+    {
+      "type": "workStation",
+      "call": "K5LRK",
+      "points": 5,
+      "scope": "once"
+    }
+  ],
+  "scoreFactors": {
+    "powerAddend": {
+      "QRP": 3,
+      "LOW": 2,
+      "HIGH": 1
+    },
+    "declaredBonuses": [
+      {
+        "id": "photo",
+        "label": "Activator: entrance-sign photo and note sent with the log",
+        "points": 50
+      }
+    ]
+  },
+  "categories": {
+    "operator": [
+      "SINGLE-OP",
+      "MULTI-OP"
+    ],
+    "power": [
+      "HIGH",
+      "LOW",
+      "QRP"
+    ],
+    "transmitter": [
+      "ONE",
+      "UNLIMITED"
+    ]
+  },
+  "cabrillo": {
+    "contest": "TSPOTA",
+    "location": "state",
+    "submittable": false
+  }
+}

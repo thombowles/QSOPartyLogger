@@ -729,6 +729,27 @@ final class DigitalLinkTests: XCTestCase {
         h.link.stop()
     }
 
+    /// The board's park goes on the row, on the contact line and into the
+    /// colour's probe; a station the board does not name gets none.
+    func testAContactTakesTheParkTheBoardNames() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        var probed: [String: [String]?] = [:]
+        var sink = sink(document, contest: try pota, worked: { probed[$0.call] = $0.theirPotaRefs; return false })
+        sink.recentPark = { call, _, _ in call == "K1ABC" ? "US-3051" : nil }
+        h.link.attach(sink)
+        await h.linked()
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W9XYZ EN52")))
+        XCTAssertEqual(probed["K1ABC"], ["US-3051"])
+        XCTAssertEqual(probed["W9XYZ"], .some(nil))
+        await h.datagram(WSJTXWire.logged(timeOff: timeOff))
+        XCTAssertEqual(h.link.loggedNote, DigitalProgress.Logged(call: "K1ABC", inLog: true, park: "US-3051"))
+        await h.datagram(WSJTXWire.logged(call: "W9XYZ", timeOff: timeOff))
+        XCTAssertEqual(document.log.qsos.map(\.theirPotaRefs), [["US-3051"], nil])
+        h.link.stop()
+    }
+
     func testAContactKeptUnloggedIsNotedAsNotInALogHere() async {
         let h = DigitalLinkHarness()
         await h.linked()

@@ -7,7 +7,8 @@ CW keys straight off the serial port, and spots arrive with the county attached.
 It also runs the ARRL 10-Meter, 160-Meter, International DX and November
 Sweepstakes contests, the ARRL RTTY Roundup, the CQ WPX RTTY Contest, ARRL Field
 Day and Winter Field Day, each from its sponsor's own rules
-([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)).
+([below](#arrl-contests-cq-wpx-rtty-and-winter-field-day)), and
+[Texas State Parks on the Air](#texas-state-parks-on-the-air-tspota).
 
 Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
@@ -1058,14 +1059,25 @@ tests that run without WSJT-X, and each part below says what is still untried.
 
 **What a contact carries and scores.** A contact arrives with exactly what
 WSJT-X received: the report each way, and the grid when there was one. Nothing
-is looked up or filled in from memory: no county, no state, no name, no serial
-number that never went out on the air. In a **POTA** or **Special Event** log
+else is looked up or filled in from memory, except the park (next paragraph): no
+county, no state, no name, no serial number that never went out on the air. In a **POTA** or **Special Event** log
 it counts normally. In a **QSO party** it is logged but flagged **NO CREDIT**,
 because the party's exchange (county or state, name) never arrived. It is left
 out of the Cabrillo file and kept in the ADIF. A missing QSO number on its own
 never costs a contact its credit. The notice line says all this before you
 call. In a party that bars FT8 it reads "FT8 not valid for …", the same note
 as the radio bar's. The row can be completed by hand in Edit Contact.
+
+**The park comes from pota.app.** FT8 and FT4 have no room for a park, so when
+the station was spotted on pota.app in the last 30 minutes, on any band or mode,
+the row takes the park of its latest spot, and the contact line says so:
+*K1ABC logged at US-3051 (pota.app)*. This works in a POTA log, in TSPOTA, and in
+a QSO party with POTA spots turned on. In TSPOTA it also colours a caller at a
+park you need red. `W5AAA` matches a spot for `W5AAA/P`. No park is filled in when
+the latest spot says QRT and the contact began after it, or when nobody has
+spotted the station yet; add it in Edit Contact. The park is the spotter's claim,
+not something you copied: an activator who has moved without a new spot gets the
+old one.
 
 **WSJT-X reaches the radio through this app.** That is the arrangement the
 link is built for. The app is a translator: WSJT-X talks to it in DX Lab
@@ -2622,6 +2634,39 @@ whose contact it was: `2026-12-16 WAS-250 · W1AW/5 op KE5CW · Sent 59 ·
 Rcvd 59`. Turning it on sends nothing late; ⇧⌘L catches up what was logged
 before. Every other log is unaffected.
 
+## Texas State Parks on the Air (TSPOTA)
+
+Pick **Texas State Parks on the Air (TSPOTA)** in Contest Setup for the Lake
+Area Amateur Radio Klub's contest: Apr 17 0000Z to Apr 19 0000Z, 2027, which is
+Friday 7 PM to Sunday 7 PM in Texas. The log is a POTA log — the same row, the
+same park picker, the same board on the band map, the same **⌥⌘E** — with the
+contest's score on top. Set your park to activate; leave it empty to hunt.
+
+- **A contact counts when one of the sponsor's 80 Texas state parks is at
+  either end of it.** Anything else stays in the log and earns nothing. So does
+  a contact on 60, 30, 17 or 12 m, which the contest leaves out.
+- **The score is points × (power + parks worked + parks activated) + bonus.**
+  Phone and digital pay 1, CW 2. Power adds 3 for QRP, 2 up to 150 W and 1
+  above, from the power category in Contest Setup. A park is activated at ten
+  counting contacts in one UTC day.
+- **A station counts once per band, mode and park, at both ends**, for the whole
+  contest. FT8, FT4 and RTTY are separate modes. The DUPE warning and **NEW
+  MULT** follow the park as you type it, and the band map draws a spot red
+  while its park is still needed.
+- **The sidebar keeps the list**: all 80 parks, worked or not, the parks you
+  have activated, what your power adds, and the bonuses — K5LRK (+5), more than
+  three parks activated (+50), one activator worked in three parks (+50). The
+  entrance-sign photo (+50) is a box in Contest Setup.
+- **Send the ADIF.** The sponsor takes nothing else, by April 30, at
+  tspota.org. One file for the whole contest will do, since every contact
+  carries its parks. POTA wants its own logs as well: **⌥⌘E** writes them.
+- **FT8 and FT4 from WSJT-X get their park from pota.app** when the station was
+  [spotted there in the last 30 minutes](#ft8-and-ft4-with-wsjt-x). Otherwise
+  add the worked park to the row: a hunter's contact earns nothing until you do.
+
+The rules leave some things open, and Contest Setup lists them. Rules, parks and
+the reading of each: [`docs/research/tspota_rules.md`](docs/research/tspota_rules.md).
+
 ## POTA activations on any contest
 
 Any contest log doubles as a POTA activation log. Contest Setup has a **POTA
@@ -2997,7 +3042,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5606 unit tests**, none of which need hardware, a network or a microphone —
+**5648 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

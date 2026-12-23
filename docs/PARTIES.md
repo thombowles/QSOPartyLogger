@@ -764,6 +764,30 @@ in the history**, because the sponsors take a score per session.
   are refused — type `UA3`, `PY`, `YV` or `DX` — and a DX entrant types `DX`
   as their own location in Contest Setup.
 
+### Texas State Parks on the Air
+
+Not a QSO party: a contest file (`Resources/Contests/tspota.json`) on the
+dedicated POTA log's row.
+
+- **TSPOTA** (Apr 17–19, 2027; 0000Z Saturday – 0000Z Monday) — every band but
+  60, 30, 17 and 12 m, every mode. A contact counts with one of the sponsor's
+  80 parks at either end. Phone and digital 1 point, CW 2; once per band, mode
+  and park, each digital mode apart. **Score: points × (power + parks worked +
+  parks activated) + bonus**, power being 3, 2 or 1 for QRP, LOW and HIGH.
+  Bonuses: K5LRK 5; more than three parks activated 50; one activator in three
+  parks 50; sign photo 50, claimed in Contest Setup. ADIF only.
+  **Open questions, each a caveat in the app:** the rules read still print the
+  2026 weekend; "Successful activation" has no number, so POTA's ten contacts
+  in a UTC day is used; one sentence says a second park doubles the score where
+  the formula adds; one 2026 published score differs from the printed rules
+  (duplicates left in, own parks counted once); SSB, FM and AM are taken as one
+  mode; a two-park contact is one contact. **Known limitations:** FT8 and FT4
+  contacts from WSJT-X need the worked park added by hand when pota.app has not
+  spotted the station in the last 30 minutes; power limits are not
+  checked; with "hide worked stations" on, the band map hides an activator you
+  have worked on this band and mode who has since moved parks.
+  `verified: partial`.
+
 ### ARRL contests, CQ WPX RTTY and Winter Field Day
 
 These are not QSO parties and are not party files: each is a contest file of

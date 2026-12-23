@@ -147,6 +147,12 @@ form's markup is the contract.
   `mode: ""`, so an empty mode is accepted; frequencies came as `"14039.5"`,
   `"14062.0"` and `"18101"` alike; comments included `"Self-spot via HAMRS
   Pro"`, `"QRT"`, `"Moved 2-fer: US-1044 US-3791"`.
+- **How long a spot lives, read from `/spot/activator` on 2026-12-23 at 18:23Z
+  (82 spots):** the oldest `spotTime` was 29.9 minutes back, the median 4.5, and
+  `expire` ran from 19 to 1800, so a spot lasts 30 minutes. `spotTime` is UTC with
+  no zone written. No activator had two rows. 23 rows carried "QRT" in
+  `comments`: a finished station stays listed until its spot expires.
+  `PotaSpot.park(of:from:to:on:)` is built on these.
 - `Tests/Fixtures/pota_spots_sample.json` holds five rows copied verbatim
   from that payload (W8EKM, K1SN, KQ4TAX, N4GBN with `"source": "HAMRS
   Pro/2.52.0"`, and one RBN row), so the tests exercise the real shape.

@@ -113,6 +113,9 @@ enum ScoreSummaryText {
             pairs.append((member.memberPlural, grouped(score.memberQSOs)))
             pairs.append(("QRP / QRO", "\(grouped(score.qrpQSOs)) / \(grouped(score.otherQSOs))"))
         }
+        if score.multiplierAddend != 0 {
+            pairs.append(("Power (added)", "+\(grouped(score.multiplierAddend))"))
+        }
         if !score.categoryFactor.isOne {
             pairs.append(("Category ×", score.categoryFactor.displayString))
         }

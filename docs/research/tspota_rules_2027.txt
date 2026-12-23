@@ -1,0 +1,205 @@
+TEXAS STATE PARKS ON THE AIR (TSPOTA) - RAW SPONSOR SOURCE TEXT (read for the 17-19 April 2027 UTC running)
+Fetched: 2026-12-23 UTC (the evening of 2026-12-22 in Texas), with curl, and stripped of tags by script. The site's
+navigation menu and its page footer, the same on every page, are dropped.
+Sponsor: Lake Area Amateur Radio Klub, K5LRK.
+
+THE RULES ARE ONE EDITION BEHIND THE DATES. The rules document [1] says "Last modified: 2025-04-24", prints the 2026
+weekend (April 17 to 19) and a log deadline in 2025; the home page [2] prints the 2027 weekend. Fetch [1] again before
+the April 2027 running (Article 20).
+
+INDEX OF DOCUMENTS IN THIS FILE
+  [1] https://www.tspota.org/rules - the rules: the Google Doc that page embeds, exported as text (document 1JMXHZs2qWjMaZgZ3fFN3FsbEwDbxdGvTB8mJRb0rBMU).
+      11768 bytes, sha256 113e06c5ce17e8bca1df0d0a3d74e42074913cb3b07d0c26032106839b138d2c.
+  [2] https://www.tspota.org/home - the home page: the 2027 dates.
+      156608 bytes, sha256 1e61d54641b23d2e49af3c24d111dab460920935502ec746410d0915322639e5.
+  [3] https://www.tspota.org/about - the about page: which weekend it is.
+      153215 bytes, sha256 fc015287640dfa0f4248833802b9754c518c5b30efd9cddd0f19dbc9d71311b9.
+  [4] https://www.tspota.org/faq - the FAQ: what the log uploader reads.
+      175845 bytes, sha256 68bb3a5a9f2cffa55e1411aa6950c5875f9ae4d940189589b87ebb627a5987ad.
+  BESIDE THIS FILE: tspota_parks.tsv - the 80 rows of the park directory application that https://www.tspota.org/park-directory
+      embeds. 72440 bytes, sha256 e46acbb45d144cea3935fe7e928381079869c4d098dce02c549337aab64543f7.
+  ALREADY BANKED: cabrillo_v3_spec_2025.txt lists the contest name TSPOTA. POTA's own rules: pota/SOURCES.md.
+
+==================================================================================================
+[1] https://www.tspota.org/rules   (fetched 2026-12-23 UTC)
+==================================================================================================
+Texas State Parks On The Air
+Contest Rules
+Last modified: 2025-04-24
+1. Objective
+To encourage ham radio operators to visit Texas State Parks and experience the fun of Parks-on-the-Air activations, and to activate from as many of our Texas state parks over the contest weekend as possible.The entire process is largely based on the honor system (although we may cross-check logs for the top activators).
+2. Contest Period
+Operating times are from Friday, April 17 @ 7:00 PM CDT (Saturday 00:00 UTC) through Sunday, April 19, 6:59 PM CDT (23:59 UTC). Stations may work the entire contest period. Note – unless activating from a campground, operating hours are subject to park rules (e.g., many parks close to non-campers at 10:00 pm). Obey all such rules.
+3. Locations
+   1. Texas State Parks as shown on the Park Directory on the tspota.org website. Stations must be located within the park, per standard POTA rules.
+   2. For stations operating from within a Texas State Park (Activators), all components of the Amateur Radio station (operator, transceiver, antenna) must be physically present on the property of the claimed Texas State Park. Activation from parking lots, visitor’s centers and other publicly accessible property within the bounds of the claimed State Park entity is acceptable.
+4. Modes, Bands, and Exchange
+   1. Operation in all modes is permitted.
+   2. FT8 and other digital modes (PSK, RTTY) are permitted. Each mode (FT8, FT4,  RTTY, etc.) counts as a separate contact. Note: As with POTA, fully automated  contacts are prohibited. That means participants must disable WSJT-X (or other  software) automatic exchange options, including options such as “Calling CQ  Forces Call 1st.” Make sure to read the Log Submission section below to ensure your digital QSOs are counted toward the correct park.
+   3. Operation on all Amateur bands is permitted, except on 60 meters, 30 meters, 17 meters and 12 meters. We encourage participation within the General Licensee portions of the bands.
+   4. Exchange. Use the standard POTA exchange.
+      1. Activators will transmit a signal report, with or without the park identifier. E.g., “You are 59 in park US-3051” or “UR 599 BK”
+      2. Hunters should transmit a signal report and state. E.g., “You are 59 in Idaho” or “599 ID BK”. Foreign stations use “DX” for the state.
+      3. Park-to-park contacts should include the park number, especially if in another Texas park.
+      4. For FT8/FT4, use the standard exchange of signal strength and grid.
+   5. Call signs and exchange information must be received over the air via amateur bands, and logged by both stations for a complete contest QSO.
+5. Operating Classes
+   1. Activator Operating Classes. Only one call sign may be used for a submitted log. A given call sign may only be used in one park at a time except where park boundaries overlap. Activators should register their activation on tspota.org website PRIOR to event start time (Do this early as it gives Hunters a way to know that you are activating a Texas State Park).
+      1. SOTXP – Single Operator Texas State Park. One person performs all transmitting, receiving, and logging functions and equipment and antenna adjustments.
+      2. MSTXP – Multi-operator Single transmitter Texas State Park. Stations are allowed only one transmitted signal at any given time. Station Log is to be submitted under one Station Call Sign even though there could be more than one licensed operator. Multiple operators using the same call must all be within the same park boundary.
+      3. MMTXP – Multi-operator Multiple transmitter Texas State Park. A maximum of one transmitted signal is allowed per band at any given time. The station log is to be submitted under one station call sign, even though there could be more than one licensed operator and more than one transmitter at a given operating site. Multiple operators using the same call must all be within the same park boundary.
+   2. Hunter Operating Classes. Transmitter not located inside a Texas State Park. QSO with stations other than Texas State Park Activators do not count toward their Total Score.
+      1. SO – Single Operator - All Stations outside a Texas State Park. One person performs all transmitting, receiving, and logging functions and equipment and antenna adjustments. 
+6. Scoring
+   1. Stations may be worked once per band per mode per park for QSO count.
+   2. QSO Points
+      1. Each non-duplicate phone or digital contact completed within the stated rules is worth one point.
+      2. Each non-duplicate CW contact completed within the stated rules is worth two points.
+   3. Multipliers
+      1. For Hunters — Each unique Texas state park worked is a multiplier (Example: If a park is worked on Phone and CW on any band it counts as one multiplier). The maximum score multiplier is the number of Texas State Parks on the Park Directory on the tspota.org website.
+      2. For Activators — Each unique Texas state park worked is a multiplier. (Example: If a park is worked on Phone and CW on any band; it counts as one multiplier).
+      3. For Activators — Each unique Texas State park activated is a multiplier. (IE, Successful activation of two parks doubles the park ACTIVATOR's score before bonus points.
+      4. Power
+         1. QRP (<= 5 watts CW/Digital, <=10 watts SSB) = 3X
+         2. LOW (<= 150 Watts) = 2X
+         3. HIGH (> 150 Watts) = 1X
+         4. All contacts at all parks must meet the designated power limits. All designations are on the honor system.
+   4. Bonus Points
+      1. Five (5) additional points for working the host club station, K5LRK, once per contest.
+      2. Fifty (50) additional points for Activators who activate more than three (3) parks during the contest period.
+      3. Fifty (50) additional points to the final score for working and logging the same Activator call in three (3) different parks throughout the contest period.
+      4. Fifty (50) additional points for Activators that submit a photo of the Texas State Park entrance sign with station operators and write a note about their experience in the park in the online log upload form.
+   5. Score calculation
+      1. For Activators — Total score = total QSO points X (power multiplier + Texas State Parks worked multiplier + Texas State Parks activated multiplier) + bonus points.
+      2. For Hunters — Total score = total QSO points X (power multiplier + Texas State Parks worked multiplier) + bonus points.
+7. Awards and Certificates
+   1. Texas Amateur Radio Club AGGREGATE Award
+      1. Amateur Radio Clubs are encouraged to have members activate Texas State Parks and log their activity under their personal call signs, but also indicate their club affiliation in the online log upload form. The club with the highest aggregate total score from their members' activations will receive the Amatuer Radio Club AGGREGATE Award.
+   2. Activated 5 or More TSPOTA Certificate
+      1. Clubs or individuals who activate (5) or more Texas State Parks are eligible to receive a Texas State Parks On The Air Activated Five certificate.
+      2. Club call signs may be used only once for one Texas State Park Activation, but individuals may submit as many logs as parks they activate.
+      3. Individuals will be eligible to receive a Park Activation Certificate as an individual or as a Club AGGREGATE member. Final results will be at tspota.org.
+   3. Worked 5 or More TSPOTA Certificate
+      1. Clubs and/or individuals who work five (5) or more active Texas State Parks are eligible to receive a Texas State Parks On The Air Worked Five certificate.
+      2. Final results will be at tspota.org.
+   4. K5LRK Special Event Certificate
+      1. The Lake Area Amateur Radio Klub will be activating the Isle du Bois State Park on Lake Ray Roberts as a special event to commemorate the founder of the Texas State Parks On The Air contest, Tom, K5EIJ.
+      2. Stations working K5LRK during this event will also be eligible to receive the special Event certificate located on the tspota.org website after the contest. Final results will be at tspota.org.
+8. Log Submission
+   1. All logs must be submitted by April 30 immediately following the event (that is, 2359 UTC / 18:59 CDT, April 29, 2025)
+   2. Your log must be uploaded in ADIF format to the TSPOA website. Check the FAQ at tspota.org for help preparing your log for upload and for additional help with logging software.
+   3.    4. Step 1: Prepare your log(s) for submission.
+      1. For Activators:
+         1. (1) You must indicate the park(s) you activated in a filename formatted as for POTA: CALL@US-PARK_ID (ex. KE5CW@US-3051); and (2) note this additional requirement, for all in-Texas park-to-park contacts, you must enter the worked park number in the <SIG_INFO> field. Many logging programs will do this automatically (ACLog by N3FJP, for example, if properly configured), but if these fields are not entered automatically, it is quite easy to add them using any text editor or ADIF Master. Note: You can combine all your activations into one log as long as the <MY_SIG_INFO> field indicates the activated park number for every QSO, otherwise the log uploader form will fallback to using the naming convention above.
+         2. TSPOTA is not associated with POTA. Activators must also submit .adi logs to POTA for the usual credits there.
+      2. For Hunters
+         1.  You must enter the worked park number in the <SIG_INFO> field. Many logging programs will do this automatically (ACLog by N3FJP, for example, if properly configured), but if these fields are not entered automatically, it is quite easy to add them using any text editor.
+   5. Step 2: Go to https://tspota.org/log-uploader, fill out the form, and upload your logs. 
+      1. Once you submit your log(s), they will be automatically checked and any  errors or discrepancies will be noted. You are free at that point to correct the logs and resubmit them. Previous logs will be automatically overwritten.
+   6. TSPOTA is a fun event based on the honor system. Logs and scores will generally be accepted as submitted, except that the top scorers in each category may have their logs cross-checked. The organizers reserve the right to check any logs.
+   7.  If you encounter any difficulties in preparing the logs or uploading them, we are available to help. Reach out to k5lrk.tx@gmail.com for support.
+   8. If any of the automatically generated logs or scores do not match your  calculations, please contact k5lrk.tx@gmail.com and we will work with you to  resolve the issue.
+9. Miscellaneous
+   1. All standard POTA rules apply.
+   2. The use of spotting nets on repeaters, packet nodes, simplex operation, and telephone or by any other means is permissible and encouraged, especially on the POTA website.
+   3. Contacts made through repeaters, digi-peaters, internet, or gateways are not permitted. 
+   4. Observe all park rules. If you intend to use a park pavilion, be sure to follow the park’s requirements for reservations, payment, etc.
+   5. Obey all instructions from park officials. If a park ranger asks you to relocate, keep the noise down, turn off the lights, whatever, please comply. 
+   6. Amateurs activating a Texas State Park should be courteous and welcoming to all visitors observing all posted park rules and State Park staff instructions.
+Additional Help and Guidance
+TSPOTA FAQ - http://tspota.org/faq
+Be sure to check out the TSPOTA FAQ on tspota.org for additional help with log preparation and submission. Including N1MM UDC Setup, logging apps, preparing WSJT-X log files for submissions, and more.
+
+==================================================================================================
+[2] https://www.tspota.org/home   (fetched 2026-12-23 UTC)
+==================================================================================================
+Texas State Parks on the Air
+Amateur Radio Meets Texas Wild
+2027 Contest Period
+Start: Friday, April 16 @ 7:00 PM CDT (Saturday 4/17 00:00 UTC)
+End: Sunday, April 18, 7:00 PM CDT (Monday 4/19 00:00 UTC)
+Register for 2027
+Learn More
+What is TSPOTA?
+Texas State Parks On The Air merges POTA-style park activations with Field Day operations. Every April, operators set up in state parks across Texas to practicing field skills and make contacts. Join us for this exciting event that celebrates amateur radio in the great Texas outdoors!
+The goal of this event is to get amateur radio operators using field day equipment and practice operating techniques while enjoying the Texas outdoors!
+We look forward to hearing you on the air!
+
+==================================================================================================
+[3] https://www.tspota.org/about   (fetched 2026-12-23 UTC)
+==================================================================================================
+About
+TSPOTA Contest Dates
+Third weekend of April
+(Second weekend when Easter falls on the third weekend)
+The TSPOTA Story
+What began as a passion project by Houston's Tom King (WK5DX) has grown into a cherished tradition in the Texas amateur radio community. The Lake Area Amateur Radio Klub (K5LRK) proudly participated in 2015 and 2016, experiencing firsthand the joy this event brings to operators across the state.
+When Tom became a silent key in 2015, K5LRK stepped forward to ensure his vision lived on. We're honored to carry forward this legacy, bringing together amateur radio enthusiasts in celebration of our state's natural beauty.
+Join Us in the Parks!
+Experience the thrill of amateur radio operation while exploring Texas's magnificent state parks. Whether you're a seasoned operator or new to the hobby, there's a place for you in this exciting event.
+Register for Next Event
+About Lake Area Amateur Radio Klub
+Our Community
+We're proud to serve the vibrant communities around Lewisville Lake, including The Colony, Frisco, Little Elm, Highland Village, Lake Dallas, Hickory Creek, Flower Mound, Corinth, and Lewisville.
+Our Repeaters
+📡 2m Analog: 147.380 (+.600) PL 110.9
+📡 70cm Digital: 443.300 (+5.00) PL 110.9 (Yaesu Fusion, Wires-X)
+📡 1.25m: 224.000 (-1.6MHz) PL 110.9
+All hams are welcome to use our repeaters! For net scheduling, check out <https://k5lrk.com> K5LRK.com.
+Monthly Meetings
+Join us on the second Tuesday of each month at 7:00 PM
+Location: 6804 Main Street, The Colony, TX(Near The Colony City Hall)
+
+==================================================================================================
+[4] https://www.tspota.org/faq   (fetched 2026-12-23 UTC)
+==================================================================================================
+Help and FAQ
+What file types are supported for TSPOTA log submission?
+ADI/ADIF files are supported for TSPOTA log submission. No other file types are supported at this time.
+What fields are required in my ADI/ADIF file?
+In addition to the standard QSO fields (qso_date, time_on, call, freq, mode, station_callsign) the following fields below are required. All POTA loggers will add these fields, so if you are already using an app like HAMRS, ACLog, or PoLo you're all set.
+my_sig_info is required for every activator QSO. This field indicates the activated park identifier.
+sig_info is required for every hunter QSO and for every activator Park to Park QSO. This field indicates the park that was worked.
+Special Note for Activators: In some cases the the my_sig_info field may not be in the log, like in wsjtx logs, so as long as the log file name is named [callsign]@[park-id].adif (example: KE5CW@US-3051.adif) the online log uploader will fall back to using the park-id in the filename. Also, if for some reason the station_callsign field is missing, the callsign from the log file name will be used.
+Note: Even if you use the log file name in place of the my_sig_info field, the sig_info will still need to be present for any park to park credit and for all hunter QSOs. The comment field (like in WSJTX logs), and APP_N1MM_EXCHANGE1 field (found in the N1MM udc adif log) will also be evaluated for worked park data as an alternative to sig_info.
+Using the N1MM+ TSPOTA User Defined Contest File
+For those that prefer a contest logger, we have a set of N1MM+ User Defined Contest (UDC) files available.
+Before the Contest
+Go to <https://n1mmwp.hamdocs.com/mmfiles/categories/userdefinedcontests> <https://n1mmwp.hamdocs.com/mmfiles/tx-parks-zip/> https://n1mmwp.hamdocs.com/mmfiles/tx-parks-zip/
+Download TX-Parks.zip.
+UnZip the file and follow the instructions in the README file to install the UDC.
+For activators, it's recommended to set up a new log for each new park that you activate.
+During the Contest
+Enter QSOs as you would normally. In the exchange field, enter the state, province, or park number (for park to park).
+Note: N1MM will not allow hyphens, so a park number of USXXXX format is required here (US-XXXX won't work). Any valid TX State Park numbers will still be counted toward your multiplier.
+After the Contest:
+Export the log in ADIF format
+For activators, rename the log file to STATIONCALL@US-XXXX.adi (additional text can also be appended after the park number)
+Preparing WSJTX logs for TSPOTA submission
+For Activators:
+Before the contest — Start with a new wsjtx_log.adi file for each park that you activate.
+During the contest — use the comment field in the WSJTX log prompt to log any Park-to-Parks that you worked (in US-XXXX format).
+After the contest — rename the wsjtx_log.adi to CALL@US-XXXX.adi (ex, KE5CW@US-3051.adi)
+Upload your log(s) using the Log Upload page.
+For Hunters:
+Start with a new wsjtx_log.adi file for the contest.
+During the contest, use the comment field in the WSJTX log prompt to log the park number that you worked (in US-XXXX format)
+After the contest, upload your log using the Log Upload page.
+Using N3FJP ACLog logger for TSPOTA
+Check out the excellent instructions on the POTA website for how to <https://docs.pota.app/docs/activator_reference/n3fjp_guide.html> configure ACLog for POTA.
+Using HAMRS logger for TSPOTA
+Select "New Logbook"
+Give the Log a name, (like "KE5CW@US-3051")
+Select the "Parks on The Air" template, then "Save"
+For Activators, Once in the log, make sure you fill out the Frequency, Band, Mode, My Park, and (My) Callsign fields.
+For Hunters, select the POTA Spots tab and click "Copy" on any of the US-TX State Park spots. The park, call, frequency, and band info will automatically populate for the QSO.
+When ready to submit your log, click to cog next to your log in the Logbooks page and Export as .ADI
+Note: If you are an activator, you can continue to use the same log, just change the MY PARK field as you move to different parks. Otherwise, you can upload multiple logs if you prefer to create one log file per park.
+Using Ham2k Portable Logger (PoLo) for TSPOTA
+Tap New Operation > Add Activity > Parks On The Air
+For Activators
+Search for the park by name or reference, then tap the park name to add to the log. A separate log will need to be recorded for each park you activate, since PoLo doesn't support switching parks in the middle of the log.
+For Hunters
+Select the spots tab and select a Texas State Park activator in the list. The QSO fields will be automatically populated with their park, frequency, and mode details.
+To export the log, navigate to Operation > Manage Operation Logs > POTA ADIF and save the file.
+Note: Check out the <https://polo.ham2k.com/docs/polo-features/tips-and-tricks/> Tips and Tricks in the PoLo manual for shortcut commands to quickly change frequency, band, mode, etc.

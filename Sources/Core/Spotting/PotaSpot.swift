@@ -128,6 +128,7 @@ enum PotaSpot {
         var mode: String?
         var spotTime: String?
         var source: String?
+        var comments: String? = nil
     }
 
     /// The board as the API returns it (and as the POST answers). `nil` when
@@ -161,6 +162,53 @@ enum PotaSpot {
                 park: row.reference.uppercased()
             )
         }
+    }
+
+    // MARK: Whose park
+
+    /// How old an activator's latest spot may be and still name the park of a
+    /// contact with them: the board's own life for a spot. A fresh row's
+    /// `expire` is 1800 seconds (SOURCES.md, read 2026-12-23).
+    static let recentSpot: TimeInterval = 30 * 60
+
+    /// The park `call` was spotted at within `recentSpot` of a contact that
+    /// ran from `start` to `end`; `nil` when the board does not say.
+    ///
+    /// The call as spotted comes first; failing that, the same call with or
+    /// without a portable part (`W5AAA/P`), which FT8 often drops. Two
+    /// portable forms at different parks name neither. A row marked QRT says
+    /// where the station *was*: a contact begun after it gets no park.
+    static func park(of call: String, from start: Date, to end: Date, on board: [BoardSpot]) -> String? {
+        let wanted = call.trimmingCharacters(in: .whitespaces).uppercased()
+        guard !wanted.isEmpty else { return nil }
+        let base = baseCall(wanted)
+        var exact: [(at: Date, row: BoardSpot)] = [], alike: [(at: Date, row: BoardSpot)] = []
+        for row in board {
+            let activator = row.activator.trimmingCharacters(in: .whitespaces).uppercased()
+            guard baseCall(activator) == base, let at = spotDate(row.spotTime),
+                  abs(end.timeIntervalSince(at)) <= recentSpot else { continue }
+            if activator == wanted { exact.append((at, row)) } else { alike.append((at, row)) }
+        }
+        if exact.isEmpty, Set(alike.map { $0.row.reference.uppercased() }).count > 1 { return nil }
+        guard let latest = (exact.isEmpty ? alike : exact).max(by: { $0.at < $1.at }) else { return nil }
+        if saysQRT(latest.row.comments), start >= latest.at { return nil }
+        return PotaRef.normalize(latest.row.reference)
+    }
+
+    /// The longest part between slashes: `W5AAA` of `W5AAA/P` and `VE3/W5AAA`.
+    private static func baseCall(_ call: String) -> String {
+        call.split(separator: "/" as Character).map(String.init).max { $0.count < $1.count } ?? call
+    }
+
+    private static func saysQRT(_ comments: String?) -> Bool {
+        (comments ?? "").uppercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains("QRT")
+    }
+
+    /// The board's `spotTime`: UTC with no zone written, "2026-08-15T16:04:15".
+    static func spotDate(_ text: String?) -> Date? {
+        guard let text, !text.isEmpty else { return nil }
+        let seconds = text.prefix(19)
+        return try? Date(String(seconds) + "Z", strategy: .iso8601)
     }
 
     /// Whether the board shows this spot: same activator, same reference.
