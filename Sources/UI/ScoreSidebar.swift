@@ -55,6 +55,7 @@ struct ScoreSidebar: View {
                     // line, so an event worked from a park says it once.
                     EventSpreadSection(log: log)
                 }
+                if showsEventSpread { W1AWStatesSection(log: log) }
                 if let party {
                     CombinedBreakdownSection(log: log, party: party, members: members)
                     bandModeSection(party)

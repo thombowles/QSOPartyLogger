@@ -2798,6 +2798,17 @@ asks of its operators is yours to follow; the app enforces none of it.
   there is something to count. (Worked from a park, the POTA activation
   panel carries that line instead.) In the [dashboard](#your-season) the log
   is listed but never added to your season.
+- **Hunting W1AW for America250 WAS?** Log a `W1AW/…` portable station in an
+  event log under your own call and the sidebar adds **W1AW STATES**: how many
+  of the 50 you have worked, the needed ones by call district, and the worked
+  ones. The state comes from the call (`W1AW/5TX`). For a station that signed
+  only its district (`W1AW/9`) it comes from the State field, and the section
+  says so when that is missing or belongs to another district. It counts 2026
+  contacts and leaves out 60 m, W1AW itself, Guam and Puerto Rico, as ARRL's
+  endorsement does. States worked in another log go in Contest Setup, in **W1AW
+  states from other logs** (`IL VT`), one `Tab` past the event name. ARRL
+  credits only what Logbook of The World confirms, which the app cannot see:
+  check [america250.arrl.org](https://america250.arrl.org).
 - **Dupes are flagged, never blocked.** The same station counts once per
   band and mode for the whole log — there is no daily reset, unlike POTA —
   and a dupe still logs if you want it to.
@@ -2997,7 +3008,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5606 unit tests**, none of which need hardware, a network or a microphone —
+**5621 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

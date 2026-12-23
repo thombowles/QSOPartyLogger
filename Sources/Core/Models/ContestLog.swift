@@ -79,6 +79,10 @@ struct ContestLog: Codable, Equatable, Sendable {
     /// operator says otherwise (`EventStation.broadcasts`). Written only
     /// when true.
     var sendsToLogbook: Bool = false
+    /// States this operator has worked W1AW/portable in outside this log, as
+    /// typed in Contest Setup — the ones from January that sit in another
+    /// logbook. Read only by `W1AWStates`; written only when there are any.
+    var w1awStatesElsewhere: [String] = []
 
     // MARK: Views over sideID / sentExchange (the party shape)
 
@@ -200,7 +204,7 @@ struct ContestLog: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, partyID, station, sideID, sentExchange, qsos, messages, operatingMode, setupCompleted
         case entryClassID, selectedObjectives, declaredBonuses, usedSpots, myPotaRefs, scoreSnapshot
-        case eventName, sendsToLogbook
+        case eventName, sendsToLogbook, w1awStatesElsewhere
     }
 
     private enum LegacyKeys: String, CodingKey { case myLocation, exchangeName, exchangeMember }
@@ -249,6 +253,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         scoreSnapshot = try c.decodeIfPresent(ScoreSnapshot.self, forKey: .scoreSnapshot)
         eventName = try c.decodeIfPresent(String.self, forKey: .eventName) ?? ""
         sendsToLogbook = try c.decodeIfPresent(Bool.self, forKey: .sendsToLogbook) ?? false
+        w1awStatesElsewhere = try c.decodeIfPresent([String].self, forKey: .w1awStatesElsewhere) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -272,6 +277,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         // exactly as it was before these existed.
         if !eventName.isEmpty { try c.encode(eventName, forKey: .eventName) }
         if sendsToLogbook { try c.encode(sendsToLogbook, forKey: .sendsToLogbook) }
+        if !w1awStatesElsewhere.isEmpty { try c.encode(w1awStatesElsewhere, forKey: .w1awStatesElsewhere) }
     }
 
     /// The copy the save path writes: `scoreSnapshot` set to this log's

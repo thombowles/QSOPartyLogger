@@ -838,6 +838,29 @@ final class LogDocumentTests: XCTestCase {
         XCTAssertTrue(doc.log.sendsToLogbook)
     }
 
+    /// The W1AW states typed in Setup are an event log's alone, like its name.
+    @MainActor
+    func testW1AWStatesFromOtherLogsAreStoredUndoneAndDroppedWithTheEventLog() {
+        restoringRememberedProfile()
+        let doc = LogDocument()
+        let event = StationProfile(callsign: "KE5CW", operators: "KE5CW")
+        doc.updateStation(event, location: .outOfState(location: ""), partyID: "specialevent",
+                          w1awStatesElsewhere: ["IL", "VT"], undoManager: nil)
+        XCTAssertEqual(doc.log.w1awStatesElsewhere, ["IL", "VT"])
+        doc.updateStation(event, location: .outOfState(location: ""), partyID: "specialevent", undoManager: nil)
+        XCTAssertEqual(doc.log.w1awStatesElsewhere, ["IL", "VT"], "a caller that does not say leaves them")
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        doc.updateStation(event, location: .outOfState(location: "TX"), partyID: "ksqp",
+                          w1awStatesElsewhere: ["IL", "VT"], undoManager: undo)
+        undo.endUndoGrouping()
+        XCTAssertEqual(doc.log.w1awStatesElsewhere, [])
+        undo.undo()
+        XCTAssertEqual(doc.log.w1awStatesElsewhere, ["IL", "VT"])
+    }
+
     /// A caller that does not mention the event fields leaves them alone —
     /// every existing call site.
     @MainActor

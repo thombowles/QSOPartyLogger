@@ -91,6 +91,32 @@ Quoted from the PDF:
 The guidelines say nothing about self-spotting, about which call to use on a
 cluster, or about duplicate contacts.
 
+## 3. ARRL America250 WAS, W1AW/portable endorsement (the states list)
+
+Fetched 2026-12-23. What `Resources/Data/was250.json` and the sidebar's W1AW
+STATES section rest on.
+
+- **Award page**, `https://www.arrl.org/america250-was`; the sentences relied
+  on are in `was250_award_2026-12-23.txt`. The endorsement is "Contacting
+  W1AW/Portable stations in all 50 States." Contacts are made "during 2026",
+  on any band "(except 60 Meters)".
+- **State schedule**, `America250-WAS-State-Schedule.pdf` linked from that page
+  (PDF dated 2026-12-22, SHA-256
+  `c9605b8c9cda9d4d3b2a8f75b277c5ab7bffa28e706ffb3f539d764455fa4fc4`). Its state
+  and callsign columns are in `was250_schedule_2026-12-22.tsv`. The PDF also
+  prints the coordinators' e-mail addresses and phone numbers; those were left
+  out on purpose. All fifty states are listed for 0000 UTC December 23 through
+  2359 UTC December 31, 2026.
+- **How a call is read.** That schedule's calls name their state, except
+  `W1AW/6`, `W1AW/KL7` and `W1AW/KH6`, which are listed for one state each.
+  Earlier in 2026 stations signed the district alone, so the logged State
+  answers, and only if it is a state of that district by the same schedule.
+
+Two readings are this app's own. W1AW at headquarters, with no suffix, is not
+counted for Connecticut, because the endorsement says portable stations. A
+`W1AW/1` contact whose State was filled in from the callbook reads as
+Connecticut, W1AW's own address, and the app cannot tell that from a typed CT.
+
 ## Open questions
 
 1. **One ADIF file, or one per band and mode?** The guidelines speak of "Your

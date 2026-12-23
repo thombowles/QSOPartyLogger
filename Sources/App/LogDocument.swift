@@ -395,6 +395,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         myPotaRefs: [String]? = nil,
         eventName: String? = nil,
         sendsToLogbook: Bool? = nil,
+        w1awStatesElsewhere: [String]? = nil,
         sideID: String? = nil,
         sentExchange: [String: [String]]? = nil,
         selectedObjectives: [String]? = nil,
@@ -408,6 +409,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         let oldBonuses = log.declaredBonuses
         let oldEventName = log.eventName
         let oldSendsToLogbook = log.sendsToLogbook
+        let oldW1AWStates = log.w1awStatesElsewhere
         let oldMessages = log.messages
         let oldMode = log.operatingMode
         let oldExchangeName = log.exchangeName
@@ -448,7 +450,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         if let myPotaRefs {
             log.myPotaRefs = myPotaRefs
         }
-        // A special event log's own two settings. A name keeps the case it
+        // A special event log's own settings. A name keeps the case it
         // was typed in — it is a name, not a token.
         if let eventName {
             log.eventName = eventName.trimmingCharacters(in: .whitespaces)
@@ -456,13 +458,17 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         if let sendsToLogbook {
             log.sendsToLogbook = sendsToLogbook
         }
+        if let w1awStatesElsewhere {
+            log.w1awStatesElsewhere = w1awStatesElsewhere
+        }
         // …and only an event log's. Setup can turn one into a party log, and
         // the name must not follow it there: it would title a Kansas log's
         // band map and file, key `{EVENT}`, and ride in the party's JSON.
-        // Whatever the caller sent, a log of any other contest has neither.
+        // Whatever the caller sent, a log of any other contest has none of them.
         if ContestCatalog.contest(id: partyID)?.eventStation != true {
             log.eventName = ""
             log.sendsToLogbook = false
+            log.w1awStatesElsewhere = []
         }
         log.setupCompleted = true
         // Macros the operator never edited follow the new party: the set they
@@ -512,6 +518,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
                     exchangeName: oldExchangeName, exchangeMember: oldExchangeMember,
                     entryClassID: oldEntryClassID, myPotaRefs: oldMyPotaRefs,
                     eventName: oldEventName, sendsToLogbook: oldSendsToLogbook,
+                    w1awStatesElsewhere: oldW1AWStates,
                     sideID: oldSideID, sentExchange: oldSentExchange,
                     selectedObjectives: oldObjectives, declaredBonuses: oldBonuses,
                     undoManager: undoManager

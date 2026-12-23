@@ -49,6 +49,8 @@ struct SetupSheet: View {
     /// whether its contacts also go to the operator's logbook.
     @State private var eventName = ""
     @State private var sendsToLogbook = false
+    /// States worked W1AW in outside this log, as typed (`W1AWStates`).
+    @State private var w1awStatesText = ""
     /// The station as it stood when the picker crossed into an event log
     /// this sitting — what crossing back restores (`EventStation.leaving`).
     @State private var stationBeforeEvent: StationProfile?
@@ -694,6 +696,25 @@ struct SetupSheet: View {
             .font(.body.monospaced())
         // A name, not a token: it keeps the case it is typed in.
         TextField("Event name (optional)", text: $eventName, prompt: Text("WAS-250"))
+        if let award = W1AWAward.shared, showsW1AWStatesRow(award) {
+            uppercasingTextField("W1AW states from other logs", text: $w1awStatesText)
+                .font(.body.monospaced())
+            let unknown = award.parseStates(w1awStatesText).unknown
+            Text(unknown.isEmpty
+                 ? "Optional, such as IL VT. The sidebar counts them with the ones worked here."
+                 : "Not a state, so left out: \(unknown.joined(separator: " "))")
+                .font(.caption)
+                .foregroundStyle(unknown.isEmpty ? AnyShapeStyle(HierarchicalShapeStyle.secondary)
+                                                 : AnyShapeStyle(Color.orange))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Asked while the award runs, or where a log already answers it — and
+    /// never of a log operated as W1AW.
+    private func showsW1AWStatesRow(_ award: W1AWAward) -> Bool {
+        !station.callsign.uppercased().hasPrefix("W1AW")
+            && (Date() < award.before || !document.log.w1awStatesElsewhere.isEmpty)
     }
 
     /// The station's own facts an event log writes on every ADIF record —
@@ -1135,6 +1156,7 @@ struct SetupSheet: View {
         selectedParks = document.log.myPotaRefs
         eventName = document.log.eventName
         sendsToLogbook = document.log.sendsToLogbook
+        w1awStatesText = document.log.w1awStatesElsewhere.joined(separator: " ")
         seedExchangeName()
         rebuildSetup()
     }
@@ -1172,6 +1194,7 @@ struct SetupSheet: View {
             exchangeName: exchangeName, exchangeMember: exchangeMember,
             entryClassID: setup.entryClassID, myPotaRefs: selectedParks,
             eventName: eventName, sendsToLogbook: sendsToLogbook,
+            w1awStatesElsewhere: W1AWAward.shared?.parseStates(w1awStatesText).states,
             sideID: setup.ownsExchange ? setup.sideID : nil,
             sentExchange: setup.ownsExchange ? setup.storedSentExchange() : nil,
             selectedObjectives: setup.storedObjectives,
