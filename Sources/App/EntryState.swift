@@ -653,7 +653,9 @@ final class EntryState {
         band: Band,
         modeClass: ModeClass,
         now: Date = Date(),
-        loggedRuleKeys: Set<DupeChecker.RuleKey>? = nil
+        loggedRuleKeys: Set<DupeChecker.RuleKey>? = nil,
+        rawMode: String = "",
+        currentMultKeys: Set<ScoreEngine.MultKey>? = nil
     ) {
         exchangeStatus = .idle
         isNewMult = false
@@ -662,15 +664,26 @@ final class EntryState {
             dupeWarning = nil
             return
         }
+        // Read only where the contest's rules read a park; a half-typed one
+        // is no park yet.
+        let theirParks = (try? PotaRef.parseList(PotaRef.expandShorthand(theirParkTyped)).get()) ?? []
         let probe = QSO(
             timestampUTC: now, call: callSign, band: band,
-            modeClass: modeClass, rawMode: "", sent: [:], rcvd: [:],
-            myPotaRefs: log.myPotaRefs.isEmpty ? nil : log.myPotaRefs
+            modeClass: modeClass, rawMode: rawMode, sent: [:], rcvd: [:],
+            myPotaRefs: log.myPotaRefs.isEmpty ? nil : log.myPotaRefs,
+            theirPotaRefs: theirParks.isEmpty ? nil : theirParks
         )
+        if contest.parks != nil, !theirParks.isEmpty, contest.modeClasses.contains(modeClass) {
+            isNewMult = ScoreEngine.wouldAddPark(
+                theirParks, contest: contest,
+                current: currentMultKeys ?? ScoreEngine.score(log: log, contest: contest).multiplierKeys)
+        }
         let logged = loggedRuleKeys ?? Set(log.qsos.map { DupeChecker.key($0, rule: contest.dupe) })
         if Self.isDupe(probe, rule: contest.dupe, logged: logged) {
             let today = contest.dupe.utcDay ? " today" : ""
-            dupeWarning = "DUPE: \(callSign) already worked on \(band.rawValue) \(modeClass.displayName)\(today)"
+            let mode = contest.dupe.digitalByMode && modeClass == .digital && !rawMode.isEmpty
+                ? rawMode.uppercased() : modeClass.displayName
+            dupeWarning = "DUPE: \(callSign) already worked on \(band.rawValue) \(mode)\(today)"
         } else {
             dupeWarning = nil
         }

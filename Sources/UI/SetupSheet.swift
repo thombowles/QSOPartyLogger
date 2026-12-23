@@ -162,7 +162,14 @@ struct SetupSheet: View {
                         callHistoryRow(id: standaloneContest.id,
                                        source: standaloneContest.sources.callHistory)
                     }
-                    if standaloneContest?.potaProgram == true {
+                    if standaloneContest?.parks != nil {
+                        Text("Pick your park(s) below to activate; leave them "
+                             + "empty to hunt. A contact counts only with one "
+                             + "of the contest's parks at one end of it.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if standaloneContest?.potaProgram == true {
                         Text("Always on — no schedule. Pick your park(s) below "
                              + "to activate; leave them empty to hunt. Dupes "
                              + "reset each UTC day and at each new park.")

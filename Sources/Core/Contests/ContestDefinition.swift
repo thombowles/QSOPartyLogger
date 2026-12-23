@@ -76,6 +76,9 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// Advisory entry-row fields this contest asks for. `.none` everywhere
     /// but a contest file that declares them.
     let entryRow: EntryRowTraits
+    /// Parks as what this contest counts (`ParkRules`); nil everywhere but a
+    /// contest file that declares them.
+    let parks: ParkRules?
 
     /// The row questions the UI asks. POTA's file predates `entryRow` and is
     /// not edited, so its `potaProgram` answers yes to all three.
@@ -92,7 +95,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
          bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil,
          categories: Categories = .all, cabrillo: CabrilloSpec, sources: ContestSources = .none,
          potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false,
-         eventStation: Bool = false, entryRow: EntryRowTraits = .none) {
+         eventStation: Bool = false, entryRow: EntryRowTraits = .none,
+         parks: ParkRules? = nil) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.name = name
@@ -125,6 +129,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.enrichFromCallbook = enrichFromCallbook
         self.eventStation = eventStation
         self.entryRow = entryRow
+        self.parks = parks
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -132,7 +137,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
         case operatingTime, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
-        case eventStation, entryRow
+        case eventStation, entryRow, parks
     }
 
     init(from decoder: Decoder) throws {
@@ -169,7 +174,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             cqLabel: try c.decodeIfPresent(String.self, forKey: .cqLabel),
             enrichFromCallbook: try c.decodeIfPresent(Bool.self, forKey: .enrichFromCallbook) ?? false,
             eventStation: try c.decodeIfPresent(Bool.self, forKey: .eventStation) ?? false,
-            entryRow: try c.decodeIfPresent(EntryRowTraits.self, forKey: .entryRow) ?? .none
+            entryRow: try c.decodeIfPresent(EntryRowTraits.self, forKey: .entryRow) ?? .none,
+            parks: try c.decodeIfPresent(ParkRules.self, forKey: .parks)
         )
     }
 
@@ -409,6 +415,19 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
                 throw ContestValidationError.unknownMultiplierClass(activated.classID)
             }
         }
+        if let parks {
+            guard isKnownSet(parks.set, bundle: bundle) else { throw ContestValidationError.unknownTokenSet(parks.set) }
+            for id in [parks.workedClass, parks.activatedClass].compactMap({ $0 }) where !multiplierIDs.contains(id) {
+                throw ContestValidationError.unknownMultiplierClass(id)
+            }
+            // One class for both would credit a park once where the rules say twice.
+            guard parks.activationMinQSOs >= 1, parks.workedClass != parks.activatedClass,
+                  parks.bonuses.allSatisfy({ $0.count >= 1 }) else { throw ContestValidationError.badParks }
+            var seen = Set<String>()
+            for bonus in parks.bonuses where !seen.insert(bonus.id).inserted {
+                throw ContestValidationError.duplicateID("park bonus", bonus.id)
+            }
+        }
         if let appliesTo = operatingTime?.appliesTo {
             let knownAxes: Set<String> = [
                 "operator", "assisted", "power", "band", "mode", "transmitter", "station", "overlay", "time"
@@ -484,7 +503,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
     case badPointRule(Int, String), unknownMultiplierClass(String), emptyPairing(String)
     case badRoster(String), badOperatingTimeAxis(String), badOperatingTime
     case bonusNeedsCountyClass, unknownBonusToken(String), activatedNeedsRoster(String)
-    case badWeeklySession(String)
+    case badWeeklySession(String), badParks
 
     var errorDescription: String? {
         switch self {
@@ -512,6 +531,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
         case .bonusNeedsCountyClass: "A county-keyed bonus needs a 'county' multiplier class with a roster."
         case .unknownBonusToken(let t): "Bonus names '\(t)', which is not in the county roster."
         case .activatedNeedsRoster(let id): "Activated multiplier class '\(id)' lists no roster."
+        case .badParks: "Park rules need counts ≥ 1 and different classes for parks worked and activated."
         case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
         }
     }

@@ -55,7 +55,13 @@ extension ScoreEngine {
         // (b), 2026-12-06): an as-received FT8 row carries only a report.
         let workable = Set(contest.workableSides(for: side))
         var workedSides: [UUID: String] = [:]
+        // …nor, where parks are what the contest counts, is a contact with
+        // no listed park at either end (`ParkRules`), or on a band the
+        // contest leaves out: such a log is a POTA log as well, and POTA runs
+        // on the bands the contest does not.
+        let parks = listedParks(contest)
         let contestRows = inAllowedMode.filter { row in
+            if let parks, !touches(row, parks: parks) || !contest.bands.contains(row.band) { return false }
             guard let worked = workedSideID(of: row, contest: contest), workable.contains(worked),
                   contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
             else { return false }
@@ -129,6 +135,7 @@ extension ScoreEngine {
         // The token elements this side receives, their sets resolved once for
         // the whole fold — never per row (`ExchangeValidator.ResolvedSets`).
         let resolved = resolvedTokenSets(for: side, contest: contest)
+        let parkRoster = listedParks(contest)
 
         for row in c.scoredRows {
             guard c.firstIDs.contains(row.id) else {
@@ -165,11 +172,20 @@ extension ScoreEngine {
                     distinctValues[cls.id, default: []].insert(value)
                 }
             }
+            if let rules = contest.parks, let parkRoster {
+                for park in ParkRules.listed(row.theirPotaRefs, in: parkRoster)
+                where result.multiplierKeys.insert(parkKey(rules.workedClass, park)).inserted {
+                    result.newMultRowIDs.insert(row.id)
+                }
+            }
         }
 
+        result.multiplierAddend = contest.scoreFactors?.powerAddend?[log.station.categoryPower.rawValue] ?? 0
         result.categoryFactor = categoryFactor(contest: contest, log: log)
         result.bonusPoints = bonusPoints(valid: c.validRows, log: log, contest: contest, breakdown: result)
             + declaredBonusPoints(contest: contest, log: log)
+        result.earnedBonusIDs = stationsEarned(valid: c.validRows, contest: contest)
+        addParksActivated(to: &result, valid: c.validRows, contest: contest)
         // Deliberately last: after the worked loop, so a forfeiting rule can
         // see which tokens were worked; after the bonuses, so `sweepTiers`
         // keeps counting tokens **worked** rather than one the operator sat in.
@@ -473,6 +489,70 @@ extension ScoreEngine {
             }
         }
         return total
+    }
+
+    /// The bonus stations worked, by call.
+    private static func stationsEarned(valid: [QSO], contest: ContestDefinition) -> Set<String> {
+        var calls = Set<String>()
+        for case .workStation(let call, _, _) in contest.bonuses { calls.insert(call.uppercased()) }
+        return calls.isEmpty ? [] : calls.intersection(valid.map { $0.call.uppercased() })
+    }
+
+    // MARK: Parks
+
+    /// The parks the contest counts, or nil where parks are not what it counts.
+    static func listedParks(_ contest: ContestDefinition) -> Set<String>? {
+        contest.parks.map { contest.tokenSet(id: $0.set)?.abbrs ?? [] }
+    }
+
+    /// Whether a listed park is at either end of the contact.
+    static func touches(_ row: QSO, parks: Set<String>) -> Bool {
+        !ParkRules.listed(row.myPotaRefs, in: parks).isEmpty || !ParkRules.listed(row.theirPotaRefs, in: parks).isEmpty
+    }
+
+    /// A park counts once, whatever the band or mode.
+    static func parkKey(_ classID: String, _ park: String) -> MultKey {
+        MultKey(classID: classID, value: park, scope: "")
+    }
+
+    /// The listed parks this log has activated: each with at least
+    /// `activationMinQSOs` counting contacts from it within one UTC day.
+    static func parksActivated(valid: [QSO], rules: ParkRules, roster: Set<String>) -> Set<String> {
+        struct ParkDay: Hashable { let park: String; let day: Int }
+        var counts: [ParkDay: Int] = [:]
+        for row in valid {
+            let day = DupeChecker.utcDayIndex(row.timestampUTC)
+            for park in ParkRules.listed(row.myPotaRefs, in: roster) { counts[ParkDay(park: park, day: day), default: 0] += 1 }
+        }
+        return Set(counts.filter { $0.value >= rules.activationMinQSOs }.map(\.key.park))
+    }
+
+    /// The activated-park multipliers and the park bonuses.
+    private static func addParksActivated(to result: inout ScoreBreakdown, valid: [QSO], contest: ContestDefinition) {
+        guard let rules = contest.parks, let roster = listedParks(contest) else { return }
+        let activated = parksActivated(valid: valid, rules: rules, roster: roster)
+        if let classID = rules.activatedClass {
+            for park in activated { result.multiplierKeys.insert(parkKey(classID, park)) }
+        }
+        guard !rules.bonuses.isEmpty else { return }
+        var parksByCall: [String: Set<String>] = [:]
+        for row in valid { parksByCall[row.call.uppercased(), default: []].formUnion(ParkRules.listed(row.theirPotaRefs, in: roster)) }
+        for bonus in rules.bonuses {
+            let earned = switch bonus.kind {
+            case .parksActivated: activated.count >= bonus.count
+            case .sameCallParks: parksByCall.values.contains { $0.count >= bonus.count }
+            }
+            guard earned else { continue }
+            result.bonusPoints += bonus.points
+            result.earnedBonusIDs.insert(bonus.id)
+        }
+    }
+
+    /// Would working someone in one of `parks` add a multiplier? The badge's
+    /// and the band map's question, against the log's own keys.
+    static func wouldAddPark(_ parks: [String], contest: ContestDefinition, current: Set<MultKey>) -> Bool {
+        guard let rules = contest.parks, let roster = listedParks(contest) else { return false }
+        return ParkRules.listed(parks, in: roster).contains { !current.contains(parkKey(rules.workedClass, $0)) }
     }
 
     // MARK: Activated multipliers

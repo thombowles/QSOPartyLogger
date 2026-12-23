@@ -144,6 +144,11 @@ enum DigitalContact {
         guard modeIsCredited(probe, log: log, contest: contest) else {
             return ModeCatalog.refusal(of: mode, contestName: contestName)
         }
+        // FT8 sends no park, so where the contest counts them a contact made
+        // from outside one waits for its park to be put in by hand.
+        if let parks = ScoreEngine.listedParks(contest), ParkRules.listed(log.myPotaRefs, in: parks).isEmpty {
+            return "\(contestName): \(mode) contacts earn credit once their park is added to the row"
+        }
         let side = contest.resolvedSideID(log.sideID)
         let credited = contest.workableSides(for: side).contains {
             contest.missingRequiredReceived(in: probe.rcvd, workedSide: $0).isEmpty

@@ -101,7 +101,7 @@ struct ContestScoreboard: Equatable, Sendable {
     /// class, and each objective with whether it is claimed.
     let factors: [Line]
     /// What is added after the multiplier: each declared bonus with whether
-    /// it is claimed.
+    /// it is claimed, after the ones earned on the air.
     let bonuses: [Line]
     /// The product of the claimed factors, as the engine applies it; nil
     /// where it leaves the score alone.
@@ -112,10 +112,11 @@ struct ContestScoreboard: Equatable, Sendable {
     // MARK: Building
 
     /// The scoreboard for a log whose contest is its own exchange spec, or
-    /// nil for every other log.
+    /// counts parks (`ContestDefinition.parks`); nil for every other log.
     static func ownExchange(log: ContestLog, contest: ContestDefinition?, score: ScoreEngine.ScoreBreakdown,
                             bundle: Bundle = .main) -> ContestScoreboard? {
-        guard let contest, ContestEntryForm.ownExchange(contest: contest, sideID: log.sideID) != nil else { return nil }
+        guard let contest, contest.parks != nil
+                || ContestEntryForm.ownExchange(contest: contest, sideID: log.sideID) != nil else { return nil }
         return make(log: log, contest: contest, score: score, bundle: bundle)
     }
 
@@ -127,7 +128,8 @@ struct ContestScoreboard: Equatable, Sendable {
             section(cls, contest: contest, side: side, score: score,
                     granted: Set(granted.filter { $0.classID == cls.id }.map(\.value)), bundle: bundle)
         }
-        let (factors, bonuses) = lines(log: log, factors: contest.scoreFactors)
+        let (factors, declared) = lines(log: log, factors: contest.scoreFactors)
+        let bonuses = earnedLines(contest: contest, score: score) + declared
         return ContestScoreboard(
             contestID: contest.id, modeClasses: contest.modeClasses,
             multiplierCount: score.multiplierCount, classes: classes,
@@ -193,6 +195,20 @@ struct ContestScoreboard: Equatable, Sendable {
         return a < b
     }
 
+    /// The bonuses earned on the air — a bonus station, a park bonus — each
+    /// with whether this log has it.
+    private static func earnedLines(contest: ContestDefinition, score: ScoreEngine.ScoreBreakdown) -> [Line] {
+        let stations = contest.bonuses.compactMap { bonus -> Line? in
+            guard case .workStation(let call, let points, _) = bonus else { return nil }
+            return Line(id: "station." + call, label: "Work \(call)", value: "+\(points)",
+                        claimed: score.earnedBonusIDs.contains(call.uppercased()))
+        }
+        let parks = (contest.parks?.bonuses ?? []).map {
+            Line(id: "park." + $0.id, label: $0.label, value: "+\($0.points)", claimed: score.earnedBonusIDs.contains($0.id))
+        }
+        return stations + parks
+    }
+
     /// The factor and bonus lines a log's `scoreFactors` produce, read the
     /// way `ScoreEngine.categoryFactor` and `declaredBonusPoints` read them.
     private static func lines(log: ContestLog, factors f: ScoreFactors?) -> (factors: [Line], bonuses: [Line]) {
@@ -202,6 +218,11 @@ struct ContestScoreboard: Equatable, Sendable {
             let category = log.station.categoryPower.rawValue
             factors.append(Line(id: "power", label: "Power — \(category)",
                                 value: "×" + (power[category] ?? .one).displayString, claimed: true))
+        }
+        if let addend = f.powerAddend {
+            let category = log.station.categoryPower.rawValue
+            factors.append(Line(id: "powerAddend", label: "Power — \(category), added to the multipliers",
+                                value: "+\(addend[category] ?? 0)", claimed: true))
         }
         if let station = f.station {
             let category = log.station.categoryStation.rawValue

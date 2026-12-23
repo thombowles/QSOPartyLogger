@@ -77,7 +77,7 @@ struct EntrySection: View {
                 }
                 // The park may pin the state down — typed, prefilled, or
                 // pounced, the offer recomputes with it.
-                .onChange(of: entry.theirParkTyped) { flow.theirParkEdited() }
+                .onChange(of: entry.theirParkTyped) { flow.theirParkEdited(self.context()) }
                 .onChange(of: callbookClient.record) {
                     flow.callbookRecord = callbookClient.record
                 }

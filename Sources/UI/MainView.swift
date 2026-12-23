@@ -719,6 +719,7 @@ struct MainView: View {
             bandMapModel?.partyBands = offeredBands
             bandMapModel?.allowedModes = offeredModeClasses ?? []
             bandMapModel?.party = party
+            bandMapModel?.contest = flow.standaloneContest
             bandMapModel?.canSpot = canSpotStation
             refreshBandMapTitle()
             syncHubSpotClient()
@@ -1424,6 +1425,7 @@ struct MainView: View {
             model.allowedModes = offeredModeClasses ?? []
             model.workedCallCounties = workedCallCountiesOnCurrentBandMode
             model.party = party
+            model.contest = flow.standaloneContest
             model.log = document.log
             model.archiveIndex = flow.archiveIndex
             model.callHistory = flow.callHistoryIndex?.parsed

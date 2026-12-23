@@ -54,17 +54,27 @@ struct DupeRule: Codable, Equatable, Sendable {
     /// The own-park set joins the key: a rove to a new park resets dupes,
     /// POTA's per-activation scoring. No party sets it.
     let perMyPark: Bool
+    /// The worked station's park set joins the key: a rover met again from
+    /// another park is a new contact ("once per band per mode per park").
+    let perTheirPark: Bool
+    /// Each digital mode is its own contact ("Each mode (FT8, FT4, RTTY,
+    /// etc.) counts as a separate contact"): the raw mode joins the key on a
+    /// digital row. Phone and CW rows are keyed by class, as everywhere.
+    let digitalByMode: Bool
 
     init(scope: Scope, locationSensitive: Bool = false,
-         utcDay: Bool = false, perMyPark: Bool = false) {
+         utcDay: Bool = false, perMyPark: Bool = false,
+         perTheirPark: Bool = false, digitalByMode: Bool = false) {
         self.scope = scope
         self.locationSensitive = locationSensitive
         self.utcDay = utcDay
         self.perMyPark = perMyPark
+        self.perTheirPark = perTheirPark
+        self.digitalByMode = digitalByMode
     }
 
     private enum CodingKeys: String, CodingKey {
-        case scope, locationSensitive, utcDay, perMyPark
+        case scope, locationSensitive, utcDay, perMyPark, perTheirPark, digitalByMode
     }
 
     init(from decoder: Decoder) throws {
@@ -72,7 +82,9 @@ struct DupeRule: Codable, Equatable, Sendable {
         self.init(scope: try c.decode(Scope.self, forKey: .scope),
                   locationSensitive: try c.decodeIfPresent(Bool.self, forKey: .locationSensitive) ?? false,
                   utcDay: try c.decodeIfPresent(Bool.self, forKey: .utcDay) ?? false,
-                  perMyPark: try c.decodeIfPresent(Bool.self, forKey: .perMyPark) ?? false)
+                  perMyPark: try c.decodeIfPresent(Bool.self, forKey: .perMyPark) ?? false,
+                  perTheirPark: try c.decodeIfPresent(Bool.self, forKey: .perTheirPark) ?? false,
+                  digitalByMode: try c.decodeIfPresent(Bool.self, forKey: .digitalByMode) ?? false)
     }
 
     /// Today's `DupeChecker` key: band × mode class + both locations.
@@ -275,6 +287,10 @@ struct ScoreFactors: Codable, Equatable, Sendable {
     }
 
     let power: [String: ScoreFactor]?
+    /// Power as a multiplier that is **added to** the multiplier count rather
+    /// than scaling the score: "total QSO points X (power multiplier + …
+    /// parks worked multiplier + …)". Power category → what it adds.
+    let powerAddend: [String: Int]?
     let station: [String: ScoreFactor]?
     let entryClasses: [PartyDefinition.EntryClass]
     let objectives: [Objective]
@@ -282,15 +298,16 @@ struct ScoreFactors: Codable, Equatable, Sendable {
 
     init(power: [String: ScoreFactor]? = nil, station: [String: ScoreFactor]? = nil,
          entryClasses: [PartyDefinition.EntryClass] = [], objectives: [Objective] = [],
-         declaredBonuses: [DeclaredBonus] = []) {
+         declaredBonuses: [DeclaredBonus] = [], powerAddend: [String: Int]? = nil) {
         self.power = power
+        self.powerAddend = powerAddend
         self.station = station
         self.entryClasses = entryClasses
         self.objectives = objectives
         self.declaredBonuses = declaredBonuses
     }
 
-    private enum CodingKeys: String, CodingKey { case power, station, entryClasses, objectives, declaredBonuses }
+    private enum CodingKeys: String, CodingKey { case power, powerAddend, station, entryClasses, objectives, declaredBonuses }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -298,7 +315,74 @@ struct ScoreFactors: Codable, Equatable, Sendable {
                   station: try c.decodeIfPresent([String: ScoreFactor].self, forKey: .station),
                   entryClasses: try c.decodeIfPresent([PartyDefinition.EntryClass].self, forKey: .entryClasses) ?? [],
                   objectives: try c.decodeIfPresent([Objective].self, forKey: .objectives) ?? [],
-                  declaredBonuses: try c.decodeIfPresent([DeclaredBonus].self, forKey: .declaredBonuses) ?? [])
+                  declaredBonuses: try c.decodeIfPresent([DeclaredBonus].self, forKey: .declaredBonuses) ?? [],
+                  powerAddend: try c.decodeIfPresent([String: Int].self, forKey: .powerAddend))
+    }
+}
+
+/// Parks as a contest's currency: which parks count, what working one and
+/// activating one are worth, and what must be true of a contact for it to
+/// count at all. Parks live in `QSO.myPotaRefs` / `theirPotaRefs`, not in the
+/// exchange, and a row may name several of each — so they are read here and
+/// not through a `Resolver`.
+///
+/// A contact counts only when a listed park is at one end of it: an activator
+/// in one may work anybody, everybody else works the activators.
+struct ParkRules: Codable, Equatable, Sendable {
+    struct Bonus: Codable, Equatable, Sendable, Identifiable {
+        enum Kind: String, Codable, Sendable {
+            /// `count` or more listed parks activated.
+            case parksActivated
+            /// One station worked from `count` or more different listed parks.
+            case sameCallParks
+        }
+        let id: String
+        let label: String
+        let kind: Kind
+        let count: Int
+        /// Paid once, however far past `count` the log goes.
+        let points: Int
+    }
+
+    /// The token set that lists the parks, by reference (`US-3051`).
+    let set: String
+    /// The multiplier class a listed park worked is credited to.
+    let workedClass: String
+    /// The class a listed park activated is credited to; nil where activating
+    /// one is worth no multiplier.
+    let activatedClass: String?
+    /// Counting contacts from one park within one UTC day that make it activated.
+    let activationMinQSOs: Int
+    let bonuses: [Bonus]
+
+    init(set: String, workedClass: String, activatedClass: String? = nil,
+         activationMinQSOs: Int = 1, bonuses: [Bonus] = []) {
+        self.set = set
+        self.workedClass = workedClass
+        self.activatedClass = activatedClass
+        self.activationMinQSOs = activationMinQSOs
+        self.bonuses = bonuses
+    }
+
+    private enum CodingKeys: String, CodingKey { case set, workedClass, activatedClass, activationMinQSOs, bonuses }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(set: try c.decode(String.self, forKey: .set),
+                  workedClass: try c.decode(String.self, forKey: .workedClass),
+                  activatedClass: try c.decodeIfPresent(String.self, forKey: .activatedClass),
+                  activationMinQSOs: try c.decodeIfPresent(Int.self, forKey: .activationMinQSOs) ?? 1,
+                  bonuses: try c.decodeIfPresent([Bonus].self, forKey: .bonuses) ?? [])
+    }
+
+    /// A reference without its `@subdivision`: `US-4239@US-MI` is the park US-4239.
+    static func park(_ ref: String) -> String {
+        String(ref.split(separator: "@", maxSplits: 1).first ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+    }
+
+    /// The listed parks among `refs`.
+    static func listed(_ refs: [String]?, in roster: Set<String>) -> Set<String> {
+        Set((refs ?? []).map(park)).intersection(roster)
     }
 }
 

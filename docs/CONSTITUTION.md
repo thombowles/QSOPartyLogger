@@ -778,6 +778,10 @@ question under Article 3, not an invitation to infer.
 | Operating windows | `schedule` (UTC) |
 | "Every Wednesday at 1300 – 1400z" — a standing weekly session, no dates | `weeklySessions: [{"weekday": "wednesday", "startUTC": "1300", "minutes": 60}]`, and no `schedule` (Article 19) |
 | "May operate up to 10 out of the 12 hours" — a cap past which contacts earn nothing | `operatingTime: {"maxMinutes": 600, "minOffMinutes": 30, "appliesTo": {"operator": "SINGLE-OP"}}` |
+| Parks are what the contest counts: "Each unique Texas state park worked is a multiplier", "Each unique Texas State park activated is a multiplier" (contest files only) | `parks: {"set", "workedClass", "activatedClass", "activationMinQSOs", "bonuses"}` — a contact counts only with a listed park at one end and on one of the contest's bands |
+| A power multiplier that is **added** to the others: "total QSO points X (power multiplier + … parks worked …)" (contest files only) | `scoreFactors.powerAddend: {"QRP": 3, "LOW": 2, "HIGH": 1}` — `power` scales the score instead |
+| "once per band per mode per park" (contest files only) | `dupe: {"scope": "bandMode", "perMyPark": true, "perTheirPark": true}` |
+| "Each mode (FT8, FT4, RTTY, etc.) counts as a separate contact" (contest files only) | `dupe.digitalByMode: true` — phone and CW stay one mode each |
 
 A rule with no row here needs a new optional field under Article 4 — and a note
 in `notes` if you ship before the field exists.

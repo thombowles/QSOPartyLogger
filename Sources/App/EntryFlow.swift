@@ -101,8 +101,14 @@ final class EntryFlow {
 
     /// The park field changed — typed, prefilled, or taken from the board.
     /// The park may now name the state.
-    func theirParkEdited() {
+    ///
+    /// Where the contest counts parks, theirs also decides the dupe warning
+    /// and the NEW MULT badge, so the row is judged again.
+    func theirParkEdited(_ context: Context? = nil) {
         offerState()
+        if let context, let contest = standaloneContest, contest.parks != nil || contest.dupe.perTheirPark {
+            revalidate(context)
+        }
     }
 
     /// Offer the State field its best guess, park first — where he is
@@ -984,7 +990,9 @@ final class EntryFlow {
                 log: document.log,
                 band: context.band,
                 modeClass: context.modeClass,
-                loggedRuleKeys: loggedRuleKeys()
+                loggedRuleKeys: loggedRuleKeys(),
+                rawMode: context.rawMode,
+                currentMultKeys: contest.parks == nil ? nil : currentMultKeys()
             )
         } else {
             entry.revalidate(

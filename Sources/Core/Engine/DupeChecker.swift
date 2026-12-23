@@ -76,7 +76,8 @@ enum DupeChecker {
 
     /// The general key: call, plus band and/or mode class per `rule.scope`,
     /// plus both locations when the rule is location-sensitive, plus the UTC
-    /// day and the own-park set when the rule asks (POTA). With
+    /// day and the own-park set when the rule asks (POTA), plus their park
+    /// set and the digital mode by name when it asks for those. With
     /// `.partyDefault` this is exactly `key(_:)`.
     struct RuleKey: Hashable {
         let call: String
@@ -86,6 +87,8 @@ enum DupeChecker {
         let theirLoc: String?
         let utcDay: Int?
         let myParks: String?
+        let theirParks: String?
+        let digitalMode: String?
     }
 
     /// Unix time is a day count in disguise: no leap seconds, so integer
@@ -104,7 +107,11 @@ enum DupeChecker {
             utcDay: rule.utcDay ? utcDayIndex(q.timestampUTC) : nil,
             myParks: rule.perMyPark
                 ? (q.myPotaRefs ?? []).map { $0.uppercased() }.sorted().joined(separator: ",")
-                : nil
+                : nil,
+            theirParks: rule.perTheirPark
+                ? Set((q.theirPotaRefs ?? []).map(ParkRules.park)).sorted().joined(separator: ",")
+                : nil,
+            digitalMode: rule.digitalByMode && q.modeClass == .digital ? q.rawMode.uppercased() : nil
         )
     }
 
