@@ -109,17 +109,22 @@ enum SpotFilter {
         (.m6, 50100, 50100),       // 6m handled specially below
     ]
 
-    /// What mode a spot most likely is, from the spotter's comment first and
-    /// the band plan second.
-    static func modeClass(freqKHz: Double, comment: String) -> ModeClass {
+    /// The mode the spotter wrote, and the word he wrote it as; nil where the
+    /// comment names none.
+    static func commentMode(_ comment: String) -> (token: String, mode: ModeClass)? {
+        guard !comment.isEmpty else { return nil }
         let tokens = Set(
             comment.uppercased()
                 .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
                 .map(String.init)
         )
-        for (token, mode) in commentModes where tokens.contains(token) {
-            return mode
-        }
+        return commentModes.first { tokens.contains($0.token) }
+    }
+
+    /// What mode a spot most likely is, from the spotter's comment first and
+    /// the band plan second.
+    static func modeClass(freqKHz: Double, comment: String) -> ModeClass {
+        if let named = commentMode(comment) { return named.mode }
 
         guard let band = Band.from(freqKHz: freqKHz) else { return .phone }
         // 6m: CW at the bottom, the FT8 watering hole at 50.313, phone between.

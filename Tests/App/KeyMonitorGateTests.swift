@@ -756,4 +756,14 @@ final class KeyMonitorGateTests: XCTestCase {
     func testEscapeInAnotherWindowIsNotOurs() {
         XCTAssertEqual(response(escape, focus: .elsewhere, repeatRunning: true), .init())
     }
+
+    // MARK: ⌘G — needed multipliers on the air
+
+    func testCommandGStepsNeededMultipliers() {
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 5, command: true), .nextSpottedMult)
+        XCTAssertEqual(KeyMonitorGate.action(keyCode: 5, command: true, shift: true), .previousSpottedMult)
+        XCTAssertNil(KeyMonitorGate.action(keyCode: 5, command: true, option: true))
+        XCTAssertNil(KeyMonitorGate.action(keyCode: 5, command: false), "a plain G is a letter in a callsign")
+        XCTAssertTrue(KeyMonitorGate.isShortcut(keyCode: 5, command: true), "a running CQ is left alone")
+    }
 }

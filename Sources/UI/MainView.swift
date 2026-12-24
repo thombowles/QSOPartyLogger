@@ -162,6 +162,8 @@ struct MainView: View {
     @State private var cqZone: TuningPolicy.Zone?
 
     @State private var bandMapModel: BandMapModel?
+    /// The needed multipliers on the air, for the sidebar's marks and ⌘G.
+    @State private var spottedMults = SpottedMultModel()
     @State private var bandMapPanel: NSPanel?
     /// The panel's relationship to this window — floating, or bolted to its
     /// side (`settings.bandMapBolted`). Made with the panel; closed with it.
@@ -393,7 +395,8 @@ struct MainView: View {
                     bandModeCounts: liveScore.bandModeCounts,
                     showsEventSpread: isEventLog,
                     contest: liveScore.contestScoreboard,
-                    hoursLimit: OperatingHours.Limit(party: party, standalone: flow.standaloneContest)
+                    hoursLimit: OperatingHours.Limit(party: party, standalone: flow.standaloneContest),
+                    spotted: spottedMults, currentBand: currentBand
                 )
             }
         }
@@ -772,6 +775,7 @@ struct MainView: View {
         }
         spotPurgeTask?.cancel()
         spotPurgeTask = nil
+        spottedMults.stop()
         spotClient.disconnect()
         broadcaster.shutdown()
         LogLinker.shared.unregister(document)
@@ -1389,6 +1393,7 @@ struct MainView: View {
             guard let flow, flow.callHistoryFeed?.id == contestID else { return }
             flow.callHistoryIndex = (contestID, parsed)
             bandMapModel?.callHistory = parsed
+            spottedMults.callHistory = parsed
         }
         scpClient.onDatabase = { [weak flow] database in
             flow?.updateSCPDatabase(database)
@@ -1449,6 +1454,31 @@ struct MainView: View {
         }
         refreshBandMapTitle()
         restoreBandMapIfWanted()
+        wireSpottedMults()
+    }
+
+    /// The sidebar's marks see the spots the band map does, on every band.
+    private func wireSpottedMults() {
+        spottedMults.inputs = {
+            SpottedMultModel.Inputs(
+                spots: spotStore.all,
+                options: settings.spotFilterOptions(workedCalls: []),
+                log: document.log, generation: document.generation,
+                party: party, contest: flow.standaloneContest,
+                multiplierKeys: liveScore.multiplierKeys
+            )
+        }
+        spottedMults.position = {
+            // The frequency just commanded, before the poll has caught up:
+            // a second click must know it is still on the first one's station.
+            let hz = radio.reckonedFrequencyHz(now: Date()) ?? radio.radioState?.frequencyHz
+            return SpottedMultModel.Position(
+                band: currentBand, mode: currentModeClass,
+                kHz: hz.map { Double($0) / 1000 } ?? spotCursorKHz
+            )
+        }
+        spottedMults.onTune = { tune(to: $0) }
+        spottedMults.start()
     }
 
     /// Serve the active contest's cached call history at once, then let the
@@ -1459,6 +1489,7 @@ struct MainView: View {
     private func activateCallHistory() {
         flow.callHistoryIndex = nil
         bandMapModel?.callHistory = nil
+        spottedMults.callHistory = nil
         guard settings.callHistoryEnabled, let feed = flow.callHistoryFeed else { return }
         callHistoryClient.publishCached(id: feed.id, source: feed.source)
         Task { await callHistoryClient.refreshIfStale(id: feed.id, source: feed.source) }
@@ -1520,6 +1551,7 @@ struct MainView: View {
             }.value
             flow.archiveIndex = index
             bandMapModel?.archiveIndex = index
+            spottedMults.archiveIndex = index
         }
     }
 
@@ -2774,6 +2806,9 @@ struct MainView: View {
         // ⌘↓/⌘↑: previous/next spot on the band. ⌘J: back to CQ.
         case .previousSpot: jumpToSpot(.down)
         case .nextSpot: jumpToSpot(.up)
+        // ⌘G/⇧⌘G: the next needed multiplier on the air, on any band.
+        case .nextSpottedMult: spottedMults.step(.up)
+        case .previousSpottedMult: spottedMults.step(.down)
         case .jumpToCQFrequency: jumpToCQFrequency()
         case .toggleBandMap: toggleBandMap()
         case .toggleBandMapBolt: toggleBandMapBolt()

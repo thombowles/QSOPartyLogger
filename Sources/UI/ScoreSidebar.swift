@@ -33,6 +33,12 @@ struct ScoreSidebar: View {
     /// The contest's operating-time limit; nil, and nothing drawn, for a
     /// contest without one.
     var hoursLimit: OperatingHours.Limit? = nil
+    /// The needed multipliers on the air. A listed one is marked, and a click
+    /// tunes to it. `nil` for the dashboard's read-only uses. Its board is
+    /// read here, not by the window, so a new spot redraws this view alone.
+    var spotted: SpottedMultModel? = nil
+    /// The band the radio is on: a station there is marked more strongly.
+    var currentBand: Band? = nil
 
     /// Which multiplier lists the operator has collapsed, remembered per party.
     @State private var settings = AppSettings.shared
@@ -461,14 +467,22 @@ struct ScoreSidebar: View {
             // prefix is a multiplier, so worked tokens are all there is.
             if rule.classes.contains(.dx) {
                 let worked = score.workedValues(.dx)
-                if !worked.isEmpty {
+                let onAir = spottedValues(MultClass.dx.rawValue)
+                if !worked.isEmpty || !onAir.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("DX (\(score.classCounts[.dx] ?? 0))")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(worked.sorted().joined(separator: " "))
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
+                        HStack(spacing: 4) {
+                            Text("DX (\(score.classCounts[.dx] ?? 0))")
+                            Spacer(minLength: 4)
+                            spottedCount(MultClass.dx.rawValue)
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        spottedValueChips(MultClass.dx.rawValue, values: onAir)
+                        if !worked.isEmpty {
+                            Text(worked.sorted().joined(separator: " "))
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                        }
                     }
                 }
             }
@@ -494,6 +508,7 @@ struct ScoreSidebar: View {
                         .font(.system(size: 8))
                     Text(rosterTitle(roster, party: party))
                     Spacer(minLength: 4)
+                    spottedCount(roster.multClass.rawValue)
                     Text(rosterCounts(roster, worked: worked))
                         .monospacedDigit()
                         .foregroundStyle(
@@ -676,7 +691,8 @@ struct ScoreSidebar: View {
         entries: [MultiplierRoster.Entry],
         worked: Set<String>
     ) -> some View {
-        chipGrid(entries: entries, columns: roster.columns, slots: roster.slots) { entry in
+        chipGrid(classID: roster.multClass.rawValue, entries: entries,
+                 columns: roster.columns, slots: roster.slots) { entry in
             // An award-tracking list holds no multiplier keys, so its
             // worked set is the one already derived from the log.
             roster.isMultClass
@@ -688,6 +704,7 @@ struct ScoreSidebar: View {
     /// The grid behind `chips`, for any checklist: `held` answers which of
     /// an entry's slots the log holds.
     private func chipGrid(
+        classID: String,
         entries: [MultiplierRoster.Entry],
         columns: [MultiplierRoster.Column],
         slots: [MultiplierRoster.Slot],
@@ -699,28 +716,97 @@ struct ScoreSidebar: View {
         ) {
             ForEach(entries) { entry in
                 let held = heldSlots(entry)
-                VStack(spacing: 1) {
-                    Text(entry.token)
-                        .font(.system(size: 9, design: .monospaced).weight(.medium))
-                        .frame(maxWidth: .infinity)
-                    if perBand {
-                        HStack(spacing: 1) {
-                            ForEach(columns) { column in
-                                let hit = column.slots.filter { held.contains($0.scope) }.count
-                                RoundedRectangle(cornerRadius: 1)
-                                    .fill(blockFill(hit: hit, of: column.slots.count))
-                                    .frame(height: 3)
-                            }
-                        }
-                        .padding(.horizontal, 2)
+                let onAir = openStations(classID, entry.token)
+                let help = chipHelp(entry, slots: slots, held: held)
+                let chip = chipLabel(
+                    entry.token, columns: perBand ? columns : [], held: held,
+                    onAir: Set(onAir.map(\.scope)), fill: chipFill(held: held.count, of: slots.count))
+                if let spotted, !onAir.isEmpty {
+                    SpottedMultChip(mult: .init(classID: classID, value: entry.token), stations: onAir,
+                                    band: currentBand, help: help, model: spotted) { chip }
+                } else {
+                    chip.help(help)
+                }
+            }
+        }
+    }
+
+    /// What a chip draws. `onAir` is the slots a spotted station would fill:
+    /// their blocks are red, N1MM's "available" colour.
+    private func chipLabel(
+        _ token: String,
+        columns: [MultiplierRoster.Column],
+        held: Set<String>,
+        onAir: Set<String>,
+        fill: Color
+    ) -> some View {
+        VStack(spacing: 1) {
+            Text(token)
+                .font(.system(size: 9, design: .monospaced).weight(onAir.isEmpty ? .medium : .bold))
+                .foregroundStyle(onAir.isEmpty ? Color.primary : Color.red)
+                .frame(maxWidth: .infinity)
+            if !columns.isEmpty {
+                HStack(spacing: 1) {
+                    ForEach(columns) { column in
+                        let hit = column.slots.filter { held.contains($0.scope) }.count
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(column.slots.contains { onAir.contains($0.scope) }
+                                  ? Color.red : blockFill(hit: hit, of: column.slots.count))
+                            .frame(height: 3)
                     }
                 }
-                .padding(.vertical, 2)
-                .background(
-                    chipFill(held: held.count, of: slots.count),
-                    in: RoundedRectangle(cornerRadius: 3)
-                )
-                .help(chipHelp(entry, slots: slots, held: held))
+                .padding(.horizontal, 2)
+            }
+        }
+        .padding(.vertical, 2)
+        .background(fill, in: RoundedRectangle(cornerRadius: 3))
+    }
+
+    // MARK: Needed multipliers on the air
+
+    private func openStations(_ classID: String, _ value: String) -> [SpottedMultBoard.Station] {
+        spotted?.board.open(classID, value, held: score.multiplierKeys) ?? []
+    }
+
+    private func spottedValues(_ classID: String) -> [String] {
+        spotted?.board.openValues(classID, band: currentBand, held: score.multiplierKeys) ?? []
+    }
+
+    /// "3 spotted" in a list's heading, so a collapsed list still says it.
+    @ViewBuilder
+    private func spottedCount(_ classID: String) -> some View {
+        let count = spottedValues(classID).count
+        if count > 0 {
+            Text("\(count) spotted")
+                .monospacedDigit()
+                .foregroundStyle(.red)
+                .help("Multipliers you still need that somebody has spotted — ⌘G tunes to the next one")
+        }
+    }
+
+    /// The most chips a list with no checklist draws: every country on the
+    /// air in the first hour of ARRL DX is a list of its own.
+    nonisolated static let spottedChipLimit = 40
+
+    /// Spotted multipliers with no checklist to be marked in — countries,
+    /// prefixes — as chips of their own, this band's first.
+    @ViewBuilder
+    private func spottedValueChips(_ classID: String, values: [String]) -> some View {
+        if let spotted, !values.isEmpty {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 3)], spacing: 3) {
+                ForEach(values.prefix(Self.spottedChipLimit), id: \.self) { value in
+                    let onAir = openStations(classID, value)
+                    SpottedMultChip(mult: .init(classID: classID, value: value), stations: onAir,
+                                    band: currentBand, help: "", model: spotted) {
+                        chipLabel(value, columns: [], held: [], onAir: Set(onAir.map(\.scope)),
+                                  fill: chipFill(held: 0, of: 1))
+                    }
+                }
+            }
+            if values.count > Self.spottedChipLimit {
+                Text("+\(values.count - Self.spottedChipLimit) more spotted")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -840,6 +926,7 @@ struct ScoreSidebar: View {
                         .font(.system(size: 8))
                     Text(section.title + scopeSuffix(section.scope))
                     Spacer(minLength: 4)
+                    spottedCount(section.id)
                     Text(Self.contestCounts(section))
                         .monospacedDigit()
                         .foregroundStyle(
@@ -869,10 +956,13 @@ struct ScoreSidebar: View {
                     .font(.caption.monospacedDigit())
                 }
                 if !section.entries.isEmpty {
-                    chipGrid(entries: section.entries, columns: section.columns, slots: section.slots) {
+                    chipGrid(classID: section.id, entries: section.entries,
+                             columns: section.columns, slots: section.slots) {
                         section.heldSlots($0)
                     }
                 }
+                let listed = Set(section.entries.map(\.token))
+                spottedValueChips(section.id, values: spottedValues(section.id).filter { !listed.contains($0) })
                 // Values with no checklist to sit in — every DXCC entity
                 // worked, where the class has no finite list.
                 if !section.unlisted.isEmpty {

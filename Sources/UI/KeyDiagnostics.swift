@@ -197,6 +197,8 @@ enum KeyDiagnostics {
         case .adjustWPM(let delta): return "WPM \(delta > 0 ? "+" : "")\(delta)"
         case .previousSpot: return "previous spot"
         case .nextSpot: return "next spot"
+        case .nextSpottedMult: return "next multiplier spotted"
+        case .previousSpottedMult: return "previous multiplier spotted"
         case .jumpToCQFrequency: return "CQ frequency"
         case .toggleBandMap: return "band map"
         case .toggleBandMapBolt: return "band map bolt"

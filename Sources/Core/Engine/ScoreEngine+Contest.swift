@@ -638,20 +638,29 @@ extension ScoreEngine {
         for rcvd in received {
             for (cls, value) in multiplierValues(rcvd: QSO.compact(rcvd), call: call, side: side, classes: classes,
                                                  contest: contest, resolved: resolved) {
-                guard let scope = cls.counting[side]?.component(band: band, modeClass: modeClass) else { continue }
-                let key = MultKey(classID: cls.id, value: value, scope: scope)
-                guard !current.contains(key) else { continue }
-                // A token the operator has already self-activated under a
-                // forfeiting rule trades one key for another rather than
-                // adding one — the same failure the cap guard exists to prevent.
-                if let act = rules.activated, act.classID == cls.id, act.notOtherwiseWorked,
-                   !gains(classID: cls.id, value: value, addingScope: scope, to: current) {
-                    continue
-                }
-                return true
+                if newMultiplierKey(cls, value: value, band: band, modeClass: modeClass,
+                                    side: side, rules: rules, current: current) != nil { return true }
             }
         }
         return false
+    }
+
+    /// The key working `value` on this band and mode would add, or nil where
+    /// the log gains nothing by it — for the badge above and for the spots the
+    /// sidebar marks (`SpottedMultFinder`).
+    static func newMultiplierKey(_ cls: MultiplierClass, value: String, band: Band, modeClass: ModeClass,
+                                 side: String, rules: SideRules, current: Set<MultKey>) -> MultKey? {
+        guard let scope = cls.counting[side]?.component(band: band, modeClass: modeClass) else { return nil }
+        let key = MultKey(classID: cls.id, value: value, scope: scope)
+        guard !current.contains(key) else { return nil }
+        // A token the operator has already self-activated under a
+        // forfeiting rule trades one key for another rather than
+        // adding one — the same failure the cap guard exists to prevent.
+        if let act = rules.activated, act.classID == cls.id, act.notOtherwiseWorked,
+           !gains(classID: cls.id, value: value, addingScope: scope, to: current) {
+            return nil
+        }
+        return key
     }
 
     /// Valid (non-dupe, allowed-mode, in-scope, in-time) QSO counts per band
