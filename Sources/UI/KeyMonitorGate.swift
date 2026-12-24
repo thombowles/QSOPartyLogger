@@ -112,6 +112,10 @@ enum KeyMonitorGate {
         case adjustWPM(by: Int)
         case previousSpot
         case nextSpot
+        /// ⌘G / ⇧⌘G: the next needed multiplier on the air, up or down in
+        /// frequency, on any band.
+        case nextSpottedMult
+        case previousSpottedMult
         case jumpToCQFrequency
         case toggleBandMap
         /// ⇧⌘B: fasten the band map to the side of its log window, or set it
@@ -364,6 +368,9 @@ enum KeyMonitorGate {
         case 125 where option: return .jumpRTTYSignal(.down)
         case 126: return .nextSpot  // ↑
         case 125: return .previousSpot  // ↓
+        // ⌘G / ⇧⌘G — the Mac's Find Next / Find Previous pair, for the next
+        // needed multiplier on the air (2026-12-23). ⌥ is left alone.
+        case 5 where !option: return shift ? .previousSpottedMult : .nextSpottedMult  // 'g'
         // The horizontal axis is the VFO, and only with ⇧: ⇧⌘←/⇧⌘→ nudge it
         // 100 Hz (2026-08-15). The shifted pair was "select to line
         // start/end" in the entry fields, which a callsign never needs.

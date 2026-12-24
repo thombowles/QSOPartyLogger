@@ -53,6 +53,7 @@ enum ShortcutLegend {
         Item(keys: "F12", action: "clear entry"),
         Item(keys: "Esc", action: "abort"),
         Item(keys: "⌘↑ ⌘↓", action: "next / previous spot"),
+        Item(keys: "⌘G ⇧⌘G", action: "next / previous multiplier spotted"),
         Item(keys: "⌘J", action: "CQ frequency"),
         Item(keys: "⌘= ⌘-", action: "WPM ±1"),
         Item(keys: "⇧⌘= ⇧⌘-", action: "WPM ±2"),

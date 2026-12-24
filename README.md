@@ -239,6 +239,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌘=` / `⌘-` | CW speed ±1 WPM — takes effect mid-message (syncs to the radio) |
 | `⇧⌘=` / `⇧⌘-` | CW speed ±2 WPM (`⇧⌘=` is `⌘+`) |
 | `⌘↓` / `⌘↑` | Tune to the previous / next unworked spot on the band — `⌘↑` goes up the band map |
+| `⌘G` / `⇧⌘G` | Tune to the next multiplier you still need that somebody has spotted, up / down in frequency and across bands — the ones [marked red in the score sidebar](#needed-multipliers-on-the-air) |
 | `⇧⌘←` / `⇧⌘→` | Nudge the VFO down / up 100 Hz (a burst of presses adds up; disconnected, the band-map cursor moves instead) |
 | `⌘R` | Toggle Run / Search & Pounce (the knob also switches: off the CQ frequency → S&P, back onto it → Run) |
 | `⌘J` | Jump back to your CQ run frequency |
@@ -1324,6 +1325,36 @@ the score from ever disagreeing.
 
 DX is the one class with no checklist — 340 entities is not a roster to chase —
 so worked entities are listed as text.
+
+### Needed multipliers on the air
+
+When somebody spots a station that would give you a multiplier you still need,
+that multiplier is outlined in red in its list, in every contest that counts
+multipliers. **Click it and the radio goes there**, with the call in the entry
+row, as a band-map click does. N1MM's Multipliers window is the model; this goes
+further where it could.
+
+- **Which station.** This band and mode first, then this band, then this mode,
+  then anywhere. Among equals, a location the spot or the callsign proves comes
+  before one looked up, then the newest spot. **Click again** while the radio is
+  still there and it goes to the next station for the same multiplier.
+- **What the colours say.** A strong outline is a station on the band you are on,
+  a faint one a station on another band. Where a multiplier counts per band or
+  per mode, the block it would fill turns red.
+- **Hover** for every station good for it — frequency, mode, and where its
+  location came from when the spot didn't say: this log, an earlier log, or the
+  call history file. **Right-click** to pick one of them.
+- **Lists with no checklist** — DXCC entities, WPX prefixes, a party's DX — show
+  the spotted ones you need as chips, this band's first, forty at most. Every
+  heading counts its own (*3 spotted*), so a collapsed list still tells you.
+- **⌘G** / **⇧⌘G** tunes to the next / previous one from the keyboard, up or down
+  in frequency, across bands, with the sidebar shown or hidden.
+
+A station whose location nobody knows marks nothing; it is never guessed. The
+band map's filters apply here too, except *Hide worked stations*: a rover or a
+park activator worked before may be somewhere you still need. A spot whose
+comment names a mode the contest doesn't count is left out. Lists kept for
+awards, and the W1AW states, aren't multipliers and aren't marked.
 
 ### DX entities
 
@@ -3053,7 +3084,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5663 unit tests**, none of which need hardware, a network or a microphone —
+**5695 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
