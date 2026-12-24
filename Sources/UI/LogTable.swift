@@ -18,6 +18,8 @@ struct LogTable: View {
     /// 2026-08-25) — shown for the POTA contest, where the entry row has
     /// the fields; every party's table keeps its exact columns.
     var showsPotaColumns: Bool = false
+    /// Who was at the key, in a log that names its operators.
+    var showsOperator: Bool = false
     /// The Sent and Rcvd columns of a contest that is its own exchange spec
     /// (ARRL DX, Sweepstakes, Field Day) — the row's exchange per the
     /// contest's elements, and the row's points from the engine. `nil` for a
@@ -97,6 +99,14 @@ struct LogTable: View {
                         .help(q.notes ?? "")
                 }
                 .width(min: 80, ideal: 150)
+            }
+
+            if showsOperator {
+                TableColumn("Op") { q in
+                    Text(q.operatorCall ?? "").monospaced()
+                        .help(q.loggedBy.map { "Logged at \($0)" } ?? "")
+                }
+                .width(min: 50, ideal: 66)
             }
 
             TableColumn("Pts") { q in

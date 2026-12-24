@@ -34,7 +34,7 @@ enum CabrilloExporter {
         if let overlay = s.categoryOverlay, !overlay.isEmpty { lines.append("CATEGORY-OVERLAY: \(overlay)") }
         if let time = s.categoryTime, !time.isEmpty { lines.append("CATEGORY-TIME: \(time)") }
         lines.append("CLAIMED-SCORE: \(score.total)")
-        lines.append("OPERATORS: \(s.operators.isEmpty ? s.callsign.uppercased() : s.operators.uppercased())")
+        lines.append("OPERATORS: \(OperatorSignOn.cabrillo(log))")
         if !s.club.isEmpty { lines.append("CLUB: \(s.club)") }
         lines.append("NAME: \(s.name)")
         // The entrant's own exchange, where the sponsor's format has a line
@@ -246,7 +246,7 @@ enum CabrilloExporter {
     /// One QSO line: the fixed columns, my sent elements, the worked call, the
     /// received elements (the call echo among them, padded to the call
     /// column's 13), and the transmitter column where the contest has one
-    /// (always `0` — one transmitter).
+    /// (`0`, unless a team's station said it was the other one).
     static func qsoLine(_ q: QSO, myCall: String, contest: ContestDefinition, side: String) -> String {
         // At 50 MHz and up the column is the band, not the frequency — the
         // Cabrillo specification's rule (`Band.cabrilloDesignator`).
@@ -259,7 +259,7 @@ enum CabrilloExporter {
         line += " " + theirs.padded(to: 13)
         line += columns(for: contest.receivedElements(for: side, includingCallEcho: true), values: q.rcvd, call: theirs,
                         modeClass: q.modeClass, contest: contest)
-        if contest.cabrillo.transmitterColumn { line += " 0" }
+        if contest.cabrillo.transmitterColumn { line += " \(q.transmitter ?? 0)" }
         return line
     }
 

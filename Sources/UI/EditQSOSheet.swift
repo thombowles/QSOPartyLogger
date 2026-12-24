@@ -13,6 +13,8 @@ struct EditQSOSheet: View {
     /// flag-driven rows. `nil` for a party, POTA and a special event, whose
     /// sheet is exactly as it was.
     var contestEdit: ContestRowEdit? = nil
+    /// The log names its operators, so a wrong one can be put right here.
+    var showsOperator = false
     let onSave: (QSO) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -33,6 +35,7 @@ struct EditQSOSheet: View {
     @State private var theirParks = ""
     @State private var theirState = ""
     @State private var notesText = ""
+    @State private var operatorText = ""
     @State private var validationMessage: String?
     /// The contest path's fields, as typed, keyed by element id.
     @State private var rcvdValues: [String: String] = [:]
@@ -173,6 +176,14 @@ struct EditQSOSheet: View {
                             .frame(width: 60)
                     }
                 }
+                if showsOperator {
+                    GridRow {
+                        Text("Operator")
+                        uppercasingTextField("", text: $operatorText)
+                            .font(.body.monospaced())
+                            .frame(width: 100)
+                    }
+                }
                 if showsNotesField {
                     GridRow {
                         Text("Notes")
@@ -216,6 +227,7 @@ struct EditQSOSheet: View {
             theirParks = (original.theirPotaRefs ?? []).joined(separator: ",")
             theirState = original.theirState ?? ""
             notesText = original.notes ?? ""
+            operatorText = original.operatorCall ?? ""
             if let contestEdit {
                 rcvdValues = contestEdit.receivedValues(of: original)
                 sentValues = contestEdit.sentValues(of: original)
@@ -323,6 +335,14 @@ struct EditQSOSheet: View {
         case .success(let refs):
             parsedTheirs = refs
         }
+        var operatorCall = original.operatorCall
+        if showsOperator {
+            operatorCall = OperatorSignOn.call(from: operatorText)
+            if operatorCall == nil, !operatorText.trimmingCharacters(in: .whitespaces).isEmpty {
+                validationMessage = "The operator does not look like a callsign."
+                return
+            }
+        }
         if let contestEdit {
             // The contest's own fields: refused values are already named at
             // their fields, so a refusal here writes nothing and says nothing
@@ -341,6 +361,7 @@ struct EditQSOSheet: View {
                 let note = notesText.trimmingCharacters(in: .whitespaces)
                 updated.notes = note.isEmpty ? nil : note
             }
+            updated.operatorCall = operatorCall
             onSave(updated)
             dismiss()
             return
@@ -372,6 +393,7 @@ struct EditQSOSheet: View {
             let note = notesText.trimmingCharacters(in: .whitespaces)
             updated.notes = note.isEmpty ? nil : note
         }
+        updated.operatorCall = operatorCall
         onSave(updated)
         dismiss()
     }

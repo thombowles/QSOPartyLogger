@@ -86,6 +86,15 @@ struct QSO: Identifiable, Codable, Hashable, Sendable {
     /// that strand, which is the same evidence-or-silence law the rate column
     /// obeys.
     var posture: OperatingMode?
+    /// Who was at the key, where somebody had signed on (`OperatorSignOn`);
+    /// and, in a log shared with a team (`TeamLink`), which station logged the
+    /// contact and on which transmitter. Stamped at logging; nil, writing no
+    /// key, on every other row.
+    /// Nothing scores on them: the operator is ADIF's `OPERATOR`, the
+    /// transmitter is Cabrillo's last column where a contest has one.
+    var loggedBy: String?
+    var operatorCall: String?
+    var transmitter: Int?
 
     // MARK: Typed views over the maps (the v1 fields)
 
@@ -234,6 +243,7 @@ struct QSO: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, groupID, timestampUTC, call, band, modeClass, rawMode, freqKHz, sent, rcvd, myPotaRefs, theirPotaRefs, posture
         case callbook, notes
+        case loggedBy, operatorCall, transmitter
     }
 
     /// The v1 row's own keys. `rstSent`, `rstRcvd`, `myLoc`, `theirLoc` were
@@ -257,6 +267,9 @@ struct QSO: Identifiable, Codable, Hashable, Sendable {
         callbook = try c.decodeIfPresent(CallbookStamp.self, forKey: .callbook)
         notes = try c.decodeIfPresent(String.self, forKey: .notes)
         posture = try c.decodeIfPresent(OperatingMode.self, forKey: .posture)
+        loggedBy = try c.decodeIfPresent(String.self, forKey: .loggedBy)
+        operatorCall = try c.decodeIfPresent(String.self, forKey: .operatorCall)
+        transmitter = try c.decodeIfPresent(Int.self, forKey: .transmitter)
         if c.contains(.sent) || c.contains(.rcvd) {
             sent = Self.compact(try c.decodeIfPresent([String: String].self, forKey: .sent) ?? [:])
             rcvd = Self.compact(try c.decodeIfPresent([String: String].self, forKey: .rcvd) ?? [:])

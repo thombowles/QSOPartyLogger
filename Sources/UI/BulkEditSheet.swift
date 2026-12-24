@@ -55,7 +55,7 @@ struct BulkEditSheet: View {
         switch field {
         case .band: .band(band)
         case .mode: .mode(rawMode)
-        case .myLoc, .nameSent, .memberSent, .myPotaRefs: .text(text)
+        case .myLoc, .nameSent, .memberSent, .myPotaRefs, .operatorCall: .text(text)
         }
     }
 
@@ -137,7 +137,7 @@ struct BulkEditSheet: View {
                 ForEach(modeOptions, id: \.self) { Text($0).tag($0) }
             }
             .frame(width: 100)
-        case .myLoc, .nameSent, .memberSent, .myPotaRefs:
+        case .myLoc, .nameSent, .memberSent, .myPotaRefs, .operatorCall:
             uppercasingTextField("", text: $text)
                 .font(.body.monospaced())
                 .frame(width: 140)
@@ -182,6 +182,7 @@ struct BulkEditSheet: View {
         case .nameSent: return first.nameSent ?? ""
         case .memberSent: return first.memberSent ?? ""
         case .myPotaRefs: return (first.myPotaRefs ?? []).joined(separator: ",")
+        case .operatorCall: return first.operatorCall ?? ""
         case .band, .mode: return text
         }
     }

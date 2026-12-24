@@ -189,6 +189,39 @@ final class AppSettings {
     static let defaultQSOBroadcastHost = "127.0.0.1"
     static let defaultQSOBroadcastPort = 12060
 
+    // MARK: The team (`TeamLink`)
+
+    /// This Mac's id among the team's stations: made up once, never shown.
+    let teamStationID: String
+
+    /// What the others call this station. Starts as the Mac's name.
+    var teamStationName: String {
+        didSet { defaults.set(teamStationName, forKey: "teamStationName") }
+    }
+
+    /// The code every Mac on the team types. Kept here and not in the
+    /// keychain: it is read aloud across a tent, and guards nothing else.
+    var teamCode: String {
+        didSet { defaults.set(teamCode, forKey: "teamCode") }
+    }
+
+    /// Cabrillo's transmitter column for contacts logged here: 0 or 1.
+    var teamTransmitter: Int {
+        didSet { defaults.set(teamTransmitter, forKey: "teamTransmitter") }
+    }
+
+    /// A station's address, for a network that blocks discovery.
+    var teamOtherAddress: String {
+        didSet { defaults.set(teamOtherAddress, forKey: "teamOtherAddress") }
+    }
+
+    private static func savedTeamStationID(in defaults: UserDefaults) -> String {
+        if let saved = defaults.string(forKey: "teamStationID"), !saved.isEmpty { return saved }
+        let made = String(format: "%08X", UInt32.random(in: .min ... .max))
+        defaults.set(made, forKey: "teamStationID")
+        return made
+    }
+
     // MARK: The link to WSJT-X (FT8 and FT4)
 
     /// Where WSJT-X's UDP messages arrive: its Reporting › UDP Server port,
@@ -673,6 +706,11 @@ final class AppSettings {
         // sender with no destination.
         qsoBroadcastPort = (defaults.object(forKey: "qsoBroadcastPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultQSOBroadcastPort
+        teamStationID = Self.savedTeamStationID(in: defaults)
+        teamStationName = defaults.string(forKey: "teamStationName") ?? Host.current().localizedName ?? "Mac"
+        teamCode = defaults.string(forKey: "teamCode") ?? ""
+        teamTransmitter = defaults.integer(forKey: "teamTransmitter") == 1 ? 1 : 0
+        teamOtherAddress = defaults.string(forKey: "teamOtherAddress") ?? ""
         // Out-of-range ports fall back the same way: the link must always
         // have a port it can try to listen on.
         digitalLinkUDPPort = (defaults.object(forKey: "digitalLinkUDPPort") as? Int)

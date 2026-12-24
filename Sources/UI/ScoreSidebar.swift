@@ -39,6 +39,9 @@ struct ScoreSidebar: View {
     var spotted: SpottedMultModel? = nil
     /// The band the radio is on: a station there is marked more strongly.
     var currentBand: Band? = nil
+    /// The link to the team's Macs, while this log is on it.
+    var team: TeamLink? = nil
+    var currentModeClass: ModeClass? = nil
 
     /// Which multiplier lists the operator has collapsed, remembered per party.
     @State private var settings = AppSettings.shared
@@ -47,6 +50,9 @@ struct ScoreSidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 copyShortcut
+                if let team {
+                    TeamSection(link: team, currentBand: currentBand, currentModeClass: currentModeClass)
+                }
                 if let advisorInput {
                     AdvisorSection(input: advisorInput, onTune: onTune)
                 }

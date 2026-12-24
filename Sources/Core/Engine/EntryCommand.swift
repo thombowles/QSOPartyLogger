@@ -7,6 +7,8 @@ enum EntryCommand: Equatable {
     case frequency(kHz: Double)
     case band(Band)
     case mode(String)
+    /// `OPON` — N1MM's word for a new operator signing on.
+    case signOn
 
     /// Every offered mode, the two explicit sidebands, and `DIGI` — the
     /// radio's data mode, logged as whatever digital mode is in force.
@@ -26,6 +28,7 @@ enum EntryCommand: Equatable {
         let token = text.trimmingCharacters(in: .whitespaces).uppercased()
         guard !token.isEmpty else { return nil }
 
+        if token == OperatorSignOn.command { return .signOn }
         if modeTokens.contains(token) {
             return .mode(token)
         }

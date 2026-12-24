@@ -127,6 +127,11 @@ struct MainView: View {
     /// Wired to the document in `onAppear`; the toolbar popover configures it.
     @State private var broadcaster = QSOBroadcaster()
     @State private var showBroadcastPopover = false
+    /// The link to the team's other Macs — the app's one; this window's log is
+    /// on it while the operator shares it (`TeamPane`, ⌥⌘N).
+    @State private var teamLink = TeamLink.shared
+    @State private var showTeamPopover = false
+    @State private var showOperatorPopover = false
     @State private var potaSpotClient = PotaSpotClient()
     /// Fans one confirmed spot out to every ticked network and keeps the
     /// receipt. Its transports are wired in `onAppear`, once the clients
@@ -309,7 +314,9 @@ struct MainView: View {
                            scp: scpClient, parks: potaParkClient,
                            locationProvider: locationProvider,
                            undoManager: undoManager,
-                           close: { showSetup = false })
+                           close: { showSetup = false },
+                           joinTeam: document.log.setupCompleted || !document.log.qsos.isEmpty
+                               ? nil : { DispatchQueue.main.async { showTeamPopover = true } })
             })
             .sheet(isPresented: $showMessagesEditor) {
                 MessagesEditor(document: document, settings: settings,
@@ -349,7 +356,8 @@ struct MainView: View {
                     original: qso,
                     party: party,
                     role: document.log.myLocation.isInState ? .inState : .outOfState,
-                    contestEdit: contestForm.map(ContestRowEdit.init)
+                    contestEdit: contestForm.map(ContestRowEdit.init),
+                    showsOperator: showsOperators
                 ) { updated in
                     document.update(qso: updated, undoManager: undoManager)
                 }
@@ -396,7 +404,8 @@ struct MainView: View {
                     showsEventSpread: isEventLog,
                     contest: liveScore.contestScoreboard,
                     hoursLimit: OperatingHours.Limit(party: party, standalone: flow.standaloneContest),
-                    spotted: spottedMults, currentBand: currentBand
+                    spotted: spottedMults, currentBand: currentBand,
+                    team: teamLink.isSharing(document) ? teamLink : nil, currentModeClass: currentModeClass
                 )
             }
         }
@@ -647,6 +656,9 @@ struct MainView: View {
             enforceSpottingPolicy()
         }
         .onChange(of: document.log.sendsToLogbook) { syncBroadcastHold() }
+        // Who may join depends on all of these.
+        .onChange(of: settings.teamIdentity) { teamIdentityChanged() }
+        .onChange(of: TeamSetup(document.log)) { teamIdentityChanged() }
         // ⌥⌘L says which way it went, in the strip — the menu item carries
         // no checkmark (it may not read the setting at launch).
         .onChange(of: settings.copyContactsToInStateLogs) {
@@ -745,6 +757,7 @@ struct MainView: View {
             onDeleteGroup: { document.removeGroup(groupID: $0.groupID, undoManager: undoManager) },
             onEdit: { editingQSO = $0 },
             showsPotaColumns: flow.standaloneContest.map { $0.rowShowsState || $0.rowShowsNotes } ?? false,
+            showsOperator: document.log.qsos.contains { $0.operatorCall != nil },
             contestExchange: contestForm.map { ExchangeSummary.Columns(contest: $0.contest, sideID: $0.side) },
             onBulkEdit: { bulkEditing = BulkEditSheet.Request(rows: $0) },
             canSpot: canSpotStation,
@@ -778,6 +791,7 @@ struct MainView: View {
         spottedMults.stop()
         spotClient.disconnect()
         broadcaster.shutdown()
+        teamLink.detach(document)
         LogLinker.shared.unregister(document)
         document.qsoObserver = nil
         bandMapBolt?.close()
@@ -812,6 +826,8 @@ struct MainView: View {
                 systemImage: "person.crop.square"
             )
             .font(.callout.weight(.semibold))
+
+            operatorBadge
 
             if let party {
                 Text(party.name)
@@ -1021,6 +1037,25 @@ struct MainView: View {
             .shortcutHint("⇧⌘L")
             .popover(isPresented: $showBroadcastPopover) {
                 QSOBroadcastPane(broadcaster: broadcaster, sendWholeLog: sendWholeLogToRUMlog)
+            }
+
+            Button {
+                showTeamPopover.toggle()
+            } label: {
+                Label("Team", systemImage: teamLink.isSharing(document) ? "person.3.fill" : "person.3")
+                    .foregroundStyle(teamTint)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            .help("Team log — keep this log in step with the team's other Macs (⌥⌘N)")
+            .shortcutHint("⌥⌘N")
+            .popover(isPresented: $showTeamPopover) {
+                TeamPane(document: document, link: teamLink, setSharing: setTeamSharing,
+                         changeOperator: {
+                             showTeamPopover = false
+                             // One popover at a time: after this one is gone.
+                             DispatchQueue.main.async { showOperatorPopover = true }
+                         },
+                         adopt: { document.adopt($0, undoManager: undoManager) })
             }
 
             Menu {
@@ -1376,11 +1411,18 @@ struct MainView: View {
                 contest: ContestCatalog.contest(id: document.log.partyID),
                 scoring: { Self.rowScoring($0, liveScore: liveScore) }
             )
+            // To the team's other Macs, where this log is shared.
+            TeamLink.shared.note(change, in: document)
             // And to the other open logs: a contact logged out-of-state is
             // copied into the in-state log and kept in step (`LogLinker`).
             // After the broadcaster, so RUMlogNG hears the original first.
             LogLinker.shared.handle(change, in: document)
         }
+        document.stationID = settings.teamStationID
+        flow.teamSerial = { [weak document] logNext, isInUse in
+            document.flatMap { TeamLink.shared.serial(logNext: logNext, isInUse: isInUse, in: $0) }
+        }
+        rejoinTeam()
         AppUpdater.shared.start()
         LogLinker.shared.register(
             document,
@@ -1895,6 +1937,8 @@ struct MainView: View {
     private func execute(_ command: EntryCommand) {
         refusedMode = nil
         switch command {
+        case .signOn:
+            showOperatorPopover = true
         case .frequency(let kHz):
             qsyTo(kHz: kHz)
         case .band(let band):
@@ -2238,6 +2282,103 @@ struct MainView: View {
         let breakdown = liveScore.breakdown
         return .init(points: breakdown.pointsByRowID[row.id] ?? 0,
                      isNewMultiplier: breakdown.newMultRowIDs.contains(row.id))
+    }
+
+    // MARK: Who is operating
+
+    /// Whether this log has operators to tell apart. A single-operator log
+    /// with nobody signed on looks exactly as it always has.
+    private var showsOperators: Bool {
+        document.operatorOnDuty != nil || teamLink.isSharing(document) || isEventLog
+            || document.log.station.categoryOperator == .multiOp
+            || document.log.qsos.contains { $0.operatorCall != nil }
+    }
+
+    private var unsignedOperator: String { OperatorSignOn.unsigned(document.log, isEvent: isEventLog) }
+
+    /// ⌃O works in every log; the badge is drawn only where it says something.
+    @ViewBuilder
+    private var operatorBadge: some View {
+        Group {
+            if showsOperators {
+                // An event log always names its operator, in Contest Setup.
+                OperatorBadge(call: document.operatorOnDuty ?? (isEventLog ? unsignedOperator : nil),
+                              action: { showOperatorPopover = true })
+            } else {
+                Color.clear.frame(width: 0, height: 0)
+            }
+        }
+        .background {
+            Button("Operator") { showOperatorPopover = true }
+                .keyboardShortcut("o", modifiers: .control)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+        .popover(isPresented: $showOperatorPopover, arrowEdge: .bottom) {
+            OperatorPane(
+                stationCall: document.log.station.callsign,
+                current: document.operatorOnDuty,
+                fallback: unsignedOperator,
+                tallies: OperatorSignOn.tallies(document.log.qsos),
+                roster: OperatorSignOn.listed(document.log.station.operators)
+                    + teamLink.peers.compactMap(\.status?.operatorCall).filter { !$0.isEmpty },
+                signOn: signOn)
+        }
+    }
+
+    private func signOn(_ call: String?) {
+        document.signOn(call)
+        teamLink.operatorChanged(in: document)
+        showOperatorPopover = false
+        focusedField = .call
+        copyNotice = call.map { "\($0) is operating — contacts logged here from now on are theirs" }
+            ?? "Signed off — contacts are credited to \(unsignedOperator)"
+    }
+
+    // MARK: Team
+
+    /// Green while every station heard is in step, orange when one needs
+    /// looking at, plain while this log is not shared.
+    private var teamTint: Color {
+        guard teamLink.isSharing(document) else { return .primary }
+        let needsLook = teamLink.trouble != nil || !teamLink.otherCodes.isEmpty
+            || teamLink.peers.contains(where: \.needsLook)
+        return needsLook ? .orange : .green
+    }
+
+    private func setTeamSharing(_ isOn: Bool) -> String? {
+        guard isOn else {
+            teamLink.unshare(document)
+            return nil
+        }
+        return teamLink.share(document, host: teamHost)
+    }
+
+    /// A log shared when it was last open rejoins by itself while its contest
+    /// is still going; an older one waits to be asked (`TeamResume`).
+    private func rejoinTeam() {
+        guard document.teamLedger?.isShared == true, !teamLink.isTaken(from: document),
+              TeamResume.isAutomatic(lastContact: document.log.qsos.map(\.timestampUTC).max(), now: Date())
+        else { return }
+        if let refusal = teamLink.share(document, host: teamHost) {
+            copyNotice = "Not shared with the team — \(refusal)"
+        }
+    }
+
+    private func teamIdentityChanged() {
+        if teamLink.isSharing(document) { teamLink.identityChanged() }
+    }
+
+    private var teamHost: TeamLink.Host {
+        TeamLink.Host(
+            keep: { keepBackgroundChange(kind: "team change", contact: "A contact from the team") },
+            changed: { revalidate() },
+            activity: {
+                TeamLink.Activity(
+                    band: currentBand.rawValue, mode: currentRawMode,
+                    frequencyKHz: radio.radioState?.frequencyKHz,
+                    isRunning: document.log.operatingMode == .run)
+            })
     }
 
     private func syncHubSpotClient() {

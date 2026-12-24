@@ -39,19 +39,19 @@ final class BulkEditTests: XCTestCase {
     /// POTA parks trail every list: the feature rides any contest, so unlike
     /// the sent elements it is not conditioned on the party's exchange.
     func testEveryPartyOffersBandModeAndMyLocation() {
-        XCTAssertEqual(BulkEdit.fields(for: ksqp), [.band, .mode, .myLoc, .myPotaRefs])
+        XCTAssertEqual(BulkEdit.fields(for: ksqp), [.band, .mode, .myLoc, .myPotaRefs, .operatorCall])
     }
 
     /// The sent elements appear only where the exchange carries them, so a
     /// KSQP operator is never offered a "Name sent" the rules have no room for.
     func testNamePartyAlsoOffersTheSentName() {
         XCTAssertEqual(BulkEdit.fields(for: naqpCW),
-                       [.band, .mode, .myLoc, .nameSent, .myPotaRefs])
+                       [.band, .mode, .myLoc, .nameSent, .myPotaRefs, .operatorCall])
     }
 
     func testMemberPartyAlsoOffersItsOwnElement() {
         XCTAssertEqual(BulkEdit.fields(for: skeeter),
-                       [.band, .mode, .myLoc, .memberSent, .myPotaRefs])
+                       [.band, .mode, .myLoc, .memberSent, .myPotaRefs, .operatorCall])
         XCTAssertEqual(
             BulkEdit.label(.memberSent, party: skeeter),
             "\(skeeter.memberExchange!.shortTerm) sent"

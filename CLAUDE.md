@@ -58,12 +58,14 @@ The non-negotiables, so they are never a surprise:
 | `Sources/Core/Spotting/` | Cluster protocol, spot parsing, filters, band map scale and bolt geometry; `SpottedMultFinder` (which spots are multipliers the log still needs, for the sidebar's marks and ⌘G); outgoing spots — `SpotNetwork`, `SpotDraft`, `SpotReceipt`, per-network bodies |
 | `Sources/Core/Updates/` | `UpdatePolicy` — when the app may look for its own update (never while operating); `AppUpdater` and `SparkleUpdateEngine`, the one file that imports Sparkle, are in `Sources/App/` |
 | `Sources/Core/Voice/` | `VoiceAudio` DSP, `VoiceClip`/`VoiceMessageSet`, `VoiceLibrary` (per-party recordings on disk) |
+| `Sources/Core/Team/` | A log shared between Macs, pure: `TeamStamp` (hybrid clock), `TeamLedger` (what each copy knows of the others' changes), `TeamMessage` and its framing, `TeamSetup`, and the joining, serial-number and code rules (`TeamRules`) |
+| `Sources/Hardware/Team/` | `TeamTransport` and `BonjourTeamTransport` (Bonjour, TCP under TLS with the team code) |
 | `Sources/Core/Digital/` | FT8/FT4 through WSJT-X, pure: `WSJTXMessage` (the UDP protocol, decode and encode, over `QtDataStream`), `CommanderProtocol` (DX Lab Commander's radio protocol, parse and format), `DecodeList` (the CQ list's model), `DigitalContact` (what a WSJT-X contact becomes in a log, and what a caller is worth to it) |
 | `Sources/Hardware/Network/` | `UDPListening` / `TCPServing` and their loopback implementations (`UDPListener`, `TCPServer`), beside `UDPSending` and `TCPTransport` |
 | `Sources/Hardware/Radio/` | `RadioDriver` protocol, `RadioRegistry`, per-radio drivers |
 | `Sources/Hardware/Keying/` | `CWSender` protocol, direct `CWKeyer`, internal-keyer bridge, timing |
 | `Sources/Hardware/Voice/` | Voice transport protocols, `VoicePlayer` keying sequence, recorder, file IO, resampler, device list |
-| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore`, `DigitalLink` (the link to WSJT-X: its UDP messages, the Commander radio relay, logging), `DecodeListOwnership` (which log window the link logs into, when its panel shows, when the link is let go) |
+| `Sources/App/` | `RadioController`, settings, document, `LogLinker` (linked copies across open logs), `TeamLink` (the shared log's traffic between the document and the team's Macs), cluster client, spot clients and `SpotDispatcher`, `VoiceStore`, `DigitalLink` (the link to WSJT-X: its UDP messages, the Commander radio relay, logging), `DecodeListOwnership` (which log window the link logs into, when its panel shows, when the link is let go) |
 | `Sources/UI/` | SwiftUI views — **no radio-specific or party-specific branching here** |
 | `Resources/Parties/` | Bundled party JSON (user files override by `id`) |
 | `docs/research/` | Banked official rules research + county generators |

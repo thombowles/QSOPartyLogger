@@ -27,6 +27,9 @@ struct SetupSheet: View {
     /// rather than a sheet — the environment's `dismiss` closes a sheet and
     /// nothing else. Nil in previews and wherever it is still a sheet.
     var close: (() -> Void)? = nil
+    /// For a new log: take the setup from a teammate instead of filling this
+    /// in (`TeamPane`). Nil leaves the button out.
+    var joinTeam: (() -> Void)? = nil
 
     @State private var settings = AppSettings.shared
 
@@ -382,6 +385,14 @@ struct SetupSheet: View {
 
             Divider()
             HStack {
+                if let joinTeam {
+                    Button("Join a Team…") {
+                        closeSheet()
+                        joinTeam()
+                    }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
+                    .help("Another Mac here is already set up for this entry: take its setup and share its log (⌥⌘N)")
+                }
                 Spacer()
                 Button("Cancel") { closeSheet() }
                     .keyboardShortcut(.cancelAction)

@@ -77,6 +77,31 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     /// window wires it, so a document built in a test tells no one.
     @ObservationIgnored var qsoObserver: ((QSOChange) -> Void)?
 
+    /// The stamps of a log shared with a team; nil for one that never was.
+    /// Taken out of `log` on opening and put back in every save, so there is
+    /// one copy, and stamping a contact is not a second change to the log.
+    @ObservationIgnored var teamLedger: TeamLedger?
+
+    /// Marks a contact logged here with this station and transmitter while the
+    /// log is shared (`TeamLink`). Nil otherwise.
+    @ObservationIgnored var teamAttribution: ((QSO) -> QSO)?
+
+    /// This Mac's id, from the window: a sign-on made on another Mac, in a
+    /// copy of this file, is not one here.
+    var stationID = ""
+
+    /// Who is at the key here, if anyone has signed on (`OperatorSignOn`).
+    var operatorOnDuty: String? {
+        log.operatorOnDuty.flatMap { $0.station == stationID ? $0.call : nil }
+    }
+
+    /// A new operator sits down, or nil: the last one leaves. No undo — ⌘Z
+    /// belongs to the log's contacts, like the Run and S&P switch.
+    @MainActor
+    func signOn(_ call: String?) {
+        log.operatorOnDuty = call.map { OperatorOnDuty(call: $0, station: stationID) }
+    }
+
     /// Nonisolated on purpose: `DocumentGroup`'s new-document factory runs on a
     /// background dispatch queue, so this must not touch main-actor state.
     /// The last station profile is read straight out of `Preferences.store`
@@ -96,7 +121,10 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         guard let data = configuration.file.regularFileContents else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        self.log = try LogDocument.decodeUpgrading(data)
+        var opened = try LogDocument.decodeUpgrading(data)
+        self.teamLedger = opened.team
+        opened.team = nil
+        self.log = opened
     }
 
     /// Decode-then-upgrade, split out from `init(configuration:)` because
@@ -173,7 +201,9 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     }
 
     func snapshot(contentType: UTType) throws -> SaveSnapshot {
-        SaveSnapshot(log: log, score: scoreSnapshotProvider.flatMap { $0() })
+        var saved = log
+        saved.team = teamLedger
+        return SaveSnapshot(log: saved, score: scoreSnapshotProvider.flatMap { $0() })
     }
 
     func fileWrapper(snapshot: SaveSnapshot, configuration: WriteConfiguration) throws -> FileWrapper {
@@ -232,6 +262,19 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
 
     @MainActor
     func append(qsos: [QSO], undoManager: UndoManager?) {
+        let onDuty = operatorOnDuty
+        insert(qsos.map { row in
+            var row = teamAttribution?(row) ?? row
+            // A copy of a contact already says who made it.
+            if row.operatorCall == nil { row.operatorCall = onDuty }
+            return row
+        }, undoManager: undoManager)
+    }
+
+    /// Rows as they are: new ones just marked, or deleted ones coming back
+    /// exactly as they were, whoever is at the key now.
+    @MainActor
+    private func insert(_ qsos: [QSO], undoManager: UndoManager?) {
         log.qsos.append(contentsOf: qsos)
         let ids = Set(qsos.map(\.id))
         undoManager?.registerUndo(withTarget: self) { doc in
@@ -243,13 +286,25 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         if !qsos.isEmpty { qsoObserver?(.added(qsos)) }
     }
 
+    /// Take a teammate's Contest Setup into this log, which has no contacts.
+    /// The messages follow the contest, as they do when Setup changes it.
+    @MainActor
+    func adopt(_ setup: TeamSetup, undoManager: UndoManager?) {
+        updateStation(
+            setup.station(keeping: log.station), location: .outOfState(location: ""), partyID: setup.contestID,
+            entryClassID: setup.entryClassID, myPotaRefs: setup.myPotaRefs, eventName: setup.eventName,
+            sideID: setup.sideID, sentExchange: setup.sentExchange,
+            selectedObjectives: setup.selectedObjectives, declaredBonuses: setup.declaredBonuses,
+            undoManager: undoManager)
+    }
+
     @MainActor
     func remove(ids: Set<UUID>, undoManager: UndoManager?) {
         let removed = log.qsos.filter { ids.contains($0.id) }
         log.qsos.removeAll { ids.contains($0.id) }
         undoManager?.registerUndo(withTarget: self) { doc in
             MainActor.assumeIsolated {
-                doc.append(qsos: removed, undoManager: undoManager)
+                doc.insert(removed, undoManager: undoManager)
             }
         }
         undoManager?.setActionName("Delete Contact")
@@ -301,6 +356,26 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         }
         undoManager?.setActionName(actionName)
         qsoObserver?(.replaced(replacements))
+    }
+
+    /// Changes another station of the team made (`TeamLink`), in one mutation
+    /// of the log. Not undoable here — ⌘Z takes back what this Mac did — and
+    /// not reported to `qsoObserver`: the station that made a change is the
+    /// one that tells RUMlogNG and its linked logs.
+    @MainActor
+    func apply(_ merge: TeamMerge) {
+        guard !merge.isEmpty else { return }
+        var rows = log.qsos
+        if !merge.removed.isEmpty { rows.removeAll { merge.removed.contains($0.id) } }
+        if !merge.updated.isEmpty {
+            let byID = Dictionary(merge.updated.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            for i in rows.indices { if let new = byID[rows[i].id] { rows[i] = new } }
+        }
+        // Present already only if the stamps and the contacts had parted; a
+        // second copy of a contact is the one thing this must never make.
+        let present = Set(rows.map(\.id))
+        rows.append(contentsOf: merge.added.filter { !present.contains($0.id) })
+        log.qsos = rows
     }
 
     /// A spot from either feed — cluster or hub — reached this session.

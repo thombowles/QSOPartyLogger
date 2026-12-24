@@ -140,7 +140,7 @@ enum N1MMContactBroadcast {
         // air, `operator` the person. Its contest name is the event's own
         // where it has one. Every other contest: both elements are the
         // station callsign and the name is the contest's, as always.
-        let operatorCall = contest.eventStation ? EventStation.operatorCall(log.station) : my
+        let operatorCall = row.operatorCall ?? (contest.eventStation ? EventStation.operatorCall(log.station) : my)
         let eventName = log.eventName.trimmingCharacters(in: .whitespaces)
         let contestName = contest.eventStation && !eventName.isEmpty ? eventName : contest.cabrillo.contest
         let cty = CTYTable.shared?.match(callsign: call)

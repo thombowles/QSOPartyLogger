@@ -159,7 +159,7 @@ final class ContestRowEditTests: XCTestCase {
 
     func testBulkEditOffersNoLocationFieldForAContestThatDeclaresNone() throws {
         let form = try XCTUnwrap(ContestEntryForm.ownExchange(contest: try C.sweepstakes(), sideID: "all"))
-        XCTAssertEqual(BulkEdit.fields(for: nil, contestForm: form), [.band, .mode, .myPotaRefs])
+        XCTAssertEqual(BulkEdit.fields(for: nil, contestForm: form), [.band, .mode, .myPotaRefs, .operatorCall])
         XCTAssertEqual(BulkEdit.fields(for: nil, contestForm: nil), BulkEdit.fields(for: nil), "POTA, a special event: as before")
         let ksqp = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
         XCTAssertEqual(BulkEdit.fields(for: ksqp, contestForm: nil), BulkEdit.fields(for: ksqp))

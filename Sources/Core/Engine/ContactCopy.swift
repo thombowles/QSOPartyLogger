@@ -150,7 +150,7 @@ enum ContactCopy {
 
         let myParks = target.myPotaRefs
         let copies = myLocs.map { myLoc in
-            QSO(
+            var copy = QSO(
                 groupID: first.groupID,
                 timestampUTC: first.timestampUTC,
                 call: first.call,
@@ -165,6 +165,8 @@ enum ContactCopy {
                 posture: first.posture,
                 notes: first.notes
             )
+            copy.operatorCall = first.operatorCall
+            return copy
         }
         return .copy(rows: copies, state: token)
     }
@@ -198,13 +200,14 @@ enum ContactCopy {
         var timestampUTC: Date
         var rstSent: String
         var rstRcvd: String
+        var operatorCall: String?
     }
 
     static func sharedFacts(of row: QSO) -> SharedFacts {
         SharedFacts(
             call: row.call, band: row.band, modeClass: row.modeClass, rawMode: row.rawMode,
             freqKHz: row.freqKHz, timestampUTC: row.timestampUTC,
-            rstSent: row.rstSent, rstRcvd: row.rstRcvd
+            rstSent: row.rstSent, rstRcvd: row.rstRcvd, operatorCall: row.operatorCall
         )
     }
 
@@ -218,6 +221,7 @@ enum ContactCopy {
         changed.timestampUTC = facts.timestampUTC
         changed.rstSent = facts.rstSent
         changed.rstRcvd = facts.rstRcvd
+        changed.operatorCall = facts.operatorCall
         return changed
     }
 

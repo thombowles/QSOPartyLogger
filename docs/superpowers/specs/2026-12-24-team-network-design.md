@@ -7,6 +7,8 @@ Part 2 waits for a trace from real N1MM stations.
 same network can sync their logs as a team, just like N1MM does. Then build in
 compatability with the N1MM networking protocol so qsoparty logger can
 interoperate with n1mm clients (some on the team use windows some use mac)".
+Then, the same day: "Also needs a way to identify the operator call sign vs
+station callsign", "see how N1MM handles that", and "make the ux world class".
 
 **What N1MM does** (its manual, read 2026-12-24: [Multiple Computer and Multiple
 Op Contesting](https://n1mmwp.hamdocs.com/manual-operating/multiple-computer-and-multiple-op-contesting/),
@@ -35,8 +37,8 @@ fault never blocks logging.
 
 ```
 Share this log with the team            [on]
-Station  RUN-1        Operator  KE5CW
 Team code  7KQM-R4TX           New Code
+Station  RUN-1        Operator  Op KE5CW
 Transmitter in Cabrillo  (0) 1
 
 ● MULT-2   W0BH    40m CW 7.034  S&P   212 QSOs   in step
@@ -63,7 +65,9 @@ Other address  192.168.1.40        Connect
 - Contacts that arrive are not undoable here: `⌘Z` undoes only what this Mac did.
 - Contacts that arrive are not sent to RUMlogNG and are not copied into linked
   in-state logs. The Mac that logged them does that.
-- Contest Setup is not shared. Each Mac sets up its own.
+- Contest Setup is not kept in step. A log with no contacts may take a
+  teammate's in one press, without the entrant's name, email and address.
+- A station that drops out without a goodbye stays on the list as missing.
 - Each contact records its station, operator and transmitter: ADIF `OPERATOR`,
   and the Cabrillo transmitter column where the contest has one.
 - Serial numbers: each station holds the next free number and tells the others.
@@ -71,6 +75,21 @@ Other address  192.168.1.40        Connect
   stations that take one number in the same instant both keep it: it went out on
   the air.
 - A clock more than 2 seconds from another station's is flagged.
+
+**The operator.** N1MM (manual read 2026-12-24: [Entry
+Window](https://n1mmwp.hamdocs.com/manual-windows/entry-window/), [Contest
+Setup](https://n1mmwp.hamdocs.com/setup/contest-setup/), and the two pages above)
+sets the station callsign in its station data and the operator with Ctrl+O or
+`OPON`, one per computer; stores the operator on each contact; shows it large,
+and to the other stations; and fills the Cabrillo operator list from the log
+when a button is pressed. Here: the same two ways in, team or no team. Our calls:
+
+- The sign-on is kept in the log file with this Mac's id, so a club weekend's
+  guest is never credited in next week's own log, nor by a copied file.
+- Nobody signed on is said in orange, not guessed. Such contacts export as before.
+- The Cabrillo list adds missing operators by itself. A forgotten button would
+  leave a person out of the entry.
+- N1MM also switches recordings and F-key sets per operator. Not built.
 
 **Approaches.**
 
@@ -89,7 +108,7 @@ Other address  192.168.1.40        Connect
   per contact, deletions included; local change → operations, operations → what
   changes here, what a peer is missing), `TeamMessage` and its framing,
   `TeamCompatibility`, `TeamSerials`.
-- `Sources/Hardware/Network/TeamTransport`: Bonjour `_qsopartylog._tcp`, TCP
+- `Sources/Hardware/Team/TeamTransport`: Bonjour `_qsopartylog._tcp`, TCP
   under TLS with a key derived from the team code (Network.framework). A
   protocol, so tests join two teams in memory and open no socket (Article 5).
 - `Sources/App/TeamLink`: one per app; owns the transport and the shared log.

@@ -432,8 +432,18 @@ final class EntryFlow {
     /// The QSO number the next contact will send, or nil for the parties that
     /// exchange none.
     var nextSerialIfUsed: Int? {
-        if let form = contestForm { return form.sendsSerial ? document.log.nextSerial : nil }
-        return (party?.exchangeIncludesSerial ?? false) ? document.log.nextSerial : nil
+        if let form = contestForm { return form.sendsSerial ? nextSerial : nil }
+        return (party?.exchangeIncludesSerial ?? false) ? nextSerial : nil
+    }
+
+    /// The number a shared log's team has left for this station — given the
+    /// log's next number and whether a contact is under way (`TeamLink`). Nil
+    /// for a log that is not shared, which numbers itself.
+    @ObservationIgnored var teamSerial: (_ logNext: Int, _ isInUse: Bool) -> Int? = { _, _ in nil }
+
+    private var nextSerial: Int {
+        let logNext = document.log.nextSerial
+        return teamSerial(logNext, !entry.callNormalized.isEmpty) ?? logNext
     }
 
     /// Resolves a v2-only contest for tests without touching the bundle.
@@ -826,7 +836,7 @@ final class EntryFlow {
         // number so a submittable log never ends up with a hole in it.
         let serials = entry.serials(party: party)
         let sentSerial = party.exchangeIncludesSerial
-            ? (serials.sent ?? document.log.nextSerial)
+            ? (serials.sent ?? nextSerial)
             : nil
 
         // One contact, one name each way. The sent name is the log's
@@ -935,7 +945,7 @@ final class EntryFlow {
             // the log's next, or what the operator typed over it — and never
             // a hole where a typed number does not parse.
             let number = form.sendsSerial
-                ? (Int(entry.serialSent.trimmingCharacters(in: .whitespaces)) ?? document.log.nextSerial)
+                ? (Int(entry.serialSent.trimmingCharacters(in: .whitespaces)) ?? nextSerial)
                 : nil
             sent = form.sent(log: document.log, rst: rstSent, serial: number)
             rcvd = form.received(reading, defaultRST: context.modeClass.defaultRST)

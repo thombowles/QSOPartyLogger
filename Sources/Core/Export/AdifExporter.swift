@@ -455,7 +455,7 @@ enum AdifExporter {
                     rec += field("pota_ref", theirPark)
                 }
                 rec += field("station_callsign", myCall)
-                rec += field("operator", event?.operatorCall ?? myCall)
+                rec += field("operator", q.operatorCall ?? event?.operatorCall ?? myCall)
                 rec += field("app_qsopartylogger_groupid", q.groupID.uuidString)
                 rec += "<eor>\n"
                 records += rec

@@ -260,6 +260,8 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌥⌘E` | Export for POTA — one submission file per park, named `CALL@PARK-YYYYMMDD.adi` (shown when the log has your park set) |
 | `⇧⌘L` | Send the whole log to RUMlogNG again — every row, oldest first, paced (the RUMlog toolbar popover turns the live feed on and says what has left this Mac); pressing it while a send runs stops it |
 | `⌥⌘L` | Copy contacts from out-of-state logs into the open in-state log — on or off (also *Help › Copy Contacts to In-State Logs*); the line under the entry row says which way it went |
+| `⌃O`, or `OPON` in the call field | Sign on as the operator — who is at the key, apart from the callsign on the air ([below](#who-is-operating)) |
+| `⌥⌘N` | The Team pane: share this log with the team's other Macs ([below](#a-team-log-over-the-network)). In a new log's Contest Setup, *Join a Team…* |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
 | `⌃⌘S` | Show / hide the score sidebar — hidden, the window shrinks to about 560 points wide and the station strip shows the total |
 | `⌃Tab` / `⌃⇧Tab` | Next / previous contest tab — every open log is a tab of one window (also in the Window menu, with *Move Tab to New Window* and *Merge All Windows*) |
@@ -419,6 +421,61 @@ the key code, which window had focus, and what the app did with it.
   correct value across fifteen of them — those stay on the single-row editor.
   County-line rows are held back from a location change too, and the sheet says
   how many: your two counties collapsed onto one would leave two identical rows.
+
+### Who is operating
+
+The **station callsign** is the call on the air: Contest Setup's, the one
+`{MYCALL}` sends and the entry goes in under. The **operator** is the person at
+the key. They are kept apart the way N1MM keeps them: press **⌃O**, or type
+`OPON` in the call field and press Return, then type your call — or click your
+name among those who have already operated this log, listed with their contact
+counts. Every contact logged on this Mac from then on carries your call, until
+someone else signs on or you sign off.
+
+The operator is shown beside the station callsign in a multi-operator, shared or
+special event log, and in orange as **Sign on** while nobody has. A
+single-operator log shows nothing and is saved exactly as before.
+
+- The sign-on belongs to this log on this Mac. It survives a restart, and never
+  carries over to another log or another Mac.
+- Forgot to sign on? Select the contacts in the log, right-click › *Edit
+  Contacts…*, and change **Operator**. One contact at a time works too. The log
+  grows an **Op** column as soon as a contact names an operator.
+- ADIF writes each contact's own `OPERATOR` beside `STATION_CALLSIGN`. Cabrillo's
+  `OPERATORS:` line is the list in Contest Setup, plus anyone else who logged a
+  contact. A contact with no operator is credited as it always was.
+
+### A team log over the network
+
+Several Macs on one network can keep one log. Press **⌥⌘N**, press *New Code* on
+one Mac, type that code on the others, and turn on **Share this log with the
+team**. The stations find each other. Every Mac holds the whole log, so dupes,
+multipliers, score and the next serial number are the team's.
+
+- **Joining with a new log**: choose *Join a Team…* in Contest Setup, type the
+  code and share. The pane offers a teammate's Contest Setup in one button; your
+  name, email and address stay your own.
+- **At the top of the sidebar**, every station: its name, operator, band, mode
+  and frequency, Run or S&P, and whether its log is in step with yours. One on
+  your band and mode is pointed out. One that drops off stays listed, with the
+  time it was last heard.
+- **Losing the network loses nothing.** Each Mac keeps logging, and they catch up
+  when it returns, edits and deletions included. If two people changed the same
+  contact, the later change stands.
+- **Serial numbers** are held per station from the moment a call is typed, so two
+  stations do not send the same one. While the network is down they can, and both
+  numbers stand, because both went out on the air.
+- Stations join only with the same code, contest and station callsign, and never
+  with a log from another time. The pane says what differs. The traffic is
+  encrypted with the code.
+- `⌘Z` takes back only what this Mac did. A contact goes to RUMlogNG, and to a
+  linked in-state log, from the Mac that logged it.
+- A shared log rejoins by itself when reopened within three days of its last
+  contact. After that it waits to be asked.
+- macOS asks once whether the app may find devices on the local network. If a
+  network blocks discovery, type another station's address in **Other address**.
+
+This links Macs running this app. N1MM Logger+ stations cannot join yet.
 
 ### Modes and bands
 
@@ -2587,7 +2644,8 @@ The toolbar **Export** menu offers both formats:
   fields below when the log is an activation; plus `CQZ`/`ITUZ`, `ARRL_SECT`,
   `PRECEDENCE`, `CHECK`, `CLASS`, `GRIDSQUARE`, `TX_PWR` and `DXCC`/`CONT`
   where a contest's exchange carries them. Every record names
-  `STATION_CALLSIGN` and `OPERATOR` — the same call in a contest log, the
+  `STATION_CALLSIGN` and `OPERATOR` — the same call in a contest log nobody
+  has [signed on to](#who-is-operating), the
   event's call and yours in a [Special Event Station
   log](#a-special-event-station-log), which also writes the station's
   county, grid and zones on every record.
@@ -3084,7 +3142,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5695 unit tests**, none of which need hardware, a network or a microphone —
+**5734 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

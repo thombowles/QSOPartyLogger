@@ -21,6 +21,9 @@ enum BulkEdit {
         case nameSent
         case memberSent
         case myPotaRefs
+        /// Who was at the key: for the stretch logged before anyone
+        /// remembered to sign on.
+        case operatorCall
 
         var id: String { rawValue }
     }
@@ -61,6 +64,7 @@ enum BulkEdit {
         // Their parks stay per-row, a received fact, per this type's own
         // line.
         fields.append(.myPotaRefs)
+        fields.append(.operatorCall)
         return fields
     }
 
@@ -73,7 +77,7 @@ enum BulkEdit {
     /// a party, POTA, a special event — gets exactly `fields(for:)`.
     static func fields(for party: PartyDefinition?, contestForm: ContestEntryForm?) -> [Field] {
         guard party == nil, contestForm != nil else { return fields(for: party) }
-        return [.band, .mode, .myPotaRefs]
+        return [.band, .mode, .myPotaRefs, .operatorCall]
     }
 
     /// The bands and modes the sheet's pickers offer (`ContestOffer`): the
@@ -98,6 +102,7 @@ enum BulkEdit {
         case .memberSent:
             party?.memberExchange.map { "\($0.shortTerm) sent" } ?? "Member element sent"
         case .myPotaRefs: "My POTA park(s)"
+        case .operatorCall: "Operator"
         }
     }
 
@@ -226,6 +231,19 @@ enum BulkEdit {
                     return row
                 })
             }
+
+        case (.operatorCall, .text(let raw)):
+            // Empty clears: the contact then belongs to the station's call.
+            let isEmpty = raw.trimmingCharacters(in: .whitespaces).isEmpty
+            let call = OperatorSignOn.call(from: raw)
+            guard isEmpty || call != nil else {
+                return .failure(Failure(message: "That does not look like a callsign."))
+            }
+            return .success(rows.map { row in
+                var row = row
+                row.operatorCall = call
+                return row
+            })
 
         // A field and a value of another shape cannot be produced by the sheet,
         // which builds both from the same selection.
