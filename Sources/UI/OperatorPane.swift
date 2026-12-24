@@ -66,7 +66,8 @@ struct OperatorPane: View {
                     .foregroundStyle(.red)
             }
             Text("On the air you are still \(stationCall.isEmpty ? "the station’s callsign" : stationCall). "
-                 + "The operator is written on each contact logged here from now on.")
+                 + "The operator is written on each contact logged here from now on, and their own "
+                 + "recordings and F-key messages come with them.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

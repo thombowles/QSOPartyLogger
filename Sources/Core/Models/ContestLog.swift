@@ -91,6 +91,10 @@ struct ContestLog: Codable, Equatable, Sendable {
     /// Who has signed on at the Mac this file is on (`OperatorSignOn`).
     /// Written only while somebody has.
     var operatorOnDuty: OperatorOnDuty? = nil
+    /// The F-key messages of each operator who has changed them, by call. An
+    /// operator not here sends `messages`, the station's. Written only when
+    /// there are any.
+    var operatorMessages: [String: MessageSets] = [:]
 
     // MARK: Views over sideID / sentExchange (the party shape)
 
@@ -213,6 +217,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         case schemaVersion, partyID, station, sideID, sentExchange, qsos, messages, operatingMode, setupCompleted
         case entryClassID, selectedObjectives, declaredBonuses, usedSpots, myPotaRefs, scoreSnapshot
         case eventName, sendsToLogbook, w1awStatesElsewhere, team, operatorOnDuty
+        case operatorMessages
     }
 
     private enum LegacyKeys: String, CodingKey { case myLocation, exchangeName, exchangeMember }
@@ -266,6 +271,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         // the log: it is rebuilt from the contacts when next shared.
         team = (try? c.decodeIfPresent(TeamLedger.self, forKey: .team)) ?? nil
         operatorOnDuty = (try? c.decodeIfPresent(OperatorOnDuty.self, forKey: .operatorOnDuty)) ?? nil
+        operatorMessages = (try? c.decodeIfPresent([String: MessageSets].self, forKey: .operatorMessages)) ?? [:]
     }
 
     func encode(to encoder: Encoder) throws {
@@ -292,6 +298,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         if !w1awStatesElsewhere.isEmpty { try c.encode(w1awStatesElsewhere, forKey: .w1awStatesElsewhere) }
         try c.encodeIfPresent(team, forKey: .team)
         try c.encodeIfPresent(operatorOnDuty, forKey: .operatorOnDuty)
+        if !operatorMessages.isEmpty { try c.encode(operatorMessages, forKey: .operatorMessages) }
     }
 
     /// The copy the save path writes: `scoreSnapshot` set to this log's

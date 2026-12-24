@@ -89,7 +89,17 @@ when a button is pressed. Here: the same two ways in, team or no team. Our calls
 - Nobody signed on is said in orange, not guessed. Such contacts export as before.
 - The Cabrillo list adds missing operators by itself. A forgotten button would
   leave a person out of the entry.
-- N1MM also switches recordings and F-key sets per operator. Not built.
+- Recordings and F-key messages follow the operator (Tom, 2026-12-24: the team
+  operates phone). N1MM ([function
+  keys](https://n1mmwp.hamdocs.com/setup/function-keys/), [Configurer, Other
+  tab](https://n1mmwp.hamdocs.com/setup/the-configurer/), read 2026-12-24) keeps
+  a folder of wav files per operator, and optionally a copy of the message file
+  made at each operator's first sign-on; the station callsign's operator edits
+  the master. Its manual does not say what plays when an operator's file is
+  missing, beyond a warning. Our calls: always on; no copy until the operator
+  changes something, so a correction to the station's set reaches the rest; and
+  the station's recording stands in for a missing one, named as the station's on
+  screen, but never under a name the operator has changed.
 
 **Approaches.**
 

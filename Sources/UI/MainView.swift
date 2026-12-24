@@ -515,7 +515,7 @@ struct MainView: View {
         .onChange(of: settings.voicePTT) { radio.refreshVoicePath(settings: settings) }
         .onChange(of: settings.phoneMessageSource) { radio.refreshVoicePath(settings: settings) }
         // The flow reads recordings by value, like the call history file.
-        .onChange(of: voiceStore.rendered) { flow.voiceRecordings = voiceStore.rendered }
+        .onChange(of: voiceStore.playable) { handRecordingsToFlow() }
     }
 
     /// The pane's content, separate from its `onChange` wiring: one
@@ -536,6 +536,7 @@ struct MainView: View {
                     refreshBandMapTitle()
                 }
                 .onChange(of: document.log.partyID) { voiceStore.partyID = document.log.partyID }
+                .onChange(of: document.messagesOwner) { voiceStore.operatorCall = document.messagesOwner }
                 .onChange(of: document.log.station.callsign) { applyDefaultDocumentName() }
                 // A special event log is named for its event, in the draft's
                 // title and on the band map.
@@ -1329,6 +1330,8 @@ struct MainView: View {
         installKeyMonitor()
         // The party's recordings load and render off the main actor; the
         // `onChange` on `rendered` hands them to the flow when they land.
+        document.stationID = settings.teamStationID
+        voiceStore.operatorCall = document.messagesOwner
         voiceStore.partyID = document.log.partyID
         // Counted in first: a window that finds the radio already up is
         // counted like the one that brought it up, and `autoConnect` is a
@@ -1418,7 +1421,6 @@ struct MainView: View {
             // After the broadcaster, so RUMlogNG hears the original first.
             LogLinker.shared.handle(change, in: document)
         }
-        document.stationID = settings.teamStationID
         flow.teamSerial = { [weak document] logNext, isInUse in
             document.flatMap { TeamLink.shared.serial(logNext: logNext, isInUse: isInUse, in: $0) }
         }
@@ -1864,11 +1866,16 @@ struct MainView: View {
         }
     }
 
+    private func handRecordingsToFlow() {
+        flow.voiceRecordings = voiceStore.rendered
+        flow.borrowedRecordings = voiceStore.borrowed
+    }
+
     /// The editor's ⇢ Radio button: memory N to the radio, exactly as an
     /// F-key mapped to it would — the same rendered clip, the same path.
     private func playRecordingToRadio(memory: Int) {
         guard let audio = voiceStore.rendered[memory] else { return }
-        radio.playRecording(audio, caption: document.log.messages.voiceMemoryCaption(memory), settings: settings)
+        radio.playRecording(audio, caption: document.messages.voiceMemoryCaption(memory), settings: settings)
     }
 
     /// A station nobody spotted leaves nothing on the band map: work him, and

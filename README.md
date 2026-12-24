@@ -441,6 +441,22 @@ single-operator log shows nothing and is saved exactly as before.
 - Forgot to sign on? Select the contacts in the log, right-click › *Edit
   Contacts…*, and change **Operator**. One contact at a time works too. The log
   grows an **Op** column as soon as a contact names an operator.
+- **Your voice and your messages come with you.** Sign on and the phone keys play
+  your recordings and the F-keys send your messages, CW, phone and RTTY; the
+  next operator gets theirs. Messages (⇧⌘V for the recordings) then shows and
+  changes only your own, and says whose it is showing.
+  - Until you change the messages you send the station's, and a correction to
+    those reaches you. *Use the Station's* (⌥⌘R) goes back to them.
+  - A memory you have not recorded plays the station's. Its row is marked
+    *station's*, and a line under the F-keys says which keys those are. If you
+    have given that memory another name, the key stays silent instead.
+  - If the station's recordings are your voice, *Copy from another party… ›
+    The station's recordings* makes them yours.
+  - The station's set is used while nobody has signed on, and by whoever signs on
+    with the station's own callsign, which is also how it is edited.
+  - They are kept in `Voice` and `Messages` under `By operator`, one folder per
+    callsign. They reach another Mac only through a shared iCloud folder, not
+    over the team network, so on somebody else's Mac record or import them again.
 - ADIF writes each contact's own `OPERATOR` beside `STATION_CALLSIGN`. Cabrillo's
   `OPERATORS:` line is the list in Contest Setup, plus anyone else who logged a
   contact. A contact with no operator is credited as it always was.
@@ -3142,7 +3158,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5734 unit tests**, none of which need hardware, a network or a microphone —
+**5744 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

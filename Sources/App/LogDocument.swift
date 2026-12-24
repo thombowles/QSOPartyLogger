@@ -100,6 +100,28 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     @MainActor
     func signOn(_ call: String?) {
         log.operatorOnDuty = call.map { OperatorOnDuty(call: $0, station: stationID) }
+        recallOperatorMessages()
+    }
+
+    /// Whose recordings and F-key messages the keys send here; nil for the
+    /// station's (`OperatorSignOn.messagesOwner`).
+    var messagesOwner: String? {
+        OperatorSignOn.messagesOwner(onDuty: operatorOnDuty, stationCall: log.station.callsign)
+    }
+
+    /// The F-key messages in force: the operator's own once they have changed
+    /// them, else the station's. Not a copy of the station's, so a correction
+    /// to those reaches everyone who has not made their own.
+    var messages: MessageSets {
+        messagesOwner.flatMap { log.operatorMessages[$0] } ?? log.messages
+    }
+
+    /// The set the operator saved last for this contest, in another log.
+    @MainActor
+    private func recallOperatorMessages() {
+        guard let owner = messagesOwner, log.operatorMessages[owner] == nil,
+              let sets = messageMemory?.forOperator(owner).messages(for: log.partyID) else { return }
+        log.operatorMessages[owner] = sets
     }
 
     /// Nonisolated on purpose: `DocumentGroup`'s new-document factory runs on a
@@ -438,22 +460,41 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
 
     /// The editor's Save. The set is also banked under the log's party, so
     /// the next new log for that party starts from it (`MessageMemory`) —
-    /// and undo, which comes back through here, banks the old set again.
+    /// and undo banks the old set again. With an operator signed on the set
+    /// is theirs, in the log and in the memory, and the station's is not
+    /// touched; one the same as the station's is no set of their own.
     @MainActor
     func updateMessages(_ sets: MessageSets, undoManager: UndoManager?) {
-        let old = log.messages
-        log.messages = sets
+        guard let owner = messagesOwner else { return store(sets, for: nil, undoManager: undoManager) }
+        let stations = MessagesDraft(log.messages, rttyDefaults: defaultRTTYMessages).edited
+        store(sets == log.messages || sets == stations ? nil : sets, for: owner, undoManager: undoManager)
+    }
+
+    /// `sets` is nil only for an operator, who then has none of their own.
+    @MainActor
+    private func store(_ sets: MessageSets?, for owner: String?, undoManager: UndoManager?) {
+        let old = owner.map { log.operatorMessages[$0] } ?? log.messages
+        if let owner {
+            log.operatorMessages[owner] = sets
+        } else if let sets {
+            log.messages = sets
+        }
         // Best effort, like the iCloud mirror: the set is safe in the log
         // file whatever happens to the memory, and a failure here must never
         // block the Save that already succeeded.
         do {
-            try messageMemory?.remember(sets, for: log.partyID)
+            let memory = owner.map { messageMemory?.forOperator($0) } ?? messageMemory
+            if let sets {
+                try memory?.remember(sets, for: log.partyID)
+            } else {
+                try memory?.forget(log.partyID)
+            }
         } catch {
             NSLog("MessageMemory: could not remember \(log.partyID)'s messages: \(error)")
         }
         undoManager?.registerUndo(withTarget: self) { doc in
             MainActor.assumeIsolated {
-                doc.updateMessages(old, undoManager: undoManager)
+                doc.store(old, for: owner, undoManager: undoManager)
             }
         }
         undoManager?.setActionName("Edit Messages")
@@ -486,6 +527,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         let oldSendsToLogbook = log.sendsToLogbook
         let oldW1AWStates = log.w1awStatesElsewhere
         let oldMessages = log.messages
+        let oldOperatorMessages = log.operatorMessages
         let oldMode = log.operatingMode
         let oldExchangeName = log.exchangeName
         let oldExchangeMember = log.exchangeMember
@@ -568,6 +610,14 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
             log.messages = messageMemory?.messages(for: partyID)
                 ?? Self.defaultMessages(contestID: partyID, sideID: log.sideID, standalone: standaloneContest)
         }
+        // The operators' own sets were made for the old contest. Those banked
+        // under it go, and whoever is signed on gets theirs for the new one.
+        if partyID != oldParty {
+            log.operatorMessages = log.operatorMessages.filter { call, sets in
+                messageMemory?.forOperator(call).messages(for: oldParty) != sets
+            }
+        }
+        recallOperatorMessages()
         // Crossing the state line is the one location change that implies a
         // different operating style — the in-state station is the multiplier
         // being chased and runs, the out-of-state station chases. Any other
@@ -607,6 +657,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
                 // `setupCompleted` is deliberately not restored — a draft that
                 // has been through Contest Setup stays through it.
                 doc.log.messages = oldMessages
+                doc.log.operatorMessages = oldOperatorMessages
                 doc.log.operatingMode = oldMode
             }
         }

@@ -305,6 +305,15 @@ struct EntrySection: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 4)
         }
+        // Somebody else's voice is never sent without saying so.
+        if let notice = flow.borrowedVoiceNotice(context: context) {
+            Label(notice, systemImage: "person.wave.2")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 4)
+        }
         // The same for a digital mode: why RTTY keys are inert, or that FT8,
         // FT4 and PSK31 send nothing from here — never a fall back to CW.
         if let notice = flow.digitalKeysNotice(context: context) {

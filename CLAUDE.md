@@ -57,7 +57,7 @@ The non-negotiables, so they are never a surprise:
 | `Sources/Core/History/` | The logs folder read as history (`LogFolder`; the `.qplog` files are the history, each carrying its saved score), season stats, SQP Challenge, upcoming calendar |
 | `Sources/Core/Spotting/` | Cluster protocol, spot parsing, filters, band map scale and bolt geometry; `SpottedMultFinder` (which spots are multipliers the log still needs, for the sidebar's marks and ⌘G); outgoing spots — `SpotNetwork`, `SpotDraft`, `SpotReceipt`, per-network bodies |
 | `Sources/Core/Updates/` | `UpdatePolicy` — when the app may look for its own update (never while operating); `AppUpdater` and `SparkleUpdateEngine`, the one file that imports Sparkle, are in `Sources/App/` |
-| `Sources/Core/Voice/` | `VoiceAudio` DSP, `VoiceClip`/`VoiceMessageSet`, `VoiceLibrary` (per-party recordings on disk) |
+| `Sources/Core/Voice/` | `VoiceAudio` DSP, `VoiceClip`/`VoiceMessageSet`, `VoiceLibrary` (recordings on disk per party, and per operator beside them) |
 | `Sources/Core/Team/` | A log shared between Macs, pure: `TeamStamp` (hybrid clock), `TeamLedger` (what each copy knows of the others' changes), `TeamMessage` and its framing, `TeamSetup`, and the joining, serial-number and code rules (`TeamRules`) |
 | `Sources/Hardware/Team/` | `TeamTransport` and `BonjourTeamTransport` (Bonjour, TCP under TLS with the team code) |
 | `Sources/Core/Digital/` | FT8/FT4 through WSJT-X, pure: `WSJTXMessage` (the UDP protocol, decode and encode, over `QtDataStream`), `CommanderProtocol` (DX Lab Commander's radio protocol, parse and format), `DecodeList` (the CQ list's model), `DigitalContact` (what a WSJT-X contact becomes in a log, and what a caller is worth to it) |

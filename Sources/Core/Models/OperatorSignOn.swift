@@ -20,6 +20,27 @@ struct OperatorOnDuty: Codable, Equatable, Sendable {
     var station: String
 }
 
+/// Where one operator's own recordings and messages are kept, beside the
+/// station's: `Voice/By operator/W0BH/…`, `Messages/By operator/W0BH/…`. The
+/// space keeps the folder from ever being read as a contest's
+/// (`VoiceLibrary.isValidPartyID`), by this build or an older one.
+enum OperatorFolders {
+    static let name = "By operator"
+
+    static func folder(for call: String, in parent: URL) -> URL {
+        parent.appendingPathComponent(name, isDirectory: true)
+            .appendingPathComponent(EventStation.fileNameSafe(call.uppercased()), isDirectory: true)
+    }
+
+    /// The operators with a folder in `parent`, as their folders are named.
+    static func names(in parent: URL) -> [String] {
+        let folder = parent.appendingPathComponent(name, isDirectory: true)
+        return ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { VoiceLibrary.isValidPartyID($0) }
+            .sorted()
+    }
+}
+
 enum OperatorSignOn {
     /// N1MM's word, typed in the call field.
     static let command = "OPON"
@@ -30,6 +51,15 @@ enum OperatorSignOn {
         guard (3...14).contains(call.count),
               call.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "/") }),
               call.contains(where: \.isLetter), call.contains(where: \.isNumber) else { return nil }
+        return call
+    }
+
+    /// Whose recordings and F-key messages the keys send: the operator's, or
+    /// nil for the station's. Signing on with the station's own callsign is
+    /// the station's, as in N1MM, so it is also how they are edited.
+    static func messagesOwner(onDuty: String?, stationCall: String) -> String? {
+        guard let call = onDuty.flatMap(call(from:)),
+              call != stationCall.trimmingCharacters(in: .whitespaces).uppercased() else { return nil }
         return call
     }
 

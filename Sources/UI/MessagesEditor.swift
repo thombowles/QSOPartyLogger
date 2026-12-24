@@ -129,6 +129,13 @@ struct MessagesEditor: View {
         }
     }
 
+    /// Whose set is on screen, while an operator is signed on.
+    nonisolated static func whoseText(_ owner: String, hasOwn: Bool) -> String {
+        hasOwn ? "These are \(owner)'s own. The station's messages are kept apart from them."
+            : "\(owner) has not changed these, so they are the station's. Save a change and it is "
+                + "\(owner)'s alone; the station's stay as they are."
+    }
+
     /// The title's line limit: one line only beside the modem picker, which
     /// shows only on the RTTY tab of a radio with both modems. Every other
     /// tab keeps the whole title, as before the picker existed.
@@ -144,7 +151,8 @@ struct MessagesEditor: View {
             // (`RTTYMessagesPaneTests`). Only there is the title cut to a line.
             let modemPicker = editClass == .digital && radio.rttyOffersBothModems
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("Messages — \(party?.name ?? document.log.partyID)")
+                Text((document.messagesOwner.map { "\($0)'s messages" } ?? "Messages")
+                     + " — \(party?.name ?? document.log.partyID)")
                     .font(.title3.weight(.semibold))
                     .lineLimit(Self.titleLineLimit(editClass, modemPickerShows: modemPicker))
                     .truncationMode(.tail)
@@ -152,6 +160,25 @@ struct MessagesEditor: View {
                     Spacer(minLength: 0)
                     RTTYModemRow(settings: settings, radio: radio)
                 }
+            }
+            if let owner = document.messagesOwner {
+                let hasOwn = document.log.operatorMessages[owner] != nil
+                HStack(spacing: 12) {
+                    Label(Self.whoseText(owner, hasOwn: hasOwn), systemImage: "person.wave.2.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    if hasOwn {
+                        Button("Use the Station's") {
+                            draft = MessagesDraft(document.log.messages, rttyDefaults: document.defaultRTTYMessages)
+                        }
+                        .controlSize(.small)
+                        .keyboardShortcut("r", modifiers: [.command, .option])
+                        .help("Put the station's messages back in place of \(owner)'s, on Save (⌥⌘R)")
+                        .shortcutHint("⌥⌘R")
+                    }
+                }
+                .frame(height: 20)
             }
             if editClass == .cw {
                 Text(Self.macroHelp)
@@ -289,10 +316,11 @@ struct MessagesEditor: View {
         // `.topLeading` is load-bearing: the default `.center` would split the
         // banner's height evenly above and below, moving the eight F-key fields
         // 21.5 pt each time the verdict flips — under the operator's own caret.
-        .frame(minWidth: 900, minHeight: 560, alignment: .topLeading)
+        // The line that says whose they are is over and above that floor.
+        .frame(minWidth: 900, minHeight: document.messagesOwner == nil ? 560 : 592, alignment: .topLeading)
         .onAppear {
             party = document.party
-            draft = MessagesDraft(document.log.messages, rttyDefaults: document.defaultRTTYMessages)
+            draft = MessagesDraft(document.messages, rttyDefaults: document.defaultRTTYMessages)
             // Opened for one key: put the caret in it. Only on the CW side —
             // on the Phone tab a slot is a picker, and stealing focus into a
             // picker would swallow the ⌘1–⌘8 the recorder rows use.

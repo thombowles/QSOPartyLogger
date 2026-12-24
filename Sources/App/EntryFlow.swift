@@ -83,6 +83,9 @@ final class EntryFlow {
     /// audio — set by the view from `VoiceStore`, like `callHistoryIndex`.
     /// Only read under `PhoneSource.recordings`.
     var voiceRecordings: [Int: VoiceAudio] = [:]
+    /// The ones among them that are the station's, played because the operator
+    /// signed on has not made their own (`VoiceStore.borrowed`).
+    var borrowedRecordings: Set<Int> = []
 
     /// The callbook's current answer, pushed by the window (the client is
     /// the window's; the flow only reads). Read at logging for the POTA
@@ -527,7 +530,7 @@ final class EntryFlow {
     // MARK: Messages
 
     var activeMessages: [String] {
-        document.log.messages.messages(for: document.log.operatingMode)
+        document.messages.messages(for: document.log.operatingMode)
     }
 
     func expandMacros(_ template: String, context: Context) -> String {
@@ -578,9 +581,9 @@ final class EntryFlow {
     /// everything else that keys.
     func transmission(at index: Int, context: Context) -> Transmission {
         if context.modeClass == .phone {
-            let memories = document.log.messages.voiceMemories(for: document.log.operatingMode)
+            let memories = document.messages.voiceMemories(for: document.log.operatingMode)
             guard memories.indices.contains(index), let memory = memories[index] else { return .silent }
-            let caption = document.log.messages.voiceMemoryCaption(memory)
+            let caption = document.messages.voiceMemoryCaption(memory)
             switch context.phoneSource {
             case .radioMemories:
                 // Not `(1...count).contains` on a zero count — `1...0` traps.
@@ -588,7 +591,7 @@ final class EntryFlow {
                       (1...context.voiceMemoryCount).contains(memory) else { return .silent }
                 return .voice(memory: memory, caption: caption)
             case .recordings(let ready):
-                guard ready, let audio = voiceRecordings[memory] else { return .silent }
+                guard ready, let audio = voiceRecordings[memory], !isRenamed(borrowed: memory) else { return .silent }
                 return .recording(memory: memory, audio: audio, caption: caption)
             }
         }
@@ -618,7 +621,7 @@ final class EntryFlow {
     /// contest's defaults for its side — worked out once per contest and
     /// side, since the messages row asks on every render.
     var activeRTTYMessages: [String] {
-        let sets = document.log.messages
+        let sets = document.messages
         if let own = sets.rtty { return own.messages(for: document.log.operatingMode) }
         let id = document.log.partyID, side = document.log.sideID
         let defaults: MessageSets.RTTYMessages
@@ -682,6 +685,26 @@ final class EntryFlow {
             }
             return nil
         }
+    }
+
+    /// An operator who renamed a memory means another message by it, so the
+    /// station's recording under the old name is not theirs to send.
+    private func isRenamed(borrowed memory: Int) -> Bool {
+        borrowedRecordings.contains(memory)
+            && document.messages.voiceMemoryCaption(memory) != document.log.messages.voiceMemoryCaption(memory)
+    }
+
+    /// Which phone keys send somebody else's voice, said for as long as they
+    /// do: the station's recordings stand in until the operator makes theirs.
+    func borrowedVoiceNotice(context: Context) -> String? {
+        guard context.modeClass == .phone, context.radioConnected, let owner = document.messagesOwner,
+              case .recordings(ready: true) = context.phoneSource else { return nil }
+        let keys = document.messages.voiceMemories(for: document.log.operatingMode).enumerated().compactMap { index, memory in
+            memory.flatMap { borrowedRecordings.contains($0) && !isRenamed(borrowed: $0) ? "F\(index + 1)" : nil }
+        }
+        guard !keys.isEmpty else { return nil }
+        return "\(Self.listed(keys)) \(keys.count == 1 ? "plays" : "play") the station's recordings — "
+            + "\(owner) has none there yet. Record them in the Messages editor (⇧⌘V)."
     }
 
     func esmDrivesReturn(_ context: Context) -> Bool {

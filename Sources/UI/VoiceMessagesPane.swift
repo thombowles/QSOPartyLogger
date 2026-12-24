@@ -169,7 +169,7 @@ struct VoiceMessagesPane: View {
 
     private var memoriesColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Voice memories — recorded here")
+            Text(store.operatorCall.map { "\($0)'s voice memories — recorded here" } ?? "Voice memories — recorded here")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
@@ -193,7 +193,7 @@ struct VoiceMessagesPane: View {
                 .frame(width: 110, height: 22)
             Text(recordingThis
                  ? String(format: "%.1f s", store.recordingElapsed)
-                 : Self.durationText(clip?.trimmedDuration))
+                 : store.borrowed.contains(memory) ? "station's" : Self.durationText(clip?.trimmedDuration))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 70, alignment: .leading)
@@ -286,12 +286,16 @@ struct VoiceMessagesPane: View {
             HStack(spacing: 12) {
                 let others = store.partiesWithRecordings.filter { $0 != store.partyID }
                 Menu("Copy from another party…") {
+                    if store.operatorCall != nil {
+                        Button("The station's recordings") { store.copyStations() }
+                            .disabled(store.stationSet.isEmpty)
+                    }
                     ForEach(others, id: \.self) { party in
                         Button(party.uppercased()) { store.copyMissing(from: party) }
                     }
                 }
                 .fixedSize()
-                .disabled(others.isEmpty)
+                .disabled(others.isEmpty && store.stationSet.isEmpty)
                 .help("Fill this party's empty memories from another party's recordings — TU, AGN? and 73 are the same everywhere")
                 Text("Recordings save as you make them; names and F-keys save with the sheet.")
                     .font(.caption)

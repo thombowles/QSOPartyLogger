@@ -220,6 +220,7 @@
 		3EC65F34682AFB29CB5CB473 /* SpotLabelSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54B32AF67B7058055ADD0B7 /* SpotLabelSize.swift */; };
 		3ED64DBB2DFDE0C847123EAE /* WSJTXMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AB7823BF1A64B51AD2F8C3 /* WSJTXMessageTests.swift */; };
 		3F69F4565E8E564590E34E1F /* FOBBRosterParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16C804DC994EBCD81FCA5E94 /* FOBBRosterParser.swift */; };
+		402049A8FD05282E94211BCF /* OperatorMessagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3A19C183F14F2B6348EDCC /* OperatorMessagesTests.swift */; };
 		406B8E868EA486712C1D3E7F /* HubSpotSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9183D3107E206A940C2DCDCB /* HubSpotSourceTests.swift */; };
 		4160054A926614A4B5443EA9 /* ContestSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B685D5EDDFED60EE45135E2 /* ContestSetupTests.swift */; };
 		425FA08EE52DE4370C778AC4 /* OklahomaQSOPartyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2BAF28C33E175242E46CCF /* OklahomaQSOPartyTests.swift */; };
@@ -816,6 +817,7 @@
 		09DA0DF56D3346FEB3B3B11C /* PartyCaveatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartyCaveatTests.swift; sourceTree = "<group>"; };
 		09E103343ECC5B6E3B6C3972 /* ncqp-outside-barred-modes.adi */ = {isa = PBXFileReference; path = "ncqp-outside-barred-modes.adi"; sourceTree = "<group>"; };
 		09EA7AC5651A2B6A5FAEEA94 /* ShortcutHintsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHintsTests.swift; sourceTree = "<group>"; };
+		0A3A19C183F14F2B6348EDCC /* OperatorMessagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OperatorMessagesTests.swift; sourceTree = "<group>"; };
 		0A5BA028001710ECEF0674D1 /* BandMapStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandMapStatusTests.swift; sourceTree = "<group>"; };
 		0A5F9E99BE569E4E2DFB8FC7 /* LocationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationProvider.swift; sourceTree = "<group>"; };
 		0AC7581BF25792833E692903 /* RTTYCallFinderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTTYCallFinderTests.swift; sourceTree = "<group>"; };
@@ -2454,6 +2456,7 @@
 				CF7B3EB90AF25B3CFA99787C /* LogLinkerTests.swift */,
 				039CBD24DAEF64BCB1269D67 /* MessageMemoryTests.swift */,
 				0288D3DAA16EC1C7B9759D9B /* NetworkEndpointPreferenceTests.swift */,
+				0A3A19C183F14F2B6348EDCC /* OperatorMessagesTests.swift */,
 				13483946346E99F04F253202 /* PotaBoardClientTests.swift */,
 				4A13C34B4765F4AE9FB37456 /* PotaParkClientTests.swift */,
 				126046DF54E2EDABBDB36074 /* PotaSpotClientTests.swift */,
@@ -3084,6 +3087,7 @@
 				F98A06017A79B2867617DDDC /* OperatingHoursTests.swift in Sources */,
 				6E03D0D761456460A15CD764 /* OperatingTimeTests.swift in Sources */,
 				178BB230D59AA574DBF19D29 /* OperatorAlertTests.swift in Sources */,
+				402049A8FD05282E94211BCF /* OperatorMessagesTests.swift in Sources */,
 				940DB30FDA3C8E22DBD8F389 /* OperatorSignOnTests.swift in Sources */,
 				2835C042C821AD5BB1E6B0EA /* OwnExchangeContests.swift in Sources */,
 				45856CC8EF877C17B94AE4EF /* ParkContestTests.swift in Sources */,

@@ -40,6 +40,11 @@ struct VoiceLibrary: Sendable {
         }
     }
 
+    /// One operator's own recordings, laid out as the station's are.
+    func forOperator(_ call: String) -> VoiceLibrary {
+        VoiceLibrary(folder: OperatorFolders.folder(for: call, in: folder))
+    }
+
     static func fileName(memory: Int) -> String { "M\(memory).wav" }
 
     func setFolder(partyID: String) -> URL {
@@ -93,13 +98,15 @@ struct VoiceLibrary: Sendable {
     /// Copies every memory `destination` lacks from `source` — file and entry
     /// — and returns how many. Existing recordings are never overwritten, and
     /// a source entry whose file is missing is skipped rather than copied as
-    /// a dangling entry.
-    func copyMissing(from source: String, to destination: String) throws -> Int {
-        let src = try load(partyID: source)
+    /// a dangling entry. `other` is the library `source` is in, when it is not
+    /// this one: an operator taking the station's recordings as their own.
+    func copyMissing(from source: String, in other: VoiceLibrary? = nil, to destination: String) throws -> Int {
+        let from = other ?? self
+        let src = try from.load(partyID: source)
         var dst = try load(partyID: destination)
         var copied = 0
         for (memory, clip) in src.clips.sorted(by: { $0.key < $1.key }) where dst[memory] == nil {
-            let srcURL = fileURL(partyID: source, fileName: clip.fileName)
+            let srcURL = from.fileURL(partyID: source, fileName: clip.fileName)
             guard FileManager.default.fileExists(atPath: srcURL.path) else { continue }
             let dstURL = fileURL(partyID: destination, fileName: Self.fileName(memory: memory))
             try FileManager.default.createDirectory(at: dstURL.deletingLastPathComponent(),
@@ -121,6 +128,7 @@ struct VoiceLibrary: Sendable {
     /// sidecar, whole — and return the ids moved, sorted. Sets already here
     /// are left alone, and so are the legacy copies of those. This is how
     /// recordings made before an iCloud folder was chosen follow it, once.
+    /// Each operator's own sets go the same way, listed as `W0BH/ksqp`.
     func adoptSets(from legacy: VoiceLibrary) throws -> [String] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: legacy.folder.path)) ?? []
         var moved: [String] = []
@@ -131,6 +139,9 @@ struct VoiceLibrary: Sendable {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: source, to: setFolder(partyID: partyID))
             moved.append(partyID)
+        }
+        for name in OperatorFolders.names(in: legacy.folder) {
+            moved += try forOperator(name).adoptSets(from: legacy.forOperator(name)).map { "\(name)/\($0)" }
         }
         return moved
     }

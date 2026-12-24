@@ -35,7 +35,11 @@ final class VoiceStore {
         case thisMac
     }
 
-    private(set) var library: VoiceLibrary
+    /// The station's recordings: everyone's until an operator makes their own.
+    private(set) var stationLibrary: VoiceLibrary
+    /// The recordings being made and edited — the operator's own while one is
+    /// signed on (`operatorCall`), else the station's.
+    var library: VoiceLibrary { operatorCall.map(stationLibrary.forOperator) ?? stationLibrary }
     private(set) var location: Location
     /// A library handed in (tests) is never relocated.
     private let pinnedLibrary: Bool
@@ -47,9 +51,27 @@ final class VoiceStore {
     var partyID: String? {
         didSet { if partyID != oldValue { reload() } }
     }
+    /// Whose recordings these are (`LogDocument.messagesOwner`); nil for the
+    /// station's. A recording under way is kept for whoever started it.
+    var operatorCall: String? {
+        willSet { if newValue != operatorCall { stopRecording() } }
+        didSet { if operatorCall != oldValue { reload() } }
+    }
     private(set) var set = VoiceMessageSet()
+    /// The station's set, while an operator is signed on: what plays for a
+    /// memory they have not recorded.
+    private(set) var stationSet = VoiceMessageSet()
+    /// The memories in `rendered` that are the station's, not the operator's.
+    private(set) var borrowed: Set<Int> = []
     /// Memory number → the clip as it will go on the air (trimmed, gained).
     private(set) var rendered: [Int: VoiceAudio] = [:]
+    /// What the flow is handed, as one value: a recording and whose it is
+    /// never arrive apart.
+    struct Playable: Equatable {
+        var audio: [Int: VoiceAudio]
+        var borrowed: Set<Int>
+    }
+    var playable: Playable { Playable(audio: rendered, borrowed: borrowed) }
     private(set) var waveforms: [Int: [Float]] = [:]
     /// The last thing that went wrong, for the tab's inline line. Cleared by
     /// the next thing that goes right.
@@ -69,12 +91,12 @@ final class VoiceStore {
     init(library: VoiceLibrary? = nil,
          makeRecorder: @escaping () -> any VoiceRecording = { EngineVoiceRecorder() }) {
         if let library {
-            self.library = library
+            self.stationLibrary = library
             self.location = .thisMac
             self.pinnedLibrary = true
         } else {
             let preferred = Self.preferredLibrary()
-            self.library = preferred.library
+            self.stationLibrary = preferred.library
             self.location = preferred.location
             self.pinnedLibrary = false
         }
@@ -97,12 +119,12 @@ final class VoiceStore {
     private func relocateIfNeeded() {
         guard !pinnedLibrary else { return }
         let preferred = Self.preferredLibrary()
-        library = preferred.library
+        stationLibrary = preferred.library
         location = preferred.location
         let legacy = VoiceLibrary(folder: VoiceLibrary.defaultFolder)
-        guard library.folder != legacy.folder else { return }
+        guard stationLibrary.folder != legacy.folder else { return }
         do {
-            _ = try library.adoptSets(from: legacy)
+            _ = try stationLibrary.adoptSets(from: legacy)
         } catch {
             lastError = "Couldn't move the recordings to the iCloud folder: \(error.localizedDescription)"
         }
@@ -120,6 +142,8 @@ final class VoiceStore {
         renderTask?.cancel()
         rendered = [:]
         waveforms = [:]
+        borrowed = []
+        stationSet = VoiceMessageSet()
         lastError = nil
         relocateIfNeeded()
         guard let partyID else {
@@ -132,22 +156,30 @@ final class VoiceStore {
             set = VoiceMessageSet()
             lastError = "Couldn't read this party's recordings: \(error.localizedDescription)"
         }
+        if operatorCall != nil {
+            stationSet = (try? stationLibrary.load(partyID: partyID)) ?? VoiceMessageSet()
+        }
         renderAll()
     }
 
     /// Read, trim and gain every clip off the main actor, then publish the
-    /// lot at once. A party change mid-render is detected by the tag.
+    /// lot at once. A party or operator change mid-render is detected by the
+    /// tag. A memory the operator has not recorded plays the station's.
     private func renderAll() {
         renderTask?.cancel()
         guard let partyID else { return }
+        let operatorCall = self.operatorCall
         let library = self.library
-        let set = self.set
+        let stationLibrary = self.stationLibrary
+        let own = self.set.clips
+        let clips = own.merging(stationSet.clips) { own, _ in own }
         renderTask = Task.detached(priority: .userInitiated) { [weak self] in
             var out: [Int: VoiceAudio] = [:]
             var waves: [Int: [Float]] = [:]
             var missing = 0
-            for (memory, clip) in set.clips {
+            for (memory, clip) in clips {
                 if Task.isCancelled { return }
+                let library = own[memory] == nil ? stationLibrary : library
                 let url = library.fileURL(partyID: partyID, fileName: clip.fileName)
                 guard let audio = try? AudioFileIO.read(url) else {
                     // Not there yet — iCloud may still be bringing it down.
@@ -163,8 +195,10 @@ final class VoiceStore {
             let waveforms = waves
             let retry = missing > 0
             await MainActor.run { [weak self] in
-                guard let self, self.partyID == partyID, !Task.isCancelled else { return }
+                guard let self, self.partyID == partyID, self.operatorCall == operatorCall,
+                      !Task.isCancelled else { return }
                 self.rendered = rendered
+                self.borrowed = operatorCall == nil ? [] : Set(rendered.keys).subtracting(own.keys)
                 self.waveforms = waveforms
                 // One more look a few seconds later, for files iCloud is
                 // still downloading; after that the operator reopens the tab.
@@ -172,7 +206,7 @@ final class VoiceStore {
                     self.renderRetries += 1
                     Task { @MainActor [weak self] in
                         try? await Task.sleep(nanoseconds: 4_000_000_000)
-                        guard let self, self.partyID == partyID else { return }
+                        guard let self, self.partyID == partyID, self.operatorCall == operatorCall else { return }
                         self.renderAll()
                     }
                 } else if !retry {
@@ -293,6 +327,8 @@ final class VoiceStore {
         set[memory] = nil
         rendered[memory] = nil
         waveforms[memory] = nil
+        // The station's plays again in its place.
+        if operatorCall != nil { renderAll() }
     }
 
     /// Any file `AVAudioFile` reads, converted to the recording rate and
@@ -325,6 +361,17 @@ final class VoiceStore {
         } catch {
             lastError = error.localizedDescription
             return 0
+        }
+    }
+
+    /// Take the station's recordings as the operator's own, for whoever's
+    /// voice they are. Fills only the memories they have not recorded.
+    func copyStations() {
+        guard let partyID, operatorCall != nil else { return }
+        do {
+            if try library.copyMissing(from: partyID, in: stationLibrary, to: partyID) > 0 { reload() }
+        } catch {
+            lastError = error.localizedDescription
         }
     }
 

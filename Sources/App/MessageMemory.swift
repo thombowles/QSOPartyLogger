@@ -90,6 +90,11 @@ struct MessageMemory {
         return try cloudMemory.adoptSets(from: MessageMemory(folder: thisMac))
     }
 
+    /// One operator's own sets, in whichever folder is in use right now.
+    func forOperator(_ call: String) -> MessageMemory {
+        MessageMemory(folder: OperatorFolders.folder(for: call, in: folder))
+    }
+
     enum MemoryError: Error, LocalizedError, Equatable {
         case invalidPartyID(String)
 
@@ -143,7 +148,7 @@ struct MessageMemory {
 
     /// Move every party file `legacy` has and this memory lacks, and return
     /// the ids moved, sorted. Files already here are left alone, and so are
-    /// the legacy copies of those.
+    /// the legacy copies of those. Each operator's own sets go the same way.
     func adoptSets(from legacy: MessageMemory) throws -> [String] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: legacy.folder.path)) ?? []
         var moved: [String] = []
@@ -155,6 +160,9 @@ struct MessageMemory {
             try FileManager.default.moveItem(at: legacy.fileURL(partyID: partyID),
                                              to: fileURL(partyID: partyID))
             moved.append(partyID)
+        }
+        for name in OperatorFolders.names(in: legacy.folder) {
+            moved += try forOperator(name).adoptSets(from: legacy.forOperator(name)).map { "\(name)/\($0)" }
         }
         return moved
     }
