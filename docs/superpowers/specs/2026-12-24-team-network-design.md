@@ -1,0 +1,130 @@
+# Team logs over the network — design
+
+2026-12-24. Status: Part 1 being built for Tom to try; not yet approved by him.
+Part 2 waits for a trace from real N1MM stations.
+
+**Intent.** Tom asked: "build in networking mode where multiple instances ont he
+same network can sync their logs as a team, just like N1MM does. Then build in
+compatability with the N1MM networking protocol so qsoparty logger can
+interoperate with n1mm clients (some on the team use windows some use mac)".
+
+**What N1MM does** (its manual, read 2026-12-24: [Multiple Computer and Multiple
+Op Contesting](https://n1mmwp.hamdocs.com/manual-operating/multiple-computer-and-multiple-op-contesting/),
+[Network Status Window](https://n1mmwp.hamdocs.com/manual-windows/network-status-window/)).
+Every computer keeps the whole log. Stations on one subnet running the same
+version find each other. A contact logged at one is sent to all. A station that
+drops off keeps logging and catches up when it returns, but only on *new*
+contacts: edits and deletions made meanwhile are not applied.
+
+**Its two network features are different things.** The documented *External UDP
+Messages* — what this app already sends to RUMlogNG — are one-way
+announcements. N1MM does not read contacts from them into its log. Sharing a log
+needs the station-to-station link on port 12070, which N1MM does not document.
+
+## Part 1 — Macs share a log
+
+**Goals.** Two or more Macs keep one log. Dupes, multipliers, score and the next
+serial number are the team's. Losing the network loses nothing: every Mac keeps
+logging and catches up, edits and deletions included.
+
+**Must not happen.** A log that is not shared behaves, and is written to disk,
+exactly as in 1.14.0. Last year's log never merges into this year's. A network
+fault never blocks logging.
+
+**What the operator sees.** A **Team** toolbar button, `⌥⌘N`:
+
+```
+Share this log with the team            [on]
+Station  RUN-1        Operator  KE5CW
+Team code  7KQM-R4TX           New Code
+Transmitter in Cabrillo  (0) 1
+
+● MULT-2   W0BH    40m CW 7.034  S&P   212 QSOs   in step
+● TENT     K5KNA   20m USB 14.262 Run  212 QSOs   in step
+
+Other address  192.168.1.40        Connect
+```
+
+- Every Mac on the team types the same code. Stations find each other; an
+  address can be typed where the network blocks discovery.
+- One open log is shared at a time, as in N1MM.
+- The switch belongs to the log. Reopening a log whose last contact is under
+  three days old rejoins by itself; an older one waits to be asked.
+
+**Rules.**
+
+- Stations join only with the same contest, the same station callsign and the
+  same code. Otherwise the pane names what differs.
+- If both logs hold contacts and their date ranges are over 14 days apart, they
+  do not join: that is another year's log.
+- The latest edit wins, whichever station made it. A deletion is an edit. The
+  order comes from a hybrid clock, so a Mac with a slow clock cannot lose an
+  edit it made after seeing the other's.
+- Contacts that arrive are not undoable here: `⌘Z` undoes only what this Mac did.
+- Contacts that arrive are not sent to RUMlogNG and are not copied into linked
+  in-state logs. The Mac that logged them does that.
+- Contest Setup is not shared. Each Mac sets up its own.
+- Each contact records its station, operator and transmitter: ADIF `OPERATOR`,
+  and the Cabrillo transmitter column where the contest has one.
+- Serial numbers: each station holds the next free number and tells the others.
+  It stays held from the first letter of a call until logged or cleared. Two
+  stations that take one number in the same instant both keep it: it went out on
+  the air.
+- A clock more than 2 seconds from another station's is flagged.
+
+**Approaches.**
+
+1. *A protocol of our own between Macs, N1MM's beside it* — chosen. Contacts
+   travel whole (county lines, parks, every exchange element), and edits and
+   deletions survive an outage. It does not depend on an undocumented format.
+2. *Macs speak N1MM's protocol to each other too.* One network, one format. But
+   its contact has 43 fixed fields that do not hold everything a row here does,
+   and Macs would inherit its limits and our unverified reading of it.
+3. *One Mac is the server.* Simplest to reason about; the team stops syncing
+   when that Mac sleeps. N1MM has no server either.
+
+**How.**
+
+- `Sources/Core/Team/`, pure: `TeamStamp` (hybrid clock), `TeamLedger` (a stamp
+  per contact, deletions included; local change → operations, operations → what
+  changes here, what a peer is missing), `TeamMessage` and its framing,
+  `TeamCompatibility`, `TeamSerials`.
+- `Sources/Hardware/Network/TeamTransport`: Bonjour `_qsopartylog._tcp`, TCP
+  under TLS with a key derived from the team code (Network.framework). A
+  protocol, so tests join two teams in memory and open no socket (Article 5).
+- `Sources/App/TeamLink`: one per app; owns the transport and the shared log.
+- On connecting, two stations compare stamps and exchange what either lacks.
+  Every 5 seconds they compare a fingerprint, and repeat the exchange if it
+  differs. This repairs anything missed, and passes contacts along a chain.
+- In the file: an optional `team` block, and optional `loggedBy`, `operatorCall`
+  and `transmitter` on a row. Absent unless used, schema stays 2. An older build
+  opens such a log but drops the block when it saves.
+- The team code is a join code, read aloud across a tent. It is kept in
+  preferences, not the keychain.
+
+**Not in Part 1.** Messages between operators, shared spots, passing stations,
+transmit lockouts, sharing over the internet.
+
+## Part 2 — N1MM stations on the same team
+
+**What is known.** N1MM's manual gives port 12070 and the behaviour above. One
+third-party write-up describes the messages:
+[s53zo/n1mm-network-protocol](https://github.com/s53zo/n1mm-network-protocol)
+(MIT, read 2026-12-24). It was made by decompiling two N1MM builds and says of
+itself: "Runtime interoperability remains untested." Notes are in
+[`docs/research/n1mm-station-network.md`](../../research/n1mm-station-network.md).
+It is a map to check against, not authority (Article 1).
+
+**What must be observed.** N1MM can record its own traffic: *Trace Networked
+Computer messages* writes `MultiUserMessages.txt`. From two N1MM PCs on one
+network, with a throwaway database: log three contacts on each, edit one, delete
+one, unplug one PC, log two on each, reconnect. Once for each contest the team
+will use, because which field carries a county, section or name differs by
+contest.
+
+**Shape it will take.** Each Mac joins as an ordinary N1MM station, next to its
+Mac link, and announces only contacts made on that Mac. Contacts from Windows
+stations become rows whose id is N1MM's own contact id, so a contact that reaches
+a Mac twice is one row. N1MM accepts only its exact version, so the Mac must
+announce the version it hears. Reading comes first and writing second, with
+writing off until a test against a throwaway N1MM database passes.
