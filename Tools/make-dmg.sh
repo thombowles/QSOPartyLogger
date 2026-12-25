@@ -6,8 +6,8 @@
 # For a trial build. It has no update feed, so it never updates itself; a
 # release is Tools/release.sh.
 #
-# The app is ad-hoc signed (no Developer ID), so first launch on another Mac
-# needs right-click → Open. Fine for personal/private distribution.
+# The app is not notarized, so first launch on another Mac needs
+# right-click → Open. Fine for personal/private distribution.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -21,6 +21,8 @@ xcodebuild -project QSOPartyLogger.xcodeproj -scheme QSOPartyLogger \
 
 APP="$PWD/build/Release/QSOPartyLogger.app"
 [ -d "$APP" ] || { echo "Build produced no app at $APP" >&2; exit 1; }
+
+Tools/sign-trial.sh "$APP" || echo "==> Left ad-hoc signed: macOS will ask for saved passwords again"
 
 echo "==> Staging"
 STAGE="$(mktemp -d)"

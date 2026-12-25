@@ -1,10 +1,11 @@
+import Security
 import XCTest
 @testable import QSOPartyLogger
 
 /// The caching store's contract — what makes a mid-contest keychain prompt
 /// impossible: the backing keychain is read at most once per credential per
-/// run (misses and denials included), a first hit heals the item's
-/// ownership exactly once, and writes keep the cache honest.
+/// run (misses and denials included), a read never writes, and writes keep
+/// the cache honest.
 final class CachingCredentialStoreTests: XCTestCase {
 
     /// Counts every touch of the backing store.
@@ -37,14 +38,18 @@ final class CachingCredentialStoreTests: XCTestCase {
         XCTAssertEqual(spy.reads, 1, "an hourly session renewal must never reach the keychain")
     }
 
-    func testFirstHitHealsTheItemOwnershipExactlyOnce() {
+    /// Rewriting the item on a read made the running copy its only owner, so
+    /// the release and a trial build asked for the password in turns.
+    func testAReadLeavesTheItemAlone() {
         let spy = SpyStore()
         spy.values["S|a"] = "hunter2"
         let store = CachingCredentialStore(backend: spy)
         _ = store.password(service: "S", account: "a")
+        store.invalidate(service: "S", account: "a")
         _ = store.password(service: "S", account: "a")
-        XCTAssertEqual(spy.writes, 1, "one rewrite makes this binary the item's owner")
-        XCTAssertEqual(spy.values["S|a"], "hunter2", "the heal writes the same value back")
+        XCTAssertEqual(spy.reads, 2)
+        XCTAssertEqual(spy.writes, 0, "a write here takes the item from every other copy")
+        XCTAssertEqual(spy.deletes, 0)
     }
 
     func testAMissIsCachedForTheRun() {
@@ -53,7 +58,7 @@ final class CachingCredentialStoreTests: XCTestCase {
         XCTAssertNil(store.password(service: "S", account: "a"))
         XCTAssertNil(store.password(service: "S", account: "a"))
         XCTAssertEqual(spy.reads, 1, "a denied or absent item must not ask again this run")
-        XCTAssertEqual(spy.writes, 0, "nothing to heal on a miss")
+        XCTAssertEqual(spy.writes, 0)
     }
 
     func testSetWritesThroughAndFeedsTheCache() {
@@ -97,7 +102,56 @@ final class CachingCredentialStoreTests: XCTestCase {
     }
 }
 
-/// The window's deliberate first touch: any prompt a new binary will ever
+/// What saving a password does to its keychain item, over stand-ins for the
+/// three calls that change one. The item's list of allowed apps survives a
+/// change in place and is lost when the item is deleted.
+final class KeychainStoreWriteTests: XCTestCase {
+
+    private var calls: [String] = []
+    private var added: [String: Any] = [:]
+    private var updated: [String: Any] = [:]
+
+    private func store(updateReturns status: OSStatus) -> KeychainStore {
+        var writes = KeychainStore.Writes()
+        writes.update = { [unowned self] _, value in
+            calls.append("update")
+            updated = value as? [String: Any] ?? [:]
+            return status
+        }
+        writes.add = { [unowned self] item in
+            calls.append("add")
+            added = item as? [String: Any] ?? [:]
+            return errSecSuccess
+        }
+        writes.delete = { [unowned self] _ in
+            calls.append("delete")
+            return errSecSuccess
+        }
+        return KeychainStore(writes: writes)
+    }
+
+    func testASavedPasswordIsChangedInPlace() {
+        store(updateReturns: errSecSuccess).set("new", service: "S", account: "a")
+        XCTAssertEqual(calls, ["update"], "deleting the item would lose who may read it")
+        XCTAssertEqual(updated[kSecValueData as String] as? Data, Data("new".utf8))
+    }
+
+    func testAFirstPasswordIsAdded() {
+        store(updateReturns: errSecItemNotFound).set("new", service: "S", account: "a")
+        XCTAssertEqual(calls, ["update", "add"])
+        XCTAssertEqual(added[kSecAttrService as String] as? String, "S")
+        XCTAssertEqual(added[kSecAttrAccount as String] as? String, "a")
+        XCTAssertEqual(added[kSecValueData as String] as? Data, Data("new".utf8))
+    }
+
+    func testAnItemThisCopyMayNotChangeIsReplaced() {
+        store(updateReturns: errSecAuthFailed).set("new", service: "S", account: "a")
+        XCTAssertEqual(calls, ["update", "delete", "add"])
+        XCTAssertEqual(added[kSecValueData as String] as? Data, Data("new".utf8))
+    }
+}
+
+/// The window's deliberate first touch: any prompt a copy of the app will
 /// raise happens at window-open, never mid-pileup.
 final class CallbookPrewarmTests: XCTestCase {
 

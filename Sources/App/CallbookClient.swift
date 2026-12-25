@@ -81,8 +81,8 @@ final class CallbookClient {
     }
 
     /// Touch the enabled services' credentials once, at a deliberate moment
-    /// (window open). If the keychain is going to ask at all — a new binary
-    /// under ad-hoc signing — it asks now, before the first pileup; the
+    /// (window open). If the keychain is going to ask at all — a copy it has
+    /// not been told to allow — it asks now, before the first pileup; the
     /// caching store then keeps every later login off the keychain for the
     /// rest of the run.
     func prewarmCredentials() {
