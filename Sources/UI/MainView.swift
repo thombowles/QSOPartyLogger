@@ -1055,7 +1055,7 @@ struct MainView: View {
                              document.signOn(call)
                              teamLink.operatorChanged(in: document)
                          },
-                         adopt: { document.adopt($0, undoManager: undoManager) })
+                         adopt: { adoptTeamSetup($0) })
             }
 
             Menu {
@@ -2398,6 +2398,51 @@ struct MainView: View {
     }
 
     private var nsDocument: NSDocument? { hostWindow?.windowController?.document as? NSDocument }
+
+    /// Take a teammate's Contest Setup, and name the file for what it now
+    /// holds: a KSQP log in a file called WFD is found by nobody. A name the
+    /// operator chose stays.
+    private func adoptTeamSetup(_ setup: TeamSetup) {
+        let old = defaultFileName
+        document.adopt(setup, undoManager: undoManager)
+        guard let nsDocument, let url = nsDocument.fileURL, !document.isChangingFile,
+              let name = LogDocument.fileName(
+                url.deletingPathExtension().lastPathComponent, from: old, to: defaultFileName) else { return }
+        // A teammate on the same iCloud Drive has that name already.
+        let folder = url.deletingLastPathComponent()
+        var new = folder.appendingPathComponent(name).appendingPathExtension("qplog")
+        for suffix in [" (\(settings.teamIdentity.stationName))"] + (2...99).map({ " \($0)" })
+        where FileManager.default.fileExists(atPath: new.path(percentEncoded: false)) {
+            new = folder.appendingPathComponent(name + suffix.replacingOccurrences(of: "/", with: "-"))
+                .appendingPathExtension("qplog")
+        }
+        document.isChangingFile = true
+        nsDocument.move(to: new) { error in
+            Task { @MainActor in
+                document.isChangingFile = false
+                if let error {
+                    Self.linkerLog.error("rename after joining failed — \(error.localizedDescription, privacy: .public)")
+                    copyNotice = "The file could not be renamed to “\(name)”. File ▸ Rename does it"
+                } else {
+                    document.knownFileURL = new
+                    copyNotice = "This log’s file is now \(new.lastPathComponent)"
+                }
+                teamLink.identityChanged()
+                // The new Setup, and whatever changed while the file did.
+                keepBackgroundChange(kind: "team change", contact: "The team’s Contest Setup")
+            }
+        }
+    }
+
+    private var defaultFileName: String {
+        LogDocument.defaultDisplayName(
+            partyID: document.log.partyID,
+            callsign: document.log.station.callsign,
+            activatedParks: document.log.myPotaRefs,
+            potaProgram: ContestCatalog.contest(id: document.log.partyID)?.potaProgram == true,
+            eventName: document.log.eventName
+        ).replacingOccurrences(of: "/", with: "-")
+    }
 
     /// A teammate has this log's file open too — one iCloud Drive, two Macs.
     /// Go on in a file of this Mac's own, beside it, and leave theirs alone.

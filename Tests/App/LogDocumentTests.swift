@@ -955,4 +955,22 @@ final class LogDocumentTests: XCTestCase {
                           partyID: "ksqp", undoManager: nil)
         XCTAssertEqual(AppSettings.shared.lastStationProfile, station)
     }
+
+    // MARK: The file's name after joining a team
+
+    /// Tom, 2026-12-25: a log that took a teammate's contest kept the name of
+    /// the contest it was made for.
+    func testAFileIsRenamedForTheContestItNowHolds() {
+        let old = "2026-12-25 WFD KE5CW", new = "2026-12-25 KSQP W5XYZ"
+        func name(_ current: String) -> String? { LogDocument.fileName(current, from: old, to: new) }
+        XCTAssertEqual(name("2026-12-25 WFD KE5CW"), new)
+        XCTAssertEqual(name("2026-12-24 WFD KE5CW"), "2026-12-24 KSQP W5XYZ", "made the day before")
+        XCTAssertEqual(name("2026-12-25 WFD KE5CW 2"), new)
+        XCTAssertEqual(name("2026-12-25 WFD KE5CW (RUN-1)"), new)
+        XCTAssertNil(name("Field Day at the lake"), "the operator's own name")
+        XCTAssertNil(name("2026-12-25 WFD KE5CW at the lake"))
+        XCTAssertNil(name("2026-12-25 WFD KE5CWX"))
+        XCTAssertNil(LogDocument.fileName(old, from: old, to: old))
+        XCTAssertEqual(LogDocument.fileName("2026-12-25-KE5CW@US-1234", from: "2026-12-25-KE5CW@US-1234", to: new), new)
+    }
 }

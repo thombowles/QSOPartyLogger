@@ -418,6 +418,20 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         log.usedSpots = true
     }
 
+    /// What a log's file should be called once its Contest Setup has gone from
+    /// one whose default name was `old` to one with `new` — or nil to leave it:
+    /// the operator named it themselves, or nothing in the name changed. The
+    /// date the file was made under stays.
+    nonisolated static func fileName(_ current: String, from old: String, to new: String) -> String? {
+        let date = current.prefix(10)
+        guard date.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return nil }
+        let was = old.dropFirst(10), now = new.dropFirst(10), rest = current.dropFirst(10)
+        guard was != now, rest.hasPrefix(was) else { return nil }
+        // "… 2", or "… (RUN-1)": the app's own ways of telling copies apart.
+        guard rest.dropFirst(was.count).wholeMatch(of: /( \d+)?( \(.+\))?( \d+)?/) != nil else { return nil }
+        return "\(date)\(now)"
+    }
+
     /// "2026-07-25 ALQP KE5CW" — default display name for unsaved logs. A
     /// POTA *activation* is named the way its submission file is —
     /// "2026-07-25-KE5CW@US-1234", the first park naming the outing

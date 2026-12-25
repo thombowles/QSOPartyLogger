@@ -471,7 +471,9 @@ the next serial number are the team's.
 
 - **Joining with a new log**: choose *Join a Team…* in Contest Setup. The log
   takes the team's Contest Setup by itself; your name, email and address stay
-  your own. Setting up a new multi-operator entry opens the Team pane when you
+  your own. A log with no contacts that is in another contest has a button to
+  join instead, and its file is renamed to match, unless you named it yourself.
+  Setting up a new multi-operator entry opens the Team pane when you
   save, and the operator popover (⌃O) has a link to it.
 - **On Tailscale, another VPN, or Wi-Fi that keeps devices apart**, Macs cannot
   find each other: discovery is multicast, which those do not carry. *Copy
@@ -3177,7 +3179,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5754 unit tests**, none of which need hardware, a network or a microphone —
+**5755 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
