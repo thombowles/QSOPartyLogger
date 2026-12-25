@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>QSO Party Logger</string>
+	<string>QSOPartyLogger</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -35,6 +35,8 @@
 	<string>1.14.1</string>
 	<key>CFBundleVersion</key>
 	<string>16</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>NSAppTransportSecurity</key>
@@ -53,7 +55,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Tom Bowles, KE5CW</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>QSO Party Logger connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, and talks to WSJT-X on this Mac.</string>
+	<string>KE5CW Contest Logger connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, and talks to WSJT-X on this Mac.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Your location fills in your Maidenhead grid square and finds the POTA parks nearest you.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -1,4 +1,4 @@
-# QSO Party Logger
+# KE5CW Contest Logger
 
 A Mac-native contest logger for state QSO parties. It knows every party's own
 rules — counties, points, multipliers, bonus stations — so the score in the
@@ -14,6 +14,10 @@ Everything is reachable from the keyboard: logging, QSY, mode changes, messages
 and spot-hopping all happen without leaving the entry field.
 
 Requires macOS 15 or later. SwiftUI, Swift 6. Built for KE5CW.
+
+This was QSO Party Logger until December 2026. Only the name changed: an
+installed copy updates in place, and your logs, settings and folders are where
+they were, under the old name (`QSOPartyLogger`).
 
 ---
 
@@ -3084,7 +3088,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5695 unit tests**, none of which need hardware, a network or a microphone —
+**5699 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -3157,7 +3161,7 @@ Tools/release.sh notes.md
 ```
 
 It builds the version `project.yml` states, signs it, and writes two files:
-`QSOPartyLogger.dmg` and `appcast.xml`, the signed feed installed copies read.
+`KE5CW-Contest-Logger.dmg` and `appcast.xml`, the signed feed installed copies read.
 It publishes nothing. **Both files go on every GitHub release**: a latest
 release without `appcast.xml` stops every installed copy from finding updates.
 `CURRENT_PROJECT_VERSION` must go up each time — it is what the updater
@@ -3172,6 +3176,17 @@ compares.
   stops; `ADHOC=1` asks for an ad-hoc signature instead.
 - Every other build, `Tools/make-dmg.sh`'s included, has no feed and never
   updates itself.
+
+**The name.** People see KE5CW Contest Logger, from
+`Resources/Localized/en.lproj/InfoPlist.strings`. The app's file is still
+`QSOPartyLogger.app`: Sparkle installs an update over the copy already there and
+never renames it, so a renamed file would leave everyone who updates with the
+old name in Finder and the Dock. The bundle identifier, the update key, the
+`.qplog` type, `Application Support/QSOPartyLogger`, the keychain items, and
+what the app calls itself to other programs and websites all stay too, because
+something already saved or published is found by each. Exported files name KE5CW
+Contest Logger as what wrote them; ADIF's `programid` stays `QSOPartyLogger`,
+because the `app_qsopartylogger_…` fields are named after it.
 
 The updater is [Sparkle](https://sparkle-project.org) 2.11.0, the app's one
 third-party package, pinned in `project.yml`.

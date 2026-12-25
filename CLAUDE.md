@@ -1,4 +1,4 @@
-# QSO Party Logger
+# KE5CW Contest Logger
 
 Mac-native QSO Party contest logger. SwiftUI, macOS 15+, Swift 6. Built for KE5CW.
 

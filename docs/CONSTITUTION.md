@@ -1,4 +1,4 @@
-# QSO Party Logger — Constitution
+# KE5CW Contest Logger — Constitution
 
 Governing law for two recurring jobs in this repository: **adding a radio** and
 **adding or updating a QSO party**. It binds every session that does either —

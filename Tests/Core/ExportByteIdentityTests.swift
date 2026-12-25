@@ -5,7 +5,9 @@ import XCTest
 /// Cabrillo and ADIF for the fixture logs are pinned byte-for-byte in
 /// `Tests/Fixtures/Exports`, recorded from the exporters as they were before
 /// the engine switch. Re-record only with `TEST_RUNNER_QPL_RECORD_EXPORTS=1`,
-/// and only when a sponsor's own template says the bytes should change.
+/// and only when a sponsor's own template says the bytes should change. The one
+/// exception is the app's name, which Tom changed on 2026-12-25: one line in
+/// each file, and nothing else.
 final class ExportByteIdentityTests: XCTestCase {
     /// Where the recording test writes: the sandboxed test host cannot touch
     /// the source tree, so the files land in its container's temp folder
