@@ -3184,8 +3184,9 @@ never renames it, so a renamed file would leave everyone who updates with the
 old name in Finder and the Dock. The bundle identifier, the update key, the
 `.qplog` type, `Application Support/QSOPartyLogger`, the keychain items, and
 what the app calls itself to other programs and websites all stay too, because
-something already saved or published is found by each. So do the program names
-written into Cabrillo and ADIF files.
+something already saved or published is found by each. Exported files name KE5CW
+Contest Logger as what wrote them; ADIF's `programid` stays `QSOPartyLogger`,
+because the `app_qsopartylogger_…` fields are named after it.
 
 The updater is [Sparkle](https://sparkle-project.org) 2.11.0, the app's one
 third-party package, pinned in `project.yml`.

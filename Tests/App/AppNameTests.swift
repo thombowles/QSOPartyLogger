@@ -20,9 +20,10 @@ final class AppNameTests: XCTestCase {
         XCTAssertEqual(plain?["LSHasLocalizedDisplayName"] as? Bool, true)
     }
 
-    /// Settings, the sandbox container and the updater all go by this one.
-    func testTheIdentityDidNotChange() {
-        XCTAssertEqual(Bundle.main.bundleIdentifier, "org.b5n.QSOPartyLogger")
+    /// Settings, the sandbox container and the updater all go by this one. A
+    /// prefix, because a test run beside an open copy adds its own ending.
+    func testTheIdentityDidNotChange() throws {
+        XCTAssertTrue(try XCTUnwrap(Bundle.main.bundleIdentifier).hasPrefix("org.b5n.QSOPartyLogger"))
     }
 
     func testSavedLogsStillBelongToTheApp() throws {
