@@ -80,7 +80,7 @@ targets:
         CFBundleVersion: "15"
         LSMinimumSystemVersion: "15.0"
         NSHumanReadableCopyright: "© 2026 Tom Bowles, KE5CW"
-        NSLocalNetworkUsageDescription: "QSO Party Logger connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, shares a log with your team's other Macs when you ask it to, and talks to WSJT-X on this Mac."
+        NSLocalNetworkUsageDescription: "Connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, keeps one log with the other stations when you join a multi-op network, and talks to WSJT-X on this Mac."
         # The team link's service (`BonjourTeamTransport`): macOS refuses to
         # look for one that is not named here.
         NSBonjourServices:

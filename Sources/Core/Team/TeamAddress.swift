@@ -38,6 +38,17 @@ struct TeamAddress: Equatable, Sendable {
     static func list(_ text: String) -> [String] {
         text.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace }).map(String.init)
     }
+
+    /// The field after its entry `index` was retyped as `typed`: emptied takes
+    /// it out, several put several in, and an index past the end adds. Each
+    /// address is kept once.
+    static func list(_ text: String, replacing index: Int, with typed: String) -> String {
+        var all = list(text)
+        let new = list(typed)
+        if all.indices.contains(index) { all.replaceSubrange(index...index, with: new) } else { all += new }
+        var seen = Set<String>()
+        return all.filter { seen.insert($0.lowercased()).inserted }.joined(separator: " ")
+    }
 }
 
 /// What one Mac sends another to bring it in: the team code and an address,

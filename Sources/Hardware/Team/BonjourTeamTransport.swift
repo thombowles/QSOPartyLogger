@@ -350,7 +350,10 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
 
     private static func advice(_ error: NWError) -> String {
         if case .dns(let code) = error, code == DNSServiceErrorType(kDNSServiceErr_PolicyDenied) {
-            return "macOS is blocking the local network. Allow QSO Party Logger in System Settings → Privacy & Security → Local Network."
+            // As System Settings lists it, whatever this build is called.
+            let key = "CFBundleDisplayName"
+            let name = (Bundle.main.localizedInfoDictionary?[key] ?? Bundle.main.infoDictionary?[key]) as? String
+            return "macOS is blocking the local network. Allow \(name ?? "this app") in System Settings → Privacy & Security → Local Network."
         }
         return "Waiting for the network: \(error.localizedDescription)"
     }

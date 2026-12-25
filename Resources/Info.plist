@@ -57,7 +57,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Tom Bowles, KE5CW</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>QSO Party Logger connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, shares a log with your team's other Macs when you ask it to, and talks to WSJT-X on this Mac.</string>
+	<string>Connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, keeps one log with the other stations when you join a multi-op network, and talks to WSJT-X on this Mac.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Your location fills in your Maidenhead grid square and finds the POTA parks nearest you.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

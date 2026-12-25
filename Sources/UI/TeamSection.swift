@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The team, at the top of the sidebar while this log is shared: where every
+/// The network, at the top of the sidebar while this log is on it: where every
 /// station is, who is on it, and whether its log matches this one. N1MM puts
 /// this in a window of its own; here it is always in sight, and it reads the
 /// link itself so a heartbeat redraws this and nothing else.
@@ -9,17 +9,22 @@ struct TeamSection: View {
     let currentBand: Band?
     let currentModeClass: ModeClass?
 
+    /// More stations than this, and one with nothing to report takes one line,
+    /// so a big team does not push the score off the screen.
+    private static let roomy = 4
+
     private var missing: Int { link.peers.count { $0.lostAt != nil } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("TEAM").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                Text("MULTI-OP NETWORK").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                 Spacer()
                 Text(summary).font(.caption).foregroundStyle(needsLook ? .orange : .secondary)
             }
             ForEach(link.peers) { peer in
-                TeamPeerRow(peer: peer, isOnMyBand: isOnMyBand(peer), forget: { link.forget(peer) })
+                TeamPeerRow(peer: peer, isOnMyBand: isOnMyBand(peer),
+                            isCompact: link.peers.count > Self.roomy, forget: { link.forget(peer) })
             }
         }
     }
@@ -49,6 +54,7 @@ struct TeamSection: View {
 struct TeamPeerRow: View {
     let peer: TeamLink.Peer
     var isOnMyBand = false
+    var isCompact = false
     var forget: () -> Void = {}
 
     var body: some View {
@@ -60,6 +66,11 @@ struct TeamPeerRow: View {
                     Text(call).monospaced().foregroundStyle(Color.accentColor)
                 }
                 Spacer(minLength: 4)
+                if isOneLine {
+                    Text([peer.status?.band, peer.status?.mode].compactMap(\.self).joined(separator: " "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .help(detail)
+                }
                 if peer.lostAt != nil {
                     Button("Dismiss", systemImage: "xmark.circle.fill", action: forget)
                         .labelStyle(.iconOnly)
@@ -73,11 +84,13 @@ struct TeamPeerRow: View {
                 }
             }
             .font(.callout)
-            Text(detail)
-                .font(.caption)
-                .foregroundStyle(isPlain ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 22)
+            if !isOneLine {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(isPlain ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 22)
+            }
         }
         .accessibilityElement(children: .contain)
     }
@@ -91,6 +104,8 @@ struct TeamPeerRow: View {
     private var tint: Color {
         peer.lostAt != nil || peer.problem != nil ? .orange : peer.isInStep ? .green : .secondary
     }
+
+    private var isOneLine: Bool { isCompact && isPlain }
 
     private var isPlain: Bool { !peer.needsLook && !isOnMyBand }
 

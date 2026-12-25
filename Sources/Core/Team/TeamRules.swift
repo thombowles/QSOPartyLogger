@@ -11,8 +11,8 @@ enum TeamCompatibility {
     static func refusal(mine: TeamHello, theirs: TeamHello) -> String? {
         if mine.version != theirs.version {
             return theirs.version > mine.version
-                ? "runs a newer QSO Party Logger (\(theirs.appVersion)) — update this Mac"
-                : "runs an older QSO Party Logger (\(theirs.appVersion)) — update that Mac"
+                ? "runs a newer version of the app (\(theirs.appVersion)) — update this Mac"
+                : "runs an older version of the app (\(theirs.appVersion)) — update that Mac"
         }
         if mine.contestID != theirs.contestID {
             return "is in \(theirs.contestName), not \(mine.contestName)"

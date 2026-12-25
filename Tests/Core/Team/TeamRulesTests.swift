@@ -42,6 +42,15 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertEqual(TeamAddress.list("a, b;c  d:9"), ["a", "b", "c", "d:9"])
     }
 
+    func testSeveralAddressesAreEditedOneRowAtATime() {
+        XCTAssertEqual(TeamAddress.list("", replacing: 0, with: "10.0.0.1"), "10.0.0.1")
+        XCTAssertEqual(TeamAddress.list("10.0.0.1", replacing: 1, with: "tent, 10.0.0.3:9"), "10.0.0.1 tent 10.0.0.3:9")
+        XCTAssertEqual(TeamAddress.list("a b c", replacing: 1, with: "d"), "a d c")
+        XCTAssertEqual(TeamAddress.list("a b c", replacing: 1, with: " "), "a c")
+        XCTAssertEqual(TeamAddress.list("a b", replacing: .max, with: "B"), "a b", "there already")
+        XCTAssertEqual(TeamAddress.list("a, b", replacing: 9, with: ""), "a b")
+    }
+
     func testAnInvitationIsPastedWhereTheCodeIsTyped() {
         let text = TeamInvitation.text(code: "7kqmr4tx", address: "100.101.102.103")
         XCTAssertEqual(text, "7KQM-R4TX@100.101.102.103")

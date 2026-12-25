@@ -319,6 +319,31 @@ final class EntryFlowTests: XCTestCase {
         XCTAssertTrue(doc.log.qsos.isEmpty)
     }
 
+    /// On a multi-op network a contact waits for an operator (Tom,
+    /// 2026-12-25). It stays in the row, and nothing is keyed for it.
+    func testAContactOnANetworkWaitsForAnOperator() throws {
+        let doc = cqpDocument()
+        let flow = EntryFlow(document: doc)
+        flow.needsOperator = { doc.operatorOnDuty == nil }
+        flow.entry.call = "W6ABC"
+        flow.revalidate(context())
+        XCTAssertNotEqual(flow.returnPressed(context(), undoManager: nil), .needsOperator,
+                          "calling him, or half a contact, asks nothing")
+        readyToLog(flow)
+        XCTAssertEqual(flow.returnPressed(context(), undoManager: nil), .needsOperator)
+        XCTAssertEqual(flow.logContact(context(), undoManager: nil), .needsOperator)
+        XCTAssertTrue(doc.log.qsos.isEmpty)
+        XCTAssertEqual(flow.entry.callNormalized, "W6ABC")
+        XCTAssertEqual(flow.entry.exchange, "SCLA")
+
+        doc.signOn("W0BH")
+        guard case .logged(let rows, .cw) = flow.returnPressed(context(), undoManager: nil) else {
+            return XCTFail("signed on, the same Return logs it")
+        }
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(doc.log.qsos.first?.operatorCall, "W0BH")
+    }
+
     /// An empty F-key slot keys nothing rather than an empty transmission.
     func testAnEmptySlotKeysNothing() {
         let doc = cqpDocument(mode: .searchPounce)

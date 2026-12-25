@@ -132,6 +132,10 @@ struct MainView: View {
     @State private var teamLink = TeamLink.shared
     @State private var showTeamPopover = false
     @State private var showOperatorPopover = false
+    /// A contact that waits for somebody to sign on, and the field its Return
+    /// was pressed in.
+    @State private var waitingCall: String?
+    @State private var waitingField: EntryBar.Field?
     @State private var potaSpotClient = PotaSpotClient()
     /// Fans one confirmed spot out to every ticked network and keeps the
     /// receipt. Its transports are wired in `onAppear`, once the clients
@@ -1043,11 +1047,11 @@ struct MainView: View {
             Button {
                 showTeamPopover.toggle()
             } label: {
-                Label("Team", systemImage: teamLink.isSharing(document) ? "person.3.fill" : "person.3")
+                Label("Multi-Op Network", systemImage: teamLink.isSharing(document) ? "person.3.fill" : "person.3")
                     .foregroundStyle(teamTint)
             }
             .keyboardShortcut("n", modifiers: [.command, .option])
-            .help("Team log — keep this log in step with the team's other Macs (⌥⌘N)")
+            .help("Multi-op network — keep one log with the other stations (⌥⌘N)")
             .shortcutHint("⌥⌘N")
             .popover(isPresented: $showTeamPopover) {
                 TeamPane(document: document, link: teamLink, setSharing: setTeamSharing,
@@ -1408,6 +1412,9 @@ struct MainView: View {
         // Once a window this one replaces has let go of the link: it goes
         // after this one has come (`QSOPartyLoggerApp`, a file reloaded).
         DispatchQueue.main.async { rejoinTeam() }
+        flow.needsOperator = { [weak document] in
+            document.map { TeamLink.shared.isSharing($0) && $0.operatorOnDuty == nil } ?? false
+        }
         AppUpdater.shared.start()
         LogLinker.shared.register(
             document,
@@ -1809,6 +1816,10 @@ struct MainView: View {
             transmit(transmission)
         case .needsSetup:
             showSetup = true
+        case .needsOperator:
+            waitingField = focusedField
+            waitingCall = entry.callNormalized
+            showOperatorPopover = true
         case .nothing:
             break
         }
@@ -2292,7 +2303,9 @@ struct MainView: View {
         Group {
             if showsOperators {
                 // An event log always names its operator, in Contest Setup.
-                OperatorBadge(call: document.operatorOnDuty ?? (isEventLog ? unsignedOperator : nil),
+                OperatorBadge(call: document.operatorOnDuty
+                                  ?? (isEventLog && !teamLink.isSharing(document) ? unsignedOperator : nil),
+                              isRequired: teamLink.isSharing(document),
                               action: { showOperatorPopover = true })
             } else {
                 Color.clear.frame(width: 0, height: 0)
@@ -2313,21 +2326,33 @@ struct MainView: View {
                 roster: OperatorSignOn.listed(document.log.station.operators)
                     + teamLink.peers.compactMap(\.status?.operatorCall).filter { !$0.isEmpty },
                 signOn: signOn,
+                isRequired: teamLink.isSharing(document),
+                waiting: waitingCall,
                 openTeam: teamLink.isSharing(document) ? nil : {
                     showOperatorPopover = false
                     // One popover at a time: after this one is gone.
                     DispatchQueue.main.async { showTeamPopover = true }
                 })
         }
+        .onChange(of: showOperatorPopover) { if !showOperatorPopover { waitingCall = nil } }
     }
 
     private func signOn(_ call: String?) {
         document.signOn(call)
         teamLink.operatorChanged(in: document)
+        // Back to where Return was pressed: from the call field it would call
+        // the station again instead of logging it.
+        let waiting = call == nil ? nil : waitingCall
+        focusedField = waiting == nil ? .call : waitingField ?? .call
         showOperatorPopover = false
-        focusedField = .call
-        copyNotice = call.map { "\($0) is operating — contacts logged here from now on are theirs" }
-            ?? "Signed off — contacts are credited to \(unsignedOperator)"
+        copyNotice = if let call {
+            waiting.map { "\(call) is operating — press Return again to log \($0)" }
+                ?? "\(call) is operating — contacts logged here from now on are theirs"
+        } else if teamLink.isSharing(document) {
+            "Signed off — the next operator signs on before logging (⌃O)"
+        } else {
+            "Signed off — contacts are credited to \(unsignedOperator)"
+        }
     }
 
     // MARK: Team
@@ -2347,7 +2372,9 @@ struct MainView: View {
             teamLink.unshare(document)
             return nil
         }
-        return teamLink.share(document, host: teamHost, takingOver: true)
+        let refusal = teamLink.share(document, host: teamHost, takingOver: true)
+        if refusal == nil { renameForContest() }
+        return refusal
     }
 
     /// A log shared when it was last open rejoins by itself while its contest
@@ -2357,7 +2384,9 @@ struct MainView: View {
               TeamResume.isAutomatic(lastContact: document.log.qsos.map(\.timestampUTC).max(), now: Date())
         else { return }
         if let refusal = teamLink.share(document, host: teamHost) {
-            copyNotice = "Not shared with the team — \(refusal)"
+            copyNotice = "Not on the multi-op network — \(refusal)"
+        } else {
+            renameForContest()
         }
     }
 
@@ -2387,9 +2416,25 @@ struct MainView: View {
     private func adoptTeamSetup(_ setup: TeamSetup) {
         let old = defaultFileName
         document.adopt(setup, undoManager: undoManager)
-        guard let nsDocument, let url = nsDocument.fileURL, !document.isChangingFile,
+        renameForContest(from: old)
+    }
+
+    /// Give the file the name of the contest it holds, where the name it has
+    /// is the app's own. Each outcome is logged: why a file kept its name is
+    /// otherwise anybody's guess.
+    private func renameForContest(from old: String? = nil) {
+        guard let nsDocument, let url = nsDocument.fileURL else {
+            Self.linkerLog.notice("rename: no file yet")
+            return
+        }
+        let ids = Set(ContestCatalog.all().map { $0.id.lowercased() })
+        guard !document.isChangingFile,
               let name = LogDocument.fileName(
-                url.deletingPathExtension().lastPathComponent, from: old, to: defaultFileName) else { return }
+                url.deletingPathExtension().lastPathComponent, from: old ?? defaultFileName, to: defaultFileName,
+                contestIDs: ids) else {
+            Self.linkerLog.notice("rename: the name stays; already moving \(document.isChangingFile, privacy: .public)")
+            return
+        }
         // A teammate on the same iCloud Drive has that name already.
         let folder = url.deletingLastPathComponent()
         var new = folder.appendingPathComponent(name).appendingPathExtension("qplog")
@@ -2413,21 +2458,38 @@ struct MainView: View {
 
     private func moveFile(to new: URL, failure: String) {
         guard let nsDocument else { return }
-        document.isChangingFile = true
+        beginChangingFile()
+        Self.linkerLog.notice("moving the file")
         nsDocument.move(to: new) { error in
             Task { @MainActor in
-                document.isChangingFile = false
+                document.fileChange = nil
                 if let error {
                     Self.linkerLog.error("moving the file failed — \(error.localizedDescription, privacy: .public)")
                     copyNotice = failure
                 } else {
                     document.knownFileURL = new
+                    Self.linkerLog.notice("moved the file; the window has it: \(nsDocument.fileURL == new, privacy: .public)")
                     copyNotice = "This log is now \(new.lastPathComponent), in \(new.deletingLastPathComponent().lastPathComponent)"
                 }
                 teamLink.identityChanged()
                 // Whatever changed while the file did.
                 keepBackgroundChange(kind: "moved log", contact: "The latest change")
             }
+        }
+    }
+
+    /// Saves wait while the file is changing: one to the old place would bring
+    /// the old name back (seen in a test app, 2026-12-25). But not for ever.
+    /// A change that never reports back must not leave the log unsaved.
+    private func beginChangingFile() {
+        let change = UUID()
+        document.fileChange = change
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(10))
+            guard document.fileChange == change else { return }
+            document.fileChange = nil
+            Self.linkerLog.error("changing the file took over 10 seconds; saving again")
+            keepBackgroundChange(kind: "log whose file was changing", contact: "The latest change")
         }
     }
 
@@ -2450,10 +2512,10 @@ struct MainView: View {
             copyNotice = "\(peer) has this same file open. Use File ▸ Save As on this Mac, so each has its own"
             return
         }
-        document.isChangingFile = true
+        beginChangingFile()
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveAsOperation) { error in
             Task { @MainActor in
-                document.isChangingFile = false
+                document.fileChange = nil
                 if let error {
                     Self.linkerLog.error("own file: save failed — \(error.localizedDescription, privacy: .public)")
                     copyNotice = "\(peer) has this same file open. Use File ▸ Save As on this Mac, so each has its own"
@@ -2893,6 +2955,10 @@ struct MainView: View {
     /// undo manager may not be there to mark the document edited.
     private func keepDigitalContact() {
         keepBackgroundChange(kind: "WSJT-X contact", contact: "A contact WSJT-X logged into this log")
+        // Made and over with, so it is kept, but somebody has to claim it.
+        if flow.needsOperator() {
+            copyNotice = "WSJT-X logged a contact with nobody signed on. Sign on (⌃O), and set its Operator with Edit Contact"
+        }
     }
 
     private func keepBackgroundChange(kind: String, contact: String) {

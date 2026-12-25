@@ -108,6 +108,9 @@ final class TeamLink {
     private(set) var otherCodes: [String: Date] = [:]
     /// Typed addresses where nothing answers, and when last tried.
     private(set) var unanswered: [String: Date] = [:]
+    /// Which station answered at an address, whichever connection to it was
+    /// kept in the end.
+    private(set) var stationAt: [String: String] = [:]
     /// Where this Mac listens, once it does.
     private(set) var port: UInt16?
 
@@ -167,9 +170,9 @@ final class TeamLink {
     /// shared stops. A log rejoining by itself does not push one out.
     @discardableResult
     func share(_ document: LogDocument, host: Host, takingOver: Bool = false) -> String? {
-        if isTaken(from: document), !takingOver { return "Another open log is shared." }
+        if isTaken(from: document), !takingOver { return "Another open log is on the network." }
         let me = identity()
-        guard TeamCode.isUsable(me.teamCode) else { return "Type the team code first, or make a new one." }
+        guard TeamCode.isUsable(me.teamCode) else { return "Type the network code first, or make a new one." }
         // An empty log may join first and take a teammate's Setup.
         if document.log.station.callsign.trimmingCharacters(in: .whitespaces).isEmpty, !document.log.qsos.isEmpty {
             return "This log has no callsign yet. Set it in Contest Setup."
@@ -253,6 +256,7 @@ final class TeamLink {
         otherCodes = [:]
         unanswered = [:]
         introduced = [:]
+        stationAt = [:]
         port = nil
         refreshPeers()
         Self.log.notice("sharing stopped")
@@ -298,12 +302,13 @@ final class TeamLink {
         otherCodes = [:]
         unanswered = [:]
         introduced = [:]
+        stationAt = [:]
         port = nil
         trouble = nil
         refreshPeers()
         let configuration = configuration()
         guard TeamCode.isUsable(configuration.teamCode) else {
-            trouble = "The team code is too short."
+            trouble = "The network code is too short."
             return
         }
         let transport = makeTransport()
@@ -436,6 +441,9 @@ final class TeamLink {
     private func handle(_ message: TeamMessage, from id: TeamConnectionID) {
         switch message {
         case .hello(let hello):
+            if let address = connections[id]?.address, stationAt[address] != hello.stationID {
+                stationAt[address] = hello.stationID
+            }
             guard hello.stationID != identity().stationID else {
                 drop(id, isDuplicate: true)
                 return
@@ -528,6 +536,21 @@ final class TeamLink {
     var ownAddresses: [String] {
         guard let port else { return [] }
         return localAddresses().map { TeamAddress(host: $0, port: port).text }
+    }
+
+    /// What came of an address typed by hand, for its row in the pane.
+    enum Reach: Equatable {
+        case trying, silent, thisMac
+        case station(String)
+    }
+
+    func reach(_ address: String) -> Reach {
+        guard let id = stationAt[address] else { return unanswered[address] == nil ? .trying : .silent }
+        if id == identity().stationID { return .thisMac }
+        guard let peer = peers.first(where: { $0.id == id }), peer.lostAt == nil else {
+            return unanswered[address] == nil ? .trying : .silent
+        }
+        return .station(peer.name)
     }
 
     /// The team code with an address of this Mac, to paste on another.

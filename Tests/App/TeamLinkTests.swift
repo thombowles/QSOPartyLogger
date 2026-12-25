@@ -403,6 +403,67 @@ final class TeamLinkTests: XCTestCase {
         XCTAssertTrue(a.link.unanswered.isEmpty)
     }
 
+    @MainActor
+    func testEachAddressSaysWhichStationAnswered() throws {
+        let hub = Hub(), clock = Clock()
+        hub.discovers = false
+        let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock)
+        a.share(); b.share()
+        let mine = try XCTUnwrap(a.transport)
+        XCTAssertEqual(a.link.reach("tent"), .trying)
+        mine.onEvent?(.unanswered(address: "attic"))
+        XCTAssertEqual(a.link.reach("attic"), .silent)
+        hub.connect(mine, try XCTUnwrap(b.transport), at: "tent")
+        XCTAssertEqual(a.link.reach("tent"), .station("Mac B"))
+        // A second way to the same station: one connection stays, both say so.
+        hub.connect(mine, try XCTUnwrap(b.transport), at: "10.0.0.B")
+        XCTAssertEqual(mine.links.count, 1)
+        XCTAssertEqual(a.link.reach("tent"), .station("Mac B"))
+        XCTAssertEqual(a.link.reach("10.0.0.B"), .station("Mac B"))
+        hub.cut(try XCTUnwrap(b.transport))
+        XCTAssertEqual(a.link.reach("tent"), .trying)
+    }
+
+    /// Tom, 2026-12-25: at least five stations, and more is better.
+    @MainActor
+    func testTwelveStationsKeepOneLog() throws {
+        let hub = Hub(), clock = Clock()
+        let all = (0..<12).map { Station(String(format: "%02d", $0), hub: hub, clock: clock) }
+        all.forEach { XCTAssertNil($0.share()) }
+        beat(all, hub: hub)
+        for station in all { XCTAssertEqual(station.link.peers.count, 11) }
+
+        func call(_ station: Int, _ n: Int) -> String { "K\(n)A" + String(UnicodeScalar(UInt8(65 + station))) }
+        for n in 0..<5 { for (i, station) in all.enumerated() { station.log(call(i, n)) } }
+        beat(all, hub: hub)
+        for station in all {
+            XCTAssertEqual(station.document.log.qsos.count, 60)
+            XCTAssertTrue(station.link.peers.allSatisfy(\.isInStep))
+        }
+
+        // Every operator types a call at once: twelve different numbers.
+        for _ in 0..<12 {
+            for station in all { _ = station.link.serial(logNext: 61, isInUse: false, in: station.document) }
+            beat(all, hub: hub, times: 1)
+        }
+        let numbers = all.map { $0.link.serial(logNext: 61, isInUse: true, in: $0.document) }
+        XCTAssertEqual(Set(numbers), Set((61..<73).map { $0 }))
+
+        // Three drop out, everyone goes on logging, and they come back.
+        let gone = Array(all.prefix(3))
+        gone.forEach { hub.cut($0.transport!) }
+        for (i, station) in all.enumerated() { station.log(call(i, 9)) }
+        XCTAssertEqual(all[5].document.log.qsos.count, 69)
+        XCTAssertEqual(all[5].link.peers.count { $0.lostAt != nil }, 3)
+        gone.forEach { hub.join($0.transport!) }
+        beat(all, hub: hub)
+        for station in all {
+            XCTAssertEqual(station.document.log.qsos.count, 72)
+            XCTAssertEqual(station.calls, all[0].calls)
+            XCTAssertTrue(station.link.peers.allSatisfy { $0.isInStep && $0.lostAt == nil })
+        }
+    }
+
     /// The team block goes into the file and comes back out of it.
     @MainActor
     func testASharedLogRemembersItWasShared() throws {

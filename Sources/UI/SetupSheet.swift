@@ -387,12 +387,12 @@ struct SetupSheet: View {
             Divider()
             HStack {
                 if let joinTeam {
-                    Button("Join a Team…") {
+                    Button("Join a Multi-Op Network…") {
                         closeSheet()
                         joinTeam()
                     }
                     .keyboardShortcut("n", modifiers: [.command, .option])
-                    .help("Another Mac here is already set up for this entry: take its setup and share its log (⌥⌘N)")
+                    .help("Another Mac is already set up for this entry: take its setup and keep one log with it (⌥⌘N)")
                 }
                 Spacer()
                 Button("Cancel") { closeSheet() }

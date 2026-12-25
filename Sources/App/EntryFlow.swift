@@ -389,6 +389,9 @@ final class EntryFlow {
         /// The exchange is valid but the station has no location: Contest Setup
         /// has never run.
         case needsSetup
+        /// The contact is complete, but this log is on a multi-op network and
+        /// nobody has signed on here to be credited with it.
+        case needsOperator
         case nothing
     }
 
@@ -443,6 +446,10 @@ final class EntryFlow {
     /// log's next number and whether a contact is under way (`TeamLink`). Nil
     /// for a log that is not shared, which numbers itself.
     @ObservationIgnored var teamSerial: (_ logNext: Int, _ isInUse: Bool) -> Int? = { _, _ in nil }
+
+    /// Whether a contact may not be logged until somebody signs on: true for a
+    /// log on a multi-op network with nobody at this key (Tom, 2026-12-25).
+    @ObservationIgnored var needsOperator: () -> Bool = { false }
 
     private var nextSerial: Int {
         let logNext = document.log.nextSerial
@@ -853,6 +860,9 @@ final class EntryFlow {
             ? document.log.myLocation.sentExchanges.filter { !$0.isEmpty }
             : EntryState.noLocation
         guard !myLocs.isEmpty else { return .needsSetup }
+        // Last, so it is asked only about a contact that would be logged, and
+        // before anything is resolved to go on the air for it.
+        guard !needsOperator() else { return .needsOperator }
 
         // One contact, one QSO number — every row of a county-line contact
         // carries the same pair. A blank sent field falls back to the log's next
@@ -939,6 +949,7 @@ final class EntryFlow {
         guard case .success(let theirParks) = PotaRef.parseList(PotaRef.expandShorthand(entry.theirParkTyped)) else {
             return .nothing
         }
+        guard !needsOperator() else { return .needsOperator }
         // Mine is the log's current Contest Setup value, stamped per row so
         // the record shows where the contact was actually made from — a
         // mid-outing rove affects later rows only.

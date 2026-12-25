@@ -973,4 +973,20 @@ final class LogDocumentTests: XCTestCase {
         XCTAssertNil(LogDocument.fileName(old, from: old, to: old))
         XCTAssertEqual(LogDocument.fileName("2026-12-25-KE5CW@US-1234", from: "2026-12-25-KE5CW@US-1234", to: new), new)
     }
+
+    /// A log that changed contest in a build that did not rename: nothing
+    /// changes now, but the name still says a contest the log does not hold.
+    func testAFileNamedForAContestItDoesNotHoldIsPutRight() {
+        let holds = "2026-12-25 SPECIALEVENT KE5CW"
+        func name(_ current: String) -> String? {
+            LogDocument.fileName(current, from: holds, to: holds, contestIDs: ["wfd", "ksqp", "specialevent"])
+        }
+        XCTAssertEqual(name("2026-12-25 WFD KE5CW"), holds)
+        XCTAssertEqual(name("2026-12-24 WFD KE5CW-P 2"), "2026-12-24 SPECIALEVENT KE5CW")
+        XCTAssertNil(name(holds))
+        XCTAssertNil(name("2026-12-25 SPECIALEVENT KE5CW 2"), "a copy, rightly named")
+        XCTAssertNil(name("2026-12-25 LAKE KE5CW"), "no contest of ours")
+        XCTAssertNil(name("2026-12-25 WFD notes"), "the operator's own name")
+        XCTAssertNil(name("2026-12-25 WFD KE5CW at the lake"))
+    }
 }

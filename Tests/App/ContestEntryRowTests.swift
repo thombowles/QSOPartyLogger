@@ -625,6 +625,20 @@ final class ContestEntryRowTests: XCTestCase {
         XCTAssertTrue(doc.log.qsos.isEmpty)
     }
 
+    /// The other path into the log asks for an operator too.
+    func testAContestRowOnANetworkWaitsForAnOperator() throws {
+        let (flow, doc) = flow(try sweepstakes(), side: "all", power: .low)
+        doc.log.sentExchange = ["check": ["71"], "section": ["NTX"]]
+        flow.needsOperator = { doc.operatorOnDuty == nil }
+        type(flow, call: "W1AW", ["prec": "A", "check": "38", "section": "CT"], number: "12")
+        XCTAssertEqual(flow.logContact(context(), undoManager: nil), .needsOperator)
+        XCTAssertTrue(doc.log.qsos.isEmpty)
+        XCTAssertEqual(flow.entry.callNormalized, "W1AW")
+        doc.signOn("W0BH")
+        guard case .logged = flow.logContact(context(), undoManager: nil) else { return XCTFail("not logged") }
+        XCTAssertEqual(doc.log.qsos.first?.operatorCall, "W0BH")
+    }
+
     func testNothingLogsUntilSetupHoldsWhatThisSideSends() throws {
         let (flow, doc) = flow(try sweepstakes(), side: "all", power: .low)
         XCTAssertEqual(flow.setupNotice,

@@ -5,11 +5,13 @@ import SwiftUI
 /// ⌃O, or `OPON` in the call field — N1MM's own two ways.
 struct OperatorBadge: View {
     let call: String?
+    /// Nothing can be logged here until somebody signs on.
+    var isRequired = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(call.map { "Op \($0)" } ?? "Sign on", systemImage: "person.wave.2.fill")
+            Label(call.map { "Op \($0)" } ?? (isRequired ? "Sign on to log" : "Sign on"), systemImage: "person.wave.2.fill")
                 .font(.callout.weight(.bold).monospaced())
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
@@ -18,6 +20,7 @@ struct OperatorBadge: View {
         }
         .buttonStyle(.plain)
         .help(call.map { "\($0) is operating — contacts logged here are credited to them. Click to change (⌃O, or type OPON)" }
+              ?? (isRequired ? "On a multi-op network each contact names its operator: sign on before you log (⌃O, or type OPON)" : nil)
               ?? "Nobody has signed on, so contacts are credited to the station's callsign (⌃O, or type OPON)")
         .accessibilityLabel(call.map { "Operator \($0)" } ?? "No operator signed on")
         .shortcutHint("⌃O")
@@ -35,7 +38,11 @@ struct OperatorPane: View {
     /// Others likely to sit down: Contest Setup's list, the team's operators.
     let roster: [String]
     let signOn: (String?) -> Void
-    /// On to the team's pane, while this log is not shared.
+    /// This log is on a multi-op network: nobody signed on, nothing logged.
+    var isRequired = false
+    /// The call of a contact waiting for somebody to sign on.
+    var waiting: String? = nil
+    /// On to the network's pane, while this log is not on it.
     var openTeam: (() -> Void)? = nil
 
     @State private var typed = ""
@@ -52,6 +59,13 @@ struct OperatorPane: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Who is operating?")
                 .font(.headline)
+            if let waiting {
+                Label("\(waiting) is not logged yet. On a multi-op network each contact names its operator.",
+                      systemImage: "person.fill.questionmark")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 uppercasingTextField("", text: $typed, prompt: Text("Your callsign"))
                     .font(.title3.monospaced())
@@ -98,13 +112,14 @@ struct OperatorPane: View {
             if let current {
                 Divider()
                 Button("Sign Off \(current)") { signOn(nil) }
-                    .help("Later contacts are credited to \(fallback)")
+                    .help(isRequired ? "Nothing can be logged here until the next operator signs on"
+                          : "Later contacts are credited to \(fallback)")
             }
             if let openTeam {
                 Divider()
-                Button("Share this log with other Macs…", action: openTeam)
+                Button("Join a multi-op network…", action: openTeam)
                     .buttonStyle(.link)
-                    .help("Team log (⌥⌘N) — you can sign on there too")
+                    .help("Keep one log with the other stations (⌥⌘N)")
             }
         }
         .padding(14)

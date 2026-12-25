@@ -60,7 +60,9 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
 
     /// The log is on its way to another file (`MainView.takeOwnFile`). A save
     /// begun now would go to the one being left; there is one afterwards.
-    @ObservationIgnored var isChangingFile = false
+    var isChangingFile: Bool { fileChange != nil }
+    /// Which change that is, so one that gives up waiting ends only its own.
+    @ObservationIgnored var fileChange: UUID?
 
     /// Where the operator's per-party message sets live between logs. Nil
     /// until the window wires the real store, so a document built in a test
@@ -422,13 +424,22 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     /// one whose default name was `old` to one with `new` — or nil to leave it:
     /// the operator named it themselves, or nothing in the name changed. The
     /// date the file was made under stays.
-    nonisolated static func fileName(_ current: String, from old: String, to new: String) -> String? {
+    ///
+    /// A name of the app's own that says another of `contestIDs` than the log
+    /// holds is put right too, whatever Setup was before: a log that changed
+    /// contest in a build that did not rename would otherwise keep it for good.
+    nonisolated static func fileName(_ current: String, from old: String, to new: String,
+                                     contestIDs: Set<String> = []) -> String? {
         let date = current.prefix(10)
         guard date.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return nil }
         let was = old.dropFirst(10), now = new.dropFirst(10), rest = current.dropFirst(10)
-        guard was != now, rest.hasPrefix(was) else { return nil }
         // "… 2", or "… (RUN-1)": the app's own ways of telling copies apart.
-        guard rest.dropFirst(was.count).wholeMatch(of: /( \d+)?( \(.+\))?( \d+)?/) != nil else { return nil }
+        func isCopyMark(_ text: Substring) -> Bool { text.wholeMatch(of: /( \d+)?( \(.+\))?( \d+)?/) != nil }
+        if rest.hasPrefix(now), isCopyMark(rest.dropFirst(now.count)) { return nil }
+        if was != now, rest.hasPrefix(was), isCopyMark(rest.dropFirst(was.count)) { return "\(date)\(now)" }
+        guard let parts = rest.wholeMatch(of: /\ (\S+) (\S+)(.*)/), isCopyMark(parts.3),
+              contestIDs.contains(parts.1.lowercased()),
+              OperatorSignOn.call(from: parts.2.replacingOccurrences(of: "-", with: "/")) != nil else { return nil }
         return "\(date)\(now)"
     }
 

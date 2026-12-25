@@ -68,6 +68,22 @@ contest's Cabrillo has the column, in words; and there are addresses.
 - The switch belongs to the log. Reopening a log whose last contact is under
   three days old rejoins by itself; an older one waits to be asked.
 
+**After the second trial** (Tom, 2026-12-25): "needs to handle at least 5 but more
+is better", "can I add multiple by IP address?", "turning on the feature shouldn't
+require the operator callsign, but adding a QSO in network mode should", and
+"the wording 'Share This Log' is misleading. It's more about joinin a multi-op
+network." So the feature is the Multi-Op Network, joined and left; the form asks
+for the code first; addresses are rows, each saying who answered; and a contact is
+not logged on the network until somebody has signed on. Our calls: the check
+comes last, before anything is keyed, and leaves the contact in the row. A WSJT-X
+contact is over already, so it is kept and its operator asked for. Twelve
+stations are simulated in the tests.
+
+A file kept its old name on taking a teammate's contest. Trials 16 and 17 did not
+rename. In a test app a save to the old place during the rename brought the old
+name back, so saves wait for it, ten seconds at most. A file already misnamed is
+put right when its log next joins.
+
 **Rules.**
 
 - Stations join only with the same contest, the same station callsign and the

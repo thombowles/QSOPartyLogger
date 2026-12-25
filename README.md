@@ -262,7 +262,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌥⌘L` | Copy contacts from out-of-state logs into the open in-state log — on or off (also *Help › Copy Contacts to In-State Logs*); the line under the entry row says which way it went |
 | `⌃O`, or `OPON` in the call field | Sign on as the operator — who is at the key, apart from the callsign on the air ([below](#who-is-operating)) |
 | `⇧⌘O` | The logs folder: see, change or open it, or move this log into it ([below](#files-and-export)) |
-| `⌥⌘N` | The Team pane: share this log with the team's other Macs ([below](#a-team-log-over-the-network)). In a new log's Contest Setup, *Join a Team…* |
+| `⌥⌘N` | The Multi-Op Network pane: keep one log with the other stations ([below](#a-multi-op-network)). In a new log's Contest Setup, *Join a Multi-Op Network…* |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
 | `⌃⌘S` | Show / hide the score sidebar — hidden, the window shrinks to about 560 points wide and the station strip shows the total |
 | `⌃Tab` / `⌃⇧Tab` | Next / previous contest tab — every open log is a tab of one window (also in the Window menu, with *Move Tab to New Window* and *Merge All Windows*) |
@@ -437,6 +437,12 @@ The operator is shown beside the station callsign in a multi-operator, shared or
 special event log, and in orange as **Sign on** while nobody has. A
 single-operator log shows nothing and is saved exactly as before.
 
+**On a multi-op network a contact cannot be logged until somebody signs on.** The
+Return that would have logged it opens the sign-on instead. The contact stays in the
+entry row, nothing goes on the air for it, and the next Return logs it. One
+made in WSJT-X is over before the app hears of it, so it is logged, and the strip
+asks for its operator.
+
 - The sign-on belongs to this log on this Mac. It survives a restart, and never
   carries over to another log or another Mac.
 - Forgot to sign on? Select the contacts in the log, right-click › *Edit
@@ -462,26 +468,32 @@ single-operator log shows nothing and is saved exactly as before.
   `OPERATORS:` line is the list in Contest Setup, plus anyone else who logged a
   contact. A contact with no operator is credited as it always was.
 
-### A team log over the network
+### A multi-op network
 
-Several Macs can keep one log. Press **⌥⌘N**, type your callsign, press *New
-Code*, and press Return: you are signed on and the log is shared. On every other
-Mac press ⌥⌘N, type your callsign and that code, and press Return. The stations
-find each other. Every Mac holds the whole log, so dupes, multipliers, score and
-the next serial number are the team's.
+Several Macs can keep one log. Press **⌥⌘N**, then *New Code*, then Return: the
+network is started. On every other Mac press ⌥⌘N, type that code, and press
+Return. The stations find each other. Every Mac holds the whole log, so dupes,
+multipliers, score and the next serial number are the team's. Your operator
+callsign can wait until you log a contact.
 
-- **Joining with a new log**: choose *Join a Team…* in Contest Setup. The log
-  takes the team's Contest Setup by itself; your name, email and address stay
+- **How many stations**: there is no limit in the app. Each is connected to every
+  other, and none is in charge, so any of them can go off without stopping the
+  rest. The tests run twelve simulated stations. With more than four others, the
+  sidebar gives each station that needs no attention one line.
+- **Joining with a new log**: choose *Join a Multi-Op Network…* in Contest Setup. The
+  log takes the network's Contest Setup by itself; your name, email and address stay
   your own. A log with no contacts that is in another contest has a button to
-  join instead, and its file is renamed to match, unless you named it yourself.
-  Setting up a new multi-operator entry opens the Team pane when you
+  join instead. Its file is renamed to match, unless you named it yourself, and so is
+  one still named for a contest it no longer holds.
+  Setting up a new multi-operator entry opens the network pane when you
   save, and the operator popover (⌃O) has a link to it.
 - **On Tailscale, another VPN, or Wi-Fi that keeps devices apart**, Macs cannot
   find each other: discovery is multicast, which those do not carry. *Copy
   Invitation* (⌥⌘C) copies the code with this Mac's address, to paste as the
-  team code on the other Mac. Or type one sharing Mac's address or Tailscale
-  name under *On Tailscale, or stations not showing up?* One is enough: that
-  station introduces the others. The pane says when nothing answers there.
+  network code on the other Mac. Or type addresses or Tailscale names under
+  *Connect by IP address*, one to a row; several pasted at once become several rows. One
+  is enough while that station is up, because it introduces the others. Each row
+  says which station answered, or that none did.
   - A Tailscale run as `tailscaled --tun=userspace-networking` gives the Mac no
     address the app can see, and does not let it reach out. The invitation then
     holds the local address, so type that Mac's Tailscale address on the others.
@@ -503,10 +515,10 @@ the next serial number are the team's.
   encrypted with the code.
 - `⌘Z` takes back only what this Mac did. A contact goes to RUMlogNG, and to a
   linked in-state log, from the Mac that logged it.
-- A shared log rejoins by itself when reopened within three days of its last
+- A log on the network rejoins by itself when reopened within three days of its last
   contact. After that it waits to be asked.
 - **Each Mac keeps its own file.** If two Macs open one file from iCloud Drive
-  and share it, the one that came later goes on in a file of its own, named for
+  and put it on the network, the one that came later goes on in a file of its own, named for
   that Mac, and says so. The network keeps the two in step; iCloud must not try to
   as well. Without a logs folder chosen the app cannot do this and asks for a
   *Save As*. The dashboard counts the contest once and lists the other file as a
@@ -3188,7 +3200,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5759 unit tests**, none of which need hardware, a network or a microphone —
+**5765 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
