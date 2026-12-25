@@ -2944,11 +2944,13 @@ exist.
 - **Set it up once** from the toolbar's **Lookup** popover: enable QRZ
   and/or HamQTH, enter the username and password, and press **Check** — one
   live login whose verdict lands inline by the button. Checking saves the
-  password to your **login keychain** (macOS may ask once to allow it —
-  and once more after the app itself changes, at window-open, never
-  mid-contest: the keychain is read once per credential per run, so a
-  lookup session renewing an hour into a pileup reuses the copy in
-  memory); usernames stay in preferences, passwords never do. With both
+  password to your **login keychain**. macOS asks for your Mac password
+  before a copy of the app it does not know may read a saved one, once for
+  each service: answer **Always Allow** and that copy, and every later
+  release, reads it without asking. An ask comes when a log window opens,
+  never mid-contest: the keychain is read once per credential per run, so a
+  lookup session renewing an hour into a pileup reuses the copy in memory.
+  Usernames stay in preferences, passwords never do. With both
   services on, a picker chooses which is
   asked first — HamQTH by default, since it is free and full while a QRZ
   account without the XML subscription returns limited fields.
@@ -3172,6 +3174,11 @@ compares.
   stops; `ADHOC=1` asks for an ad-hoc signature instead.
 - Every other build, `Tools/make-dmg.sh`'s included, has no feed and never
   updates itself.
+- **Sign a trial copy before opening it:** `Tools/sign-trial.sh <app>`
+  (`Tools/make-dmg.sh` does it for you). Xcode's own ad-hoc signature is new
+  with every build, so to macOS each trial is a stranger, and it asks for the
+  Mac password once per saved lookup password. The script signs with your Apple
+  Development certificate in a way the next trial and a release both match.
 
 The updater is [Sparkle](https://sparkle-project.org) 2.11.0, the app's one
 third-party package, pinned in `project.yml`.

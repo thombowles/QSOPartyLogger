@@ -7,12 +7,15 @@ import os
 /// included — so HamQTH's hourly session renewals and QRZ's idle re-logins
 /// reuse the in-memory copy and never touch the keychain again.
 ///
-/// On the first successful read the item is rewritten once, making the
-/// running binary its owner. Under ad-hoc signing every rebuilt copy is a
-/// new identity that an old "Always Allow" cannot cover, but an item this
-/// binary created reads silently — so a given build asks at most once,
-/// ever, and `CallbookClient.prewarmCredentials` places that one ask at
-/// window-open rather than mid-pileup.
+/// A read changes nothing in the keychain. Until 1.14.1 the first read also
+/// rewrote the item to make the running copy its owner, which threw out every
+/// other copy's *Always Allow*: a trial build and the release took the item
+/// from each other, and each asked again, once per saved password, whenever
+/// the other had run (operator report, 2026-12-25). What keeps a new version
+/// from asking is a signature that lasts from one build to the next:
+/// Developer ID for a release, `Tools/sign-trial.sh` for a trial.
+/// `CallbookClient.prewarmCredentials` still places any ask at window-open
+/// rather than mid-pileup.
 final class CachingCredentialStore: CredentialStore, @unchecked Sendable {
     /// One cache for the app: the settings pane's writes and the lookup
     /// client's reads must see each other, or a freshly saved password
@@ -35,11 +38,6 @@ final class CachingCredentialStore: CredentialStore, @unchecked Sendable {
         // Deliberately outside the lock: this read can block on the user's
         // answer to a keychain prompt.
         let read = backend.password(service: service, account: account)
-        if let value = read {
-            // The one self-heal — this binary becomes the item's owner, so
-            // the next launch of this same build reads without asking.
-            backend.set(value, service: service, account: account)
-        }
         state.withLock { $0[key] = .some(read) }
         return read
     }

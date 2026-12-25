@@ -84,6 +84,13 @@ Requires Xcode 26 and XcodeGen (`brew install xcodegen`). `project.yml` is the
 source of truth — never edit the `.xcodeproj` by hand. Tests run without
 hardware or network: no serial port, no cluster, no HTTP.
 
+A trial copy is signed before anyone opens it, or the keychain asks for the
+Mac password once per saved lookup password:
+
+```bash
+Tools/sign-trial.sh build/TrialN/QSOPartyLogger.app
+```
+
 Regenerate the app icon after editing `Tools/GenerateAppIcon.swift`:
 
 ```bash

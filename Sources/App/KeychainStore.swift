@@ -20,11 +20,28 @@ extension CredentialStore {
 }
 
 /// The real store: one generic-password item per lookup service in the
-/// login keychain. Reached through `CachingCredentialStore.shared` in the
-/// app, which is what keeps the ad-hoc signing churn (a rebuilt binary is a
-/// new identity to the keychain) down to at most one ask per build, at
-/// window-open. Spec 2026-08-25 decision 7; KSQP operator report 2026-08-31.
+/// login keychain, reached through `CachingCredentialStore.shared`.
+///
+/// Each item carries the list of apps allowed to read it, and *Always Allow*
+/// adds one. A deleted and re-created item starts that list again with only
+/// the app that wrote it, so a password is changed in place wherever the
+/// keychain lets it be: this store must never cost another copy of the app
+/// its permission (operator report, 2026-12-25).
 final class KeychainStore: CredentialStore {
+    /// The three calls that change the keychain, so a test can stand in for
+    /// them and never reach the real one.
+    struct Writes {
+        var update: (CFDictionary, CFDictionary) -> OSStatus = SecItemUpdate
+        var add: (CFDictionary) -> OSStatus = { SecItemAdd($0, nil) }
+        var delete: (CFDictionary) -> OSStatus = SecItemDelete
+    }
+
+    private let writes: Writes
+
+    init(writes: Writes = Writes()) {
+        self.writes = writes
+    }
+
     func password(service: String, account: String) -> String? {
         var query = base(service: service, account: account)
         query[kSecReturnData as String] = true
@@ -36,14 +53,18 @@ final class KeychainStore: CredentialStore {
     }
 
     func set(_ password: String, service: String, account: String) {
-        delete(service: service, account: account)
-        var attributes = base(service: service, account: account)
-        attributes[kSecValueData as String] = Data(password.utf8)
-        SecItemAdd(attributes as CFDictionary, nil)
+        let item = base(service: service, account: account)
+        let value: [String: Any] = [kSecValueData as String: Data(password.utf8)]
+        let status = writes.update(item as CFDictionary, value as CFDictionary)
+        if status == errSecSuccess { return }
+        // An item this copy may not change is replaced: the operator typed a
+        // new password, and it has to be saved.
+        if status != errSecItemNotFound { delete(service: service, account: account) }
+        _ = writes.add(item.merging(value) { $1 } as CFDictionary)
     }
 
     func delete(service: String, account: String) {
-        SecItemDelete(base(service: service, account: account) as CFDictionary)
+        _ = writes.delete(base(service: service, account: account) as CFDictionary)
     }
 
     private func base(service: String, account: String) -> [String: Any] {
