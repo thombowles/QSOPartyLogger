@@ -209,6 +209,11 @@ final class TeamLink {
     func unshare(_ document: LogDocument) {
         document.teamLedger?.isShared = false
         let keep = isSharing(document) ? host?.keep : nil
+        if keep != nil {
+            // The save below is the one still waiting, too.
+            keepTask?.cancel()
+            keepTask = nil
+        }
         detach(document)
         keep?()
     }
