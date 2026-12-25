@@ -38,7 +38,7 @@ enum ScoreSummaryText {
     private static func heading(log: ContestLog, party: PartyDefinition?) -> String {
         let parts = [log.station.callsign, party?.name].compactMap { $0 }
             .filter { !$0.isEmpty }
-        return parts.isEmpty ? "QSO Party Logger" : parts.joined(separator: " — ")
+        return parts.isEmpty ? "KE5CW Contest Logger" : parts.joined(separator: " — ")
     }
 
     /// Bands down, mode classes across, exactly as the sidebar's matrix — and

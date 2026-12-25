@@ -158,7 +158,7 @@ final class RadioController {
     static func unresponsiveError(target: String, isNetwork: Bool, hint: String? = nil) -> ConnectionError {
         let networkHint = isNetwork
             ? " If macOS asked about finding devices on the local network, allow it (System "
-                + "Settings → Privacy & Security → Local Network → QSO Party Logger)."
+                + "Settings → Privacy & Security → Local Network → KE5CW Contest Logger)."
             : ""
         let radioHint = hint.map { " \($0)" } ?? ""
         return ConnectionError(

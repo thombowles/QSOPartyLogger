@@ -369,7 +369,7 @@ struct VoiceMessagesPane: View {
             let granted = await AVCaptureDevice.requestAccess(for: .audio)
             guard granted else {
                 localError = "Microphone access is off. Allow it in System Settings → Privacy & Security → "
-                    + "Microphone → QSO Party Logger, then record again."
+                    + "Microphone → KE5CW Contest Logger, then record again."
                 return
             }
             do {
