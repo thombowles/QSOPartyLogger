@@ -57,4 +57,13 @@ final class CloudMirrorTests: XCTestCase {
         XCTAssertFalse(CloudMirror.folderContains(outside))
         XCTAssertFalse(CloudMirror.folderContains(nil))
     }
+
+    func testAFolderThatIsGoneIsReportedMissing() throws {
+        XCTAssertEqual(CloudMirror.place()?.trail.hasSuffix(folder.lastPathComponent), true)
+        XCTAssertNotEqual(CloudMirror.place()?.kind, .missing)
+        try FileManager.default.removeItem(at: folder)
+        XCTAssertEqual(CloudMirror.place()?.kind, .missing)
+        Preferences.store.removeObject(forKey: "iCloudFolderBookmark")
+        XCTAssertNil(CloudMirror.place(), "never chosen")
+    }
 }

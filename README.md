@@ -261,6 +261,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘L` | Send the whole log to RUMlogNG again — every row, oldest first, paced (the RUMlog toolbar popover turns the live feed on and says what has left this Mac); pressing it while a send runs stops it |
 | `⌥⌘L` | Copy contacts from out-of-state logs into the open in-state log — on or off (also *Help › Copy Contacts to In-State Logs*); the line under the entry row says which way it went |
 | `⌃O`, or `OPON` in the call field | Sign on as the operator — who is at the key, apart from the callsign on the air ([below](#who-is-operating)) |
+| `⇧⌘O` | The logs folder: see, change or open it, or move this log into it ([below](#files-and-export)) |
 | `⌥⌘N` | The Team pane: share this log with the team's other Macs ([below](#a-team-log-over-the-network)). In a new log's Contest Setup, *Join a Team…* |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
 | `⌃⌘S` | Show / hide the score sidebar — hidden, the window shrinks to about 560 points wide and the station strip shows the total |
@@ -455,7 +456,7 @@ single-operator log shows nothing and is saved exactly as before.
   - The station's set is used while nobody has signed on, and by whoever signs on
     with the station's own callsign, which is also how it is edited.
   - They are kept in `Voice` and `Messages` under `By operator`, one folder per
-    callsign. They reach another Mac only through a shared iCloud folder, not
+    callsign. They reach another Mac only through a shared logs folder, not
     over the team network, so on somebody else's Mac record or import them again.
 - ADIF writes each contact's own `OPERATOR` beside `STATION_CALLSIGN`. Cabrillo's
   `OPERATORS:` line is the list in Contest Setup, plus anyone else who logged a
@@ -1707,9 +1708,9 @@ Messages are stored in the log file *and* remembered per party: save a set for
 the Skeeter Hunt and next year's Skeeter Hunt log starts from it, while a NAQP
 log gets NAQP's — a set you never touched follows whichever party Contest Setup
 picks, and one you edited in that log is left alone. The remembered sets are
-files, one per party, in your iCloud folder's `Messages` subfolder — beside
-the recordings' `Voice`, once you have chosen a folder — so your other Macs
-start from the same set; sets saved before the folder was chosen move there by
+files, one per party, in your logs folder's `Messages` subfolder — beside
+the recordings' `Voice`, once you have chosen a folder — so other Macs that
+have the folder start from the same set; sets saved before the folder was chosen move there by
 themselves, and with no folder they stay in this Mac's Application Support.
 
 **Phone keys play voice messages you record on the Mac.** Open Messages →
@@ -1735,10 +1736,9 @@ recordings exist for this party — a
 one-line notice under the message row names the blocker and the fix, instead of
 a row of bare dashes and an ESM that quietly stands down.
 
-**They live in your iCloud folder.** Once you have chosen an iCloud Drive
-folder (toolbar → iCloud → *Choose iCloud Folder…*, the same folder your logs
-mirror to), recordings are kept in its `Voice` subfolder — one folder per
-party — so your other Macs see the same messages once iCloud has synced them,
+**They live in your logs folder.** Once you have chosen one (`⇧⌘O`),
+recordings are kept in its `Voice` subfolder — one folder per party. In a folder
+that iCloud Drive or Dropbox syncs, your other Macs have the same messages,
 and next year's Texas QSO Party finds this year's. Recordings made before a
 folder was chosen move there by themselves the next time the tab loads. With
 no folder chosen they stay in this Mac's Application Support, and the tab says
@@ -2654,11 +2654,20 @@ that has this.
 ## Files and export
 
 Each contest is a `.qplog` file (JSON, with undo). New logs auto-save into your
-logs folder and mirror to iCloud Drive if you've configured one. Logs are saved
+logs folder, which can be any folder. Logs are saved
 in the schema-2 shape — each row carries its sent and received exchange as
 element maps, and the document carries the entrant's side and fixed exchange.
 Every earlier `.qplog` opens unchanged; a log saved by this build needs this
 build or later, and a log from a newer build is refused rather than rewritten.
+
+**The logs folder** (`⇧⌘O`, or the toolbar's Logs Folder button) is where new
+logs save themselves, and where your recordings, F-key messages and contest
+history live. The pane says which folder it is and who else sees it: this Mac
+only, iCloud Drive, Dropbox or another service, a server, or a disk that must be
+plugged in. It warns when the folder cannot be reached, and a new log that could
+not be saved there says so. *Change Folder…* leaves the logs already in the old
+one where they are; *Move It Here* moves the log in front. A log you keep
+somewhere else is copied into the folder at each save, unless you turn that off.
 
 The toolbar **Export** menu offers both formats:
 
@@ -3179,7 +3188,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5755 unit tests**, none of which need hardware, a network or a microphone —
+**5759 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

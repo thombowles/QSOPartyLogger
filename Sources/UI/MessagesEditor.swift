@@ -77,8 +77,8 @@ struct MessagesEditor: View {
     /// nothing could see it: a `Text` literal inside a view body is not
     /// reachable from a test.
     static let macroHelp =
-        "Stored in this log file, and remembered for this party in your iCloud folder — a new "
-        + "log for it, on any of your Macs, starts from the set you saved last. "
+        "Stored in this log file, and remembered for this party in your logs folder — a new "
+        + "log for it, on any Mac that has the folder, starts from the set you saved last. "
         + "Macros: \(MacroToken.helpList) — prosigns: ( KN + AR = BT * SK"
 
     /// The RTTY tab's caption. The same macros as CW; no prosigns, which

@@ -348,11 +348,11 @@ struct VoiceMessagesPane: View {
     nonisolated static func locationText(_ location: VoiceStore.Location) -> String {
         switch location {
         case .cloudFolder(let path):
-            "Recordings live in your iCloud folder (\(path)/Voice), so your other Macs see them once "
-                + "iCloud has synced."
+            "Recordings live in your logs folder (\(LogsFolderPlace(path: path).trail) ▸ Voice). Where that folder "
+                + "is synced, your other Macs have them too."
         case .thisMac:
-            "Recordings live on this Mac only. Choose an iCloud folder (toolbar → iCloud) and they move "
-                + "there, for your other Macs."
+            "Recordings live on this Mac only. Choose a logs folder (⇧⌘O) and they move there. In one that is "
+                + "synced, your other Macs have them too."
         }
     }
 

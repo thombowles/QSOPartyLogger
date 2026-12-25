@@ -1058,35 +1058,17 @@ struct MainView: View {
                          adopt: { adoptTeamSetup($0) })
             }
 
-            Menu {
-                if let path = CloudMirror.folderDisplayPath {
-                    Text(path)
-                }
-                Button(CloudMirror.isConfigured ? "Change iCloud Folder…" : "Choose iCloud Folder…") {
-                    // The recordings and the message sets follow the folder:
-                    // reload moves this Mac's recordings into it and reads
-                    // from there, and the messages go the same way.
-                    if CloudMirror.chooseFolder() {
-                        voiceStore.reload()
-                        adoptMessageSetsIntoCloudFolder()
-                    }
-                }
-                if CloudMirror.isConfigured {
-                    Toggle("Auto-Save Copies to iCloud", isOn: Binding(
-                        get: { CloudMirror.isEnabled },
-                        set: { CloudMirror.isEnabled = $0 }
-                    ))
-                    Button("Open iCloud Folder") {
-                        CloudMirror.openFolderInFinder()
-                    }
-                }
-            } label: {
-                Label(
-                    "iCloud",
-                    systemImage: CloudMirror.isEnabled ? "icloud.fill" : "icloud"
-                )
-            }
-            .help("Mirror every save into an iCloud Drive folder so contests sync to your other Macs")
+            LogsFolderButton(
+                logURL: { nsDocument?.fileURL },
+                folderChanged: {
+                    // The recordings and the message sets follow the folder,
+                    // and earlier contests are the ones in it.
+                    voiceStore.reload()
+                    adoptMessageSetsIntoCloudFolder()
+                    loadArchiveIndex()
+                    autoSaveNewDocumentIfNeeded()
+                },
+                moveLogHere: moveLogToFolder)
         }
     }
 
@@ -2416,20 +2398,35 @@ struct MainView: View {
             new = folder.appendingPathComponent(name + suffix.replacingOccurrences(of: "/", with: "-"))
                 .appendingPathExtension("qplog")
         }
+        moveFile(to: new, failure: "The file could not be renamed to “\(name)”. File ▸ Rename does it")
+    }
+
+    /// Into the logs folder, from wherever it was saved.
+    private func moveLogToFolder() {
+        guard let url = nsDocument?.fileURL, !document.isChangingFile else { return }
+        guard let new = CloudMirror.uniqueSaveURL(baseName: url.deletingPathExtension().lastPathComponent) else {
+            copyNotice = "The logs folder cannot be reached (⇧⌘O)"
+            return
+        }
+        moveFile(to: new, failure: "The log could not be moved. File ▸ Move To does it")
+    }
+
+    private func moveFile(to new: URL, failure: String) {
+        guard let nsDocument else { return }
         document.isChangingFile = true
         nsDocument.move(to: new) { error in
             Task { @MainActor in
                 document.isChangingFile = false
                 if let error {
-                    Self.linkerLog.error("rename after joining failed — \(error.localizedDescription, privacy: .public)")
-                    copyNotice = "The file could not be renamed to “\(name)”. File ▸ Rename does it"
+                    Self.linkerLog.error("moving the file failed — \(error.localizedDescription, privacy: .public)")
+                    copyNotice = failure
                 } else {
                     document.knownFileURL = new
-                    copyNotice = "This log’s file is now \(new.lastPathComponent)"
+                    copyNotice = "This log is now \(new.lastPathComponent), in \(new.deletingLastPathComponent().lastPathComponent)"
                 }
                 teamLink.identityChanged()
-                // The new Setup, and whatever changed while the file did.
-                keepBackgroundChange(kind: "team change", contact: "The team’s Contest Setup")
+                // Whatever changed while the file did.
+                keepBackgroundChange(kind: "moved log", contact: "The latest change")
             }
         }
     }
@@ -2781,9 +2778,9 @@ struct MainView: View {
         }
     }
 
-    // MARK: Message sets in the iCloud folder
+    // MARK: Message sets in the logs folder
 
-    /// The iCloud logs folder is chosen (now, or before this launch): the
+    /// The logs folder is chosen (now, or before this launch): the
     /// message sets this Mac saved on its own follow it, once, the way the
     /// recordings do on `voiceStore.reload()`. Best effort — a failure leaves
     /// the local files for the next look and says so in the log; nothing on
@@ -2792,10 +2789,10 @@ struct MainView: View {
         do {
             let moved = try MessageMemory.standard.adoptThisMacsSetsIfNeeded()
             if !moved.isEmpty {
-                NSLog("MessageMemory: moved message sets to the iCloud folder: \(moved.joined(separator: ", "))")
+                NSLog("MessageMemory: moved message sets to the logs folder: \(moved.joined(separator: ", "))")
             }
         } catch {
-            NSLog("MessageMemory: could not move this Mac's message sets to the iCloud folder: \(error)")
+            NSLog("MessageMemory: could not move this Mac's message sets to the logs folder: \(error)")
         }
     }
 
@@ -2819,7 +2816,7 @@ struct MainView: View {
     }
 
     /// Once Contest Setup completes, write the log straight into the logs
-    /// folder (no save panel) so it exists on disk — and in iCloud — from the
+    /// folder (no save panel) so it exists on disk from the
     /// first minute. Later edits ride normal autosave-in-place; relaunching
     /// restores the window, so the operator picks up where they left off.
     private func autoSaveNewDocumentIfNeeded() {
@@ -2828,10 +2825,13 @@ struct MainView: View {
               let nsDocument = window.windowController?.document as? NSDocument,
               nsDocument.fileURL == nil else { return }
 
-        // Need a logs folder first; offer the chooser once (recommends iCloud
-        // Drive). Declining leaves the classic ⌘S flow.
+        // Need a logs folder first; offer the chooser once. Declining leaves
+        // the classic ⌘S flow, and says so.
         if !CloudMirror.isConfigured {
-            guard CloudMirror.chooseFolder() else { return }
+            guard CloudMirror.chooseFolder() else {
+                copyNotice = "This log has no file yet — save it with ⌘S, or choose a logs folder (⇧⌘O)"
+                return
+            }
             adoptMessageSetsIntoCloudFolder()
         }
 
@@ -2842,10 +2842,16 @@ struct MainView: View {
             potaProgram: flow.standaloneContest?.potaProgram == true,
             eventName: document.log.eventName
         )
-        guard let url = CloudMirror.uniqueSaveURL(baseName: baseName) else { return }
+        // A folder that has gone missing must not look like a saved log.
+        let notSaved = "This log is not saved: the logs folder cannot be reached. Save it with ⌘S, or see ⇧⌘O"
+        guard let url = CloudMirror.uniqueSaveURL(baseName: baseName) else {
+            copyNotice = notSaved
+            return
+        }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
             if let error {
                 NSLog("Auto-save failed: \(error)")
+                Task { @MainActor in copyNotice = notSaved }
             } else {
                 Task { @MainActor in
                     document.knownFileURL = url

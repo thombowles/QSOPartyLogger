@@ -1,9 +1,9 @@
 import AppKit
 import Foundation
 
-/// The logs folder: a user-chosen directory (iCloud Drive recommended) where
-/// new contests are auto-saved and copies are mirrored. iCloud Drive syncs it
-/// across the user's Macs, so a contest can be picked up on another machine.
+/// The logs folder: any directory the user chooses, where new contests are
+/// auto-saved and copies are mirrored. One that iCloud Drive or another service
+/// syncs lets a contest be picked up on another Mac; nothing here depends on it.
 ///
 /// Sandbox notes: access comes from a security-scoped bookmark granted once
 /// via the open panel (`files.bookmarks.app-scope` entitlement — no iCloud
@@ -76,7 +76,9 @@ enum CloudMirror {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.prompt = "Use This Folder"
-        panel.message = "Pick (or create) a folder in iCloud Drive for your contest logs — e.g. iCloud Drive ▸ QSO Party Logs. It will sync to your other Macs automatically."
+        panel.message = "Choose or create a folder for your contest logs. Any folder will do; one in iCloud Drive or Dropbox is on your other Macs too."
+        // Where the logs are now, so changing it starts from there.
+        panel.directoryURL = activeFolder()
         guard panel.runModal() == .OK, let url = panel.url else { return false }
         do {
             let bookmark = try url.bookmarkData(
@@ -148,5 +150,20 @@ enum CloudMirror {
         return TeamFile.syncedPath(
             url.standardizedFileURL.path(percentEncoded: false),
             isInICloud: values?.isUbiquitousItem == true, isOnServer: values?.volumeIsLocal == false)
+    }
+
+    /// The chosen folder as it is now, or nil when none was ever chosen.
+    nonisolated static func place() -> LogsFolderPlace? {
+        guard let bookmark = Preferences.store.data(forKey: bookmarkKey) else { return nil }
+        guard let folder = activeFolder() else {
+            // Not resolved: the bookmark still says where it was.
+            let path = URL.resourceValues(forKeys: [.pathKey], fromBookmarkData: bookmark)?.path
+            return LogsFolderPlace(path: path ?? "", exists: false)
+        }
+        let path = folder.path(percentEncoded: false)
+        let values = try? folder.resourceValues(forKeys: [.isUbiquitousItemKey, .volumeIsLocalKey])
+        return LogsFolderPlace(
+            path: path, isInICloud: values?.isUbiquitousItem == true, isOnServer: values?.volumeIsLocal == false,
+            exists: FileManager.default.fileExists(atPath: path))
     }
 }

@@ -304,7 +304,7 @@ final class DashboardModel {
     }
 
     /// Open the logs folder — the history — in Finder, the way the toolbar's
-    /// iCloud folder button does.
+    /// Logs Folder pane does.
     func revealLogsFolder() {
         guard let folder = logsFolder() else { return }
         NSWorkspace.shared.open(folder)

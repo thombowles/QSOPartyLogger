@@ -302,7 +302,7 @@ struct DashboardView: View {
             } else {
                 Text(
                     model.historyFolderPath == nil
-                        ? "Pick your iCloud Drive logs folder. The .qplog files saved there are your contest history, on every Mac."
+                        ? "Choose your logs folder. The .qplog files saved there are your contest history. Any folder will do; one in iCloud Drive or Dropbox gives every Mac the same history."
                         : "The .qplog files in your logs folder are your history — log a contest, or drop the logs you already have into the folder."
                 )
                 .multilineTextAlignment(.center)
@@ -312,7 +312,7 @@ struct DashboardView: View {
 
             HStack(spacing: 10) {
                 if model.historyFolderPath == nil {
-                    Button("Choose iCloud Folder…") {
+                    Button("Choose Logs Folder…") {
                         if CloudMirror.chooseFolder() {
                             Task { await model.refresh() }
                         }

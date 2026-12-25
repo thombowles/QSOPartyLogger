@@ -126,7 +126,7 @@ final class VoiceStore {
         do {
             _ = try stationLibrary.adoptSets(from: legacy)
         } catch {
-            lastError = "Couldn't move the recordings to the iCloud folder: \(error.localizedDescription)"
+            lastError = "Couldn't move the recordings to the logs folder: \(error.localizedDescription)"
         }
     }
 
