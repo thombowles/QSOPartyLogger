@@ -27,7 +27,7 @@ enum LocationFailure: Error, Equatable, Sendable {
     var message: String {
         switch self {
         case .denied:
-            "Location access is off for QSO Party Logger — turn it on in System "
+            "Location access is off for KE5CW Contest Logger — turn it on in System "
                 + "Settings › Privacy & Security › Location Services, or type the "
                 + "grid square."
         case .unavailable:

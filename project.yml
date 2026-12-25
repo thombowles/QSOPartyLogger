@@ -35,6 +35,7 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      - path: Resources/Localized
       - path: Resources/Parties
         type: folder
         buildPhase: resources
@@ -67,15 +68,22 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Tom Bowles, KE5CW"
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
-        INFOPLIST_KEY_CFBundleDisplayName: "QSO Party Logger"
+        INFOPLIST_KEY_CFBundleDisplayName: "QSOPartyLogger"
         CURRENT_PROJECT_VERSION: 16
         MARKETING_VERSION: 1.14.1
         SWIFT_EMIT_LOC_STRINGS: YES
     info:
       path: Resources/Info.plist
       properties:
+        # The name people see, "KE5CW Contest Logger" (2026-12-25), is in
+        # Resources/Localized/en.lproj/InfoPlist.strings. Finder and the Dock
+        # use it only while CFBundleDisplayName here equals the file's own
+        # name, so these two stay as they are. The file keeps its name because
+        # an update is installed over the copy already there, whatever that is
+        # called: a renamed file would never reach anyone who updates.
         CFBundleName: QSOPartyLogger
-        CFBundleDisplayName: QSO Party Logger
+        CFBundleDisplayName: QSOPartyLogger
+        LSHasLocalizedDisplayName: true
         CFBundleShortVersionString: "1.14.1"
         CFBundleVersion: "16"
         LSMinimumSystemVersion: "15.0"

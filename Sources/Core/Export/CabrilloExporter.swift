@@ -11,7 +11,7 @@ import Foundation
 /// (`ExportByteIdentityTests`).
 enum CabrilloExporter {
 
-    static let creator = "QSO Party Logger 1.0"
+    static let creator = "KE5CW Contest Logger 1.0"
 
     static func export(log: ContestLog, contest: ContestDefinition, score: ScoreEngine.ScoreBreakdown) -> String {
         var lines: [String] = []

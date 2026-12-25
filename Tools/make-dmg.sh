@@ -11,8 +11,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-OUT="${1:-build/QSOPartyLogger.dmg}"
-VOLNAME="QSO Party Logger"
+OUT="${1:-build/KE5CW-Contest-Logger.dmg}"
+VOLNAME="KE5CW Contest Logger"
 
 echo "==> Building Release"
 xcodebuild -project QSOPartyLogger.xcodeproj -scheme QSOPartyLogger \

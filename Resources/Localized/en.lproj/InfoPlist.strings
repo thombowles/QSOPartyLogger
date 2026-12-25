@@ -1,0 +1,3 @@
+/* The name people see. Everything else keeps "QSOPartyLogger": see project.yml. */
+CFBundleDisplayName = "KE5CW Contest Logger";
+CFBundleName = "KE5CW Contest Logger";
