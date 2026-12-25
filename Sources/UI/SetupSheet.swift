@@ -28,7 +28,8 @@ struct SetupSheet: View {
     /// nothing else. Nil in previews and wherever it is still a sheet.
     var close: (() -> Void)? = nil
     /// For a new log: take the setup from a teammate instead of filling this
-    /// in (`TeamPane`). Nil leaves the button out.
+    /// in (`TeamPane`), which also opens by itself once a multi-operator
+    /// entry is set up. Nil leaves both out.
     var joinTeam: (() -> Void)? = nil
 
     @State private var settings = AppSettings.shared
@@ -1190,6 +1191,8 @@ struct SetupSheet: View {
     }
 
     private func save() {
+        // A new log with more than one operator is about to need its team.
+        let openTeam = document.log.setupCompleted || station.categoryOperator != .multiOp ? nil : joinTeam
         // Every field, not just the callsign. The bindings already fold what is
         // typed here; this is what catches a profile carried in from an older
         // log, where the fields were only styled upper case and stored whatever
@@ -1220,6 +1223,7 @@ struct SetupSheet: View {
             undoManager: undoManager
         )
         closeSheet()
+        openTeam?()
     }
 
     private func closeSheet() {

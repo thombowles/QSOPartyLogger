@@ -36,6 +36,15 @@ struct TeamSetup: Codable, Equatable, Sendable {
         eventName = log.eventName
     }
 
+    /// The one entry these are all for, or nil when there is none or a choice
+    /// to make.
+    static func agreed(_ offers: [TeamSetup]) -> TeamSetup? {
+        guard let first = offers.first, offers.allSatisfy({
+            $0.contestID == first.contestID && $0.station.callsign == first.station.callsign
+        }) else { return nil }
+        return first
+    }
+
     /// This entry's station over what the joining Mac already knows of its
     /// own owner.
     func station(keeping mine: StationProfile) -> StationProfile {

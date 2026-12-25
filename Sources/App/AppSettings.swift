@@ -215,6 +215,12 @@ final class AppSettings {
         didSet { defaults.set(teamOtherAddress, forKey: "teamOtherAddress") }
     }
 
+    /// From any thread, for a save's file name.
+    nonisolated static func savedTeamStationName(in defaults: UserDefaults = Preferences.store) -> String {
+        let saved = defaults.string(forKey: "teamStationName")?.trimmingCharacters(in: .whitespaces) ?? ""
+        return saved.isEmpty ? Host.current().localizedName ?? "Mac" : saved
+    }
+
     private static func savedTeamStationID(in defaults: UserDefaults) -> String {
         if let saved = defaults.string(forKey: "teamStationID"), !saved.isEmpty { return saved }
         let made = String(format: "%08X", UInt32.random(in: .min ... .max))
@@ -707,7 +713,7 @@ final class AppSettings {
         qsoBroadcastPort = (defaults.object(forKey: "qsoBroadcastPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultQSOBroadcastPort
         teamStationID = Self.savedTeamStationID(in: defaults)
-        teamStationName = defaults.string(forKey: "teamStationName") ?? Host.current().localizedName ?? "Mac"
+        teamStationName = Self.savedTeamStationName(in: defaults)
         teamCode = defaults.string(forKey: "teamCode") ?? ""
         teamTransmitter = defaults.integer(forKey: "teamTransmitter") == 1 ? 1 : 0
         teamOtherAddress = defaults.string(forKey: "teamOtherAddress") ?? ""

@@ -141,4 +141,12 @@ enum CloudMirror {
         }
         return candidate
     }
+
+    /// Where another Mac would find this file too, if it can (`TeamFile`).
+    nonisolated static func syncedPath(_ url: URL) -> String? {
+        let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .volumeIsLocalKey])
+        return TeamFile.syncedPath(
+            url.standardizedFileURL.path(percentEncoded: false),
+            isInICloud: values?.isUbiquitousItem == true, isOnServer: values?.volumeIsLocal == false)
+    }
 }

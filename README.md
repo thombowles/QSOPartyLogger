@@ -463,14 +463,28 @@ single-operator log shows nothing and is saved exactly as before.
 
 ### A team log over the network
 
-Several Macs on one network can keep one log. Press **⌥⌘N**, press *New Code* on
-one Mac, type that code on the others, and turn on **Share this log with the
-team**. The stations find each other. Every Mac holds the whole log, so dupes,
-multipliers, score and the next serial number are the team's.
+Several Macs can keep one log. Press **⌥⌘N**, type your callsign, press *New
+Code*, and press Return: you are signed on and the log is shared. On every other
+Mac press ⌥⌘N, type your callsign and that code, and press Return. The stations
+find each other. Every Mac holds the whole log, so dupes, multipliers, score and
+the next serial number are the team's.
 
-- **Joining with a new log**: choose *Join a Team…* in Contest Setup, type the
-  code and share. The pane offers a teammate's Contest Setup in one button; your
-  name, email and address stay your own.
+- **Joining with a new log**: choose *Join a Team…* in Contest Setup. The log
+  takes the team's Contest Setup by itself; your name, email and address stay
+  your own. Setting up a new multi-operator entry opens the Team pane when you
+  save, and the operator popover (⌃O) has a link to it.
+- **On Tailscale, another VPN, or Wi-Fi that keeps devices apart**, Macs cannot
+  find each other: discovery is multicast, which those do not carry. *Copy
+  Invitation* (⌥⌘C) copies the code with this Mac's address, to paste as the
+  team code on the other Mac. Or type one sharing Mac's address or Tailscale
+  name under *On Tailscale, or stations not showing up?* One is enough: that
+  station introduces the others. The pane says when nothing answers there.
+  - A Tailscale run as `tailscaled --tun=userspace-networking` gives the Mac no
+    address the app can see, and does not let it reach out. The invitation then
+    holds the local address, so type that Mac's Tailscale address on the others.
+- **Transmitter** is asked only in a contest whose Cabrillo has a column for it
+  (ARRL DX, ARRL RTTY Roundup, CQ WPX RTTY): which of the entry's two
+  transmitters this Mac is at. *First* writes 0, *Second* writes 1.
 - **At the top of the sidebar**, every station: its name, operator, band, mode
   and frequency, Run or S&P, and whether its log is in step with yours. One on
   your band and mode is pointed out. One that drops off stays listed, with the
@@ -488,8 +502,13 @@ multipliers, score and the next serial number are the team's.
   linked in-state log, from the Mac that logged it.
 - A shared log rejoins by itself when reopened within three days of its last
   contact. After that it waits to be asked.
-- macOS asks once whether the app may find devices on the local network. If a
-  network blocks discovery, type another station's address in **Other address**.
+- **Each Mac keeps its own file.** If two Macs open one file from iCloud Drive
+  and share it, the one that came later goes on in a file of its own, named for
+  that Mac, and says so. The network keeps the two in step; iCloud must not try to
+  as well. Without a logs folder chosen the app cannot do this and asks for a
+  *Save As*. The dashboard counts the contest once and lists the other file as a
+  copy.
+- macOS asks once whether the app may find devices on the local network.
 
 This links Macs running this app. N1MM Logger+ stations cannot join yet.
 
@@ -3158,7 +3177,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5744 unit tests**, none of which need hardware, a network or a microphone —
+**5752 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

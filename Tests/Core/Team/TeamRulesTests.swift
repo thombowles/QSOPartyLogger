@@ -30,6 +30,55 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertFalse(TeamResume.isAutomatic(lastContact: start.addingTimeInterval(-5 * 86_400), now: start))
     }
 
+    // MARK: Addresses and invitations
+
+    func testAnAddressIsAHostAndPerhapsAPort() {
+        XCTAssertEqual(TeamAddress("100.101.102.103"), TeamAddress(host: "100.101.102.103"))
+        XCTAssertEqual(TeamAddress(" shack-mac:52771 "), TeamAddress(host: "shack-mac", port: 52_771))
+        XCTAssertEqual(TeamAddress("fd7a:115c:a1e0::1")?.host, "fd7a:115c:a1e0::1")
+        for bad in ["", "shack:mac", ":52770", "shack:0", "shack:99999"] { XCTAssertNil(TeamAddress(bad), bad) }
+        XCTAssertEqual(TeamAddress(host: "a").text, "a")
+        XCTAssertEqual(TeamAddress(host: "a", port: 9).text, "a:9")
+        XCTAssertEqual(TeamAddress.list("a, b;c  d:9"), ["a", "b", "c", "d:9"])
+    }
+
+    func testAnInvitationIsPastedWhereTheCodeIsTyped() {
+        let text = TeamInvitation.text(code: "7kqmr4tx", address: "100.101.102.103")
+        XCTAssertEqual(text, "7KQM-R4TX@100.101.102.103")
+        XCTAssertEqual(TeamInvitation.parse(text + "\n").code, "7KQM-R4TX")
+        XCTAssertEqual(TeamInvitation.parse(text + "\n").address, "100.101.102.103")
+        XCTAssertEqual(TeamInvitation.parse("7kqm r4tx").code, "7KQM-R4TX")
+        XCTAssertNil(TeamInvitation.parse("7kqm r4tx@ ").address)
+        XCTAssertEqual(TeamInvitation.parse("").code, "")
+    }
+
+    func testAnEmptyLogTakesTheSetupOnlyWhenThereIsOneToTake() {
+        func setup(_ call: String, _ contest: String = "ksqp") -> TeamSetup {
+            var log = ContestLog(partyID: contest)
+            log.station.callsign = call
+            return TeamSetup(log)
+        }
+        XCTAssertNil(TeamSetup.agreed([]))
+        XCTAssertEqual(TeamSetup.agreed([setup("W5XYZ"), setup("W5XYZ")])?.station.callsign, "W5XYZ")
+        XCTAssertNil(TeamSetup.agreed([setup("W5XYZ"), setup("W0BH")]))
+        XCTAssertNil(TeamSetup.agreed([setup("W5XYZ"), setup("W5XYZ", "cqp")]))
+    }
+
+    // MARK: One file on two Macs
+
+    func testAFileIsKnownByWhereItIsSynced() {
+        let inICloud = "/Users/tom/Library/Mobile Documents/com~apple~CloudDocs/Logs/a.qplog"
+        XCTAssertEqual(TeamFile.syncedPath(inICloud, isInICloud: true, isOnServer: false),
+                       "Library/Mobile Documents/com~apple~CloudDocs/Logs/a.qplog")
+        XCTAssertEqual(TeamFile.syncedPath("/Users/w0bh/Documents/a.qplog", isInICloud: true, isOnServer: false),
+                       TeamFile.syncedPath("/Users/tom/Documents/a.qplog", isInICloud: true, isOnServer: false))
+        XCTAssertNotNil(TeamFile.syncedPath("/Users/tom/Library/CloudStorage/Dropbox/a.qplog", isInICloud: false, isOnServer: false))
+        XCTAssertNotNil(TeamFile.syncedPath("/Volumes/shack/a.qplog", isInICloud: false, isOnServer: true))
+        XCTAssertNil(TeamFile.syncedPath("/Users/tom/Documents/a.qplog", isInICloud: false, isOnServer: false))
+        XCTAssertNil(TeamFile(logID: "1", path: nil, since: 0))
+        XCTAssertNotEqual(TeamFile(logID: "1", path: "a", since: 0), TeamFile(logID: "2", path: "a", since: 0))
+    }
+
     // MARK: Serial numbers
 
     func testTwoIdleStationsTakeDifferentNumbers() {

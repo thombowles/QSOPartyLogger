@@ -43,6 +43,11 @@ final class TeamLink {
         /// The log changed under the entry row: look at its call again.
         let changed: @MainActor () -> Void
         let activity: @MainActor () -> Activity
+        /// Where this log's file is synced (`TeamFile.syncedPath`), if it is.
+        var syncedPath: @MainActor () -> String? = { nil }
+        /// The station named has the same file open: go on in a file of this
+        /// Mac's own.
+        var takeOwnFile: @MainActor (String) -> Void = { _ in }
     }
 
     /// Another station, as the pane lists it.
@@ -68,11 +73,18 @@ final class TeamLink {
     static let heartbeat: TimeInterval = 5
     /// Four heartbeats missed.
     static let silenceLimit: TimeInterval = 20
+    /// How long before an address a teammate gave is tried again.
+    static let introductionInterval: TimeInterval = 30
+    /// How long a log just shared waits before it is saved as such: time to
+    /// meet a teammate with the same file open, and leave the file to them.
+    static let firstKeep: Duration = .seconds(5)
     /// Contacts per message when catching up.
     static let batch = 200
 
     private struct Connection {
         let isDialed: Bool
+        /// Where this Mac reached it, when it was not discovered.
+        let address: String?
         let order: Int
         var framer = TeamFramer()
         var hello: TeamHello?
@@ -94,6 +106,10 @@ final class TeamLink {
     private(set) var trouble: String?
     /// Stations with another team code, by name, and when last seen.
     private(set) var otherCodes: [String: Date] = [:]
+    /// Typed addresses where nothing answers, and when last tried.
+    private(set) var unanswered: [String: Date] = [:]
+    /// Where this Mac listens, once it does.
+    private(set) var port: UInt16?
 
     @ObservationIgnored private weak var document: LogDocument?
     @ObservationIgnored private var host: Host?
@@ -104,14 +120,21 @@ final class TeamLink {
     /// Stations that were here and dropped out. A dead laptop battery must
     /// show as a missing station, not as one fewer line.
     @ObservationIgnored private var lost: [String: Peer] = [:]
+    /// Addresses heard from teammates, and when last dialed.
+    @ObservationIgnored private var introduced: [String: Date] = [:]
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     @ObservationIgnored private var keepTask: Task<Void, Never>?
     @ObservationIgnored private var statusTask: Task<Void, Never>?
+    /// When this Mac began sharing the log, and the file it was last asked to
+    /// leave to a teammate.
+    @ObservationIgnored private var since: Int64 = 0
+    @ObservationIgnored private var leftFile: String?
     @ObservationIgnored private var heldSerial: Int?
     @ObservationIgnored private var isSerialInUse = false
 
     @ObservationIgnored private let makeTransport: () -> any TeamTransport
     @ObservationIgnored private let identity: () -> Identity
+    @ObservationIgnored private let localAddresses: () -> [String]
     @ObservationIgnored private let now: () -> Date
     /// Off in tests, which call `beat()` themselves.
     @ObservationIgnored private let beatsByItself: Bool
@@ -120,10 +143,12 @@ final class TeamLink {
     /// touches no settings.
     init(makeTransport: @escaping () -> any TeamTransport = { BonjourTeamTransport() },
          identity: @escaping () -> Identity = { AppSettings.shared.teamIdentity },
+         localAddresses: @escaping () -> [String] = LocalAddresses.current,
          now: @escaping () -> Date = Date.init,
          beatsByItself: Bool = true) {
         self.makeTransport = makeTransport
         self.identity = identity
+        self.localAddresses = localAddresses
         self.now = now
         self.beatsByItself = beatsByItself
     }
@@ -148,12 +173,15 @@ final class TeamLink {
         var ledger = document.teamLedger ?? TeamLedger()
         let wasShared = ledger.isShared
         ledger.isShared = true
+        ledger.identify(rows: document.log.qsos)
         ledger.reconcile(rows: document.log.qsos, now: now(), station: me.stationID)
         document.teamLedger = ledger
         document.teamAttribution = { [weak self] row in self?.attributed(row) ?? row }
         self.document = document
         self.host = host
         isSharing = true
+        since = TeamStamp.milliseconds(now())
+        leftFile = nil
         heldSerial = nil
         startTransport()
         if beatsByItself {
@@ -165,7 +193,7 @@ final class TeamLink {
                 }
             }
         }
-        if !wasShared { host.keep() }
+        if !wasShared { keepSoon(after: Self.firstKeep) }
         Self.log.notice("sharing \(document.log.partyID, privacy: .public), \(document.log.qsos.count) contacts")
         return nil
     }
@@ -207,6 +235,9 @@ final class TeamLink {
         isSerialInUse = false
         trouble = nil
         otherCodes = [:]
+        unanswered = [:]
+        introduced = [:]
+        port = nil
         refreshPeers()
         Self.log.notice("sharing stopped")
     }
@@ -249,6 +280,9 @@ final class TeamLink {
         connections = [:]
         lost = [:]
         otherCodes = [:]
+        unanswered = [:]
+        introduced = [:]
+        port = nil
         trouble = nil
         refreshPeers()
         let configuration = configuration()
@@ -333,8 +367,9 @@ final class TeamLink {
 
     private func handle(_ event: TeamTransportEvent) {
         switch event {
-        case .opened(let id, let isDialed):
-            connections[id] = Connection(isDialed: isDialed, order: nextOrder, lastHeard: now())
+        case .opened(let id, let isDialed, let address):
+            connections[id] = Connection(isDialed: isDialed, address: address, order: nextOrder, lastHeard: now())
+            if let address { unanswered[address] = nil }
             nextOrder += 1
             sendHello(to: id)
         case .received(let id, let data):
@@ -345,6 +380,11 @@ final class TeamLink {
             connections[id] = nil
         case .codeRefused(let name):
             otherCodes[name ?? ""] = now()
+            if let name { unanswered[name] = nil }
+        case .unanswered(let address):
+            unanswered[address] = now()
+        case .listening(let port):
+            self.port = port
         case .trouble(let text):
             trouble = text
         }
@@ -435,6 +475,11 @@ final class TeamLink {
             sendDigest(to: id)
             sendStatus(to: id)
         }
+        if refusal == nil, TeamFile.yields(mine: mine, to: hello), leftFile != mine.file?.id {
+            leftFile = mine.file?.id
+            Self.log.notice("the same file is open on \(hello.stationName, privacy: .public)")
+            host?.takeOwnFile(hello.stationName)
+        }
     }
 
     private func take(_ status: TeamStatus, from id: TeamConnectionID) {
@@ -458,6 +503,46 @@ final class TeamLink {
         }
         connections[id] = connection
         if isApart { sendDigest(to: id) }
+        if connection.isJoined { introduce(status.known ?? [:]) }
+    }
+
+    // MARK: Stations that cannot discover each other
+
+    /// This Mac's addresses, as another station would dial them.
+    var ownAddresses: [String] {
+        guard let port else { return [] }
+        return localAddresses().map { TeamAddress(host: $0, port: port).text }
+    }
+
+    /// The team code with an address of this Mac, to paste on another.
+    var invitation: String { TeamInvitation.text(code: identity().teamCode, address: ownAddresses.first) }
+
+    /// The stations joined here and every way known to reach each.
+    private func known(besides stationID: String?) -> [String: [String]]? {
+        var known: [String: [String]] = [:]
+        for connection in connections.values where connection.isJoined {
+            guard let hello = connection.hello, hello.stationID != stationID else { continue }
+            let addresses = [connection.address].compactMap(\.self) + (hello.addresses ?? [])
+            for address in addresses where known[hello.stationID]?.contains(address) != true {
+                known[hello.stationID, default: []].append(address)
+            }
+        }
+        return known.isEmpty ? nil : known
+    }
+
+    /// A teammate is joined to stations this Mac is not: try them. Both ends
+    /// do, since only one of them may be able to reach the other; a second
+    /// connection is dropped like any other (`resolveDuplicate`).
+    private func introduce(_ known: [String: [String]]) {
+        let met = Set(connections.values.compactMap(\.hello?.stationID) + [identity().stationID])
+        let own = Set(ownAddresses)
+        for (id, addresses) in known where !met.contains(id) {
+            for address in addresses where !own.contains(address) {
+                if let last = introduced[address], now().timeIntervalSince(last) < Self.introductionInterval { continue }
+                introduced[address] = now()
+                transport?.dial(address)
+            }
+        }
     }
 
     private func merge(_ operations: [TeamOperation]) {
@@ -471,10 +556,10 @@ final class TeamLink {
     }
 
     /// One save for a burst: catching up arrives in many messages.
-    private func keepSoon() {
+    private func keepSoon(after delay: Duration = .seconds(1)) {
         guard keepTask == nil else { return }
         keepTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             self.keepTask = nil
             self.host?.keep()
@@ -494,7 +579,9 @@ final class TeamLink {
             contestName: ContestCatalog.contest(id: log.partyID)?.name ?? log.partyID.uppercased(),
             callsign: log.station.callsign,
             firstContact: times.min(), lastContact: times.max(),
-            setup: log.station.callsign.isEmpty ? nil : TeamSetup(log))
+            setup: log.station.callsign.isEmpty ? nil : TeamSetup(log),
+            addresses: ownAddresses,
+            file: TeamFile(logID: document.teamLedger?.logID, path: host?.syncedPath(), since: since))
     }
 
     private func sendHello(to id: TeamConnectionID) {
@@ -522,7 +609,8 @@ final class TeamLink {
             band: activity.band, mode: activity.mode, frequencyKHz: activity.frequencyKHz,
             isRunning: activity.isRunning, contactCount: document.log.qsos.count,
             fingerprint: ledger.fingerprint, heldSerial: heldSerial, isSerialInUse: isSerialInUse,
-            clock: TeamStamp.milliseconds(now()))), to: id)
+            clock: TeamStamp.milliseconds(now()),
+            known: known(besides: connections[id]?.hello?.stationID))), to: id)
     }
 
     /// Now, but once for however many reasons arise in this turn of the main
@@ -573,6 +661,7 @@ final class TeamLink {
         for id in silent.keys { drop(id, isDuplicate: false) }
         connections.keys.forEach(sendStatus(to:))
         otherCodes = otherCodes.filter { now().timeIntervalSince($0.value) < 30 }
+        unanswered = unanswered.filter { now().timeIntervalSince($0.value) < 30 }
         refreshPeers()
     }
 

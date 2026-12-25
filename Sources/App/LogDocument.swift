@@ -58,6 +58,10 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
     /// redundant iCloud mirroring for documents stored in the logs folder.
     @ObservationIgnored var knownFileURL: URL?
 
+    /// The log is on its way to another file (`MainView.takeOwnFile`). A save
+    /// begun now would go to the one being left; there is one afterwards.
+    @ObservationIgnored var isChangingFile = false
+
     /// Where the operator's per-party message sets live between logs. Nil
     /// until the window wires the real store, so a document built in a test
     /// remembers nothing and no test can reach another through the memory.
@@ -235,7 +239,10 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         // the synced copy — mirroring them would trigger "file changed by
         // another application" churn.
         if CloudMirror.isEnabled, snapshot.log.setupCompleted, !CloudMirror.folderContains(knownFileURL) {
+            // A team's Macs may mirror into one iCloud folder: each its own
+            // copy, or one would write over a file another has open.
             let name = LogDocument.mirrorFileName(for: snapshot.log)
+                + (snapshot.log.team?.isShared == true ? " (\(AppSettings.savedTeamStationName()))" : "")
             DispatchQueue.global(qos: .utility).async {
                 CloudMirror.mirror(data: data, fileName: name)
             }

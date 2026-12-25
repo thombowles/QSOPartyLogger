@@ -7,18 +7,20 @@ final class TeamLinkTests: XCTestCase {
     /// The network: whoever has started with the same code is connected.
     @MainActor private final class Hub {
         var members: [FakeTeamTransport] = []
+        /// Off for stations on a VPN, which reach only an address they know.
+        var discovers = true
 
         func join(_ new: FakeTeamTransport) {
-            for other in members where other.configuration?.teamCode == new.configuration?.teamCode { connect(new, other) }
+            for other in members where discovers && other.configuration?.teamCode == new.configuration?.teamCode { connect(new, other) }
             members.append(new)
         }
 
-        func connect(_ a: FakeTeamTransport, _ b: FakeTeamTransport) {
+        func connect(_ a: FakeTeamTransport, _ b: FakeTeamTransport, at address: String? = nil) {
             let mine = TeamConnectionID(), theirs = TeamConnectionID()
             a.links[mine] = (b, theirs)
             b.links[theirs] = (a, mine)
-            a.onEvent?(.opened(mine, isDialed: true))
-            b.onEvent?(.opened(theirs, isDialed: false))
+            a.onEvent?(.opened(mine, isDialed: true, address: address))
+            b.onEvent?(.opened(theirs, isDialed: false, address: nil))
             flush()
         }
 
@@ -62,6 +64,9 @@ final class TeamLinkTests: XCTestCase {
                 hub.join(self)
             }
         }
+        var dialed: [String] = []
+        /// Delivered by the caller's next `flush`, as the network would: later.
+        func dial(_ address: String) { dialed.append(address) }
         func send(_ data: Data, to connection: TeamConnectionID) { outbox.append((data, connection)) }
         func close(_ connection: TeamConnectionID, isDuplicate: Bool) {
             guard let (peer, theirs) = links.removeValue(forKey: connection) else { return }
@@ -85,6 +90,9 @@ final class TeamLinkTests: XCTestCase {
         var transport: FakeTeamTransport?
         var code = "ABCD2345"
         var kept = 0
+        /// Where its file is synced, and who it was asked to leave it to.
+        var path: String?
+        var leftFileTo: [String] = []
         private let clock: Clock
 
         init(_ id: String, hub: Hub, clock: Clock, call: String = "W5XYZ") {
@@ -98,7 +106,7 @@ final class TeamLinkTests: XCTestCase {
                     made?(transport)
                     return transport
                 },
-                identity: { identity!() }, now: { clock.now }, beatsByItself: false)
+                identity: { identity!() }, localAddresses: { ["10.0.0.\(id)"] }, now: { clock.now }, beatsByItself: false)
             document.log = ContestLog(partyID: "ksqp", myLocation: .outOfState(location: "TX"))
             document.log.station.callsign = call
             document.stationID = id
@@ -115,7 +123,9 @@ final class TeamLinkTests: XCTestCase {
         }
 
         @discardableResult func share() -> String? {
-            link.share(document, host: .init(keep: { [weak self] in self?.kept += 1 }, changed: {}, activity: { .init() }))
+            link.share(document, host: .init(keep: { [weak self] in self?.kept += 1 }, changed: {}, activity: { .init() },
+                                              syncedPath: { [weak self] in self?.path },
+                                              takeOwnFile: { [weak self] in self?.leftFileTo.append($0) }))
         }
         func log(_ call: String) {
             clock.now += 1
@@ -266,6 +276,101 @@ final class TeamLinkTests: XCTestCase {
         a.code = "ABCD2345"
         XCTAssertNil(a.share())
         XCTAssertNotNil(a.link.share(LogDocument(), host: .init(keep: {}, changed: {}, activity: { .init() })))
+    }
+
+    // MARK: One file open on two Macs
+
+    /// The first two-Mac trial: one log, opened on both from iCloud Drive.
+    @MainActor
+    func testTheLaterOfTwoMacsWithOneFileOpenTakesItsOwn() {
+        let hub = Hub(), clock = Clock()
+        let b = Station("B", hub: hub, clock: clock), a = Station("A", hub: hub, clock: clock)
+        b.log("K1AA")
+        a.document.log.qsos = b.document.log.qsos
+        for station in [a, b] { station.path = "Library/Mobile Documents/x/log.qplog" }
+        b.share()
+        clock.now += 60
+        a.share()
+        hub.flush()
+        XCTAssertEqual(a.leftFileTo, ["Mac B"])
+        XCTAssertEqual(b.leftFileTo, [], "it was here first, whatever its id")
+
+        // Said once, and not again once it has moved.
+        a.link.identityChanged(); hub.flush()
+        XCTAssertEqual(a.leftFileTo.count, 1)
+        a.path = "Library/Mobile Documents/x/log (Mac A).qplog"
+        a.link.identityChanged(); hub.flush()
+        beat([a, b], hub: hub)
+        XCTAssertEqual(a.leftFileTo.count, 1)
+        a.log("K2BB")
+        XCTAssertEqual(b.calls, ["K1AA", "K2BB"], "still one log")
+    }
+
+    /// Two operators, each with their own iCloud Drive and a log of their own
+    /// by the same name in it.
+    @MainActor
+    func testLogsOfTheirOwnByTheSameNameAreLeftAlone() {
+        let hub = Hub(), clock = Clock()
+        let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock)
+        a.log("K1AA"); b.log("K2BB")
+        for station in [a, b] {
+            station.path = "Library/Mobile Documents/x/log.qplog"
+            station.share()
+        }
+        hub.flush()
+        XCTAssertEqual(a.calls, b.calls)
+        XCTAssertEqual(a.leftFileTo + b.leftFileTo, [])
+    }
+
+    // MARK: Stations that cannot discover each other
+
+    /// Three Macs on Tailscale: two know the first one's address, and it
+    /// introduces them to each other.
+    @MainActor
+    func testOneAddressIsEnoughForAWholeTeam() throws {
+        let hub = Hub(), clock = Clock()
+        hub.discovers = false
+        let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock),
+            c = Station("C", hub: hub, clock: clock)
+        for station in [a, b, c] {
+            station.share()
+            station.transport?.onEvent?(.listening(port: TeamAddress.defaultPort))
+        }
+        XCTAssertEqual(a.link.invitation, "ABCD-2345@10.0.0.A")
+        let (ta, tb, tc) = (try XCTUnwrap(a.transport), try XCTUnwrap(b.transport), try XCTUnwrap(c.transport))
+        hub.connect(tb, ta, at: "shack-mac")
+        hub.connect(tc, ta, at: "shack-mac")
+        XCTAssertEqual(b.link.peers.map(\.name), ["Mac A"])
+
+        beat([a, b, c], hub: hub)
+        XCTAssertEqual(tb.dialed, ["10.0.0.C"], "once, not at every heartbeat")
+        XCTAssertEqual(tc.dialed, ["10.0.0.B"])
+        XCTAssertEqual(ta.dialed, [], "it is joined to both")
+        hub.connect(tb, tc, at: "10.0.0.C")
+        hub.connect(tc, tb, at: "10.0.0.B")
+        beat([a, b, c], hub: hub)
+        XCTAssertEqual(b.link.peers.map(\.name), ["Mac A", "Mac C"])
+        XCTAssertEqual(c.link.peers.map(\.name), ["Mac A", "Mac B"])
+        XCTAssertEqual(tb.links.count, 2, "one connection each, though both dialed")
+        b.log("K1AA")
+        XCTAssertEqual(c.calls, ["K1AA"])
+
+        clock.now += TeamLink.introductionInterval + 1
+        beat([a, b, c], hub: hub)
+        XCTAssertEqual(tb.dialed.count, 1, "met already")
+    }
+
+    @MainActor
+    func testAnAddressNobodyAnswersAtIsNamedUntilSomebodyDoes() throws {
+        let hub = Hub(), clock = Clock()
+        hub.discovers = false
+        let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock)
+        a.share(); b.share()
+        let mine = try XCTUnwrap(a.transport)
+        mine.onEvent?(.unanswered(address: "shack-mac"))
+        XCTAssertEqual(Array(a.link.unanswered.keys), ["shack-mac"])
+        hub.connect(mine, try XCTUnwrap(b.transport), at: "shack-mac")
+        XCTAssertTrue(a.link.unanswered.isEmpty)
     }
 
     /// The team block goes into the file and comes back out of it.

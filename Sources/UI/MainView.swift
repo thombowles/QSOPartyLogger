@@ -1051,10 +1051,9 @@ struct MainView: View {
             .shortcutHint("⌥⌘N")
             .popover(isPresented: $showTeamPopover) {
                 TeamPane(document: document, link: teamLink, setSharing: setTeamSharing,
-                         changeOperator: {
-                             showTeamPopover = false
-                             // One popover at a time: after this one is gone.
-                             DispatchQueue.main.async { showOperatorPopover = true }
+                         signOn: { call in
+                             document.signOn(call)
+                             teamLink.operatorChanged(in: document)
                          },
                          adopt: { document.adopt($0, undoManager: undoManager) })
             }
@@ -2329,7 +2328,12 @@ struct MainView: View {
                 tallies: OperatorSignOn.tallies(document.log.qsos),
                 roster: OperatorSignOn.listed(document.log.station.operators)
                     + teamLink.peers.compactMap(\.status?.operatorCall).filter { !$0.isEmpty },
-                signOn: signOn)
+                signOn: signOn,
+                openTeam: teamLink.isSharing(document) ? nil : {
+                    showOperatorPopover = false
+                    // One popover at a time: after this one is gone.
+                    DispatchQueue.main.async { showTeamPopover = true }
+                })
         }
     }
 
@@ -2349,6 +2353,7 @@ struct MainView: View {
     private var teamTint: Color {
         guard teamLink.isSharing(document) else { return .primary }
         let needsLook = teamLink.trouble != nil || !teamLink.otherCodes.isEmpty
+            || (teamLink.peers.isEmpty && !teamLink.unanswered.isEmpty)
             || teamLink.peers.contains(where: \.needsLook)
         return needsLook ? .orange : .green
     }
@@ -2385,7 +2390,39 @@ struct MainView: View {
                     band: currentBand.rawValue, mode: currentRawMode,
                     frequencyKHz: radio.radioState?.frequencyKHz,
                     isRunning: document.log.operatingMode == .run)
-            })
+            },
+            syncedPath: { nsDocument?.fileURL.flatMap(CloudMirror.syncedPath) },
+            takeOwnFile: { takeOwnFile(from: $0) })
+    }
+
+    private var nsDocument: NSDocument? { hostWindow?.windowController?.document as? NSDocument }
+
+    /// A teammate has this log's file open too — one iCloud Drive, two Macs.
+    /// Go on in a file of this Mac's own, beside it, and leave theirs alone.
+    private func takeOwnFile(from peer: String) {
+        guard let nsDocument, let old = nsDocument.fileURL, !document.isChangingFile else { return }
+        let name = old.deletingPathExtension().lastPathComponent
+        guard let url = CloudMirror.uniqueSaveURL(baseName: "\(name) (\(settings.teamIdentity.stationName))") else {
+            copyNotice = "\(peer) has this same file open. Use File ▸ Save As on this Mac, so each has its own"
+            return
+        }
+        document.isChangingFile = true
+        nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveAsOperation) { error in
+            Task { @MainActor in
+                document.isChangingFile = false
+                if let error {
+                    Self.linkerLog.error("own file: save failed — \(error.localizedDescription, privacy: .public)")
+                    copyNotice = "\(peer) has this same file open. Use File ▸ Save As on this Mac, so each has its own"
+                    return
+                }
+                Self.linkerLog.notice("own file: saved")
+                document.knownFileURL = url
+                copyNotice = "\(peer) has the same file open, so this Mac now keeps its own: \(url.lastPathComponent)"
+                teamLink.identityChanged()
+                // Whatever changed while the file did.
+                keepBackgroundChange(kind: "team change", contact: "A contact from the team")
+            }
+        }
     }
 
     private func syncHubSpotClient() {
@@ -2775,7 +2812,7 @@ struct MainView: View {
     /// contacts. Drafts that don't have a file yet are skipped — the
     /// setup-completion auto-save gives them one.
     private func autoSaveAfterChange() {
-        guard let window = hostWindow,
+        guard !document.isChangingFile, let window = hostWindow,
               let nsDocument = window.windowController?.document as? NSDocument,
               let url = nsDocument.fileURL else { return }
         nsDocument.save(to: url, ofType: nsDocument.fileType ?? "QSO Party Log", for: .saveOperation) { error in
@@ -2819,6 +2856,7 @@ struct MainView: View {
         // then leaves a log that knows it has unsaved rows and asks on
         // close. A save that succeeds clears it again.
         nsDocument.updateChangeCount(.changeDone)
+        guard !document.isChangingFile else { return }
         guard let url = nsDocument.fileURL else {
             Self.linkerLog.notice("kept \(kind, privacy: .public) in \(label, privacy: .public): marked edited (no file yet)")
             return

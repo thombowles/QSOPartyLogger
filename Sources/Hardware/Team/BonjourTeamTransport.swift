@@ -9,15 +9,15 @@ import os
 ///
 /// Every station listens and every station looks. Of two that see each other,
 /// the one with the lower id dials, so there is one connection and not two.
-/// An address typed by hand is always dialed; `TeamLink` drops a duplicate.
+/// An address, typed by hand or heard from a teammate, is always dialed;
+/// `TeamLink` drops a duplicate.
 ///
 /// No unit test (Article 5): `FakeTeamTransport` stands in for it.
 final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
     static let serviceType = "_qsopartylog._tcp"
-    /// Where a station listens, so an address alone is enough to type. If the
-    /// port is taken — a second copy on one Mac — any other will do: Bonjour
-    /// carries the real one.
-    static let preferredPort: UInt16 = 52_770
+    /// If the usual port is taken — a second copy on one Mac — any other will
+    /// do: Bonjour, the invitation and the introductions carry the real one.
+    static let preferredPort = TeamAddress.defaultPort
     private static let retryDelay: TimeInterval = 5
     /// How long a dialed station has to finish the TLS handshake. One with
     /// another team code drops the handshake and the dialing side is never
@@ -39,6 +39,11 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
     private struct Target {
         let endpoint: NWEndpoint
         let name: String
+        /// As typed or heard; nil for a station Bonjour found.
+        var address: String?
+        /// Heard from a teammate: tried once, and no complaint if it fails.
+        /// The teammate offers it again.
+        var isOnce = false
     }
 
     private var configuration: TeamTransportConfiguration?
@@ -68,7 +73,7 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
             self.configuration = configuration
             startListener(port: NWEndpoint.Port(rawValue: Self.preferredPort)!)
             startBrowser()
-            addTypedAddress(configuration.otherAddress)
+            TeamAddress.list(configuration.otherAddress).forEach(addTypedAddress)
         }
     }
 
@@ -113,6 +118,10 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
             options, tls_ciphersuite_t(rawValue: UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256))!)
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
         sec_protocol_options_set_max_tls_protocol_version(options, .TLSv12)
+        // A resumed session skips the key: a Mac whose code was changed while
+        // running still got in to the old team (seen on macOS 26, 2026-12-24).
+        sec_protocol_options_set_tls_resumption_enabled(options, false)
+        sec_protocol_options_set_tls_tickets_enabled(options, false)
 
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
@@ -140,7 +149,9 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
                 guard let self, self.run == run else { return }
                 switch state {
                 case .ready:
-                    Self.log.notice("listening on \(self.listener?.port?.rawValue ?? 0)")
+                    let actual = self.listener?.port?.rawValue ?? port.rawValue
+                    Self.log.notice("listening on \(actual)")
+                    self.emit(.listening(port: actual))
                     self.emit(.trouble(nil))
                 case .failed(let error):
                     Self.log.error("listener failed: \(error.localizedDescription, privacy: .public)")
@@ -184,8 +195,8 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
                 if case .bonjour(let txt) = result.metadata, let given = txt["name"], !given.isEmpty { name = given }
                 found[id] = Target(endpoint: result.endpoint, name: name)
             }
-            let typed = self.targets.filter { $0.key.hasPrefix(Self.typedPrefix) }
-            self.targets = found.merging(typed) { a, _ in a }
+            let addressed = self.targets.filter { $0.value.address != nil }
+            self.targets = found.merging(addressed) { a, _ in a }
             for key in found.keys { self.dial(key, run: run) }
         }
         browser.stateUpdateHandler = { [weak self] state in
@@ -208,27 +219,28 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
         browser.start(queue: queue)
     }
 
-    private static let typedPrefix = "address:"
-
-    /// "192.168.1.40" or "192.168.1.40:52771".
     private func addTypedAddress(_ text: String) {
-        let address = text.trimmingCharacters(in: .whitespaces)
-        guard !address.isEmpty else { return }
-        var host = address
-        var port = Self.preferredPort
-        // One colon is a port; more is an IPv6 address.
-        let parts = address.split(separator: ":", omittingEmptySubsequences: false)
-        if parts.count == 2 {
-            guard let typed = UInt16(parts[1]), typed > 0, !parts[0].isEmpty else {
-                emit(.trouble("“\(address)” is not an address."))
-                return
-            }
-            host = String(parts[0])
-            port = typed
+        guard let address = TeamAddress(text) else {
+            emit(.trouble("“\(text)” is not an address."))
+            return
         }
-        let key = Self.typedPrefix + address
-        targets[key] = Target(endpoint: .hostPort(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!),
-                              name: address)
+        aim(at: address, as: text, isOnce: false)
+    }
+
+    func dial(_ address: String) {
+        queue.async { [self] in
+            guard let parsed = TeamAddress(address), targets[Self.key(parsed)] == nil else { return }
+            aim(at: parsed, as: address, isOnce: true)
+        }
+    }
+
+    private static func key(_ address: TeamAddress) -> String { "address:\(address.host):\(address.port)" }
+
+    private func aim(at address: TeamAddress, as text: String, isOnce: Bool) {
+        guard configuration != nil else { return }
+        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(address.host), port: NWEndpoint.Port(rawValue: address.port)!)
+        let key = Self.key(address)
+        targets[key] = Target(endpoint: endpoint, name: text, address: text, isOnce: isOnce)
         dial(key, run: run)
     }
 
@@ -253,13 +265,17 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
             switch state {
             case .ready:
                 self.opened.insert(id)
-                self.emit(.opened(id, isDialed: target != nil))
+                self.emit(.opened(id, isDialed: target != nil, address: target?.value.address))
                 self.receive(id, connection)
             case .waiting(let error), .failed(let error):
                 // `.waiting` is a dialed station not answering: drop it and
                 // dial afresh. A TLS error is a wrong code — nothing else in
                 // the handshake can differ between two copies of this app.
-                if case .tls = error { self.emit(.codeRefused(name: target?.value.name)) }
+                if case .tls = error {
+                    if target?.value.isOnce != true { self.emit(.codeRefused(name: target?.value.name)) }
+                } else if let target, !target.value.isOnce, let address = target.value.address, !self.opened.contains(id) {
+                    self.emit(.unanswered(address: address))
+                }
                 self.finish(id, redial: target?.key, run: run)
             case .cancelled:
                 self.finish(id, redial: target?.key, run: run)
@@ -270,7 +286,7 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
         if let target {
             queue.asyncAfter(deadline: .now() + Self.handshakeLimit) { [weak self] in
                 guard let self, self.run == run, self.connections[id] != nil, !self.opened.contains(id) else { return }
-                self.emit(.codeRefused(name: target.value.name))
+                if !target.value.isOnce { self.emit(.codeRefused(name: target.value.name)) }
                 self.finish(id, redial: target.key, run: run)
             }
         }
@@ -298,6 +314,11 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
     }
 
     private func redial(_ key: String, after delay: TimeInterval, replacing id: TeamConnectionID, run: Int) {
+        if targets[key]?.isOnce == true, dialing[key] == id {
+            targets[key] = nil
+            dialing[key] = nil
+            return
+        }
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, self.run == run, self.dialing[key] == id else { return }
             self.dialing[key] = nil

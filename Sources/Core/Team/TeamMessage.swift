@@ -19,6 +19,10 @@ struct TeamHello: Codable, Equatable, Sendable {
     var lastContact: Date?
     /// For a Mac with an empty log to take over.
     var setup: TeamSetup?
+    /// Where this station listens, for its teammates to pass on.
+    var addresses: [String]?
+    /// The file the log is in, when another Mac could have it open too.
+    var file: TeamFile?
 }
 
 /// What a station is doing now, every few seconds. Also its heartbeat.
@@ -38,6 +42,9 @@ struct TeamStatus: Codable, Equatable, Sendable {
     var isSerialInUse: Bool
     /// The sender's clock as it sent this, milliseconds since 1970.
     var clock: Int64
+    /// The stations the sender is joined to and where they may be reached, by
+    /// station id: how two that cannot discover each other are introduced.
+    var known: [String: [String]]?
 }
 
 enum TeamMessage: Codable, Equatable, Sendable {

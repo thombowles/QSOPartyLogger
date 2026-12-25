@@ -31,6 +31,9 @@ struct TeamLedger: Codable, Equatable, Sendable {
     /// Whether the operator has this log shared. The stamps are kept while it
     /// is off, so edits made meanwhile still count when it is turned on again.
     var isShared: Bool
+    /// Which log this is, wherever its file goes (`TeamFile`): two operators'
+    /// own logs of one contest may well have the same name in the same folder.
+    private(set) var logID: String?
     private(set) var live: [UUID: TeamStamp]
     private(set) var deleted: [UUID: TeamStamp]
     /// The highest stamp seen, here or from a peer.
@@ -94,6 +97,15 @@ struct TeamLedger: Codable, Equatable, Sendable {
         let stamp = tick(now: now, station: station)
         set(id, stamp, isDeleted: true)
         return TeamOperation(id: id, stamp: stamp, row: nil)
+    }
+
+    /// Settle which log this is, the first time it is shared. A log with
+    /// contacts is known by its first, so that a file open on two Macs before
+    /// either shared it is still seen to be one.
+    mutating func identify(rows: [QSO]) {
+        guard logID == nil else { return }
+        let first = rows.min { ($0.timestampUTC, $0.id.uuidString) < ($1.timestampUTC, $1.id.uuidString) }
+        logID = (first?.id ?? UUID()).uuidString
     }
 
     /// Bring the stamps into line with the contacts the log actually holds —
@@ -204,11 +216,12 @@ struct TeamLedger: Codable, Equatable, Sendable {
 
     // MARK: Codable — ids as keys, so the file stays readable
 
-    private enum CodingKeys: String, CodingKey { case isShared, live, deleted, high }
+    private enum CodingKeys: String, CodingKey { case isShared, logID, live, deleted, high }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         isShared = try c.decodeIfPresent(Bool.self, forKey: .isShared) ?? false
+        logID = try c.decodeIfPresent(String.self, forKey: .logID)
         live = Self.byID(try c.decodeIfPresent([String: TeamStamp].self, forKey: .live) ?? [:])
         deleted = Self.byID(try c.decodeIfPresent([String: TeamStamp].self, forKey: .deleted) ?? [:])
         high = try c.decodeIfPresent(TeamStamp.self, forKey: .high)
@@ -219,6 +232,7 @@ struct TeamLedger: Codable, Equatable, Sendable {
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(isShared, forKey: .isShared)
+        try c.encodeIfPresent(logID, forKey: .logID)
         try c.encode(Self.byName(live), forKey: .live)
         if !deleted.isEmpty { try c.encode(Self.byName(deleted), forKey: .deleted) }
         try c.encodeIfPresent(high, forKey: .high)

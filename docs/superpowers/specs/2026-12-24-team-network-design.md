@@ -33,22 +33,36 @@ logging and catches up, edits and deletions included.
 exactly as in 1.14.0. Last year's log never merges into this year's. A network
 fault never blocks logging.
 
-**What the operator sees.** A **Team** toolbar button, `⌥⌘N`:
+**What the operator sees.** A **Team** toolbar button, `⌥⌘N`. One form, one
+button, and the pane stays open as it becomes the list of stations:
 
 ```
-Share this log with the team            [on]
-Team code  7KQM-R4TX           New Code
-Station  RUN-1        Operator  Op KE5CW
-Transmitter in Cabrillo  (0) 1
-
-● MULT-2   W0BH    40m CW 7.034  S&P   212 QSOs   in step
-● TENT     K5KNA   20m USB 14.262 Run  212 QSOs   in step
-
-Other address  192.168.1.40        Connect
+Operator   [KE5CW       ]               7KQM-R4TX        Copy Invitation
+Team code  [7KQM-R4TX   ]  New Code     Operator   [KE5CW   ]
+This Mac   [RUN-1       ]          →    This Mac   [RUN-1   ]
+> On Tailscale, or not showing up?      ● MULT-2  W0BH   40m CW 7034 S&P  212
+              ( Share This Log )        ● TENT    K5KNA  20m USB 14262 Run 212
 ```
 
-- Every Mac on the team types the same code. Stations find each other; an
-  address can be typed where the network blocks discovery.
+The first trial (Tom, 2026-12-24) had sign-on in a popover of its own, which
+closed this one and left the log unshared; asked for "Transmitter 0 1" without
+saying what it was; and did not say that stations on Tailscale are not
+discovered. So: sign-on is in the form; the transmitter is asked only where the
+contest's Cabrillo has the column, in words; and there are addresses.
+
+- Every Mac on the team types the same code. On one local network the stations
+  find each other by Bonjour, which is multicast, and Tailscale and other VPNs do
+  not carry it. There, one Mac's address is typed on the others, or comes with
+  the invitation pasted as the code. Each station tells its teammates who it is
+  joined to and where they listen, so one address brings in the whole team.
+- A log with no Contest Setup takes the team's without asking, when every
+  station offers the same one.
+- Two Macs never write one file. In the first two-Mac trial (Tom, 2026-12-24)
+  both had one log open from iCloud Drive, and macOS stopped them with "changed by
+  another application"; the file's versions carry both Macs' sign-ons. A hello
+  names the file (log id and synced path, hashed), and the Mac that began sharing
+  later saves its log as a file of its own. A log just shared waits five seconds
+  before it is first saved as such, so the two can meet first.
 - One open log is shared at a time, as in N1MM.
 - The switch belongs to the log. Reopening a log whose last contact is under
   three days old rejoins by itself; an older one waits to be asked.

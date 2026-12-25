@@ -35,6 +35,8 @@ struct OperatorPane: View {
     /// Others likely to sit down: Contest Setup's list, the team's operators.
     let roster: [String]
     let signOn: (String?) -> Void
+    /// On to the team's pane, while this log is not shared.
+    var openTeam: (() -> Void)? = nil
 
     @State private var typed = ""
     @State private var refusal: String?
@@ -97,6 +99,12 @@ struct OperatorPane: View {
                 Divider()
                 Button("Sign Off \(current)") { signOn(nil) }
                     .help("Later contacts are credited to \(fallback)")
+            }
+            if let openTeam {
+                Divider()
+                Button("Share this log with other Macs…", action: openTeam)
+                    .buttonStyle(.link)
+                    .help("Team log (⌥⌘N) — you can sign on there too")
             }
         }
         .padding(14)
