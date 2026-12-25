@@ -4,7 +4,14 @@ import SwiftUI
 struct QSOPartyLoggerApp: App {
     var body: some Scene {
         DocumentGroup(newDocument: { LogDocument() }) { configuration in
+            // A file changed under an open window — by iCloud from another
+            // Mac, or by Revert — arrives as a new document in the same
+            // window. The entry row, the key monitor and everything else
+            // `MainView` builds would stay with the old one, and a contact
+            // logged then would go into a log nobody sees or saves. So the
+            // window starts again with the document it has.
             MainView(document: configuration.document)
+                .id(ObjectIdentifier(configuration.document))
         }
         .defaultSize(width: 1280, height: 800)
         // The saved frame, before the window is shown — so it opens where it
