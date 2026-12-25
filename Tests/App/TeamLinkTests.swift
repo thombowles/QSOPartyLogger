@@ -278,6 +278,36 @@ final class TeamLinkTests: XCTestCase {
         XCTAssertNotNil(a.link.share(LogDocument(), host: .init(keep: {}, changed: {}, activity: { .init() })))
     }
 
+    /// "Another open log is shared. Turn that one off first." — with no other
+    /// log open to turn off (Tom, 2026-12-24). A log asked for by hand is
+    /// shared, whatever was before.
+    @MainActor
+    func testAskingForAnotherLogMovesTheLinkToIt() {
+        let hub = Hub(), clock = Clock()
+        let a = Station("A", hub: hub, clock: clock)
+        a.share()
+        let other = LogDocument()
+        let host = TeamLink.Host(keep: {}, changed: {}, activity: { .init() })
+        XCTAssertNil(a.link.share(other, host: host, takingOver: true))
+        XCTAssertTrue(a.link.isSharing(other))
+        XCTAssertFalse(a.link.isSharing(a.document))
+        XCTAssertEqual(a.document.teamLedger?.isShared, false, "nor does it take the link back when reopened")
+        XCTAssertEqual(a.kept, 1)
+    }
+
+    @MainActor
+    func testALogThatIsGoneDoesNotHoldTheLink() {
+        let hub = Hub(), clock = Clock()
+        let a = Station("A", hub: hub, clock: clock)
+        let host = TeamLink.Host(keep: {}, changed: {}, activity: { .init() })
+        autoreleasepool {
+            let gone = LogDocument()
+            XCTAssertNil(a.link.share(gone, host: host))
+        }
+        XCTAssertNil(a.share())
+        XCTAssertTrue(a.link.isSharing(a.document))
+    }
+
     // MARK: One file open on two Macs
 
     /// The first two-Mac trial: one log, opened on both from iCloud Drive.

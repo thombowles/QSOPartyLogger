@@ -63,7 +63,8 @@ contest's Cabrillo has the column, in words; and there are addresses.
   names the file (log id and synced path, hashed), and the Mac that began sharing
   later saves its log as a file of its own. A log just shared waits five seconds
   before it is first saved as such, so the two can meet first.
-- One open log is shared at a time, as in N1MM.
+- One open log is shared at a time, as in N1MM. Sharing another by hand moves
+  sharing to it; a log rejoining by itself never takes it from one that has it.
 - The switch belongs to the log. Reopening a log whose last contact is under
   three days old rejoins by itself; an older one waits to be asked.
 

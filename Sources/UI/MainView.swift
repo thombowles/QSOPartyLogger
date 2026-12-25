@@ -1423,7 +1423,9 @@ struct MainView: View {
         flow.teamSerial = { [weak document] logNext, isInUse in
             document.flatMap { TeamLink.shared.serial(logNext: logNext, isInUse: isInUse, in: $0) }
         }
-        rejoinTeam()
+        // Once a window this one replaces has let go of the link: it goes
+        // after this one has come (`QSOPartyLoggerApp`, a file reloaded).
+        DispatchQueue.main.async { rejoinTeam() }
         AppUpdater.shared.start()
         LogLinker.shared.register(
             document,
@@ -2363,7 +2365,7 @@ struct MainView: View {
             teamLink.unshare(document)
             return nil
         }
-        return teamLink.share(document, host: teamHost)
+        return teamLink.share(document, host: teamHost, takingOver: true)
     }
 
     /// A log shared when it was last open rejoins by itself while its contest

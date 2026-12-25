@@ -158,17 +158,24 @@ final class TeamLink {
     func isSharing(_ document: LogDocument) -> Bool { isSharing && self.document === document }
 
     /// Another open log has the link.
-    func isTaken(from document: LogDocument) -> Bool { isSharing && self.document !== document }
+    func isTaken(from document: LogDocument) -> Bool {
+        isSharing && self.document != nil && self.document !== document
+    }
 
     /// Share `document`. Returns why it cannot be, or nil once it is.
+    /// `takingOver`: the operator asked for this one, so another that is
+    /// shared stops. A log rejoining by itself does not push one out.
     @discardableResult
-    func share(_ document: LogDocument, host: Host) -> String? {
-        if isTaken(from: document) { return "Another open log is shared. Turn that one off first." }
+    func share(_ document: LogDocument, host: Host, takingOver: Bool = false) -> String? {
+        if isTaken(from: document), !takingOver { return "Another open log is shared." }
         let me = identity()
         guard TeamCode.isUsable(me.teamCode) else { return "Type the team code first, or make a new one." }
         // An empty log may join first and take a teammate's Setup.
         if document.log.station.callsign.trimmingCharacters(in: .whitespaces).isEmpty, !document.log.qsos.isEmpty {
             return "This log has no callsign yet. Set it in Contest Setup."
+        }
+        if isSharing {
+            if let other = self.document, other !== document { unshare(other) } else { stop() }
         }
         var ledger = document.teamLedger ?? TeamLedger()
         let wasShared = ledger.isShared
@@ -210,6 +217,10 @@ final class TeamLink {
     /// it is next opened.
     func detach(_ document: LogDocument) {
         guard isSharing(document) else { return }
+        stop()
+    }
+
+    private func stop() {
         // What arrived in the last second is in the log but not on disk yet.
         if keepTask != nil {
             keepTask?.cancel()
@@ -217,7 +228,7 @@ final class TeamLink {
             host?.keep()
         }
         for id in connections.keys { send(.goodbye, to: id) }
-        document.teamAttribution = nil
+        document?.teamAttribution = nil
         transport?.stop()
         transport?.onEvent = nil
         transport = nil

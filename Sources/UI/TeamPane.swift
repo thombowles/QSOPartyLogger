@@ -73,9 +73,9 @@ struct TeamPane: View {
 
     /// A log shared when it was last open, and not rejoined by itself.
     private var pausedLine: String? {
-        guard !isSharing, document.teamLedger?.isShared == true else { return nil }
+        guard !isSharing, link.isTaken(from: document) || document.teamLedger?.isShared == true else { return nil }
         return link.isTaken(from: document)
-            ? "Another open log is shared now. Turn that one off to share this one."
+            ? "Another log is shared now. Sharing this one stops that."
             : "This log was shared before. Share it again to rejoin the team."
     }
 
