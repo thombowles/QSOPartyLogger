@@ -1573,6 +1573,14 @@ and `voice_transports.md` says where they were consulted.
   [`wsjtx_3_0_2_reply_excerpts.txt`](research/wsjtx/wsjtx_3_0_2_reply_excerpts.txt).
   That the app waits for the operator's press is ARRL's WAS rule 3, quoted in
   [`SOURCES.md`](research/specialevent/SOURCES.md) section 4.
+- **Several WSJT-X at once**: that each sends its application name as its id,
+  `WSJT-X`, or `WSJT-X - <rig name>` when started with `--rig-name`, is WSJT-X
+  3.0.2's own source (tag v3.0.2, read 2026-12-29): `main.cpp` lines 142–153 and
+  206, and `widgets/mainwindow.cpp` line 549. That an AetherSDR rigctl port is
+  bound to one slice and makes it the transmit slice when keyed is AetherSDR's
+  source (tag v26.12.4, read 2026-12-29): `src/core/CatPort.cpp` line 203, and
+  `RigctlProtocol::cmdSetPtt` in `src/core/RigctlProtocol.cpp`. Nothing was
+  observed with two running.
 
 ## Radio protocols — Flex RTTY mode
 

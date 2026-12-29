@@ -1264,6 +1264,36 @@ force.
   header reads *WSJT-X is using its own radio connection*. The app keys
   nothing, and Esc sends WSJT-X its HaltTx.
 
+**Several slices at once.** WSJT-X decodes one receiver, so run one for each
+slice; the app links to every WSJT-X that reports to its UDP port, up to eight.
+Not yet tried with two running.
+
+- **One list.** The decodes are shown together with a **Band** column, each
+  coloured by what the log needs on its own band. The header has a line for each
+  WSJT-X. The needed-station line covers them all and names the band. A station
+  heard on two bands is two rows.
+- **Answering** goes to the WSJT-X that heard the station. Every other one is
+  told to stop transmitting first, because the radio has one transmitter. **Esc**
+  stops them all. If Tx is enabled in two at once, the list says so.
+- **Every contact is logged,** whichever WSJT-X made it.
+- **Starting the second one.** Start it with a rig name, which gives it settings
+  of its own: `open -n /Applications/wsjtx.app --args --rig-name=SliceB`. Start
+  the plain WSJT-X first, or let ⇧⌘F start it: the app does not launch WSJT-X
+  while one is running. The app cannot start the second one for you.
+- **Its settings.** The same UDP server and port as the first; its slice's own
+  DAX channel as Input; and its own CAT port. In AetherSDR each CAT port belongs
+  to one slice and moves transmit to that slice when it is keyed, so WSJT-X's rig
+  is **Hamlib NET rigctl** at `127.0.0.1` and that port.
+- **The plain WSJT-X** — the one with no rig name — is the only one that can use
+  the app as its radio, that the app closes or switches to a configuration, and
+  that a typed `FT8` or `FT4` changes. ⌥⌘F brings forward whichever macOS lists
+  first.
+- **Give the plain one a CAT port too.** Through AetherSDR, the app's own radio
+  follows the slice you pick there. With the plain WSJT-X using the app as its
+  radio, picking the other slice would move it to that slice's frequency and
+  transmit there. The app refuses to key when it sees that, and says so. With its
+  own CAT port, the plain WSJT-X stays on its slice whichever one you pick.
+
 **One-time WSJT-X settings, for either way:** Settings › Reporting › **UDP
 Server 127.0.0.1**, port **2237**, **Accept UDP requests** on. UDP reporting
 has to be on for WSJT-X to transmit through the app at all: the app keys the
@@ -3226,7 +3256,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5785 unit tests**, none of which need hardware, a network or a microphone —
+**5797 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

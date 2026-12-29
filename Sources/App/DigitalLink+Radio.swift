@@ -35,7 +35,8 @@ extension DigitalLink {
     nonisolated static let strayClientNote =
         "Dropped a radio-link connection that did not speak DX Lab Commander's protocol"
     /// The notes a key that then goes through makes stale.
-    nonisolated static let notKeyedNotes: Set<String> = [noRadioNote, cannotKeyNote, noHeartbeatNote, secondClientNote]
+    nonisolated static let notKeyedNotes: Set<String> = [noRadioNote, cannotKeyNote, noHeartbeatNote, secondClientNote,
+                                                    sameSliceNote]
 
     /// The modes WSJT-X's Commander client writes; anything else is never
     /// handed to the radio.
@@ -317,7 +318,7 @@ extension DigitalLink {
         }
         // Heartbeats are the dead man's handle: with none arriving, nothing
         // would notice the program dying with the key down.
-        guard phase == .linked else {
+        guard keyedInstanceIsHeard else {
             radioNote = Self.noHeartbeatNote
             Self.digitalLog.notice("radio-link: key refused: \(Self.noHeartbeatNote, privacy: .public)")
             return
@@ -329,6 +330,13 @@ extension DigitalLink {
         guard radio.canRelayTransmit else {
             radioNote = Self.cannotKeyNote
             Self.digitalLog.notice("radio-link: key refused: \(Self.cannotKeyNote, privacy: .public)")
+            return
+        }
+        // The app's radio follows the slice picked in the SDR program. Where
+        // another WSJT-X is listening is not where this one means to transmit.
+        if let hz = radio.reckonedFrequencyHz(now: now()), anotherIsOn(hz) {
+            radioNote = Self.sameSliceNote
+            Self.digitalLog.notice("radio-link: key refused: the radio is at \(hz, privacy: .public) Hz, where another WSJT-X is")
             return
         }
         guard radio.setRelayedTransmit(true, label: Self.programName) else {

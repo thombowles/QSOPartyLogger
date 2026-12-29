@@ -49,6 +49,39 @@ enum DecodeListPanel {
         return parts.joined(separator: "  ·  ")
     }
 
+    /// The header when several WSJT-X are linked: one line each, named, with
+    /// its band. Only the first can be using this app as its radio.
+    nonisolated static func headerLines(_ instances: [DigitalLink.Instance], phase: DigitalLink.Phase,
+                                        path: DigitalLink.RadioPath) -> [String] {
+        guard instances.count > 1 else {
+            return [headerText(status: instances.first?.status, phase: phase, path: path)]
+        }
+        return instances.enumerated().map { index, instance in
+            if instance.isLost { return "\(instance.name) — no heartbeat for \(Int(DigitalLink.silenceLimit)) s" }
+            guard let status = instance.status else { return "\(instance.name)  ·  nothing reported yet" }
+            var parts = ["\(instance.name)  \(status.mode)  \(mhz(status.dialFrequencyHz))"]
+            if let band = instance.band { parts[0] += "  \(band.rawValue)" }
+            parts.append(status.transmitting ? "Tx ON" : status.txEnabled ? "Tx enabled" : "Tx off")
+            let dx = status.dxCall.trimmingCharacters(in: .whitespaces).prefix(13)
+            if !dx.isEmpty { parts.append("DX \(dx)") }
+            if index == 0, path == .throughApp { parts.append("radio through this app") }
+            return parts.joined(separator: "  ·  ")
+        }
+    }
+
+    /// The contact line of each WSJT-X that has something to say. With
+    /// several, each is named and the idle ones are left out — unless all are.
+    nonisolated static func contactLines(_ instances: [DigitalLink.Instance]) -> [DigitalProgress.Line] {
+        let lines = instances.filter { !$0.isLost }.compactMap { instance in
+            DigitalProgress.line(status: instance.status, heard: instance.addressedToMe, logged: instance.loggedNote)
+                .map { (name: instance.name, line: $0) }
+        }
+        guard instances.count > 1 else { return lines.map(\.line) }
+        let busy = lines.filter { $0.line.tone != .idle }
+        guard !busy.isEmpty else { return lines.isEmpty ? [] : [.init(text: "No contact in progress", tone: .idle)] }
+        return busy.map { .init(text: "\($0.name): \($0.line.text)", tone: $0.line.tone) }
+    }
+
     /// 14 074 000 → "14.074", in the C locale whatever the Mac's.
     nonisolated static func mhz(_ hz: UInt64) -> String {
         String(format: "%.3f", Double(hz) / 1_000_000)
@@ -82,7 +115,9 @@ enum DecodeListPanel {
     /// "NEEDED  W1AW/5TX  new state TX  -12 dB  1852:15  (+1 more)".
     nonisolated static func neededText(_ needed: [DigitalLink.NeededCaller]) -> String? {
         guard let first = needed.first else { return nil }
-        var parts = ["NEEDED", first.call, first.need ?? "new mult", String(format: "%+03d dB", Int(first.snr)),
+        var parts = ["NEEDED", first.call, first.need ?? "new mult"]
+        if let band = first.band { parts.append(band.rawValue) }
+        parts += [String(format: "%+03d dB", Int(first.snr)),
                      DigitalProgress.utc(first.timeMs)]
         if needed.count > 1 { parts.append("(+\(needed.count - 1) more)") }
         return parts.joined(separator: "  ")
@@ -232,6 +267,10 @@ struct DecodeListView: View {
     private static let dfWidth: CGFloat = 42
     private static let callWidth: CGFloat = 92
     private static let gridWidth: CGFloat = 44
+    private static let bandWidth: CGFloat = 40
+
+    /// The band column shows only when there is more than one to tell apart.
+    private var showsBand: Bool { link.instances.count > 1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -265,13 +304,17 @@ struct DecodeListView: View {
     }
 
     private var header: some View {
-        let text = DecodeListPanel.headerText(status: link.status, phase: link.phase, path: link.radioPath)
-        return HStack(spacing: 6) {
-            Text(text)
-                .font(.callout.monospaced())
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(text)
+        let lines = DecodeListPanel.headerLines(link.instances, phase: link.phase, path: link.radioPath)
+        return HStack(alignment: .top, spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, text in
+                    Text(text)
+                        .font(.callout.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(text)
+                }
+            }
             Spacer(minLength: 4)
             Button {
                 showSetup.toggle()
@@ -291,16 +334,16 @@ struct DecodeListView: View {
     /// back, and that it was logged. Said in words; the colour only repeats
     /// it.
     @ViewBuilder private var contactLine: some View {
-        if link.phase == .linked,
-           let line = DigitalProgress.line(status: link.status, heard: link.addressedToMe,
-                                           logged: link.loggedNote) {
-            Text(line.text)
-                .font(.callout.monospaced().weight(.semibold))
-                .foregroundStyle(DecodeListPanel.color(line.tone))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(line.text)
-                .accessibilityLabel("Contact: \(line.text)")
+        if link.phase == .linked {
+            ForEach(Array(DecodeListPanel.contactLines(link.instances).enumerated()), id: \.offset) { _, line in
+                Text(line.text)
+                    .font(.callout.monospaced().weight(.semibold))
+                    .foregroundStyle(DecodeListPanel.color(line.tone))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(line.text)
+                    .accessibilityLabel("Contact: \(line.text)")
+            }
         }
     }
 
@@ -322,7 +365,7 @@ struct DecodeListView: View {
                     .help("WSJT-X answers this CQ, dropping any contact in progress. "
                           + "⌥⌘Return from the log window does the same")
             }
-            .help(link.needed.map { "\($0.call) — \($0.need ?? "new mult")" }.joined(separator: "\n"))
+            .help(link.needed.map { "\($0.call) — \($0.need ?? "new mult")\($0.band.map { ", \($0.rawValue)" } ?? "")" }.joined(separator: "\n"))
         }
     }
 
@@ -335,11 +378,15 @@ struct DecodeListView: View {
         if let notice = link.notice {
             noteLine(notice)
         }
-        if let note = link.radioNote {
+        let sharing = link.sharingNote
+        if let sharing {
+            noteLine(sharing)
+        }
+        if let note = link.radioNote, note != sharing {
             noteLine(note)
         }
         if !link.ignoredInstances.isEmpty {
-            noteLine("Another WSJT-X is sending to this port; only the first one heard is linked")
+            noteLine("More than \(DigitalLink.instanceLimit) WSJT-X are sending to this port; the rest are ignored")
                 .help(link.ignoredInstances.sorted().joined(separator: ", "))
         }
     }
@@ -357,6 +404,7 @@ struct DecodeListView: View {
             Text("UTC").frame(width: Self.utcWidth, alignment: .leading)
             Text("dB").frame(width: Self.dbWidth, alignment: .trailing)
             Text("DF").frame(width: Self.dfWidth, alignment: .trailing)
+            if showsBand { Text("Band").frame(width: Self.bandWidth, alignment: .leading) }
             Text("Call").frame(width: Self.callWidth, alignment: .leading)
             Text("Grid").frame(width: Self.gridWidth, alignment: .leading)
             Text("Message")
@@ -366,12 +414,14 @@ struct DecodeListView: View {
     }
 
     private var list: some View {
-        let period = DecodeListPanel.periodMs(status: link.status)
+        // Each WSJT-X's own: one may be on FT4 while another is on FT8.
+        let periods = Dictionary(link.instances.map { ($0.id, DecodeListPanel.periodMs(status: $0.status)) },
+                                 uniquingKeysWith: { first, _ in first })
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(link.list.entries) { entry in
-                        rowView(entry, shaded: link.list.isAlternatePeriod(entry, periodMs: period))
+                        rowView(entry, shaded: link.list.isAlternatePeriod(entry, periodMs: periods[entry.source] ?? 15_000))
                             .id(entry.id)
                     }
                     if link.list.entries.isEmpty, link.phase == .linked {
@@ -396,6 +446,7 @@ struct DecodeListView: View {
             Text(row.utc).frame(width: Self.utcWidth, alignment: .leading)
             Text(row.db).frame(width: Self.dbWidth, alignment: .trailing)
             Text(row.df).frame(width: Self.dfWidth, alignment: .trailing)
+            if showsBand { Text(entry.band?.rawValue ?? "").frame(width: Self.bandWidth, alignment: .leading) }
             Text(row.call).frame(width: Self.callWidth, alignment: .leading)
             Text(row.grid).frame(width: Self.gridWidth, alignment: .leading)
             Text(row.message).lineLimit(1)

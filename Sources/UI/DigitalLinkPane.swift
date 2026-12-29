@@ -80,7 +80,8 @@ struct DigitalLinkPane: View {
                     .frame(width: 170)
                     .onSubmit(apply)
                     .help("The WSJT-X configuration to switch to while linked, switched back on "
-                          + "letting go. Blank leaves WSJT-X's configuration as it is.")
+                          + "letting go. Blank leaves WSJT-X's configuration as it is. A WSJT-X started "
+                          + "with a rig name is never switched.")
             }
 
             HStack(spacing: 8) {
@@ -172,6 +173,10 @@ struct DigitalLinkPane: View {
             statement("General › “Double-click on call sets Tx enable”",
                       "This app cannot see it. Without it, ⇧⌘Return selects the station and "
                       + "Tx is enabled in WSJT-X.")
+            statement("Several slices: one WSJT-X for each, started with a rig name",
+                      "Every WSJT-X that reports to this UDP port is listed together. Give each its own "
+                      + "receive audio channel and its own CAT port in the SDR program; only the plain WSJT-X, "
+                      + "started with no rig name, can reach the radio through this app.")
         }
     }
 

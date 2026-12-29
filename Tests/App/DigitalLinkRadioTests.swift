@@ -258,6 +258,47 @@ final class DigitalLinkRadioTests: XCTestCase {
         h.link.stop()
     }
 
+    /// The app's radio follows the slice picked in the SDR program. With it
+    /// on the second WSJT-X's slice, keying for the first would transmit there.
+    func testNoKeyWhileTheRadioIsOnAnotherWSJTXsSlice() async {
+        let driver = RecordingDriver()
+        let radio = radio(driver)
+        let h = await linked(radio)
+        let peerB = UDPPeer(host: "127.0.0.1", port: 50_999)
+        await h.datagram(WSJTXWire.status(id: "WSJT-X - SliceB", dialHz: 7_074_000), from: peerB)
+        radio.driverDidReportState(RadioState(frequencyHz: 7_074_000, rawMode: "RTTY", isTransmitting: false))
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [])
+        XCTAssertEqual(h.link.radioNote, DigitalLink.sameSliceNote)
+        // Its own slice picked again: keyed, and the note gone.
+        radio.driverDidReportState(RadioState(frequencyHz: 14_074_000, rawMode: "RTTY", isTransmitting: false))
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [true])
+        XCTAssertNil(h.link.radioNote)
+        // FT4 four kilohertz up from FT8, as on 30 m, is not the same place.
+        await h.datagram(WSJTXWire.status(id: "WSJT-X - SliceB", dialHz: 14_078_000, mode: "FT4"), from: peerB)
+        XCTAssertNil(h.link.sharingNote)
+        await transmit(h)
+        XCTAssertNil(h.link.radioNote)
+        h.link.stop()
+    }
+
+    /// A second WSJT-X still being heard does not hold the first one's key.
+    func testTheFirstWSJTXGoingSilentUnkeysWhateverElseIsHeard() async {
+        let driver = RecordingDriver()
+        let h = await linked(radio(driver))
+        await transmit(h)
+        h.clock = h.clock.addingTimeInterval(46)
+        await h.datagram(WSJTXWire.status(id: "WSJT-X - SliceB", dialHz: 7_074_000),
+                         from: UDPPeer(host: "127.0.0.1", port: 50_999))
+        h.link.tick()
+        XCTAssertEqual(h.link.phase, .linked)
+        XCTAssertEqual(driver.transmits, [true, false])
+        await transmit(h)
+        XCTAssertEqual(driver.transmits, [true, false], "not keyed again while it is silent")
+        h.link.stop()
+    }
+
     func testCmdRXUnkeys() async {
         let driver = RecordingDriver()
         let h = await linked(radio(driver))

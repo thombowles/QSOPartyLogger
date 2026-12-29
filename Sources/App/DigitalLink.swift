@@ -18,6 +18,13 @@ import os
 /// Every datagram and every TCP read is untrusted input from any process on
 /// this Mac: anything that does not parse is dropped, and nothing here traps.
 ///
+/// Several WSJT-X may report to the one UDP port, each on its own slice or
+/// receiver (design 2026-12-29, several slices). Each is known by the id its
+/// messages carry — `WSJT-X`, or `WSJT-X - <rig name>` for one started with a
+/// rig name — and answers go back to the one that heard the station. The plain
+/// one is the first: only it is launched, switched to a configuration, closed,
+/// or keyed for through the radio link.
+///
 /// Listener callbacks arrive on the listener's read thread. Each hops to the
 /// main actor carrying the session it was wired in; a hop that lands after
 /// `stop()` or a restart finds a different session and does nothing — so a
@@ -47,6 +54,9 @@ final class DigitalLink {
 
     /// A station the open log still needs, calling CQ now.
     struct NeededCaller: Identifiable, Equatable, Sendable {
+        /// The WSJT-X that heard it, and the band it was heard on.
+        var source = DigitalLink.plainID
+        var band: Band? = nil
         /// The list's entry to answer: the call's newest CQ.
         let entryID: UUID
         let call: String
@@ -54,7 +64,33 @@ final class DigitalLink {
         let need: String?
         let snr: Int32
         let timeMs: UInt32
-        var id: String { call }
+        var id: UUID { entryID }
+    }
+
+    /// One WSJT-X reporting to this app, as the panel shows it.
+    struct Instance: Identifiable, Equatable, Sendable {
+        let id: String
+        fileprivate(set) var status: WSJTXStatus?
+        /// Nothing heard from it for `silenceLimit`.
+        fileprivate(set) var isLost = false
+        /// What stations last sent to this station's call, one per sender,
+        /// newest last — the contact line's "heard" (`DigitalProgress`).
+        fileprivate(set) var addressedToMe: [DigitalProgress.Heard] = []
+        /// The last contact it reported logging, until it moves on from it.
+        fileprivate(set) var loggedNote: DigitalProgress.Logged?
+
+        var band: Band? { status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) } }
+        /// `SliceB` for `WSJT-X - SliceB`; the plain one is `WSJT-X`.
+        var name: String { DigitalLink.shortName(id) }
+    }
+
+    /// The id of a WSJT-X started with no rig name (`NetworkMessage.hpp`).
+    nonisolated static let plainID = "WSJT-X"
+
+    nonisolated static func shortName(_ id: String) -> String {
+        let prefix = plainID + " - "
+        let name = id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : id
+        return name.isEmpty ? id : String(name.prefix(24))
     }
 
     /// The window that owns the panel: where contacts go and what colours them.
@@ -166,20 +202,22 @@ final class DigitalLink {
     /// extension in another file, so this and `radioNote` have internal
     /// setters; nothing outside `DigitalLink` and its `+Radio` file sets them.
     var radioPath: RadioPath = .ownConnection
-    private(set) var status: WSJTXStatus?
+    /// Every WSJT-X heard this session: the plain one first, the rest in the
+    /// order they were first heard.
+    private(set) var instances: [Instance] = []
+    /// The first one's, which is the only one unless several are running.
+    var status: WSJTXStatus? { instances.first?.status }
+    var addressedToMe: [DigitalProgress.Heard] { instances.first?.addressedToMe ?? [] }
+    var loggedNote: DigitalProgress.Logged? { instances.first?.loggedNote }
     private(set) var list = DecodeList()
     private(set) var notice: String?
     /// Why a radio request was not carried out: split asked for, a radio that
     /// cannot be keyed, no radio, no heartbeat, the radio-link port taken.
     var radioNote: String?
     private(set) var unlogged: [Unlogged] = []
+    /// WSJT-X past `instanceLimit`, named and otherwise ignored.
     private(set) var ignoredInstances: Set<String> = []
-    /// What stations last sent to this station's call, one per sender, newest
-    /// last — the contact line's "heard" (`DigitalProgress`).
-    private(set) var addressedToMe: [DigitalProgress.Heard] = []
-    /// The last contact WSJT-X reported logging, until WSJT-X moves on from it.
-    private(set) var loggedNote: DigitalProgress.Logged?
-    /// Stations the open log needs that are calling CQ on WSJT-X's band now,
+    /// Stations the open log needs that are calling CQ on a WSJT-X's band now,
     /// in the order they were first heard. The first is the one the Answer
     /// button and ⌥⌘Return mean, so a later caller never slides in under
     /// a finger already on its way down.
@@ -192,12 +230,22 @@ final class DigitalLink {
     @ObservationIgnored private(set) var session: UUID?
     @ObservationIgnored private var udp: (any UDPListening)?
     @ObservationIgnored private var cancelTimer: (() -> Void)?
-    /// The WSJT-X instance this link listens to: the first one heard.
-    @ObservationIgnored private var instanceID: String?
-    /// Where that instance's datagrams last came from, and so where replies go.
-    @ObservationIgnored private var peer: UDPPeer?
-    @ObservationIgnored private var schema: UInt32 = WSJTXMessage.highestSchema
-    @ObservationIgnored private var lastHeard: Date?
+    /// What talking to one WSJT-X needs, kept apart from `instances` because
+    /// it changes with every datagram and the panel shows none of it.
+    private struct Wire {
+        /// Where its datagrams last came from, and so where replies go.
+        var peer: UDPPeer
+        var lastHeard: Date
+        var schema: UInt32 = WSJTXMessage.highestSchema
+        /// What it has been asked to show for each call, as far as this app
+        /// knows. Only listed callers, so never more than the list holds.
+        var highlighted: [String: SpotStatus] = [:]
+        /// Set by any highlight sent; `CLEARALL!` goes out on letting go only then.
+        var highlightsSent = false
+        /// Whether the limit being hit has been logged since the list last fell under it.
+        var highlightLimitLogged = false
+    }
+    @ObservationIgnored private var wires: [String: Wire] = [:]
     @ObservationIgnored private var switchSentThisSession = false
     /// Datagrams dropped as unreadable — counted, never acted on.
     @ObservationIgnored private(set) var droppedDatagrams = 0
@@ -215,7 +263,16 @@ final class DigitalLink {
     @ObservationIgnored private var loggedKeys: [LoggedKey] = []
     nonisolated static let loggedMemory = 200
     nonisolated static let unloggedLimit = 50
+    /// More than any radio has receivers for; the port takes datagrams from
+    /// any program on this Mac, so the table has an end.
+    nonisolated static let instanceLimit = 8
     nonisolated static let ignoredInstanceLimit = 8
+
+    /// A caller as one WSJT-X hears it.
+    private struct CallerKey: Hashable {
+        let source: String
+        let call: String
+    }
 
     /// When each listed caller was heard calling CQ live, and on which band.
     private struct CQHeard {
@@ -223,9 +280,9 @@ final class DigitalLink {
         var last: Date
         var band: Band
     }
-    @ObservationIgnored private var heardCQ: [String: CQHeard] = [:]
+    @ObservationIgnored private var heardCQ: [CallerKey: CQHeard] = [:]
     /// Needed callers already rung for, until they go quiet.
-    @ObservationIgnored private var rung: Set<String> = []
+    @ObservationIgnored private var rung: Set<CallerKey> = []
 
     // MARK: Highlights in WSJT-X's Band Activity pane
 
@@ -234,17 +291,10 @@ final class DigitalLink {
     nonisolated static let highlightLimit = 100
     /// The header's limit; a test lowers it to watch the oldest go first.
     @ObservationIgnored var highlightLimit = DigitalLink.highlightLimit
-    /// What WSJT-X has been asked to show for each call, as far as this app
-    /// knows. Only listed callers, so never more than the list holds.
-    @ObservationIgnored private var highlighted: [String: SpotStatus] = [:]
     /// When each listed caller was last decoded: the newest are the ones
     /// highlighted when there are more than the limit. Pruned to the list.
-    @ObservationIgnored private var lastDecoded: [String: UInt64] = [:]
+    @ObservationIgnored private var lastDecoded: [CallerKey: UInt64] = [:]
     @ObservationIgnored private var decodeSequence: UInt64 = 0
-    /// Set by any highlight sent; `CLEARALL!` goes out on letting go only then.
-    @ObservationIgnored private var highlightsSent = false
-    /// Whether the limit being hit has been logged since the list last fell under it.
-    @ObservationIgnored private var highlightLimitLogged = false
 
     // MARK: The radio side's state (DigitalLink+Radio.swift)
 
@@ -301,12 +351,12 @@ final class DigitalLink {
         if session != nil {
             clearHighlights()
             if let original = switchedFrom {
-                if send(.switchConfiguration(id: instanceID ?? "", name: original)) {
+                if send(.switchConfiguration(id: Self.plainID, name: original), to: Self.plainID) {
                     Self.digitalLog.notice("WSJT-X switched back to configuration \(original, privacy: .public)")
                 }
             }
             if launchedProgram {
-                if send(.close(id: instanceID ?? "")) {
+                if send(.close(id: Self.plainID), to: Self.plainID) {
                     Self.digitalLog.notice("Close sent to WSJT-X (this app launched it)")
                 }
             }
@@ -362,15 +412,10 @@ final class DigitalLink {
         udp = nil
         closeRadioLink()
         radioNote = nil
-        instanceID = nil
-        peer = nil
-        lastHeard = nil
-        schema = WSJTXMessage.highestSchema
+        wires = [:]
         switchSentThisSession = false
-        status = nil
+        instances = []
         list.clear()
-        addressedToMe = []
-        loggedNote = nil
         ignoredInstances = []
         phase = .off
         refreshVerdicts()
@@ -443,16 +488,55 @@ final class DigitalLink {
 
     // MARK: Liveness
 
-    /// The heartbeat watchdog. Lost after `silenceLimit` with nothing heard,
-    /// and the key let go at once.
+    /// The heartbeat watchdog. A WSJT-X is lost after `silenceLimit` with
+    /// nothing heard from it, the link once every one is; and the key is let
+    /// go at once when the lost one is the one it is held for.
     func tick() {
+        guard session != nil, phase == .linked else { return refreshNeeded() }
+        for i in instances.indices where !instances[i].isLost {
+            let id = instances[i].id
+            guard let heard = wires[id]?.lastHeard, now().timeIntervalSince(heard) >= Self.silenceLimit else { continue }
+            instances[i].isLost = true
+            Self.digitalLog.notice("heartbeat lost: nothing heard from \(id, privacy: .public) for \(Int(Self.silenceLimit), privacy: .public) s")
+            if i == 0 { releaseKey(cause: "heartbeat lost") }
+        }
+        if instances.allSatisfy(\.isLost) { phase = .lost }
         refreshNeeded()
-        guard session != nil, phase == .linked, let lastHeard,
-              now().timeIntervalSince(lastHeard) >= Self.silenceLimit else { return }
-        phase = .lost
-        refreshNeeded()
-        Self.digitalLog.notice("heartbeat lost: nothing heard from WSJT-X for \(Int(Self.silenceLimit), privacy: .public) s")
-        releaseKey(cause: "heartbeat lost")
+    }
+
+    /// Whether the WSJT-X the radio link keys for is being heard. The link
+    /// carries no name, so it is taken for the first one, which is the plain
+    /// one whenever that is running; the others are to have a CAT port each.
+    var keyedInstanceIsHeard: Bool { phase == .linked && instances.first?.isLost == false }
+
+    // MARK: Two slices through one radio link
+
+    nonisolated static let sameSliceNote = "Two WSJT-X are on the same frequency, and one uses this app as its radio, "
+        + "which follows the slice picked in the SDR program. Pick that WSJT-X's own slice, or give it a CAT port of its own"
+    nonisolated static let twoEnabledNote = "Tx is enabled in more than one WSJT-X, and the radio has one transmitter"
+    /// Two decoders this close hear the same stations, which nobody sets up on
+    /// purpose. More than Fake It moves a dial, and less than the 4 kHz between
+    /// the FT8 and FT4 frequencies on 30, 17 and 12 m, which two slices may well be on.
+    nonisolated static let sameDialHz = 2_500
+
+    /// Whether another WSJT-X's dial is where the radio link's radio is. Then
+    /// the app's radio has moved to that one's slice, and keying it for the
+    /// first WSJT-X would transmit there.
+    func anotherIsOn(_ hz: Int) -> Bool {
+        instances.dropFirst().contains { other in
+            guard !other.isLost, let dial = other.status.flatMap({ Int(exactly: $0.dialFrequencyHz) }) else { return false }
+            let (gap, overflow) = dial.subtractingReportingOverflow(hz)
+            return !overflow && gap.magnitude < UInt(Self.sameDialHz)
+        }
+    }
+
+    /// What is wrong with how several WSJT-X share the radio, if anything.
+    var sharingNote: String? {
+        guard instances.count > 1 else { return nil }
+        if radioPath == .throughApp, let dial = status.flatMap({ Int(exactly: $0.dialFrequencyHz) }), anotherIsOn(dial) {
+            return Self.sameSliceNote
+        }
+        return instances.count(where: { !$0.isLost && $0.status?.txEnabled == true }) > 1 ? Self.twoEnabledNote : nil
     }
 
     // MARK: Datagrams in
@@ -463,116 +547,116 @@ final class DigitalLink {
             return
         }
         let id = message.instanceID
-        if instanceID == nil { instanceID = id }
-        guard id == instanceID else {
+        let isNew = wires[id] == nil
+        guard !isNew || wires.count < Self.instanceLimit else {
             if ignoredInstances.count < Self.ignoredInstanceLimit {
                 let ignoredID = String(id.prefix(64))
-                if !ignoredInstances.contains(ignoredID) {
-                    Self.digitalLog.notice("second WSJT-X instance ignored: \(ignoredID, privacy: .public) (linked to \(self.instanceID ?? "", privacy: .public))")
+                if ignoredInstances.insert(ignoredID).inserted {
+                    Self.digitalLog.notice("WSJT-X \(ignoredID, privacy: .public) ignored: \(Self.instanceLimit, privacy: .public) are linked already")
                 }
-                ignoredInstances.insert(ignoredID)
             }
             return
         }
-        self.peer = peer
-        lastHeard = now()
-        let phaseBefore = phase
+        if isNew {
+            wires[id] = Wire(peer: peer, lastHeard: now())
+            instances.insert(Instance(id: id), at: id == Self.plainID ? 0 : instances.count)
+        } else {
+            wires[id]?.peer = peer
+            wires[id]?.lastHeard = now()
+        }
+        guard let index = instances.firstIndex(where: { $0.id == id }) else { return }
         switch phase {
         case .listening, .lost, .failed: phase = .linked
         case .off, .linked: break
         }
-        switch phaseBefore {
-        case .lost:
+        if instances[index].isLost {
+            instances[index].isLost = false
             Self.digitalLog.notice("heartbeat back: WSJT-X \(id, privacy: .public) is being heard again")
-        case .listening, .failed:
+        }
+        if isNew {
             if case .heartbeat(_, let maxSchema, let version, let revision) = message {
                 Self.digitalLog.notice("linked to WSJT-X \(id, privacy: .public), version \(version, privacy: .public) \(revision, privacy: .public), schema \(min(WSJTXMessage.highestSchema, max(2, maxSchema)), privacy: .public)")
             } else {
-                Self.digitalLog.notice("linked to WSJT-X \(id, privacy: .public) (first heard from a message other than a heartbeat), schema \(self.schema, privacy: .public)")
+                Self.digitalLog.notice("linked to WSJT-X \(id, privacy: .public) (first heard from a message other than a heartbeat), schema \(WSJTXMessage.highestSchema, privacy: .public)")
             }
-        case .off, .linked:
-            break
         }
         switch message {
         case .heartbeat(_, let maxSchema, _, _):
-            schema = min(WSJTXMessage.highestSchema, max(2, maxSchema))
+            wires[id]?.schema = min(WSJTXMessage.highestSchema, max(2, maxSchema))
         case .status(let s):
-            let bandOrModeChanged = s.dialFrequencyHz != status?.dialFrequencyHz || s.mode != status?.mode
-            if let note = loggedNote, DigitalProgress.endsLoggedNote(note, from: status, to: s) {
-                loggedNote = nil
+            let old = instances[index].status
+            let bandOrModeChanged = s.dialFrequencyHz != old?.dialFrequencyHz || s.mode != old?.mode
+            if let note = instances[index].loggedNote, DigitalProgress.endsLoggedNote(note, from: old, to: s) {
+                instances[index].loggedNote = nil
             }
-            status = s
+            instances[index].status = s
             adoptConfiguration(of: s)
             if bandOrModeChanged { refreshVerdicts() } else { refreshNeeded() }
         case .decode(let d):
             let verdicts = Verdicts(self)
             let caller = DecodeList.caller(in: d.message)
-            let verdict = caller.map { verdicts.verdict(call: $0.call, grid: $0.grid) } ?? .unworked
-            list.add(d, status: verdict.status, need: verdict.need)
+            let verdict = caller.map { verdicts.verdict(call: $0.call, grid: $0.grid, source: id) } ?? .unworked
+            let band = instances[index].band
+            list.add(d, status: verdict.status, need: verdict.need, band: band)
             if let caller, list.entries.contains(where: { $0.call == caller.call && $0.decode == d }) {
                 decodeSequence &+= 1
-                lastDecoded[caller.call] = decodeSequence
-                noteCQ(d, from: caller.call, band: verdicts.band)
+                let key = CallerKey(source: id, call: caller.call)
+                lastDecoded[key] = decodeSequence
+                noteCQ(d, from: key, band: band)
             }
-            syncHighlights(judged: verdicts.canJudge)
-            if let me = status?.deCall, let heard = DigitalProgress.heard(d, myCall: me) {
-                addressedToMe.removeAll { $0.from == heard.from }
-                addressedToMe.append(heard)
-                if addressedToMe.count > DigitalProgress.heardLimit {
-                    addressedToMe.removeFirst(addressedToMe.count - DigitalProgress.heardLimit)
-                }
+            syncHighlights(of: id, judged: verdicts.canJudge(id))
+            if let me = instances[index].status?.deCall, let heard = DigitalProgress.heard(d, myCall: me) {
+                var kept = instances[index].addressedToMe.filter { $0.from != heard.from }
+                kept.append(heard)
+                instances[index].addressedToMe = Array(kept.suffix(DigitalProgress.heardLimit))
             }
         case .clear:
-            list.clear()
-            addressedToMe = []
+            list.clear(source: id)
+            instances[index].addressedToMe = []
             refreshNeeded()
-            syncHighlights(judged: false)
+            syncHighlights(of: id, judged: false)
         case .qsoLogged(let qso):
             log(qso)
         case .close:
-            programClosed()
+            programClosed(id)
         case .other:
             break
         }
     }
 
-    /// WSJT-X quit. Nothing of it is left to talk to, and it is not ours to close.
-    private func programClosed() {
-        Self.digitalLog.notice("WSJT-X sent Close: it is quitting")
-        releaseKey(cause: "WSJT-X closed")
-        instanceID = nil
-        peer = nil
-        lastHeard = nil
-        status = nil
-        list.clear()
-        addressedToMe = []
-        loggedNote = nil
-        launchedProgram = false
-        phase = .listening
-        refreshVerdicts()   // forgets the highlights: the program showing them is gone
-        highlightsSent = false
+    /// One WSJT-X quit. Nothing of it is left to talk to, and it is not ours to close.
+    private func programClosed(_ id: String) {
+        Self.digitalLog.notice("WSJT-X \(id, privacy: .public) sent Close: it is quitting")
+        if instances.first?.id == id { releaseKey(cause: "WSJT-X closed") }
+        if id == Self.plainID { launchedProgram = false }
+        instances.removeAll { $0.id == id }
+        wires[id] = nil   // its highlights with it: the program showing them is gone
+        list.clear(source: id)
+        if instances.isEmpty { phase = .listening }
+        refreshVerdicts()
     }
 
-    /// On the first Status of a session: switch to the configured
-    /// configuration once if it differs, remembering the one WSJT-X was in.
+    /// On the plain WSJT-X's first Status of a session: switch to the configured
+    /// configuration once if it differs, remembering the one it was in. One
+    /// started with a rig name has settings of its own and is left alone.
     private func adoptConfiguration(of s: WSJTXStatus) {
-        guard !switchSentThisSession else { return }
+        guard !switchSentThisSession, s.id == Self.plainID else { return }
         let wanted = (config?.configuration ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty, s.configurationName != wanted else { return }
         switchSentThisSession = true
         if switchedFrom == nil, !s.configurationName.isEmpty { switchedFrom = s.configurationName }
-        if send(.switchConfiguration(id: s.id, name: wanted)) {
+        if send(.switchConfiguration(id: s.id, name: wanted), to: s.id) {
             Self.digitalLog.notice("WSJT-X asked to switch configuration \(s.configurationName, privacy: .public) -> \(wanted, privacy: .public)")
         }
     }
 
     // MARK: Commands out
 
-    /// Whether the datagram went out: false when there is no peer to send to.
+    /// Whether the datagram went out: false when that WSJT-X has not been heard.
     @discardableResult
-    private func send(_ command: WSJTXCommand) -> Bool {
-        guard let udp, let peer, instanceID != nil else { return false }
-        udp.send(command.encoded(schema: schema), to: peer)
+    private func send(_ command: WSJTXCommand, to id: String) -> Bool {
+        guard let udp, let wire = wires[id] else { return false }
+        udp.send(command.encoded(schema: wire.schema), to: wire.peer)
         return true
     }
 
@@ -585,11 +669,20 @@ final class DigitalLink {
         answer(id)
     }
 
-    /// WSJT-X `Reply`, echoing the decode's own fields exactly.
+    /// WSJT-X `Reply`, to the one that heard the station, echoing the decode's
+    /// own fields exactly. Any other WSJT-X is told to stop transmitting
+    /// first: the radio has one transmitter, and two sequences running would
+    /// take it from each other every period.
     func answer(_ id: UUID) {
-        guard let entry = list.entries.first(where: { $0.id == id }) else { return }
-        if send(.reply(to: entry.decode, modifiers: 0)) {
-            Self.digitalLog.notice("Reply sent to \(entry.call, privacy: .public) (decode time \(entry.decode.timeMs, privacy: .public) ms, SNR \(entry.decode.snr, privacy: .public))")
+        guard let entry = list.entries.first(where: { $0.id == id }), wires[entry.source] != nil else { return }
+        for other in instances where other.id != entry.source {
+            if send(.haltTx(id: other.id, autoTxOnly: false), to: other.id) {
+                Self.digitalLog.notice("HaltTx sent to \(other.id, privacy: .public): answering from \(entry.source, privacy: .public)")
+            }
+        }
+        if instances.first?.id != entry.source { releaseKey(cause: "answering from another WSJT-X") }
+        if send(.reply(to: entry.decode, modifiers: 0), to: entry.source) {
+            Self.digitalLog.notice("Reply sent to \(entry.call, privacy: .public) from \(entry.source, privacy: .public) (decode time \(entry.decode.timeMs, privacy: .public) ms, SNR \(entry.decode.snr, privacy: .public))")
         }
     }
 
@@ -603,22 +696,21 @@ final class DigitalLink {
         answer(caller.entryID)
     }
 
-    /// `HaltTx`, and unkey if the app holds the key for WSJT-X.
+    /// `HaltTx` to every WSJT-X, and unkey if the app holds the key for one.
     func haltTransmit() {
-        if let instanceID {
-            if send(.haltTx(id: instanceID, autoTxOnly: false)) {
-                Self.digitalLog.notice("HaltTx sent")
-            }
+        for instance in instances where send(.haltTx(id: instance.id, autoTxOnly: false), to: instance.id) {
+            Self.digitalLog.notice("HaltTx sent to \(instance.id, privacy: .public)")
         }
         releaseKey(cause: "halt")
     }
 
     /// "FT8" / "FT4" → `Configure`, every other field "no change"; any other
-    /// mode is not WSJT-X's business.
+    /// mode is not WSJT-X's business. The first WSJT-X only: the others stay
+    /// where they were set to listen.
     func setMode(_ rawMode: String) {
         let mode = rawMode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard mode == "FT8" || mode == "FT4", let status, let instanceID else { return }
-        if send(.configureMode(id: instanceID, mode: mode, keeping: status)) {
+        guard mode == "FT8" || mode == "FT4", let status, let first = instances.first else { return }
+        if send(.configureMode(id: first.id, mode: mode, keeping: status), to: first.id) {
             Self.digitalLog.notice("Configure sent: mode \(mode, privacy: .public)")
         }
     }
@@ -634,8 +726,8 @@ final class DigitalLink {
     private struct Verdicts {
         let sink: Sink?
         let contest: ContestDefinition?
-        let band: Band?
-        let rawMode: String
+        /// Each WSJT-X's own band and mode, by its id.
+        let places: [String: (band: Band, rawMode: String)]
         let multiplierKeys: Set<ScoreEngine.MultKey>
         let states: DigitalContact.StateChase?
         let now: Date
@@ -645,8 +737,9 @@ final class DigitalLink {
             contest = link.sink?.contest()
             // WSJT-X's own dial, never the app's radio: the two arrangements
             // can then never disagree about a band.
-            band = link.status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) }
-            rawMode = link.status?.mode ?? ""
+            places = link.instances.reduce(into: [:]) { places, instance in
+                if let band = instance.band { places[instance.id] = (band, instance.status?.mode ?? "") }
+            }
             now = link.now()
             multiplierKeys = contest == nil ? [] : (link.sink?.multiplierKeys() ?? [])
             if let contest, let log = link.sink?.document?.log {
@@ -656,14 +749,16 @@ final class DigitalLink {
             }
         }
 
-        /// A log, its rules and WSJT-X's band are all known, so a status is a
-        /// verdict and not the list's default.
-        var canJudge: Bool { sink?.document != nil && contest != nil && band != nil }
+        /// A log, its rules and that WSJT-X's band are all known, so a status
+        /// is a verdict and not the list's default.
+        func canJudge(_ source: String) -> Bool {
+            sink?.document != nil && contest != nil && places[source] != nil
+        }
 
-        @MainActor func verdict(call: String, grid: String?) -> DigitalContact.Verdict {
-            guard let sink, let document = sink.document, let contest, let band else { return .unworked }
+        @MainActor func verdict(call: String, grid: String?, source: String) -> DigitalContact.Verdict {
+            guard let sink, let document = sink.document, let contest, let place = places[source] else { return .unworked }
             return DigitalContact.verdict(call: call, grid: grid, theirPark: sink.recentPark(call, now, now),
-                                          band: band, rawMode: rawMode,
+                                          band: place.band, rawMode: place.rawMode,
                                           log: document.log, contest: contest,
                                           multiplierKeys: multiplierKeys, states: states, now: now,
                                           worked: sink.worked)
@@ -674,9 +769,9 @@ final class DigitalLink {
     /// log change, and a band or mode change in WSJT-X.
     private func refreshVerdicts() {
         let verdicts = Verdicts(self)
-        list.rejudge { verdicts.verdict(call: $0.call, grid: $0.grid) }
+        list.rejudge { verdicts.verdict(call: $0.call, grid: $0.grid, source: $0.source) }
         refreshNeeded()
-        syncHighlights(judged: verdicts.canJudge)
+        for instance in instances { syncHighlights(of: instance.id, judged: verdicts.canJudge(instance.id)) }
         if let sink, let document = sink.document, let contest = verdicts.contest, let status {
             notice = DigitalContact.notice(rawMode: status.mode, log: document.log, contest: contest,
                                            contestName: sink.contestName())
@@ -689,19 +784,20 @@ final class DigitalLink {
 
     /// A CQ just decoded off the air. A replayed one, one played from a file,
     /// or one WSJT-X itself doubts puts nobody forward.
-    private func noteCQ(_ d: WSJTXDecode, from call: String, band: Band?) {
+    private func noteCQ(_ d: WSJTXDecode, from key: CallerKey, band: Band?) {
         guard d.isNew, !d.offAir, !d.lowConfidence, let band else { return }
         let time = now()
-        if let known = heardCQ[call], known.band == band, isFresh(known, at: time) {
-            heardCQ[call]?.last = time
+        if let known = heardCQ[key], known.band == band, isFresh(known, at: time) {
+            heardCQ[key]?.last = time
         } else {
-            heardCQ[call] = CQHeard(first: time, last: time, band: band)
-            rung.remove(call)
+            heardCQ[key] = CQHeard(first: time, last: time, band: band)
+            rung.remove(key)
         }
         refreshNeeded()
         // Once as a station starts calling, not at every CQ it sends.
-        guard needed.contains(where: { $0.call == call }), rung.insert(call).inserted else { return }
-        Self.digitalLog.notice("needed station calling CQ: \(call, privacy: .public)")
+        guard needed.contains(where: { $0.call == key.call && $0.source == key.source }),
+              rung.insert(key).inserted else { return }
+        Self.digitalLog.notice("needed station calling CQ: \(key.call, privacy: .public) on \(band.rawValue, privacy: .public)")
         ring()
     }
 
@@ -710,20 +806,26 @@ final class DigitalLink {
     }
 
     /// Who is put forward: needed by the log, calling CQ lately on the band
-    /// WSJT-X is on, and not the station it is already calling.
+    /// the WSJT-X that heard it is on, and not a station being called already
+    /// — by any WSJT-X, on any band.
     private func refreshNeeded() {
         let time = now()
-        let listed = Set(list.entries.map(\.call))
+        let listed = Set(list.entries.map { CallerKey(source: $0.source, call: $0.call) })
         heardCQ = heardCQ.filter { listed.contains($0.key) && isFresh($0.value, at: time) }
         rung.formIntersection(heardCQ.keys)
 
-        let band = status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) }
-        let calling = status.flatMap { $0.txEnabled ? $0.dxCall.trimmingCharacters(in: .whitespaces).uppercased() : nil }
+        let heard = instances.filter { !$0.isLost }
+        let bands = Dictionary(heard.map { ($0.id, $0.band) }, uniquingKeysWith: { first, _ in first })
+        let calling = Set(heard.compactMap(\.status).filter(\.txEnabled)
+            .map { $0.dxCall.trimmingCharacters(in: .whitespaces).uppercased() })
         let waiting = phase != .linked ? [] : list.entries
-            .compactMap { entry in heardCQ[entry.call].map { (entry: entry, heard: $0) } }
-            .filter { $0.entry.status == .neededMultiplier && $0.heard.band == band && $0.entry.call != calling }
+            .compactMap { entry in
+                heardCQ[CallerKey(source: entry.source, call: entry.call)].map { (entry: entry, heard: $0) }
+            }
+            .filter { bands[$0.entry.source] == $0.heard.band && $0.entry.status == .neededMultiplier
+                && !calling.contains($0.entry.call) }
             .sorted { ($0.heard.first, $0.entry.call) < ($1.heard.first, $1.entry.call) }
-            .map { NeededCaller(entryID: $0.entry.id, call: $0.entry.call, need: $0.entry.need,
+            .map { NeededCaller(source: $0.entry.source, band: $0.heard.band, entryID: $0.entry.id, call: $0.entry.call, need: $0.entry.need,
                                 snr: $0.entry.decode.snr, timeMs: $0.entry.decode.timeMs) }
         if waiting != needed { needed = waiting }
     }
@@ -739,40 +841,45 @@ final class DigitalLink {
     /// (`judged` false): the list's blue is then a default, not a verdict.
     /// "Highlight last" is false: the colour belongs to the call, so every
     /// line of it in the pane shows it.
-    private func syncHighlights(judged: Bool) {
-        let listed = Set(list.entries.map(\.call))
+    /// Each WSJT-X is told only of the callers it decoded itself.
+    private func syncHighlights(of id: String, judged: Bool) {
+        guard var wire = wires[id] else { return }
+        let listed = Set(list.entries.map { CallerKey(source: $0.source, call: $0.call) })
         lastDecoded = lastDecoded.filter { listed.contains($0.key) }
+        let entries = list.entries.filter { $0.source == id }
+        func isNewer(_ a: String, than b: String) -> Bool { self.isNewer(a, than: b, in: id) }
         var wanted: [String: SpotStatus] = [:]
         if judged {
-            for entry in list.entries.sorted(by: { isNewer($0.call, than: $1.call) }).prefix(max(0, highlightLimit)) {
+            for entry in entries.sorted(by: { isNewer($0.call, than: $1.call) }).prefix(max(0, highlightLimit)) {
                 wanted[entry.call] = entry.status
             }
         }
-        if judged, list.entries.count > highlightLimit {
-            if !highlightLimitLogged {
-                highlightLimitLogged = true
-                Self.digitalLog.notice("highlight limit of \(self.highlightLimit, privacy: .public) reached: \(self.list.entries.count, privacy: .public) callers listed, the oldest are not coloured in WSJT-X")
+        if judged, entries.count > highlightLimit {
+            if !wire.highlightLimitLogged {
+                wire.highlightLimitLogged = true
+                Self.digitalLog.notice("highlight limit of \(self.highlightLimit, privacy: .public) reached: \(entries.count, privacy: .public) callers listed, the oldest are not coloured in WSJT-X")
             }
         } else {
-            highlightLimitLogged = false
+            wire.highlightLimitLogged = false
         }
-        let id = instanceID ?? ""
-        for call in highlighted.keys.sorted(by: { isNewer($1, than: $0) }) where wanted[call] == nil {
-            highlighted[call] = nil
-            send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false))
+        for call in wire.highlighted.keys.sorted(by: { isNewer($1, than: $0) }) where wanted[call] == nil {
+            wire.highlighted[call] = nil
+            send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false), to: id)
         }
-        for (call, status) in wanted.sorted(by: { isNewer($1.key, than: $0.key) }) where highlighted[call] != status {
-            highlighted[call] = status
+        for (call, status) in wanted.sorted(by: { isNewer($1.key, than: $0.key) }) where wire.highlighted[call] != status {
+            wire.highlighted[call] = status
             let colours = status.highlight
             send(.highlight(id: id, call: call, background: colours.background, foreground: colours.foreground,
-                            lastOnly: false))
-            highlightsSent = true
+                            lastOnly: false), to: id)
+            wire.highlightsSent = true
         }
+        wires[id] = wire
     }
 
     /// Decoded more recently; ties (never decoded) by call, so the order is fixed.
-    private func isNewer(_ a: String, than b: String) -> Bool {
-        let (x, y) = (lastDecoded[a] ?? 0, lastDecoded[b] ?? 0)
+    private func isNewer(_ a: String, than b: String, in source: String) -> Bool {
+        let x = lastDecoded[CallerKey(source: source, call: a)] ?? 0
+        let y = lastDecoded[CallerKey(source: source, call: b)] ?? 0
         return x != y ? x > y : a > b
     }
 
@@ -781,17 +888,19 @@ final class DigitalLink {
     /// the screen, which is why each call is cleared first. Bounded by the
     /// limit. Sent only while the session can still reach WSJT-X.
     private func clearHighlights() {
-        let id = instanceID ?? ""
-        for call in highlighted.keys.sorted(by: { isNewer($1, than: $0) }) {
-            send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false))
+        for id in instances.map(\.id) {
+            guard let wire = wires[id] else { continue }
+            for call in wire.highlighted.keys.sorted(by: { isNewer($1, than: $0, in: id) }) {
+                send(.highlight(id: id, call: call, background: nil, foreground: nil, lastOnly: false), to: id)
+            }
+            if wire.highlightsSent {
+                send(.highlight(id: id, call: WSJTXCommand.clearAllCallsign, background: nil, foreground: nil,
+                                lastOnly: false), to: id)
+            }
+            wires[id]?.highlighted = [:]
+            wires[id]?.highlightsSent = false
         }
-        if highlightsSent {
-            send(.highlight(id: id, call: WSJTXCommand.clearAllCallsign, background: nil, foreground: nil,
-                            lastOnly: false))
-        }
-        highlighted = [:]
         lastDecoded = [:]
-        highlightsSent = false
     }
 
     // MARK: Logging
@@ -825,8 +934,8 @@ final class DigitalLink {
         loggedKeys.append(key)
         if loggedKeys.count > Self.loggedMemory { loggedKeys.removeFirst(loggedKeys.count - Self.loggedMemory) }
         let call = String(key.call.prefix(20))
-        guard let sink, let document = sink.document else { return keepUnlogged(call, Self.noLogReason) }
-        guard let contest = sink.contest() else { return keepUnlogged(call, Self.noContestReason) }
+        guard let sink, let document = sink.document else { return keepUnlogged(call, Self.noLogReason, from: qso.id) }
+        guard let contest = sink.contest() else { return keepUnlogged(call, Self.noContestReason, from: qso.id) }
         let park = sink.recentPark(key.call, qso.timeOn, qso.timeOff)
         switch DigitalContact.rows(for: qso, log: document.log, contest: contest, theirPark: park) {
         case .success(let rows):
@@ -836,21 +945,22 @@ final class DigitalLink {
             Self.digitalLog.notice("\(call, privacy: .public) appended: \(rows.count, privacy: .public) row(s) to \(logName, privacy: .public), \(band, privacy: .public), park \(park ?? "none", privacy: .public)")
             sink.keep()
             Self.digitalLog.notice("\(call, privacy: .public) kept: the window was asked to save the log")
-            noteLogged(call, inLog: true, park: park)
+            noteLogged(call, inLog: true, park: park, from: qso.id)
         case .failure(let refusal):
-            keepUnlogged(call, refusal.reason)
+            keepUnlogged(call, refusal.reason, from: qso.id)
         }
     }
 
     /// The contact line says so until WSJT-X moves on; what that station sent
     /// during the contact is behind it.
-    private func noteLogged(_ call: String, inLog: Bool, park: String? = nil) {
-        loggedNote = DigitalProgress.Logged(call: call, inLog: inLog, park: park)
-        addressedToMe.removeAll { $0.from == call }
+    private func noteLogged(_ call: String, inLog: Bool, park: String? = nil, from source: String) {
+        guard let index = instances.firstIndex(where: { $0.id == source }) else { return }
+        instances[index].loggedNote = DigitalProgress.Logged(call: call, inLog: inLog, park: park)
+        instances[index].addressedToMe.removeAll { $0.from == call }
     }
 
-    private func keepUnlogged(_ call: String, _ reason: String) {
-        noteLogged(call, inLog: false)
+    private func keepUnlogged(_ call: String, _ reason: String, from source: String) {
+        noteLogged(call, inLog: false, from: source)
         Self.digitalLog.notice("\(call, privacy: .public) not logged: \(reason, privacy: .public)")
         unlogged.append(Unlogged(id: UUID(), call: call, reason: reason))
         if unlogged.count > Self.unloggedLimit { unlogged.removeFirst(unlogged.count - Self.unloggedLimit) }

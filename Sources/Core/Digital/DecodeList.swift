@@ -12,9 +12,15 @@ struct DecodeEntry: Identifiable, Equatable, Sendable {
     var status: SpotStatus
     /// What a needed caller is needed for (`DigitalContact.Verdict.need`).
     var need: String?
+    /// The band WSJT-X was on when it decoded this; nil when it had not said.
+    var band: Band? = nil
+
+    /// The WSJT-X that decoded it: the id every message of its carries.
+    var source: String { decode.id }
 }
 
 struct DecodeList: Equatable, Sendable {
+    /// For each WSJT-X heard, so a busy band never pushes a quiet one out.
     static let maxEntries = 60
 
     /// Newest period first; within a period, arrival order.
@@ -66,26 +72,30 @@ struct DecodeList: Equatable, Sendable {
     }
 
     /// Adds a CQ/QRZ decode; anything else is ignored. A call already listed is
-    /// replaced by its newer decode.
-    mutating func add(_ decode: WSJTXDecode, status: SpotStatus, need: String? = nil) {
+    /// replaced by its newer decode from the same WSJT-X; heard by two, on two
+    /// bands, it is two rows, because each can only be answered where it was heard.
+    mutating func add(_ decode: WSJTXDecode, status: SpotStatus, need: String? = nil, band: Band? = nil) {
         guard let who = Self.caller(in: decode.message) else { return }
         var inheritsSelection = false
-        if let old = entries.firstIndex(where: { $0.call == who.call }) {
+        if let old = entries.firstIndex(where: { $0.call == who.call && $0.source == decode.id }) {
             // An older decode of a listed call does not displace the newer one.
             if Self.isLate(decode.timeMs, relativeTo: entries[old].decode.timeMs) { return }
             inheritsSelection = entries[old].id == selectedID
             entries.remove(at: old)
         }
         let entry = DecodeEntry(id: UUID(), decode: decode, call: who.call,
-                                grid: who.grid, status: status, need: need)
+                                grid: who.grid, status: status, need: need, band: band)
         entries.insert(entry, at: insertionIndex(for: decode.timeMs))
         if inheritsSelection { selectedID = entry.id }
-        if entries.count > Self.maxEntries {
-            entries.removeLast(entries.count - Self.maxEntries)
-            if let selectedID, !entries.contains(where: { $0.id == selectedID }) {
-                self.selectedID = nil
-            }
+        if entries.count(where: { $0.source == decode.id }) > Self.maxEntries,
+           let oldest = entries.lastIndex(where: { $0.source == decode.id }) {
+            entries.remove(at: oldest)
+            dropLostSelection()
         }
+    }
+
+    private mutating func dropLostSelection() {
+        if let selectedID, !entries.contains(where: { $0.id == selectedID }) { self.selectedID = nil }
     }
 
     /// A decode this far behind the newest listed period (or less) is a late
@@ -121,6 +131,12 @@ struct DecodeList: Equatable, Sendable {
     mutating func clear() {
         entries = []
         selectedID = nil
+    }
+
+    /// Only what one WSJT-X decoded: it cleared its own window, or closed.
+    mutating func clear(source: String) {
+        entries.removeAll { $0.source == source }
+        dropLostSelection()
     }
 
     /// Clamps; selects the first entry when nothing is selected.

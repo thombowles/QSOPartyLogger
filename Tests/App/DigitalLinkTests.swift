@@ -327,19 +327,169 @@ final class DigitalLinkTests: XCTestCase {
         h.link.stop()
     }
 
-    func testSecondInstanceIsIgnoredAndNamed() async {
+    // MARK: Several WSJT-X, one per slice
+
+    private static let sliceB = "WSJT-X - SliceB"
+    private let peerB = UDPPeer(host: "127.0.0.1", port: 50_999)
+
+    /// A second WSJT-X heard, on its own slice.
+    private func addSliceB(_ h: DigitalLinkHarness, dialHz: UInt64 = 7_074_000, txEnabled: Bool = false) async {
+        await h.datagram(WSJTXWire.heartbeat(id: Self.sliceB), from: peerB)
+        await h.datagram(WSJTXWire.status(id: Self.sliceB, dialHz: dialHz, txEnabled: txEnabled), from: peerB)
+    }
+
+    private func hearB(_ h: DigitalLinkHarness, _ message: String, timeMs: UInt32 = 66_135_000) async {
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue(message, id: Self.sliceB, timeMs: timeMs)), from: peerB)
+    }
+
+    private func type(_ data: Data) -> UInt32? {
+        var r = QtDataStreamReader(data)
+        _ = try? r.uint32()
+        _ = try? r.uint32()
+        return try? r.uint32()
+    }
+
+    func testDecodesOfEveryWSJTXAreListedTogetherWithTheirBand() async {
         let h = DigitalLinkHarness()
-        h.link.start(.init())
-        await h.datagram(WSJTXWire.heartbeat())
-        await h.datagram(WSJTXWire.status())
-        let other = UDPPeer(host: "127.0.0.1", port: 50_999)
-        await h.datagram(WSJTXWire.heartbeat(id: "WSJT-X - other"), from: other)
-        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ W9XYZ EN52", id: "WSJT-X - other")), from: other)
-        XCTAssertTrue(h.link.list.entries.isEmpty)
-        XCTAssertEqual(h.link.ignoredInstances, ["WSJT-X - other"])
-        // Replies still go to the first instance.
+        await h.linked()
+        await addSliceB(h)
+        XCTAssertEqual(h.link.instances.map(\.name), ["WSJT-X", "SliceB"])
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await hearB(h, "CQ W9XYZ EN52")
+        await hearB(h, "CQ K1ABC FN42")
+        XCTAssertEqual(h.link.list.entries.map(\.call), ["K1ABC", "W9XYZ", "K1ABC"],
+                       "the same station on two bands is two rows")
+        XCTAssertEqual(h.link.list.entries.map(\.band), [.m20, .m40, .m40])
+        // One clearing its window takes only its own.
+        await h.datagram(WSJTXWire.clear(id: Self.sliceB), from: peerB)
+        XCTAssertEqual(h.link.list.entries.map(\.source), ["WSJT-X"])
+        h.link.stop()
+    }
+
+    func testEachDecodeIsJudgedOnItsOwnWSJTXsBand() async throws {
+        let h = DigitalLinkHarness()
+        h.link.attach(sink(heldPotaDocument(), contest: try pota, worked: { $0.band == .m40 }))
+        await h.linked()
+        await addSliceB(h)
+        await h.datagram(WSJTXWire.decode(WSJTXWire.decodeValue("CQ K1ABC FN42")))
+        await hearB(h, "CQ K1ABC FN42")
+        XCTAssertEqual(h.link.list.entries.map(\.status), [.unworked, .worked])
+        let sentTo = h.udp.sent.filter { type($0.0) == 13 }.map(\.1)
+        XCTAssertEqual(sentTo, [WSJTXWire.peer, peerB], "each is coloured in the WSJT-X that heard it")
+        h.link.stop()
+    }
+
+    /// The answer goes to the one that heard it, after the other is stopped.
+    func testAnsweringStopsTheOtherWSJTXFirst() async throws {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await addSliceB(h)
+        await hearB(h, "CQ W9XYZ EN52")
+        h.link.answer(try XCTUnwrap(h.link.list.entries.first?.id))
+        XCTAssertEqual(h.udp.sent.map(\.0), [
+            WSJTXCommand.haltTx(id: "WSJT-X", autoTxOnly: false).encoded(schema: 3),
+            WSJTXCommand.reply(to: WSJTXWire.decodeValue("CQ W9XYZ EN52", id: Self.sliceB), modifiers: 0)
+                .encoded(schema: 3),
+        ])
+        XCTAssertEqual(h.udp.sent.map(\.1), [WSJTXWire.peer, peerB])
+        h.link.stop()
+    }
+
+    func testHaltStopsEveryWSJTX() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await addSliceB(h)
         h.link.haltTransmit()
-        XCTAssertEqual(h.udp.sent.last?.1, WSJTXWire.peer)
+        XCTAssertEqual(h.sentTypes(), [8, 8])
+        XCTAssertEqual(h.udp.sent.map(\.1), [WSJTXWire.peer, peerB])
+        h.link.stop()
+    }
+
+    func testThePlainWSJTXIsFirstWhicheverIsHeardFirst() async {
+        let h = DigitalLinkHarness()
+        h.link.start(.init(configuration: "QSOPartyLogger"))
+        await addSliceB(h)
+        XCTAssertEqual(h.link.status?.id, Self.sliceB)
+        XCTAssertEqual(h.sentTypes(), [], "one with a rig name keeps its own configuration")
+        await h.datagram(WSJTXWire.status())
+        XCTAssertEqual(h.link.instances.map(\.id), ["WSJT-X", Self.sliceB])
+        XCTAssertEqual(h.sentTypes(), [14])
+        let listener = h.udp
+        h.link.stop()
+        XCTAssertEqual(listener.sent.filter { type($0.0) == 6 }.map(\.1), [WSJTXWire.peer],
+                       "only the one this app launched is closed")
+    }
+
+    func testOneWSJTXGoingLeavesTheOtherLinked() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await addSliceB(h)
+        await hearB(h, "CQ W9XYZ EN52")
+        await h.datagram(WSJTXWire.close(id: Self.sliceB), from: peerB)
+        XCTAssertEqual(h.link.phase, .linked)
+        XCTAssertEqual(h.link.instances.map(\.id), ["WSJT-X"])
+        XCTAssertTrue(h.link.list.entries.isEmpty)
+
+        await addSliceB(h)
+        h.clock = h.clock.addingTimeInterval(30)
+        await h.datagram(WSJTXWire.heartbeat())
+        h.clock = h.clock.addingTimeInterval(20)
+        h.link.tick()
+        XCTAssertEqual(h.link.phase, .linked)
+        XCTAssertEqual(h.link.instances.map(\.isLost), [false, true])
+        h.clock = h.clock.addingTimeInterval(30)
+        h.link.tick()
+        XCTAssertEqual(h.link.phase, .lost, "lost once every one is")
+        h.link.stop()
+    }
+
+    func testAContactIsLoggedFromAnyWSJTX() async throws {
+        let h = DigitalLinkHarness()
+        let document = potaDocument()
+        h.link.attach(sink(document, contest: try pota))
+        await h.linked()
+        await addSliceB(h)
+        await h.datagram(WSJTXWire.logged(id: Self.sliceB, hz: 7_075_250, timeOff: timeOff), from: peerB)
+        XCTAssertEqual(document.log.qsos.map(\.band), [.m40])
+        XCTAssertNil(h.link.instances.first?.loggedNote)
+        XCTAssertEqual(h.link.instances.last?.loggedNote?.call, "K1ABC")
+        h.link.stop()
+    }
+
+    func testTxEnabledInTwoIsSaid() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        await addSliceB(h, txEnabled: true)
+        XCTAssertNil(h.link.sharingNote)
+        await h.datagram(WSJTXWire.status(txEnabled: true))
+        XCTAssertEqual(h.link.sharingNote, DigitalLink.twoEnabledNote)
+        h.link.stop()
+    }
+
+    func testPastTheLimitAWSJTXIsIgnoredAndNamed() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        for n in 1...DigitalLink.instanceLimit {
+            await h.datagram(WSJTXWire.heartbeat(id: "WSJT-X - \(n)"), from: peerB)
+        }
+        XCTAssertEqual(h.link.instances.count, DigitalLink.instanceLimit)
+        XCTAssertEqual(h.link.ignoredInstances, ["WSJT-X - \(DigitalLink.instanceLimit)"])
+        h.link.stop()
+    }
+
+    func testANeededStationOnTheSecondSliceIsPutForwardAndAnsweredThere() async throws {
+        let h = try await hunting()
+        await addSliceB(h)
+        await hearB(h, "CQ W1AW/5TX")
+        XCTAssertEqual(h.link.needed.map(\.band), [.m40])
+        XCTAssertEqual(h.rings, 1)
+        h.link.answerNeeded()
+        XCTAssertEqual(h.udp.sent.last?.1, peerB)
+        // Being called on 40 m, it is not put forward on 20 m as well.
+        await h.datagram(WSJTXWire.status(id: Self.sliceB, dialHz: 7_074_000, dxCall: "W1AW/5TX", txEnabled: true),
+                         from: peerB)
+        await hear(h, "CQ W1AW/5TX")
+        XCTAssertEqual(h.link.needed, [])
         h.link.stop()
     }
 

@@ -109,6 +109,25 @@ final class DecodeListPanelTests: XCTestCase {
                        "NEEDED  DL1AA  new mult  -07 dB  1852:15  (+1 more)")
     }
 
+    // MARK: Several WSJT-X
+
+    func testWithSeveralEachWSJTXHasItsOwnHeaderAndContactLine() async {
+        let h = DigitalLinkHarness()
+        await h.linked()
+        let peerB = UDPPeer(host: "127.0.0.1", port: 50_999)
+        await h.datagram(WSJTXWire.status(id: "WSJT-X - SliceB", dialHz: 7_074_000), from: peerB)
+        XCTAssertEqual(DecodeListPanel.headerLines(h.link.instances, phase: .linked, path: .throughApp), [
+            "WSJT-X  FT8  14.074  20m  ·  Tx off  ·  radio through this app",
+            "SliceB  FT8  7.074  40m  ·  Tx off",
+        ])
+        XCTAssertEqual(DecodeListPanel.contactLines(h.link.instances).map(\.text), ["No contact in progress"])
+        await h.datagram(WSJTXWire.status(id: "WSJT-X - SliceB", dialHz: 7_074_000, dxCall: "K1ABC", txEnabled: true,
+                                          transmitting: true, txMessage: "K1ABC KE5CW EM10"), from: peerB)
+        XCTAssertEqual(DecodeListPanel.contactLines(h.link.instances).map(\.text),
+                       ["SliceB: TRANSMITTING  ·  calling K1ABC  ·  K1ABC KE5CW EM10"])
+        h.link.stop()
+    }
+
     // MARK: The panel never takes the keyboard
 
     private func hostWindow() -> NSWindow {
