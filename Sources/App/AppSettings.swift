@@ -253,6 +253,22 @@ final class AppSettings {
         didSet { defaults.set(digitalLinkAlertSound, forKey: "digitalLinkAlertSound") }
     }
 
+    /// How many slices are monitored for FT8 and FT4, one WSJT-X each.
+    var digitalLinkSlices: Int {
+        didSet { defaults.set(digitalLinkSlices, forKey: "digitalLinkSlices") }
+    }
+
+    /// The SDR program's CAT port for each slice, first slice first. This app
+    /// never opens them: they are what Setup says to enter in each WSJT-X.
+    /// Always one for every slice there can be.
+    var digitalLinkCATPorts: [Int] {
+        didSet { defaults.set(digitalLinkCATPorts, forKey: "digitalLinkCATPorts") }
+    }
+
+    /// AetherSDR's own example of two WSJT-X gives its slices 4532 and 4533
+    /// (docs/PROVENANCE.md); the rest carry on from there.
+    static let defaultDigitalLinkCATPorts = (0..<DigitalLink.instanceLimit).map { 4532 + $0 }
+
     static let defaultDigitalLinkUDPPort = 2237
     static let defaultDigitalLinkRadioPort = 52002
 
@@ -729,6 +745,13 @@ final class AppSettings {
         digitalLinkRadioPort = (defaults.object(forKey: "digitalLinkRadioPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkRadioPort
         digitalLinkConfiguration = defaults.string(forKey: "digitalLinkConfiguration") ?? ""
+        digitalLinkSlices = min(max(defaults.object(forKey: "digitalLinkSlices") as? Int ?? 1, 1),
+                                DigitalLink.instanceLimit)
+        let savedCATPorts = defaults.array(forKey: "digitalLinkCATPorts") as? [Int] ?? []
+        digitalLinkCATPorts = Self.defaultDigitalLinkCATPorts.enumerated().map { index, standard in
+            savedCATPorts.indices.contains(index) && (1...65535).contains(savedCATPorts[index])
+                ? savedCATPorts[index] : standard
+        }
         digitalLinkAlertSound = defaults.object(forKey: "digitalLinkAlertSound") as? Bool ?? true
         clusterAutoConnect = defaults.object(forKey: "clusterAutoConnect") as? Bool ?? false
         clusterHistory = defaults.stringArray(forKey: "clusterHistory") ?? []

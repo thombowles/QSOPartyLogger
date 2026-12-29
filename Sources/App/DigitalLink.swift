@@ -37,6 +37,10 @@ final class DigitalLink {
         var udpPort: Int = 2237
         var radioPort: Int = 52002
         var configuration: String = ""
+        /// How many slices are to be monitored, one WSJT-X each. The link
+        /// takes any number whatever this says; it is what lets the link say
+        /// that one is missing.
+        var slices: Int = 1
     }
 
     enum Phase: Equatable, Sendable { case off, listening, linked, lost, failed(String) }
@@ -141,11 +145,13 @@ final class DigitalLink {
 
     @ObservationIgnored var makeUDP: (UInt16) throws -> any UDPListening = { try UDPListener(port: $0) }
     @ObservationIgnored var makeTCP: (UInt16) throws -> any TCPServing = { try TCPServer(port: $0) }
-    @ObservationIgnored var isProgramRunning: () -> Bool = {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier).isEmpty
+    @ObservationIgnored var runningPrograms: () -> Int = {
+        NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier).count
     }
     /// Set in `init` to `launchInstalledProgram`, which needs `self`.
     @ObservationIgnored var launchProgram: () -> Void = {}
+    /// The same while another WSJT-X runs: a new instance, with no rig name.
+    @ObservationIgnored var launchPlainProgram: () -> Void = {}
     @ObservationIgnored var activateProgram: () -> Void = {
         _ = NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier)
             .first?.activate()
@@ -223,8 +229,23 @@ final class DigitalLink {
     /// a finger already on its way down.
     private(set) var needed: [NeededCaller] = []
 
+    /// `Config.slices` and `Config.udpPort` of the running session, for what is said of a
+    /// WSJT-X that is missing (`DigitalLink+Slices.swift`).
+    private(set) var slices = 1
+    private(set) var listeningPort = 0
+    /// How many WSJT-X run on this Mac but have not been heard from this
+    /// session. Counted at each `tick` and as each is first heard or quits.
+    private(set) var unheardPrograms = 0
+    /// Whether some have gone unheard for `reportingGrace`.
+    private(set) var unheardIsSettled = false
+
     // MARK: The session
 
+    @ObservationIgnored private var unheardSince: Date?
+    @ObservationIgnored private var openedAt = Date.distantPast
+    /// The plain WSJT-X has been heard, or launched, since the link started.
+    /// Once is enough: one the operator then quits stays quit.
+    @ObservationIgnored private var plainSettled = false
     @ObservationIgnored private var config: Config?
     /// Non-nil while listening; every callback carries the one it was wired in.
     @ObservationIgnored private(set) var session: UUID?
@@ -314,15 +335,20 @@ final class DigitalLink {
     init(radio: RadioController) {
         self.radio = radio
         launchProgram = { [weak self] in self?.launchInstalledProgram() }
+        launchPlainProgram = { [weak self] in self?.launchInstalledProgram(another: true) }
     }
 
     // MARK: Starting and stopping
 
     /// Listen with `newConfig`. Idempotent; a changed config restarts the
-    /// listeners (unkeying first). From off, also launches WSJT-X — not
-    /// activated, so the keyboard stays here — unless it is already running.
+    /// listeners (unkeying first), except for the number of slices, which no
+    /// listener depends on. From off, also launches WSJT-X — not activated, so
+    /// the keyboard stays here — unless it is already running.
     func start(_ newConfig: Config) {
         if session != nil {
+            guard newConfig != config else { return }
+            config?.slices = newConfig.slices
+            slices = newConfig.slices
             guard newConfig != config else { return }
             Self.digitalLog.notice("link restarting: settings changed")
             tearDown()
@@ -331,8 +357,9 @@ final class DigitalLink {
         }
         open(newConfig)
         guard session != nil else { return }
-        if !isProgramRunning() {
+        if runningPrograms() == 0 {
             launchedProgram = true
+            plainSettled = true
             launchProgram()
             Self.digitalLog.notice("launch of WSJT-X asked")
         } else {
@@ -363,6 +390,7 @@ final class DigitalLink {
         }
         tearDown()
         launchedProgram = false
+        plainSettled = false
         switchedFrom = nil
         if wasListening { Self.digitalLog.notice("link stopped: \(reason, privacy: .public)") }
     }
@@ -384,6 +412,9 @@ final class DigitalLink {
         let session = UUID()
         self.session = session
         config = newConfig
+        slices = newConfig.slices
+        listeningPort = newConfig.udpPort
+        openedAt = now()
         udp = listener
         listener.onDatagram = { [weak self] data, peer in
             Task { @MainActor [weak self] in
@@ -417,6 +448,9 @@ final class DigitalLink {
         instances = []
         list.clear()
         ignoredInstances = []
+        unheardPrograms = 0
+        unheardIsSettled = false
+        unheardSince = nil
         phase = .off
         refreshVerdicts()
     }
@@ -431,13 +465,17 @@ final class DigitalLink {
         return "\(cause) Change the \(setting) in Setup."
     }
 
-    private func launchInstalledProgram() {
+    /// `another`: beside one that is running. A new instance takes no
+    /// arguments from this app — macOS ignores them from a sandboxed one
+    /// (`NSWorkspace.h`) — so it can only be the plain WSJT-X.
+    private func launchInstalledProgram(another: Bool = false) {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) else {
             programLaunchFailed("WSJT-X is not installed")
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
+        configuration.createsNewApplicationInstance = another
         let session = self.session
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { [weak self] _, error in
             guard let error else { return }
@@ -492,6 +530,8 @@ final class DigitalLink {
     /// nothing heard from it, the link once every one is; and the key is let
     /// go at once when the lost one is the one it is held for.
     func tick() {
+        countPrograms()
+        launchPlainIfMissing()
         guard session != nil, phase == .linked else { return refreshNeeded() }
         for i in instances.indices where !instances[i].isLost {
             let id = instances[i].id
@@ -502,6 +542,37 @@ final class DigitalLink {
         }
         if instances.allSatisfy(\.isLost) { phase = .lost }
         refreshNeeded()
+    }
+
+    /// WSJT-X sends a heartbeat as it starts and every 15 s after
+    /// (`NetworkMessage.hpp`): this long with none, and it is not sending here.
+    nonisolated static let reportingGrace: TimeInterval = 20
+
+    private func countPrograms() {
+        guard session != nil else { return }
+        let time = now()
+        let unheard = max(0, runningPrograms() - instances.count)
+        if unheard == 0 { unheardSince = nil } else if unheardSince == nil { unheardSince = time }
+        let settled = unheardSince.map { time.timeIntervalSince($0) >= Self.reportingGrace } ?? false
+        if unheardPrograms != unheard { unheardPrograms = unheard }
+        if unheardIsSettled != settled {
+            unheardIsSettled = settled
+            if settled { Self.digitalLog.notice("\(unheard, privacy: .public) WSJT-X running but not reporting to UDP port \(self.listeningPort, privacy: .public)") }
+        }
+    }
+
+    /// Several slices, and only WSJT-X with rig names running — the second
+    /// slice's was left open when the link was last let go, say. The first
+    /// slice's is then started as it would have been with none running. Only
+    /// when every running one has been heard and so is known not to be it.
+    private func launchPlainIfMissing() {
+        guard session != nil, slices > 1, !plainSettled, !instances.isEmpty, unheardPrograms == 0,
+              instances.allSatisfy({ !$0.isLost && $0.id != Self.plainID }),
+              now().timeIntervalSince(openedAt) >= Self.reportingGrace else { return }
+        plainSettled = true
+        launchedProgram = true
+        launchPlainProgram()
+        Self.digitalLog.notice("launch of the plain WSJT-X asked: only ones with rig names are running")
     }
 
     /// Whether the WSJT-X the radio link keys for is being heard. The link
@@ -560,6 +631,8 @@ final class DigitalLink {
         if isNew {
             wires[id] = Wire(peer: peer, lastHeard: now())
             instances.insert(Instance(id: id), at: id == Self.plainID ? 0 : instances.count)
+            if id == Self.plainID { plainSettled = true }
+            countPrograms()
         } else {
             wires[id]?.peer = peer
             wires[id]?.lastHeard = now()
@@ -980,10 +1053,10 @@ extension WSJTXMessage {
 }
 
 extension AppSettings {
-    /// The three preferences as the link takes them, in one place so the
+    /// The preferences as the link takes them, in one place so the
     /// setup popover and the panel cannot drift over which key drives what.
     var digitalLink: DigitalLink.Config {
         DigitalLink.Config(udpPort: digitalLinkUDPPort, radioPort: digitalLinkRadioPort,
-                           configuration: digitalLinkConfiguration)
+                           configuration: digitalLinkConfiguration, slices: digitalLinkSlices)
     }
 }

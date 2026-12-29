@@ -385,6 +385,9 @@ struct DecodeListView: View {
         if let note = link.radioNote, note != sharing {
             noteLine(note)
         }
+        if let missing = link.unheardNote {
+            noteLine(missing)
+        }
         if !link.ignoredInstances.isEmpty {
             noteLine("More than \(DigitalLink.instanceLimit) WSJT-X are sending to this port; the rest are ignored")
                 .help(link.ignoredInstances.sorted().joined(separator: ", "))

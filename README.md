@@ -1266,7 +1266,8 @@ force.
 
 **Several slices at once.** WSJT-X decodes one receiver, so run one for each
 slice; the app links to every WSJT-X that reports to its UDP port, up to eight.
-Not yet tried with two running.
+On 2026-12-29 two were linked at once on a FlexRadio through AetherSDR, decoding
+20 and 40 meters. Answering from the second is not yet proven on the air.
 
 - **One list.** The decodes are shown together with a **Band** column, each
   coloured by what the log needs on its own band. The header has a line for each
@@ -1276,10 +1277,23 @@ Not yet tried with two running.
   told to stop transmitting first, because the radio has one transmitter. **Esc**
   stops them all. If Tx is enabled in two at once, the list says so.
 - **Every contact is logged,** whichever WSJT-X made it.
+- **Setup, slice by slice.** Raise **Slices to monitor** in Setup and each slice
+  gets a group of its own: whether its WSJT-X is running and reporting, with its
+  frequency, and the exact values for its Reporting, Radio and Audio settings. An
+  item is ticked only when WSJT-X's reports show it. You enter the values in
+  WSJT-X; the app cannot read or change another program's settings. Enter each
+  slice's **CAT port** as your SDR program lists it, 4532 and 4533 to begin with,
+  and the instructions follow.
+- **Running but not heard.** If a WSJT-X has been running for 20 seconds and
+  nothing from it arrives, the list and Setup name it and say which setting to
+  change. A UDP Server set to a network address, for instance, never reaches the
+  app.
 - **Starting the second one.** Start it with a rig name, which gives it settings
-  of its own: `open -n /Applications/wsjtx.app --args --rig-name=SliceB`. Start
-  the plain WSJT-X first, or let ⇧⌘F start it: the app does not launch WSJT-X
-  while one is running. The app cannot start the second one for you.
+  of its own: `open -n /Applications/wsjtx.app --args --rig-name=SliceB`. macOS
+  does not let the app do it for you, so Setup shows the command, and **Copy
+  Command and Open Terminal** leaves you ⌘V and Return. ⇧⌘F starts the plain
+  WSJT-X when none is running. With more than one slice to monitor it also does
+  so when only the second is running, after about 20 seconds.
 - **Its settings.** The same UDP server and port as the first; its slice's own
   DAX channel as Input; and its own CAT port. In AetherSDR each CAT port belongs
   to one slice and moves transmit to that slice when it is keyed, so WSJT-X's rig
@@ -1314,8 +1328,10 @@ WSJT-X.
 keyboard, which shows the list first if it is hidden. Opening Setup never
 starts the link or WSJT-X by itself, so a port can be changed before
 **Connect**. It holds the UDP port,
-the radio-link port, and an optional WSJT-X *configuration* to switch to while
-linked; WSJT-X is switched back on letting go. Return applies changes. The
+the radio-link port, an optional WSJT-X *configuration* to switch to while
+linked, and how many slices to monitor; WSJT-X is switched back on letting go.
+Return applies changes to the first three, and the slices and their CAT ports
+are kept as you change them. The
 checklist there ticks an item only once the link has seen it working. The two
 settings it cannot see are listed without a tick. **Disconnect** — the button
 in Setup, or **Help › Disconnect WSJT-X** from the keyboard — lets go of
@@ -3256,7 +3272,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5797 unit tests**, none of which need hardware, a network or a microphone —
+**5813 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

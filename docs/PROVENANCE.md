@@ -1579,8 +1579,20 @@ and `voice_transports.md` says where they were consulted.
   206, and `widgets/mainwindow.cpp` line 549. That an AetherSDR rigctl port is
   bound to one slice and makes it the transmit slice when keyed is AetherSDR's
   source (tag v26.12.4, read 2026-12-29): `src/core/CatPort.cpp` line 203, and
-  `RigctlProtocol::cmdSetPtt` in `src/core/RigctlProtocol.cpp`. Nothing was
-  observed with two running.
+  `RigctlProtocol::cmdSetPtt` in `src/core/RigctlProtocol.cpp`. Observed
+  2026-12-29 with two running (WSJT-X 3.0.2, AetherSDR, FLEX-6400): both linked,
+  one decoding 14.074 MHz and the other 7.074. No answer from the second was
+  observed.
+- **What Setup says for each slice**: AetherSDR's user guide at tag v26.12.4
+  (read 2026-12-29), `docs/user/docs/wsjt-x-integration.md` — the slice in DIGU,
+  Rig `Hamlib NET rigctl`, a Network Server of `127.0.0.1` and the CAT port, PTT
+  `CAT`, Input `AetherSDR DAX 1` and Output `AetherSDR TX`, and for a WSJT-X per
+  slice its example of ports 4532 and 4533 on slices A and B with DAX 1 and 2.
+  Its `cat-control.md` says the ports are the operator's to assign, so they are
+  fields in Setup. The heartbeat's 15 s is `NetworkMessage.hpp`, `pulse`. That
+  macOS ignores the arguments a sandboxed app passes to a program it opens is
+  Apple's `NSWorkspace.h` (macOS SDK, on `NSWorkspaceOpenConfiguration
+  .arguments`).
 
 ## Radio protocols — Flex RTTY mode
 

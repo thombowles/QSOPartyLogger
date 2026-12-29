@@ -1,7 +1,7 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// The three preferences behind the link's setup — WSJT-X's default UDP port,
+/// The preferences behind the link's setup — WSJT-X's default UDP port,
 /// the radio-link port, no configuration switch — each under its own key, a
 /// bad port healed.
 final class DigitalLinkPreferenceTests: XCTestCase {
@@ -24,6 +24,27 @@ final class DigitalLinkPreferenceTests: XCTestCase {
         XCTAssertEqual(settings.digitalLinkRadioPort, 52002)
         XCTAssertEqual(settings.digitalLinkConfiguration, "")
         XCTAssertEqual(settings.digitalLink, DigitalLink.Config(udpPort: 2237, radioPort: 52002, configuration: ""))
+        XCTAssertEqual(settings.digitalLinkSlices, 1)
+        XCTAssertEqual(settings.digitalLinkCATPorts, [4532, 4533, 4534, 4535, 4536, 4537, 4538, 4539])
+    }
+
+    @MainActor
+    func testTheSlicesPersistAndABadValueIsHealed() throws {
+        let scratch = try scratchStore()
+        let settings = AppSettings(defaults: scratch)
+        settings.digitalLinkSlices = 2
+        settings.digitalLinkCATPorts[1] = 5002
+        let again = AppSettings(defaults: scratch)
+        XCTAssertEqual(again.digitalLink.slices, 2)
+        XCTAssertEqual(again.digitalLinkCATPorts.prefix(3), [4532, 5002, 4534])
+
+        let bad = AppSettings(defaults: try scratchStore(seeding: ["digitalLinkSlices": 0,
+                                                                    "digitalLinkCATPorts": [70000, 4600]]))
+        XCTAssertEqual(bad.digitalLinkSlices, 1)
+        XCTAssertEqual(bad.digitalLinkCATPorts.prefix(3), [4532, 4600, 4534])
+        XCTAssertEqual(bad.digitalLinkCATPorts.count, DigitalLink.instanceLimit)
+        XCTAssertEqual(AppSettings(defaults: try scratchStore(seeding: ["digitalLinkSlices": 99])).digitalLinkSlices,
+                       DigitalLink.instanceLimit)
     }
 
     @MainActor
