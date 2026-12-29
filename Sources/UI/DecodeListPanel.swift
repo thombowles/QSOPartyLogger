@@ -78,6 +78,16 @@ enum DecodeListPanel {
                 entry.call, entry.grid ?? "", entry.decode.message)
     }
 
+    /// The needed station put forward, and how many more wait behind it:
+    /// "NEEDED  W1AW/5TX  new state TX  -12 dB  1852:15  (+1 more)".
+    nonisolated static func neededText(_ needed: [DigitalLink.NeededCaller]) -> String? {
+        guard let first = needed.first else { return nil }
+        var parts = ["NEEDED", first.call, first.need ?? "new mult", String(format: "%+03d dB", Int(first.snr)),
+                     DigitalProgress.utc(first.timeMs)]
+        if needed.count > 1 { parts.append("(+\(needed.count - 1) more)") }
+        return parts.joined(separator: "  ")
+    }
+
     /// The T/R period alternate rows are shaded by. FT4's 7.5 s cannot be
     /// said in WSJT-X's whole seconds, so FT8 and FT4 are known by name.
     nonisolated static func periodMs(status: WSJTXStatus?) -> UInt32 {
@@ -227,6 +237,7 @@ struct DecodeListView: View {
         VStack(alignment: .leading, spacing: 4) {
             header
             contactLine
+            neededLine
             // Which log WSJT-X's contacts go to — a line of its own, under the
             // header, so the destination is never a guess.
             Text(ownership.loggingLine)
@@ -290,6 +301,28 @@ struct DecodeListView: View {
                 .truncationMode(.tail)
                 .help(line.text)
                 .accessibilityLabel("Contact: \(line.text)")
+        }
+    }
+
+    /// A station the log needs is calling CQ: who, what for, and the one
+    /// press that answers. Nothing is sent until it is pressed.
+    @ViewBuilder private var neededLine: some View {
+        if let text = DecodeListPanel.neededText(link.needed) {
+            HStack(spacing: 6) {
+                Text(text)
+                    .font(.callout.monospaced().weight(.semibold))
+                    .foregroundStyle(SpotStatus.neededMultiplier.color)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 4)
+                Button("Answer ⌥⌘↩") { link.answerNeeded() }
+                    .controlSize(.small)
+                    // One click even while WSJT-X is the program in front.
+                    .allowsWindowActivationEvents(true)
+                    .help("WSJT-X answers this CQ, dropping any contact in progress. "
+                          + "⌥⌘Return from the log window does the same")
+            }
+            .help(link.needed.map { "\($0.call) — \($0.need ?? "new mult")" }.joined(separator: "\n"))
         }
     }
 
@@ -369,7 +402,7 @@ struct DecodeListView: View {
             Spacer(minLength: 4)
             switch entry.status {
             case .worked: Text("worked").foregroundStyle(.secondary)
-            case .neededMultiplier: Text("new mult")
+            case .neededMultiplier: Text(entry.need ?? "new mult")
             case .unworked: EmptyView()
             }
         }

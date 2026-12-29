@@ -248,6 +248,11 @@ final class AppSettings {
         didSet { defaults.set(digitalLinkConfiguration, forKey: "digitalLinkConfiguration") }
     }
 
+    /// A sound when a station the log needs is heard calling CQ.
+    var digitalLinkAlertSound: Bool {
+        didSet { defaults.set(digitalLinkAlertSound, forKey: "digitalLinkAlertSound") }
+    }
+
     static let defaultDigitalLinkUDPPort = 2237
     static let defaultDigitalLinkRadioPort = 52002
 
@@ -724,6 +729,7 @@ final class AppSettings {
         digitalLinkRadioPort = (defaults.object(forKey: "digitalLinkRadioPort") as? Int)
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultDigitalLinkRadioPort
         digitalLinkConfiguration = defaults.string(forKey: "digitalLinkConfiguration") ?? ""
+        digitalLinkAlertSound = defaults.object(forKey: "digitalLinkAlertSound") as? Bool ?? true
         clusterAutoConnect = defaults.object(forKey: "clusterAutoConnect") as? Bool ?? false
         clusterHistory = defaults.stringArray(forKey: "clusterHistory") ?? []
         clusterCommands = defaults.string(forKey: "clusterCommands") ?? "sh/dx 30"

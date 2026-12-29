@@ -252,6 +252,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⇧⌘F` | Show / hide the WSJT-X decode list — the first show starts the link (and WSJT-X, if it isn't running); contacts WSJT-X logs go to this window's log. Hiding it doesn't stop logging; pressed in another window, it moves the list there. Only the list's position and size are remembered: nothing opens, and WSJT-X is never started, until ⇧⌘F or Connect. After **Help › Disconnect WSJT-X** one ⇧⌘F shows the list and connects again |
 | `⇧⌘↑` / `⇧⌘↓` | With the RTTY pane showing: move the selection through its calls heard (the first press picks the newest), and hold the text still while a call is selected. Otherwise: move the selection through the decode list, from the log window — the list never takes the keyboard |
 | `⇧⌘Return` | With the RTTY pane showing: put the selected call heard in the call field — a click on a call does the same; with nothing selected, take the ghost call if it is a call heard (never a spot's), in Run or S&P. Keys nothing. Otherwise: answer the selected CQ in the decode list (WSJT-X's Reply) — a double-click on the row does the same |
+| `⌥⌘Return` | With the decode list on screen: answer the needed station it puts forward (WSJT-X's Reply), whatever is selected — the **Answer** button does the same |
 | `⇧⌘T` | RTTY: Align — retune so the signal heard sits on the mark and space markers. Nothing with no signal (the reading is cleared while this station transmits, so just after a message Align waits for a fresh one), while a message is on the air, or outside RTTY. Not `⇧⌥⌘T` |
 | `⇧⌘H` | RTTY: hear the receive audio on this Mac's sound output — on or off (also the speaker button in the pane). Refused, with the reason on the button, when the Mac's output is the device the radio's transmit audio goes out on. Nothing outside RTTY |
 | `⌥⌘↑` / `⌥⌘↓` | RTTY, on a radio whose whole receive passband is shown: retune to the next RTTY signal found up / down the band, so it sits on the markers. Your transmit frequency moves with the radio. Nothing with no signal that way, while a message is on the air, or on a radio with no wide strip. Outside RTTY the pair steps spots, as `⌘↑` / `⌘↓` |
@@ -1121,6 +1122,21 @@ tests that run without WSJT-X, and each part below says what is still untried.
 - **The list stays in front.** It floats over ordinary windows — the log
   window it sits beside, and WSJT-X's — and stays up while another program is
   in front, so it is never lost behind the waterfall. ⇧⌘F puts it away.
+- **A needed station calling CQ is put in front of you.** When a red station
+  starts calling, the Mac plays a sound and a line above the list names it:
+  *NEEDED W1AW/5TX new state TX -12 dB 1852:15*. **⌥⌘Return**, or the line's
+  **Answer** button, answers that CQ, whatever is selected in the list. **The app
+  never answers by itself:** nothing goes to WSJT-X until you press. Answering
+  drops any contact WSJT-X is in the middle of. With several calling, the first
+  one heard stays first and the line counts the rest. A station goes from the
+  line two minutes after its last CQ, when WSJT-X changes band or is already
+  calling it, or once it is logged, and rings again only after going quiet that
+  long. It helps where the list can show red: an event log
+  [chasing W1AW states](#a-special-event-station-log), and TSPOTA. A QSO party's
+  county is never in a CQ, so it stays silent there. The sound plays at the
+  Mac's alert volume on the output chosen for sound effects; **Sound when a
+  needed station calls CQ**, in the link's Setup, turns it off. Not yet tried
+  with a running WSJT-X.
 - **The contact line**, under the header, says where the contact in progress
   stands, from what WSJT-X itself reports: red **TRANSMITTING** with what is
   going out and to whom (*sending K1ABC a report · K1ABC KE5CW -12*); between
@@ -3004,7 +3020,11 @@ asks of its operators is yours to follow; the app enforces none of it.
   endorsement does. States worked in another log go in Contest Setup, in **W1AW
   states from other logs** (`IL VT`), one `Tab` past the event name. ARRL
   credits only what Logbook of The World confirms, which the app cannot see:
-  check [america250.arrl.org](https://america250.arrl.org).
+  check [america250.arrl.org](https://america250.arrl.org). On FT8 and FT4, a
+  `W1AW/…` station calling CQ from a state you still need is red in the
+  [decode list](#ft8-and-ft4-with-wsjt-x), marked *new state TX*, with a sound
+  and one key to answer. That starts once the log holds a W1AW contact or a state
+  from another log.
 - **Dupes are flagged, never blocked.** The same station counts once per
   band and mode for the whole log — there is no daily reset, unlike POTA —
   and a dupe still logs if you want it to.
@@ -3206,7 +3226,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5772 unit tests**, none of which need hardware, a network or a microphone —
+**5785 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

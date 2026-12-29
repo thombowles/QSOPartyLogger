@@ -1,4 +1,5 @@
 import AppKit
+import AudioToolbox
 import Foundation
 import Observation
 import os
@@ -44,6 +45,18 @@ final class DigitalLink {
         let reason: String
     }
 
+    /// A station the open log still needs, calling CQ now.
+    struct NeededCaller: Identifiable, Equatable, Sendable {
+        /// The list's entry to answer: the call's newest CQ.
+        let entryID: UUID
+        let call: String
+        /// "new state TX"; nil for a plain new multiplier.
+        let need: String?
+        let snr: Int32
+        let timeMs: UInt32
+        var id: String { call }
+    }
+
     /// The window that owns the panel: where contacts go and what colours them.
     struct Sink {
         /// Weak: the window holds its document, the link never does. A log
@@ -67,7 +80,8 @@ final class DigitalLink {
     }
 
     /// Lazy, like `RadioController.shared`: the first panel builds it and
-    /// nothing at launch does. It reads no settings; `start` is handed them.
+    /// nothing at launch does. `start` is handed its settings; only `ring`
+    /// reads one, when it rings.
     static let shared = DigitalLink(radio: .shared)
 
     /// The program's name: the TX badge's label while the relay holds the key.
@@ -79,6 +93,9 @@ final class DigitalLink {
     /// Three missed 15 s heartbeats.
     nonisolated static let silenceLimit: TimeInterval = 45
     nonisolated static let watchdogInterval: TimeInterval = 5
+    /// How long after its last CQ a needed station is still put forward.
+    /// Four FT8 CQs of its own: one missed decode does not take it away.
+    nonisolated static let callerFreshness: TimeInterval = 120
     nonisolated static let noLogReason = "not logged — no log open"
     nonisolated static let noContestReason = "not logged — this log's contest rules are not installed"
 
@@ -98,6 +115,19 @@ final class DigitalLink {
             .first?.activate()
     }
     @ObservationIgnored var now: () -> Date = { Date() }
+    /// The sound for a needed station calling CQ. An alert sound, not a
+    /// played file: it goes to the output macOS uses for sound effects, which
+    /// can be kept off the one that feeds a transmitter.
+    @ObservationIgnored var ring: () -> Void = {
+        guard AppSettings.shared.digitalLinkAlertSound else { return }
+        AudioServicesPlayAlertSound(DigitalLink.alertSound)
+    }
+    private nonisolated static let alertSound: SystemSoundID = {
+        var id: SystemSoundID = 0
+        let file = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
+        let made = AudioServicesCreateSystemSoundID(file as CFURL, &id)
+        return made == kAudioServicesNoError ? id : kSystemSoundID_UserPreferredAlert
+    }()
     /// Starts a repeating call and returns its cancel. The watchdog's 5 s
     /// timer; tests hand in one that never fires and call `tick()` themselves.
     @ObservationIgnored var startTimer: (TimeInterval, @escaping @MainActor @Sendable () -> Void) -> () -> Void = {
@@ -149,6 +179,11 @@ final class DigitalLink {
     private(set) var addressedToMe: [DigitalProgress.Heard] = []
     /// The last contact WSJT-X reported logging, until WSJT-X moves on from it.
     private(set) var loggedNote: DigitalProgress.Logged?
+    /// Stations the open log needs that are calling CQ on WSJT-X's band now,
+    /// in the order they were first heard. The first is the one the Answer
+    /// button and ⌥⌘Return mean, so a later caller never slides in under
+    /// a finger already on its way down.
+    private(set) var needed: [NeededCaller] = []
 
     // MARK: The session
 
@@ -181,6 +216,16 @@ final class DigitalLink {
     nonisolated static let loggedMemory = 200
     nonisolated static let unloggedLimit = 50
     nonisolated static let ignoredInstanceLimit = 8
+
+    /// When each listed caller was heard calling CQ live, and on which band.
+    private struct CQHeard {
+        var first: Date
+        var last: Date
+        var band: Band
+    }
+    @ObservationIgnored private var heardCQ: [String: CQHeard] = [:]
+    /// Needed callers already rung for, until they go quiet.
+    @ObservationIgnored private var rung: Set<String> = []
 
     // MARK: Highlights in WSJT-X's Band Activity pane
 
@@ -401,9 +446,11 @@ final class DigitalLink {
     /// The heartbeat watchdog. Lost after `silenceLimit` with nothing heard,
     /// and the key let go at once.
     func tick() {
+        refreshNeeded()
         guard session != nil, phase == .linked, let lastHeard,
               now().timeIntervalSince(lastHeard) >= Self.silenceLimit else { return }
         phase = .lost
+        refreshNeeded()
         Self.digitalLog.notice("heartbeat lost: nothing heard from WSJT-X for \(Int(Self.silenceLimit), privacy: .public) s")
         releaseKey(cause: "heartbeat lost")
     }
@@ -456,14 +503,16 @@ final class DigitalLink {
             }
             status = s
             adoptConfiguration(of: s)
-            if bandOrModeChanged { refreshVerdicts() }
+            if bandOrModeChanged { refreshVerdicts() } else { refreshNeeded() }
         case .decode(let d):
             let verdicts = Verdicts(self)
             let caller = DecodeList.caller(in: d.message)
-            list.add(d, status: caller.map { verdicts.status(call: $0.call, grid: $0.grid) } ?? .unworked)
+            let verdict = caller.map { verdicts.verdict(call: $0.call, grid: $0.grid) } ?? .unworked
+            list.add(d, status: verdict.status, need: verdict.need)
             if let caller, list.entries.contains(where: { $0.call == caller.call && $0.decode == d }) {
                 decodeSequence &+= 1
                 lastDecoded[caller.call] = decodeSequence
+                noteCQ(d, from: caller.call, band: verdicts.band)
             }
             syncHighlights(judged: verdicts.canJudge)
             if let me = status?.deCall, let heard = DigitalProgress.heard(d, myCall: me) {
@@ -476,6 +525,7 @@ final class DigitalLink {
         case .clear:
             list.clear()
             addressedToMe = []
+            refreshNeeded()
             syncHighlights(judged: false)
         case .qsoLogged(let qso):
             log(qso)
@@ -543,6 +593,16 @@ final class DigitalLink {
         }
     }
 
+    /// ⌥⌘Return and the needed line's button: the CQ of the needed station
+    /// shown there. Sent only from the operator's own press — never because a
+    /// needed station was heard (ARRL WAS rule 3 wants the operator to start
+    /// each contact).
+    func answerNeeded() {
+        refreshNeeded()
+        guard let caller = needed.first else { return }
+        answer(caller.entryID)
+    }
+
     /// `HaltTx`, and unkey if the app holds the key for WSJT-X.
     func haltTransmit() {
         if let instanceID {
@@ -577,6 +637,7 @@ final class DigitalLink {
         let band: Band?
         let rawMode: String
         let multiplierKeys: Set<ScoreEngine.MultKey>
+        let states: DigitalContact.StateChase?
         let now: Date
 
         @MainActor init(_ link: DigitalLink) {
@@ -588,18 +649,24 @@ final class DigitalLink {
             rawMode = link.status?.mode ?? ""
             now = link.now()
             multiplierKeys = contest == nil ? [] : (link.sink?.multiplierKeys() ?? [])
+            if let contest, let log = link.sink?.document?.log {
+                states = DigitalContact.StateChase(log: log, contest: contest)
+            } else {
+                states = nil
+            }
         }
 
         /// A log, its rules and WSJT-X's band are all known, so a status is a
         /// verdict and not the list's default.
         var canJudge: Bool { sink?.document != nil && contest != nil && band != nil }
 
-        @MainActor func status(call: String, grid: String?) -> SpotStatus {
+        @MainActor func verdict(call: String, grid: String?) -> DigitalContact.Verdict {
             guard let sink, let document = sink.document, let contest, let band else { return .unworked }
-            return DigitalContact.status(call: call, grid: grid, theirPark: sink.recentPark(call, now, now),
-                                         band: band, rawMode: rawMode,
-                                         log: document.log, contest: contest,
-                                         multiplierKeys: multiplierKeys, worked: sink.worked)
+            return DigitalContact.verdict(call: call, grid: grid, theirPark: sink.recentPark(call, now, now),
+                                          band: band, rawMode: rawMode,
+                                          log: document.log, contest: contest,
+                                          multiplierKeys: multiplierKeys, states: states, now: now,
+                                          worked: sink.worked)
         }
     }
 
@@ -607,7 +674,8 @@ final class DigitalLink {
     /// log change, and a band or mode change in WSJT-X.
     private func refreshVerdicts() {
         let verdicts = Verdicts(self)
-        list.restatus { verdicts.status(call: $0.call, grid: $0.grid) }
+        list.rejudge { verdicts.verdict(call: $0.call, grid: $0.grid) }
+        refreshNeeded()
         syncHighlights(judged: verdicts.canJudge)
         if let sink, let document = sink.document, let contest = verdicts.contest, let status {
             notice = DigitalContact.notice(rawMode: status.mode, log: document.log, contest: contest,
@@ -615,6 +683,49 @@ final class DigitalLink {
         } else {
             notice = nil
         }
+    }
+
+    // MARK: Needed stations calling now
+
+    /// A CQ just decoded off the air. A replayed one, one played from a file,
+    /// or one WSJT-X itself doubts puts nobody forward.
+    private func noteCQ(_ d: WSJTXDecode, from call: String, band: Band?) {
+        guard d.isNew, !d.offAir, !d.lowConfidence, let band else { return }
+        let time = now()
+        if let known = heardCQ[call], known.band == band, isFresh(known, at: time) {
+            heardCQ[call]?.last = time
+        } else {
+            heardCQ[call] = CQHeard(first: time, last: time, band: band)
+            rung.remove(call)
+        }
+        refreshNeeded()
+        // Once as a station starts calling, not at every CQ it sends.
+        guard needed.contains(where: { $0.call == call }), rung.insert(call).inserted else { return }
+        Self.digitalLog.notice("needed station calling CQ: \(call, privacy: .public)")
+        ring()
+    }
+
+    private func isFresh(_ heard: CQHeard, at time: Date) -> Bool {
+        time.timeIntervalSince(heard.last) <= Self.callerFreshness
+    }
+
+    /// Who is put forward: needed by the log, calling CQ lately on the band
+    /// WSJT-X is on, and not the station it is already calling.
+    private func refreshNeeded() {
+        let time = now()
+        let listed = Set(list.entries.map(\.call))
+        heardCQ = heardCQ.filter { listed.contains($0.key) && isFresh($0.value, at: time) }
+        rung.formIntersection(heardCQ.keys)
+
+        let band = status.flatMap { DigitalContact.band(forHz: $0.dialFrequencyHz) }
+        let calling = status.flatMap { $0.txEnabled ? $0.dxCall.trimmingCharacters(in: .whitespaces).uppercased() : nil }
+        let waiting = phase != .linked ? [] : list.entries
+            .compactMap { entry in heardCQ[entry.call].map { (entry: entry, heard: $0) } }
+            .filter { $0.entry.status == .neededMultiplier && $0.heard.band == band && $0.entry.call != calling }
+            .sorted { ($0.heard.first, $0.entry.call) < ($1.heard.first, $1.entry.call) }
+            .map { NeededCaller(entryID: $0.entry.id, call: $0.entry.call, need: $0.entry.need,
+                                snr: $0.entry.decode.snr, timeMs: $0.entry.decode.timeMs) }
+        if waiting != needed { needed = waiting }
     }
 
     // MARK: Highlighting in WSJT-X

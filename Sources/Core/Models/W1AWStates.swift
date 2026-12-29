@@ -71,6 +71,15 @@ struct W1AWAward: Decodable, Sendable {
             && !excludedBands.contains(qso.band.rawValue)
     }
 
+    /// The state a contact would add to `worked`; nil where it adds none —
+    /// a state already worked, a band or date that does not count, or a call
+    /// that names no state.
+    func newState(from qso: QSO, worked: [String]) -> String? {
+        guard counts(qso), case .state(let state) = reading(call: qso.call, typedState: qso.theirState),
+              !worked.contains(state) else { return nil }
+        return state
+    }
+
     // MARK: States worked outside this log
 
     /// What was typed in Contest Setup, split into the states it names and

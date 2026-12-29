@@ -10,6 +10,8 @@ struct DecodeEntry: Identifiable, Equatable, Sendable {
     let call: String
     let grid: String?
     var status: SpotStatus
+    /// What a needed caller is needed for (`DigitalContact.Verdict.need`).
+    var need: String?
 }
 
 struct DecodeList: Equatable, Sendable {
@@ -65,7 +67,7 @@ struct DecodeList: Equatable, Sendable {
 
     /// Adds a CQ/QRZ decode; anything else is ignored. A call already listed is
     /// replaced by its newer decode.
-    mutating func add(_ decode: WSJTXDecode, status: SpotStatus) {
+    mutating func add(_ decode: WSJTXDecode, status: SpotStatus, need: String? = nil) {
         guard let who = Self.caller(in: decode.message) else { return }
         var inheritsSelection = false
         if let old = entries.firstIndex(where: { $0.call == who.call }) {
@@ -75,7 +77,7 @@ struct DecodeList: Equatable, Sendable {
             entries.remove(at: old)
         }
         let entry = DecodeEntry(id: UUID(), decode: decode, call: who.call,
-                                grid: who.grid, status: status)
+                                grid: who.grid, status: status, need: need)
         entries.insert(entry, at: insertionIndex(for: decode.timeMs))
         if inheritsSelection { selectedID = entry.id }
         if entries.count > Self.maxEntries {
@@ -133,8 +135,12 @@ struct DecodeList: Equatable, Sendable {
         selectedID = entries[min(max(target, 0), entries.count - 1)].id
     }
 
-    mutating func restatus(_ status: (DecodeEntry) -> SpotStatus) {
-        for i in entries.indices { entries[i].status = status(entries[i]) }
+    mutating func rejudge(_ verdict: (DecodeEntry) -> DigitalContact.Verdict) {
+        for i in entries.indices {
+            let v = verdict(entries[i])
+            entries[i].status = v.status
+            entries[i].need = v.need
+        }
     }
 
     /// True for entries whose period parity (timeMs / periodMs) is odd — the shading.

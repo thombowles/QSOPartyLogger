@@ -117,6 +117,19 @@ counted for Connecticut, because the endorsement says portable stations. A
 `W1AW/1` contact whose State was filled in from the callbook reads as
 Connecticut, W1AW's own address, and the app cannot tell that from a typed CT.
 
+## 4. ARRL WAS rules (why the app never answers by itself)
+
+*ARRL WAS Rules*, November 2022,
+`https://www.arrl.org/files/file/Awards/WAS_Rules_Nov_2022.pdf`, fetched
+2026-12-29 (SHA-256
+`7aba3032d52a0f9baef09306e6c926b95f0e76c95a3ccc243e0b9bfa8d466f8c`). Rule 3:
+"Each claimed contact must include contemporaneous direct initiation by the
+operator on both sides of the contact."
+
+So a needed W1AW station heard on FT8 is put in front of the operator, and
+answered only on the operator's own press. That the America250 award follows
+rule 3 is this app's reading; its own page does not mention automation.
+
 ## Open questions
 
 1. **One ADIF file, or one per band and mode?** The guidelines speak of "Your

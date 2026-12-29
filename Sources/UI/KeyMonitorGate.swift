@@ -153,6 +153,9 @@ enum KeyMonitorGate {
         case moveDecodeSelection(by: Int)
         /// ⇧⌘Return: answer the selected CQ (WSJT-X `Reply`).
         case answerDecode
+        /// ⌥⌘Return: answer the needed station the decode list puts forward,
+        /// whatever is selected (2026-12-29).
+        case answerNeededDecode
         /// ⇧⌘↑ / ⇧⌘↓ while the RTTY pane shows: the selection in its row of
         /// calls heard, newest first — the decode list's keys, which go to
         /// the pane whenever it shows (design 2026-12-09, "Keys").
@@ -270,8 +273,8 @@ enum KeyMonitorGate {
     /// while an F2 exchange goes out must let the exchange finish.
     ///
     /// `decodeListLive` is whether this document holds the decode list *and*
-    /// its panel is on screen. ⇧⌘↑, ⇧⌘↓ and ⇧⌘Return drive that list only
-    /// then: a selection the operator cannot see is never answered, and the
+    /// its panel is on screen. ⇧⌘↑, ⇧⌘↓, ⇧⌘Return and ⌥⌘Return drive that list
+    /// only then: a selection the operator cannot see is never answered, and the
     /// key passes through untouched as if the gate did not know it.
     ///
     /// `rttyPaneLive` is whether the RTTY pane shows. Then the same three
@@ -313,7 +316,7 @@ enum KeyMonitorGate {
             mapped = .moveHeardSelection(by: delta)
         case .answerDecode where rttyPaneLive:
             mapped = .takeHeardCall
-        case .moveDecodeSelection, .answerDecode:
+        case .moveDecodeSelection, .answerDecode, .answerNeededDecode:
             if !decodeListLive { mapped = nil }
         case .alignRTTY, .toggleRTTYMonitor:
             if !rttyPaneLive { mapped = nil }
@@ -400,6 +403,9 @@ enum KeyMonitorGate {
         // ⇧⌘Return, main or keypad — answer the selected CQ. Return and
         // ⌘Return stay with the entry row.
         case 36 where shift, 76 where shift: return .answerDecode
+        // ⌥⌘Return — answer the needed station put forward. ⇧ wins where
+        // both are held, as on L and F.
+        case 36 where option, 76 where option: return .answerNeededDecode
         // ⇧⌘T — RTTY's Align, "T" for tune. Free in the app's table, no
         // system chord, and ⌘T alone (Show Fonts, in apps with a Format
         // menu — this one has none) is left alone. Inert outside RTTY. Not

@@ -123,6 +123,7 @@ final class DigitalLinkHarness {
     var programRunning = false
     private(set) var launches = 0
     private(set) var activations = 0
+    private(set) var rings = 0
     private(set) var timersStarted = 0
     private(set) var timersCancelled = 0
     var clock = Date(timeIntervalSince1970: 1_796_582_535)
@@ -151,6 +152,7 @@ final class DigitalLinkHarness {
         link.launchProgram = { [unowned self] in launches += 1 }
         link.activateProgram = { [unowned self] in activations += 1 }
         link.now = { [unowned self] in clock }
+        link.ring = { [unowned self] in rings += 1 }
         link.startTimer = { [unowned self] _, _ in
             timersStarted += 1
             return { [unowned self] in timersCancelled += 1 }
@@ -473,6 +475,135 @@ final class DigitalLinkTests: XCTestCase {
                                    sent: [:], rcvd: [:])], undoManager: nil)
         await h.settle()
         XCTAssertEqual(h.link.list.entries.first?.status, .worked)
+        h.link.stop()
+    }
+
+    // MARK: Needed stations calling now
+
+    private func eventDocument() -> LogDocument {
+        let document = LogDocument()
+        var log = ContestLog(partyID: "specialevent")
+        log.station.callsign = "KE5CW"
+        log.w1awStatesElsewhere = ["IL"]
+        document.log = log
+        heldDocuments.append(document)
+        return document
+    }
+
+    private func hunting(_ document: LogDocument? = nil) async throws -> DigitalLinkHarness {
+        let h = DigitalLinkHarness()
+        let contest = try XCTUnwrap(ContestCatalog.contest(id: "specialevent"))
+        h.link.attach(sink(document ?? eventDocument(), contest: contest, name: "Special Event Station"))
+        await h.linked()
+        return h
+    }
+
+    private func hear(_ h: DigitalLinkHarness, _ message: String, timeMs: UInt32 = 66_135_000,
+                      change: (inout WSJTXDecode) -> Void = { _ in }) async {
+        var decode = WSJTXWire.decodeValue(message, timeMs: timeMs)
+        change(&decode)
+        await h.datagram(WSJTXWire.decode(decode))
+    }
+
+    /// Heard, rung for and shown — and nothing sent until the operator's own
+    /// press, which answers that CQ exactly.
+    func testANeededStateCallingCQRingsAndWaitsForThePress() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ K1ABC FN42")
+        XCTAssertEqual(h.rings, 0)
+        await hear(h, "CQ W1AW/5TX")
+        XCTAssertEqual(h.link.needed.map(\.call), ["W1AW/5TX"])
+        XCTAssertEqual(h.link.needed.first?.need, "new state TX")
+        XCTAssertEqual(h.rings, 1)
+        XCTAssertFalse(h.sentTypes().contains(4), "no Reply without a press")
+
+        h.link.answerNeeded()
+        XCTAssertEqual(h.sentTypes().filter { $0 == 4 }.count, 1)
+        XCTAssertEqual(h.udp.sent.last?.0, WSJTXCommand.reply(to: WSJTXWire.decodeValue("CQ W1AW/5TX"), modifiers: 0)
+            .encoded(schema: 3))
+        h.link.stop()
+    }
+
+    func testAWorkedStateNeitherRingsNorIsPutForward() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ W1AW/9IL")
+        XCTAssertEqual(h.link.needed, [])
+        XCTAssertEqual(h.rings, 0)
+        h.link.answerNeeded()
+        XCTAssertFalse(h.sentTypes().contains(4))
+        h.link.stop()
+    }
+
+    func testAStationRingsOnceWhileItKeepsCallingAndAgainAfterGoingQuiet() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ W1AW/5TX")
+        h.clock = h.clock.addingTimeInterval(90)
+        await hear(h, "CQ W1AW/5TX", timeMs: 66_225_000)
+        XCTAssertEqual(h.rings, 1)
+        h.clock = h.clock.addingTimeInterval(DigitalLink.callerFreshness)
+        await h.datagram(WSJTXWire.heartbeat())
+        h.link.tick()
+        XCTAssertEqual(h.link.needed.count, 1)
+        h.clock = h.clock.addingTimeInterval(1)
+        h.link.tick()
+        XCTAssertEqual(h.link.needed, [], "no longer calling")
+        await hear(h, "CQ W1AW/5TX", timeMs: 66_360_000)
+        XCTAssertEqual(h.rings, 2)
+        h.link.stop()
+    }
+
+    /// The first heard keeps its place, so a later caller cannot slide in
+    /// under the press; the newest CQ is the one answered.
+    func testTheFirstHeardStaysFirst() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ W1AW/5TX")
+        h.clock = h.clock.addingTimeInterval(15)
+        await hear(h, "CQ W1AW/0KS", timeMs: 66_150_000)
+        h.clock = h.clock.addingTimeInterval(15)
+        await hear(h, "CQ W1AW/5TX", timeMs: 66_165_000)
+        XCTAssertEqual(h.link.needed.map(\.call), ["W1AW/5TX", "W1AW/0KS"])
+        XCTAssertEqual(h.rings, 2)
+        h.link.answerNeeded()
+        XCTAssertEqual(h.udp.sent.last?.0,
+                       WSJTXCommand.reply(to: WSJTXWire.decodeValue("CQ W1AW/5TX", timeMs: 66_165_000), modifiers: 0)
+                           .encoded(schema: 3))
+        h.link.stop()
+    }
+
+    func testAStationBeingCalledIsNotPutForward() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ W1AW/5TX")
+        await h.datagram(WSJTXWire.status(dxCall: "W1AW/5TX", txEnabled: true))
+        XCTAssertEqual(h.link.needed, [])
+        await hear(h, "CQ W1AW/5TX", timeMs: 66_165_000)
+        XCTAssertEqual(h.rings, 1)
+        await h.datagram(WSJTXWire.status(dxCall: "W1AW/5TX", txEnabled: false))
+        XCTAssertEqual(h.link.needed.map(\.call), ["W1AW/5TX"], "given up on, and still calling")
+        h.link.stop()
+    }
+
+    func testABandChangeAndALogEntryEachTakeItAway() async throws {
+        let document = eventDocument()
+        let h = try await hunting(document)
+        await hear(h, "CQ W1AW/5TX")
+        await h.datagram(WSJTXWire.status(dialHz: 7_074_000))
+        XCTAssertEqual(h.link.needed, [], "heard on 20 m, and WSJT-X is on 40 m now")
+        await h.datagram(WSJTXWire.status())
+        XCTAssertEqual(h.link.needed.count, 1)
+        document.append(qsos: [QSO(timestampUTC: h.clock, call: "W1AW/5TX", band: .m20, modeClass: .digital,
+                                   rawMode: "FT8", sent: [:], rcvd: [:])], undoManager: nil)
+        await h.settle()
+        XCTAssertEqual(h.link.needed, [])
+        h.link.stop()
+    }
+
+    func testReplayedPlayedBackAndDoubtfulDecodesDoNotRing() async throws {
+        let h = try await hunting()
+        await hear(h, "CQ W1AW/5TX") { $0.isNew = false }
+        await hear(h, "CQ W1AW/5OK") { $0.offAir = true }
+        await hear(h, "CQ W1AW/5AR") { $0.lowConfidence = true }
+        XCTAssertEqual(h.link.needed, [])
+        XCTAssertEqual(h.rings, 0)
         h.link.stop()
     }
 

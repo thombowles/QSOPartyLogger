@@ -97,6 +97,11 @@ struct DigitalLinkPane: View {
                 }
             }
 
+            Toggle("Sound when a needed station calls CQ", isOn: $settings.digitalLinkAlertSound)
+                .font(.callout)
+                .help("Plays once as the station starts calling, at the Mac's alert volume, on the output chosen "
+                      + "for sound effects in System Settings › Sound. The decode list shows the station either way")
+
             Divider()
             checklist
         }

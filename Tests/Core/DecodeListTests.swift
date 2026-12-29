@@ -154,7 +154,9 @@ final class DecodeListTests: XCTestCase {
         var list = DecodeList()
         list.add(decode("CQ A1AAA", at: ms(10, 0, 0)), status: .unworked)
         list.add(decode("CQ B1BBB", at: ms(10, 0, 0)), status: .unworked)
-        list.restatus { $0.call == "A1AAA" ? .worked : .neededMultiplier }
+        list.rejudge {
+            $0.call == "A1AAA" ? .init(status: .worked) : .init(status: .neededMultiplier, need: "new state TX")
+        }
         XCTAssertEqual(list.entries.map(\.status), [.worked, .neededMultiplier])
     }
 

@@ -101,6 +101,38 @@ enum DigitalContact {
 
     // MARK: The verdict for a caller
 
+    struct Verdict: Equatable, Sendable {
+        var status: SpotStatus
+        /// What a needed caller is needed for, where there is more to say
+        /// than "new mult": "new state TX", "new park US-3012".
+        var need: String?
+
+        static let unworked = Verdict(status: .unworked)
+    }
+
+    /// The W1AW states a log is chasing: ARRL's rules, and the states it has.
+    struct StateChase {
+        let award: W1AWAward
+        let worked: [String]
+
+        /// Nil unless the log is an event log already chasing the award — the
+        /// same test the sidebar's W1AW STATES section is drawn by.
+        init?(log: ContestLog, contest: ContestDefinition, award: W1AWAward? = .shared) {
+            guard contest.family == .specialEvent, let award,
+                  let states = W1AWStates.tally(log: log, award: award) else { return nil }
+            self.award = award
+            worked = states.worked
+        }
+    }
+
+    static func status(call: String, grid: String?, theirPark: String? = nil, band: Band, rawMode: String,
+                       log: ContestLog, contest: ContestDefinition,
+                       multiplierKeys: Set<ScoreEngine.MultKey>,
+                       worked: (QSO) -> Bool) -> SpotStatus {
+        verdict(call: call, grid: grid, theirPark: theirPark, band: band, rawMode: rawMode, log: log,
+                contest: contest, multiplierKeys: multiplierKeys, worked: worked).status
+    }
+
     /// What the open log says about answering this caller. `worked` is the
     /// caller's dupe test.
     ///
@@ -109,26 +141,33 @@ enum DigitalContact {
     /// grid, and nothing else received. A county the app remembers for the
     /// call is never consulted, so a decode is red only where the multiplier
     /// comes from what FT8 carries, or from the park the row would be given.
-    static func status(call: String, grid: String?, theirPark: String? = nil, band: Band, rawMode: String,
-                       log: ContestLog, contest: ContestDefinition,
-                       multiplierKeys: Set<ScoreEngine.MultKey>,
-                       worked: (QSO) -> Bool) -> SpotStatus {
+    /// A W1AW state the log is chasing (`states`) is needed the same way: the
+    /// callsign alone names it.
+    static func verdict(call: String, grid: String?, theirPark: String? = nil, band: Band, rawMode: String,
+                        log: ContestLog, contest: ContestDefinition,
+                        multiplierKeys: Set<ScoreEngine.MultKey>, states: StateChase? = nil,
+                        now: Date = Date(), worked: (QSO) -> Bool) -> Verdict {
         let call = normalizedCall(call)
         let mode = normalizedMode(rawMode)
         guard !call.isEmpty, !mode.isEmpty else { return .unworked }
         let rows = build(call: call, grid: grid.flatMap(normalizedGrid), band: band, rawMode: mode,
                          freqKHz: nil, reportSent: "", reportReceived: "", notes: nil,
-                         time: Date(), theirPark: theirPark, log: log)
+                         time: now, theirPark: theirPark, log: log)
         guard let probe = rows.first else { return .unworked }
-        if worked(probe) { return .worked }
+        if worked(probe) { return Verdict(status: .worked) }
         // A valid row, by the engine's own classification: an allowed mode, a
         // worked side this entrant may work, nothing required missing.
         guard counts(probe, log: log, contest: contest) else { return .unworked }
+        if let states, let state = states.award.newState(from: probe, worked: states.worked) {
+            return Verdict(status: .neededMultiplier, need: "new state \(state)")
+        }
+        if let theirPark, ScoreEngine.wouldAddPark([theirPark], contest: contest, current: multiplierKeys) {
+            return Verdict(status: .neededMultiplier, need: "new park \(theirPark)")
+        }
         let needed = ScoreEngine.wouldAddMultiplier(
             received: [probe.rcvd], call: probe.call, band: band, modeClass: probe.modeClass,
             log: log, contest: contest, current: multiplierKeys)
-            || ScoreEngine.wouldAddPark(probe.theirPotaRefs ?? [], contest: contest, current: multiplierKeys)
-        return needed ? .neededMultiplier : .unworked
+        return Verdict(status: needed ? .neededMultiplier : .unworked)
     }
 
     // MARK: The notice

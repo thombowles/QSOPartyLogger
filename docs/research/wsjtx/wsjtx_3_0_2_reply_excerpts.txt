@@ -1,0 +1,35 @@
+WSJT-X 3.0.2 — what a Reply message does, and a CQ from a compound call
+======================================================================
+
+Source: https://github.com/WSJTX/wsjtx, tag v3.0.2 (the WSJT-X project's own
+repository). Read 2026-12-29 from
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/Network/MessageClient.cpp
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/widgets/mainwindow.cpp
+  https://raw.githubusercontent.com/WSJTX/wsjtx/v3.0.2/Decoder/decodedtext.cpp
+Facts and line numbers in our own words. Not a copy of the source, and nothing
+here was observed in a running WSJT-X.
+
+Authority for: the README's account of answering a needed station
+(`DigitalLink.answerNeeded`).
+
+1. Network/MessageClient.cpp 237-241: with "Accept UDP requests" off, a message
+   from another program is dropped before its type is looked at.
+
+2. mainwindow.cpp 13279-13344, `replyToCQ`: the Reply's time, SNR, delta time,
+   frequency, mode and message are written out as a Band Activity line, and that
+   line is searched for from the bottom of the pane up. Not found: ignored. So
+   a decode erased from the pane can no longer be answered.
+
+3. Same function: a message that begins "CQ ", "CQDX " or "QRZ " is treated as a
+   double-click, and passed to `processMessage`.
+
+4. mainwindow.cpp 9450, the end of `processMessage`: Tx is enabled when that
+   double-click is set and `quick_call` is on ("Double-click on call sets Tx
+   enable").
+
+5. decodedtext.cpp, `tokens_re`: the calling station is a word of A-Z, 0-9 and
+   "/", so "CQ W1AW/5TX" gives the call W1AW/5TX whole. `processMessage` puts it
+   in the DX Call box (`dxCallEntry`), which is the call WSJT-X logs.
+
+6. mainwindow.cpp, `genStdMsgs` (from 9564): a call that is not a standard one
+   is put in angle brackets in Tx1 to Tx3 ("<W1AW/5TX> KE5CW ...").

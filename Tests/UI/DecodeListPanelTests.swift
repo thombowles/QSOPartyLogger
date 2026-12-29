@@ -96,6 +96,19 @@ final class DecodeListPanelTests: XCTestCase {
         XCTAssertEqual(DecodeListPanel.periodMs(status: nil), 15_000)
     }
 
+    // MARK: The needed line
+
+    func testTheNeededLineNamesTheStationAndWhatItIsFor() {
+        func caller(_ call: String, _ need: String?) -> DigitalLink.NeededCaller {
+            .init(entryID: UUID(), call: call, need: need, snr: -7, timeMs: 67_935_000)
+        }
+        XCTAssertNil(DecodeListPanel.neededText([]))
+        XCTAssertEqual(DecodeListPanel.neededText([caller("W1AW/5TX", "new state TX")]),
+                       "NEEDED  W1AW/5TX  new state TX  -07 dB  1852:15")
+        XCTAssertEqual(DecodeListPanel.neededText([caller("DL1AA", nil), caller("W1AW/0KS", "new state KS")]),
+                       "NEEDED  DL1AA  new mult  -07 dB  1852:15  (+1 more)")
+    }
+
     // MARK: The panel never takes the keyboard
 
     private func hostWindow() -> NSWindow {

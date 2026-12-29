@@ -1567,6 +1567,12 @@ and `voice_transports.md` says where they were consulted.
   being or last transmitted, `TUNE` while tuning; and the shapes of the
   standard messages `DigitalProgress` names (grid, report, `R` + report,
   `RR73`/`RRR`, `73`). A message of any other shape is shown unnamed.
+- **Answering a needed station's CQ**: what WSJT-X 3.0.2 does with a Reply, and
+  that it takes a compound call such as `W1AW/5TX` whole, from its own source
+  (tag v3.0.2, read 2026-12-29), recorded in
+  [`wsjtx_3_0_2_reply_excerpts.txt`](research/wsjtx/wsjtx_3_0_2_reply_excerpts.txt).
+  That the app waits for the operator's press is ARRL's WAS rule 3, quoted in
+  [`SOURCES.md`](research/specialevent/SOURCES.md) section 4.
 
 ## Radio protocols — Flex RTTY mode
 

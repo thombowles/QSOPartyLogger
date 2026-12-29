@@ -217,6 +217,7 @@ enum KeyDiagnostics {
         case .showDigitalProgram: return "WSJT-X window"
         case .moveDecodeSelection(let delta): return delta < 0 ? "decode list up" : "decode list down"
         case .answerDecode: return "answer the selected decode"
+        case .answerNeededDecode: return "answer the needed station"
         case .moveHeardSelection(let delta): return delta < 0 ? "calls heard up" : "calls heard down"
         case .takeHeardCall: return "take the selected call heard, else the ghost"
         case .alignRTTY: return "align RTTY"

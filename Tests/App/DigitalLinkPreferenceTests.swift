@@ -27,6 +27,15 @@ final class DigitalLinkPreferenceTests: XCTestCase {
     }
 
     @MainActor
+    func testTheAlertSoundIsOnUntilTurnedOff() throws {
+        let scratch = try scratchStore()
+        let settings = AppSettings(defaults: scratch)
+        XCTAssertTrue(settings.digitalLinkAlertSound)
+        settings.digitalLinkAlertSound = false
+        XCTAssertFalse(AppSettings(defaults: scratch).digitalLinkAlertSound)
+    }
+
+    @MainActor
     func testAStoredPortOutsideTheRangeFallsBack() throws {
         let low = AppSettings(defaults: try scratchStore(seeding: ["digitalLinkUDPPort": 0,
                                                                     "digitalLinkRadioPort": -1]))

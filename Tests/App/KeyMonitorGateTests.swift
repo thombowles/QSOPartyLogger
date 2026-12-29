@@ -397,6 +397,28 @@ final class KeyMonitorGateTests: XCTestCase {
         XCTAssertNil(KeyMonitorGate.action(keyCode: returnKey, command: false, shift: true))
     }
 
+    /// ⌥⌘Return answers the needed station put forward — only with the list on
+    /// screen, and never in the RTTY pane. ⇧ wins where both are held.
+    func testOptionCommandReturnAnswersTheNeededStation() {
+        for key in [returnKey, keypadEnter] {
+            XCTAssertEqual(KeyMonitorGate.action(keyCode: key, command: true, option: true), .answerNeededDecode)
+            XCTAssertEqual(KeyMonitorGate.action(keyCode: key, command: true, shift: true, option: true), .answerDecode)
+            XCTAssertNil(KeyMonitorGate.action(keyCode: key, command: false, option: true))
+            XCTAssertTrue(KeyMonitorGate.isShortcut(keyCode: key, command: true, option: true))
+            func response(list: Bool, pane: Bool = false) -> KeyMonitorGate.Response {
+                KeyMonitorGate.response(keyCode: key, command: true, option: true, focus: .document,
+                                        repeatRunning: true, decodeListLive: list, rttyPaneLive: pane)
+            }
+            XCTAssertEqual(response(list: true).action, .answerNeededDecode)
+            XCTAssertFalse(response(list: true).abortsTransmission)
+            for unseen in [response(list: false), response(list: false, pane: true)] {
+                XCTAssertNil(unseen.action)
+                XCTAssertFalse(unseen.consumesEvent)
+            }
+        }
+        XCTAssertEqual(KeyDiagnostics.describe(.answerNeededDecode), "answer the needed station")
+    }
+
     /// Every decode-list chord is a shortcut: a running repeat is left alone.
     func testTheDecodeListChordsLeaveARepeatingCQAlone() {
         let chords: [(UInt16, Bool, Bool, KeyMonitorGate.Action)] = [

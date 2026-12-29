@@ -240,6 +240,58 @@ final class DigitalContactTests: XCTestCase {
         XCTAssertEqual(status("DL1AA", band: .m40, log: log, contest: contest), .neededMultiplier)
     }
 
+    // MARK: W1AW states (ARRL's America250 WAS)
+
+    /// An event log under the operator's own call, W1AW worked in Mississippi.
+    private func eventLog(callsign: String = "KE5CW", elsewhere: [String] = ["IL"]) -> ContestLog {
+        var log = ContestLog(partyID: "specialevent")
+        log.station.callsign = callsign
+        log.w1awStatesElsewhere = elsewhere
+        log.qsos = [QSO(timestampUTC: timeOff, call: "W1AW/5MS", band: .m40, modeClass: .cw, rawMode: "CW",
+                        sent: [:], rcvd: [:])]
+        return log
+    }
+
+    private func stateVerdict(_ call: String, _ log: ContestLog, band: Band = .m20, contest id: String = "specialevent",
+                              at time: Date? = nil, worked: Bool = false) throws -> DigitalContact.Verdict {
+        let contest = try XCTUnwrap(ContestCatalog.contest(id: id))
+        return DigitalContact.verdict(call: call, grid: nil, band: band, rawMode: "FT8", log: log, contest: contest,
+                                      multiplierKeys: [],
+                                      states: DigitalContact.StateChase(log: log, contest: contest),
+                                      now: time ?? timeOff, worked: { _ in worked })
+    }
+
+    func testANeededW1AWStateIsRedAndNamed() throws {
+        let log = eventLog()
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", log), .init(status: .neededMultiplier, need: "new state TX"))
+        XCTAssertEqual(try stateVerdict("W1AW/KL7", log).need, "new state AK")
+        // Worked on 40 m, or in another log: the state is held, the band is new.
+        XCTAssertEqual(try stateVerdict("W1AW/5MS", log), .unworked)
+        XCTAssertEqual(try stateVerdict("W1AW/9IL", log), .unworked)
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", log, worked: true), .init(status: .worked))
+    }
+
+    func testAStateTheAwardWouldNotCreditIsNotNeeded() throws {
+        let log = eventLog()
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", log, band: .m60), .unworked, "60 m is excluded")
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", log, at: Date(timeIntervalSince1970: 1_798_761_600)), .unworked,
+                       "2027-01-01T00:00:00Z")
+        for call in ["W1AW", "W1AW/KP4", "W1AW/9", "K5TX"] {
+            XCTAssertEqual(try stateVerdict(call, log), .unworked, call)
+        }
+    }
+
+    /// The same logs the sidebar's W1AW STATES section is drawn for.
+    func testOnlyAnEventLogChasingTheAwardNeedsStates() throws {
+        var fresh = eventLog(elsewhere: [])
+        fresh.qsos = []
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", fresh), .unworked)
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", eventLog(callsign: "W1AW/5")), .unworked)
+        var parks = eventLog()
+        parks.partyID = "pota"
+        XCTAssertEqual(try stateVerdict("W1AW/5TX", parks, contest: "pota"), .unworked)
+    }
+
     // MARK: The notice
 
     func testNoticeForUnmodelledParty() throws {

@@ -263,5 +263,8 @@ final class ParkContestTests: XCTestCase {
         XCTAssertEqual(status("US-0001"), .neededMultiplier)
         XCTAssertEqual(status(nil), .unworked)
         XCTAssertEqual(status("US-0001", [row("K5A", 0, their: ["US-0001"])]), .unworked)
+        XCTAssertEqual(DigitalContact.verdict(call: "K5Z", grid: "EM12", theirPark: "US-0001", band: .m20,
+                                              rawMode: "FT8", log: log([]), contest: c, multiplierKeys: [],
+                                              worked: { _ in false }).need, "new park US-0001")
     }
 }

@@ -3143,6 +3143,7 @@ struct MainView: View {
         // holds the list and it is on screen (`decodeListLive`).
         case .moveDecodeSelection(let delta): DigitalLink.shared.moveSelection(by: delta)
         case .answerDecode: DigitalLink.shared.answerSelected()
+        case .answerNeededDecode: DigitalLink.shared.answerNeeded()
         // The same chords while the RTTY pane shows: its calls heard.
         case .moveHeardSelection(let delta): rttyStore.moveSelection(by: delta)
         // The selection, else the heard ghost (ruling R21).
