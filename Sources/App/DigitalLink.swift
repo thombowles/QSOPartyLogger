@@ -152,6 +152,12 @@ final class DigitalLink {
     @ObservationIgnored var launchProgram: () -> Void = {}
     /// The same while another WSJT-X runs: a new instance, with no rig name.
     @ObservationIgnored var launchPlainProgram: () -> Void = {}
+    /// Starts a WSJT-X with this rig name; set in `init` to `runStarter`.
+    @ObservationIgnored var launchNamedProgram: (String) -> Void = { _ in }
+    /// Whether the operator has put the script that does so in place.
+    @ObservationIgnored var canLaunchNamed: () -> Bool = {
+        DigitalLink.starterIsInstalled(in: DigitalLink.starterFolder)
+    }
     @ObservationIgnored var activateProgram: () -> Void = {
         _ = NSRunningApplication.runningApplications(withBundleIdentifier: DigitalLink.bundleIdentifier)
             .first?.activate()
@@ -238,14 +244,21 @@ final class DigitalLink {
     private(set) var unheardPrograms = 0
     /// Whether some have gone unheard for `reportingGrace`.
     private(set) var unheardIsSettled = false
+    /// Slices whose WSJT-X this app has just been asked to start, until it is
+    /// heard, fails, or `reportingGrace` is over.
+    private(set) var starting: [Int: Date] = [:]
+    /// The last slice's WSJT-X that could not be started, and why; forgotten
+    /// once it is heard or asked for again.
+    private var failedStart: (rigName: String, reason: String)?
+    var startNote: String? { failedStart.map { "\($0.rigName)'s WSJT-X did not start: \($0.reason)" } }
 
     // MARK: The session
 
     @ObservationIgnored private var unheardSince: Date?
     @ObservationIgnored private var openedAt = Date.distantPast
-    /// The plain WSJT-X has been heard, or launched, since the link started.
+    /// Slices whose WSJT-X has been heard, or launched, since the link started.
     /// Once is enough: one the operator then quits stays quit.
-    @ObservationIgnored private var plainSettled = false
+    @ObservationIgnored private var settledSlices: Set<Int> = []
     @ObservationIgnored private var config: Config?
     /// Non-nil while listening; every callback carries the one it was wired in.
     @ObservationIgnored private(set) var session: UUID?
@@ -272,7 +285,8 @@ final class DigitalLink {
     @ObservationIgnored private(set) var droppedDatagrams = 0
 
     // Kept until `stop`, across a restart: what to put back on letting go.
-    @ObservationIgnored private var launchedProgram = false
+    /// The WSJT-X this app started, by id: the ones it closes.
+    @ObservationIgnored private var launchedPrograms: Set<String> = []
     /// The configuration WSJT-X was found in, set when the link switched it away.
     @ObservationIgnored private var switchedFrom: String?
 
@@ -336,6 +350,7 @@ final class DigitalLink {
         self.radio = radio
         launchProgram = { [weak self] in self?.launchInstalledProgram() }
         launchPlainProgram = { [weak self] in self?.launchInstalledProgram(another: true) }
+        launchNamedProgram = { [weak self] in self?.runStarter($0) }
     }
 
     // MARK: Starting and stopping
@@ -343,10 +358,14 @@ final class DigitalLink {
     /// Listen with `newConfig`. Idempotent; a changed config restarts the
     /// listeners (unkeying first), except for the number of slices, which no
     /// listener depends on. From off, also launches WSJT-X — not activated, so
-    /// the keyboard stays here — unless it is already running.
+    /// the keyboard stays here — unless it is already running, and with it each
+    /// other slice's, once the operator has put the script for that in place.
     func start(_ newConfig: Config) {
         if session != nil {
             guard newConfig != config else { return }
+            // One added in Setup while linked has a Start button there; it
+            // does not open a program with each press of the stepper.
+            if newConfig.slices > slices { settledSlices.formUnion(max(slices, 1)..<newConfig.slices) }
             config?.slices = newConfig.slices
             slices = newConfig.slices
             guard newConfig != config else { return }
@@ -358,10 +377,10 @@ final class DigitalLink {
         open(newConfig)
         guard session != nil else { return }
         if runningPrograms() == 0 {
-            launchedProgram = true
-            plainSettled = true
-            launchProgram()
-            Self.digitalLog.notice("launch of WSJT-X asked")
+            launch(slice: 0, with: launchProgram)
+            if slices > 1, canLaunchNamed() {
+                for index in 1..<min(slices, Self.instanceLimit) { launchNamed(slice: index) }
+            }
         } else {
             Self.digitalLog.notice("WSJT-X is already running; not launched")
         }
@@ -369,7 +388,7 @@ final class DigitalLink {
 
     /// Let go: unkey if holding, clear the highlights put in WSJT-X's Band
     /// Activity pane, switch WSJT-X back to the configuration it was found in,
-    /// send `Close` only if this app launched it, and close both listeners.
+    /// send `Close` to each this app launched, and close both listeners.
     /// Harmless before `start` and when repeated.
     /// `reason` is for the log only: disconnect, window closed, quit.
     func stop(because reason: String = "not given") {
@@ -382,15 +401,13 @@ final class DigitalLink {
                     Self.digitalLog.notice("WSJT-X switched back to configuration \(original, privacy: .public)")
                 }
             }
-            if launchedProgram {
-                if send(.close(id: Self.plainID), to: Self.plainID) {
-                    Self.digitalLog.notice("Close sent to WSJT-X (this app launched it)")
-                }
+            for id in launchedPrograms.sorted() where send(.close(id: id), to: id) {
+                Self.digitalLog.notice("Close sent to WSJT-X \(id, privacy: .public) (this app launched it)")
             }
         }
         tearDown()
-        launchedProgram = false
-        plainSettled = false
+        launchedPrograms = []
+        settledSlices = []
         switchedFrom = nil
         if wasListening { Self.digitalLog.notice("link stopped: \(reason, privacy: .public)") }
     }
@@ -451,6 +468,8 @@ final class DigitalLink {
         unheardPrograms = 0
         unheardIsSettled = false
         unheardSince = nil
+        starting = [:]
+        failedStart = nil
         phase = .off
         refreshVerdicts()
     }
@@ -467,7 +486,8 @@ final class DigitalLink {
 
     /// `another`: beside one that is running. A new instance takes no
     /// arguments from this app — macOS ignores them from a sandboxed one
-    /// (`NSWorkspace.h`) — so it can only be the plain WSJT-X.
+    /// (`NSWorkspace.h`) — so it can only be the plain WSJT-X. The others are
+    /// started by the operator's script (`DigitalLink+Starter.swift`).
     private func launchInstalledProgram(another: Bool = false) {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleIdentifier) else {
             programLaunchFailed("WSJT-X is not installed")
@@ -493,7 +513,8 @@ final class DigitalLink {
     /// WSJT-X still links.
     func programLaunchFailed(_ reason: String) {
         phase = .failed(reason)
-        launchedProgram = false
+        launchedPrograms.remove(Self.plainID)
+        starting[0] = nil
         Self.digitalLog.notice("launch of WSJT-X failed: \(reason, privacy: .public)")
     }
 
@@ -531,7 +552,7 @@ final class DigitalLink {
     /// go at once when the lost one is the one it is held for.
     func tick() {
         countPrograms()
-        launchPlainIfMissing()
+        launchMissing()
         guard session != nil, phase == .linked else { return refreshNeeded() }
         for i in instances.indices where !instances[i].isLost {
             let id = instances[i].id
@@ -551,6 +572,8 @@ final class DigitalLink {
     private func countPrograms() {
         guard session != nil else { return }
         let time = now()
+        let stillStarting = starting.filter { time.timeIntervalSince($0.value) < Self.reportingGrace }
+        if stillStarting.count != starting.count { starting = stillStarting }
         let unheard = max(0, runningPrograms() - instances.count)
         if unheard == 0 { unheardSince = nil } else if unheardSince == nil { unheardSince = time }
         let settled = unheardSince.map { time.timeIntervalSince($0) >= Self.reportingGrace } ?? false
@@ -561,18 +584,67 @@ final class DigitalLink {
         }
     }
 
-    /// Several slices, and only WSJT-X with rig names running — the second
-    /// slice's was left open when the link was last let go, say. The first
-    /// slice's is then started as it would have been with none running. Only
-    /// when every running one has been heard and so is known not to be it.
-    private func launchPlainIfMissing() {
-        guard session != nil, slices > 1, !plainSettled, !instances.isEmpty, unheardPrograms == 0,
-              instances.allSatisfy({ !$0.isLost && $0.id != Self.plainID }),
+    /// Several slices, and some WSJT-X were running when the link started: the
+    /// second slice's left open from last time, say, or only the plain one. The
+    /// rest are then started as they would have been with none running. Only
+    /// when every running one has been heard, so that none missing can be
+    /// running unseen.
+    private func launchMissing() {
+        guard session != nil, slices > 1, !instances.isEmpty, unheardPrograms == 0,
+              !instances.contains(where: \.isLost),
               now().timeIntervalSince(openedAt) >= Self.reportingGrace else { return }
-        plainSettled = true
-        launchedProgram = true
-        launchPlainProgram()
-        Self.digitalLog.notice("launch of the plain WSJT-X asked: only ones with rig names are running")
+        let missing = sliceSetup(count: slices).filter { $0.report == .notRunning && !settledSlices.contains($0.index) }
+        guard !missing.isEmpty else { return }
+        for slice in missing where slice.index == 0 { launch(slice: 0, with: launchPlainProgram) }
+        let named = missing.filter { $0.index > 0 }
+        guard !named.isEmpty, canLaunchNamed() else { return }
+        for slice in named { launchNamed(slice: slice.index) }
+    }
+
+    /// Setup's Start button: one slice's WSJT-X, when it is not running.
+    func startSlice(_ index: Int) {
+        guard session != nil, index > 0, canLaunchNamed() else { return }
+        countPrograms()
+        guard sliceSetup(count: slices).first(where: { $0.index == index })?.report == .notRunning else { return }
+        launchNamed(slice: index)
+    }
+
+    private func launchNamed(slice index: Int) {
+        guard let name = Self.rigName(slice: index) else { return }
+        launch(slice: index) { launchNamedProgram(name) }
+    }
+
+    /// Noted before it is asked for: a launch that fails at once undoes it.
+    private func launch(slice index: Int, with launch: () -> Void) {
+        let id = Self.programID(slice: index)
+        settledSlices.insert(index)
+        launchedPrograms.insert(id)
+        starting[index] = now()
+        forgetFailedStart(of: index)
+        Self.digitalLog.notice("launch of \(id, privacy: .public) asked")
+        launch()
+    }
+
+    /// The link itself is well: the other slices go on. As for the plain one,
+    /// one the operator then starts by hand is not this app's to close.
+    func namedLaunchFailed(_ rigName: String, reason: String) {
+        launchedPrograms.remove(Self.plainID + " - " + rigName)
+        starting = starting.filter { Self.rigName(slice: $0.key) != rigName }
+        failedStart = (rigName, reason)
+        Self.digitalLog.notice("launch of \(rigName, privacy: .public) failed: \(reason, privacy: .public)")
+    }
+
+    /// Slices now heard need no starting, now or later.
+    private func settleHeardSlices() {
+        for slice in sliceSetup(count: slices) where slice.report == .reporting || slice.report == .silent {
+            settledSlices.insert(slice.index)
+            starting[slice.index] = nil
+            forgetFailedStart(of: slice.index)
+        }
+    }
+
+    private func forgetFailedStart(of index: Int) {
+        if let failedStart, failedStart.rigName == Self.rigName(slice: index) { self.failedStart = nil }
     }
 
     /// Whether the WSJT-X the radio link keys for is being heard. The link
@@ -631,7 +703,7 @@ final class DigitalLink {
         if isNew {
             wires[id] = Wire(peer: peer, lastHeard: now())
             instances.insert(Instance(id: id), at: id == Self.plainID ? 0 : instances.count)
-            if id == Self.plainID { plainSettled = true }
+            settleHeardSlices()
             countPrograms()
         } else {
             wires[id]?.peer = peer
@@ -701,7 +773,7 @@ final class DigitalLink {
     private func programClosed(_ id: String) {
         Self.digitalLog.notice("WSJT-X \(id, privacy: .public) sent Close: it is quitting")
         if instances.first?.id == id { releaseKey(cause: "WSJT-X closed") }
-        if id == Self.plainID { launchedProgram = false }
+        launchedPrograms.remove(id)
         instances.removeAll { $0.id == id }
         wires[id] = nil   // its highlights with it: the program showing them is gone
         list.clear(source: id)

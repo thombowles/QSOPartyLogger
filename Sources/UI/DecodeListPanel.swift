@@ -385,6 +385,9 @@ struct DecodeListView: View {
         if let note = link.radioNote, note != sharing {
             noteLine(note)
         }
+        if let failed = link.startNote {
+            noteLine(failed)
+        }
         if let missing = link.unheardNote {
             noteLine(missing)
         }

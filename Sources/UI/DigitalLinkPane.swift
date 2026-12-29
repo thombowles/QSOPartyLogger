@@ -26,7 +26,11 @@ struct DigitalLinkPane: View {
     @State private var configuration: String
     /// Each slice's CAT port as typed.
     @State private var catPortTexts: [String]
-    @State private var terminalNote: String?
+    /// What went wrong handing a command to Terminal, and which command.
+    @State private var terminalNote: (command: String, text: String)?
+    /// Whether the script that starts the other slices' WSJT-X is in place.
+    /// Read again when the app comes forward: Terminal is where it is put there.
+    @State private var starterIsInstalled: Bool
 
     init(link: DigitalLink, ownership: DecodeListOwnership) {
         self.link = link
@@ -38,6 +42,7 @@ struct DigitalLinkPane: View {
         _radioPortText = State(initialValue: String(settings.digitalLinkRadioPort))
         _configuration = State(initialValue: settings.digitalLinkConfiguration)
         _catPortTexts = State(initialValue: settings.digitalLinkCATPorts.map { String($0) })
+        _starterIsInstalled = State(initialValue: link.canLaunchNamed())
     }
 
     /// The inline error for a port field's text, or nil when it is a port.
@@ -212,6 +217,8 @@ struct DigitalLinkPane: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            starterSection
+            Divider()
             ForEach(slices) { slice in
                 sliceGroup(slice)
                 Divider()
@@ -221,6 +228,37 @@ struct DigitalLinkPane: View {
                     .font(.subheadline.weight(.semibold))
                 commonStatements
             }
+        }
+    }
+
+    /// The one-time step that lets Connect start every slice's WSJT-X.
+    private var starterSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            item(observed: starterIsInstalled,
+                 "Connect starts every slice's WSJT-X",
+                 starterIsInstalled
+                 ? "Each one not already open is started. When some are open, the rest follow after about "
+                 + "\(Int(DigitalLink.reportingGrace)) s. Disconnect closes the ones this app started."
+                 : "Set up once: press the button, then ⌘V and Return in Terminal. It puts a small script in the "
+                 + "folder macOS keeps for this app's scripts, which this app can run but not change. The script "
+                 + "starts WSJT-X with a slice's name and does nothing else.")
+            if !starterIsInstalled {
+                if let folder = DigitalLink.starterFolder {
+                    let command = DigitalLink.starterInstallCommand(folder: folder.path)
+                    Button("Copy Setup Command and Open Terminal") { copyAndOpenTerminal(command) }
+                        .controlSize(.small)
+                        .help(command)
+                        .padding(.leading, 20)
+                    terminalError(for: command)
+                }
+            } else if let failed = link.startNote {
+                inlineError(failed, help: failed)
+                    .padding(.leading, 20)
+            }
+        }
+        .onAppear { starterIsInstalled = link.canLaunchNamed() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            starterIsInstalled = link.canLaunchNamed()
         }
     }
 
@@ -236,8 +274,12 @@ struct DigitalLinkPane: View {
             statement("In the SDR program: slice \(slice.letter) open on its band, in its data mode (DIGU), "
                       + "audio channel (DAX) \(number)",
                       "This app cannot see it. Its CAT port must be tied to slice \(slice.letter).")
-            if slice.index > 0, slice.report != .reporting, slice.report != .silent {
-                startRow(slice)
+            if slice.index > 0 {
+                if !starterIsInstalled, slice.report != .reporting, slice.report != .silent {
+                    startRow(slice)
+                } else if starterIsInstalled, slice.report == .notRunning {
+                    startButton(slice)
+                }
             }
             item(observed: slice.report == .reporting,
                  "Reporting › UDP Server 127.0.0.1, port \(settings.digitalLinkUDPPort); Accept UDP requests on",
@@ -261,6 +303,7 @@ struct DigitalLinkPane: View {
         switch slice.report {
         case .notLinked: "Not known until connected: press Connect above, or ⇧⌘F in the log"
         case .notRunning: slice.index == 0 ? "Not running. ⇧⌘F starts it when no WSJT-X is open" : "Not running"
+        case .starting: "Starting…"
         case .notReporting: "Running, but not reporting here. Check its Reporting settings below"
         case .notHeard: "Not heard yet"
         case .silent: "Nothing heard from it for \(Int(DigitalLink.silenceLimit)) s"
@@ -272,11 +315,28 @@ struct DigitalLinkPane: View {
         report == .notReporting || report == .silent
     }
 
+    private func startButton(_ slice: DigitalLink.Slice) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Button("Start \(slice.program)") { link.startSlice(slice.index) }
+                .controlSize(.small)
+                .help("Start this slice's WSJT-X now. Connect does it by itself")
+            firstTimeNote
+        }
+        .padding(.leading, 20)
+    }
+
+    private var firstTimeNote: some View {
+        Text("The first time, it opens with WSJT-X's own defaults: enter your call and grid under General too.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// The command that starts a slice's WSJT-X, and the way to run it.
     private func startRow(_ slice: DigitalLink.Slice) -> some View {
         let command = DigitalLink.startCommand(rigName: slice.program, appPath: Self.programPath)
         return VStack(alignment: .leading, spacing: 3) {
-            Text("Start it from Terminal:")
+            Text("Or start it from Terminal each time:")
                 .font(.callout)
             Text(command)
                 .font(.caption.monospaced())
@@ -284,15 +344,18 @@ struct DigitalLinkPane: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Copy Command and Open Terminal") { copyAndOpenTerminal(command) }
                 .controlSize(.small)
-                .help("Then press ⌘V and Return in Terminal. macOS does not let this app start a WSJT-X "
-                      + "with a name of its own")
-            if let terminalNote { inlineError(terminalNote, help: terminalNote) }
-            Text("The first time, it opens with WSJT-X's own defaults: enter your call and grid under General too.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .help("Then press ⌘V and Return in Terminal. Without the script above, macOS does not let "
+                      + "this app start a WSJT-X with a name of its own")
+            terminalError(for: command)
+            firstTimeNote
         }
         .padding(.leading, 20)
+    }
+
+    @ViewBuilder private func terminalError(for command: String) -> some View {
+        if let terminalNote, terminalNote.command == command {
+            inlineError(terminalNote.text, help: terminalNote.text)
+        }
     }
 
     private static var programPath: String {
@@ -305,12 +368,14 @@ struct DigitalLinkPane: View {
         NSPasteboard.general.setString(command, forType: .string)
         terminalNote = nil
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
-            terminalNote = "Copied, but Terminal was not found. Open it and paste the command"
+            terminalNote = (command, "Copied, but Terminal was not found. Open it and paste the command")
             return
         }
         NSWorkspace.shared.openApplication(at: terminal, configuration: .init()) { _, error in
             guard error != nil else { return }
-            Task { @MainActor in terminalNote = "Copied, but Terminal did not open. Open it and paste the command" }
+            Task { @MainActor in
+                terminalNote = (command, "Copied, but Terminal did not open. Open it and paste the command")
+            }
         }
     }
 

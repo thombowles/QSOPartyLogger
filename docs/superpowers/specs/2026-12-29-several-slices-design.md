@@ -80,3 +80,37 @@ frequency. The settings kept are the number of slices and each one's CAT port.
   heard than slices asked for.
 - With only WSJT-X with rig names running, all of them heard, the plain one is
   started after the same 20 s. Once per link: one the operator quits stays quit.
+
+## Every slice's WSJT-X started by Connect
+
+2026-12-29, the same day. The operator: "is there a problem that prevents both
+wsjtx instances from starting automatically?" Built as a trial ahead of a yes;
+the operator has been told and may drop it.
+
+**What this adds.** Once the operator has put a small script in place, Connect
+starts a WSJT-X for each slice to monitor. This replaces the limit above that the
+app cannot start the second one, and the rule that only the plain one is launched
+and closed.
+
+**Approaches.**
+
+1. *A script in the app's Application Scripts folder, run by `NSUserUnixTask`* —
+   chosen. macOS has it for this purpose. The app can run it and not change it,
+   and the app's own permissions stay as they are.
+2. *A small launcher program the app opens.* It works as well, and is one more
+   program to keep and sign.
+3. *A helper inside the app, outside the sandbox.* Nothing to set up, and an
+   unsandboxed program in every copy of the app.
+
+**Rules.**
+
+- The operator installs the script, with a command Setup copies. The app never
+  asks for access to the folder. A script that differs from this version's by a
+  character counts as not installed, and Setup offers the command again.
+- The script accepts `SliceB` to `SliceH` and only opens WSJT-X.
+- A slice's WSJT-X is never started while one is running unheard, because it may
+  be that one, and two with one rig name would share their settings.
+- Each is started once per link; one the operator quits stays quit. The stepper
+  starts nothing: a slice added while linked has a Start button.
+- Disconnect sends Close to those the app started and to no other.
+- A start that fails is said in the list and in Setup, and the link goes on.

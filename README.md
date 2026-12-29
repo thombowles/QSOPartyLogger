@@ -1288,19 +1288,30 @@ On 2026-12-29 two were linked at once on a FlexRadio through AetherSDR, decoding
   nothing from it arrives, the list and Setup name it and say which setting to
   change. A UDP Server set to a network address, for instance, never reaches the
   app.
-- **Starting the second one.** Start it with a rig name, which gives it settings
-  of its own: `open -n /Applications/wsjtx.app --args --rig-name=SliceB`. macOS
-  does not let the app do it for you, so Setup shows the command, and **Copy
-  Command and Open Terminal** leaves you ⌘V and Return. ⇧⌘F starts the plain
-  WSJT-X when none is running. With more than one slice to monitor it also does
-  so when only the second is running, after about 20 seconds.
+- **Starting them all from Connect.** Each WSJT-X past the first is started with
+  a rig name, `SliceB` and so on, which gives it settings of its own. macOS drops
+  that name when a sandboxed app opens a program, so there is one step to do once
+  on each Mac: in Setup, **Copy Setup Command and Open Terminal**, then ⌘V and
+  Return. That puts a script named `start-wsjtx` in
+  `~/Library/Application Scripts/org.b5n.QSOPartyLogger`, a folder whose scripts
+  the app can run but not change. The script runs outside the app's sandbox; it
+  accepts `SliceB` to `SliceH` and only starts WSJT-X. Delete it to undo this.
+- **What Connect then does.** With no WSJT-X open, ⇧⌘F starts one for each slice.
+  With some open, the missing ones follow after about 20 seconds, once every open
+  one has been heard. One you quit stays quit until you connect again. A slice
+  added while connected has a **Start** button in Setup. Disconnect closes the
+  ones the app started and leaves the others open. Starting two this way is not
+  yet tried with WSJT-X itself.
+- **Without the script,** ⇧⌘F starts only the plain WSJT-X. Setup gives the
+  command that starts each other one from Terminal:
+  `open -n /Applications/wsjtx.app --args --rig-name=SliceB`.
 - **Its settings.** The same UDP server and port as the first; its slice's own
   DAX channel as Input; and its own CAT port. In AetherSDR each CAT port belongs
   to one slice and moves transmit to that slice when it is keyed, so WSJT-X's rig
   is **Hamlib NET rigctl** at `127.0.0.1` and that port.
 - **The plain WSJT-X** — the one with no rig name — is the only one that can use
-  the app as its radio, that the app closes or switches to a configuration, and
-  that a typed `FT8` or `FT4` changes. ⌥⌘F brings forward whichever macOS lists
+  the app as its radio, that the app switches to a configuration, and that a
+  typed `FT8` or `FT4` changes. ⌥⌘F brings forward whichever macOS lists
   first.
 - **Give the plain one a CAT port too.** Through AetherSDR, the app's own radio
   follows the slice you pick there. With the plain WSJT-X using the app as its
@@ -3272,7 +3283,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5813 unit tests**, none of which need hardware, a network or a microphone —
+**5825 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

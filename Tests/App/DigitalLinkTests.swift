@@ -125,6 +125,9 @@ final class DigitalLinkHarness {
     var programCount: Int?
     private(set) var launches = 0
     private(set) var plainLaunches = 0
+    /// Rig names asked for, in order; none can be until a test says so.
+    private(set) var namedLaunches: [String] = []
+    var canLaunchNamed = false
     private(set) var activations = 0
     private(set) var rings = 0
     private(set) var timersStarted = 0
@@ -154,6 +157,8 @@ final class DigitalLinkHarness {
         link.runningPrograms = { [unowned self] in programCount ?? (programRunning ? 1 : 0) }
         link.launchProgram = { [unowned self] in launches += 1 }
         link.launchPlainProgram = { [unowned self] in plainLaunches += 1 }
+        link.launchNamedProgram = { [unowned self] in namedLaunches.append($0) }
+        link.canLaunchNamed = { [unowned self] in canLaunchNamed }
         link.activateProgram = { [unowned self] in activations += 1 }
         link.now = { [unowned self] in clock }
         link.ring = { [unowned self] in rings += 1 }

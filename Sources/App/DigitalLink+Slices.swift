@@ -15,6 +15,8 @@ extension DigitalLink {
             /// The link is not running, so nothing can be known.
             case notLinked
             case notRunning
+            /// This app has just asked for it, and it is not heard yet.
+            case starting
             /// Running, and sending its reports somewhere else.
             case notReporting
             /// Not heard; more are missing than are running unheard, so which
@@ -48,13 +50,17 @@ extension DigitalLink {
         index == 0 ? nil : "Slice" + sliceLetter(index)
     }
 
-    /// The Terminal command that starts a WSJT-X with a rig name. For the
-    /// operator to run: macOS ignores the arguments a sandboxed app passes to
-    /// a program it opens (`NSWorkspace.h`), and the rig name is one.
+    /// The id a slice's WSJT-X reports under when Setup's names are used.
+    nonisolated static func programID(slice index: Int) -> String {
+        rigName(slice: index).map { plainID + " - " + $0 } ?? plainID
+    }
+
+    /// The Terminal command that starts a WSJT-X with a rig name, for an
+    /// operator who has not put the script in place (`DigitalLink+Starter.swift`).
     nonisolated static func startCommand(rigName: String, appPath: String) -> String {
         let plain = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-")
         let isPlain = appPath.unicodeScalars.allSatisfy(plain.contains)
-        let path = isPlain ? appPath : "'" + appPath.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        let path = isPlain ? appPath : shellQuoted(appPath)
         return "open -n \(path) --args --rig-name=\(rigName)"
     }
 
@@ -65,7 +71,7 @@ extension DigitalLink {
         let count = min(max(count, 1), Self.instanceLimit)
         var matched: [Int: Instance] = [:]
         for index in 0..<count {
-            let id = Self.rigName(slice: index).map { Self.plainID + " - " + $0 } ?? Self.plainID
+            let id = Self.programID(slice: index)
             matched[index] = instances.first { $0.id == id }
         }
         var others = instances.filter { instance in
@@ -81,6 +87,8 @@ extension DigitalLink {
                 report = instance.isLost ? .silent : .reporting
             } else if !Self.isUp(phase) {
                 report = .notLinked
+            } else if starting[index] != nil {
+                report = .starting
             } else if unheardPrograms == 0 {
                 report = .notRunning
             } else {

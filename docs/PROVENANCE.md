@@ -1593,6 +1593,13 @@ and `voice_transports.md` says where they were consulted.
   macOS ignores the arguments a sandboxed app passes to a program it opens is
   Apple's `NSWorkspace.h` (macOS SDK, on `NSWorkspaceOpenConfiguration
   .arguments`).
+- **Starting a WSJT-X with a rig name**: that a script runs outside a sandboxed
+  app's sandbox when the operator has put it in the app's Application Scripts
+  folder, which the app may read and not write, is Apple's `NSUserScriptTask.h`
+  (macOS SDK, read 2026-12-29). Tried 2026-12-29 on macOS with throwaway
+  programs: a sandboxed app ran such a script, the program it opened received
+  `--rig-name=SliceB`, the same argument given through `NSWorkspace` did not
+  arrive, and writing to the folder was refused. Not tried with WSJT-X.
 
 ## Radio protocols — Flex RTTY mode
 
