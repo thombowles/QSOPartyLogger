@@ -166,10 +166,9 @@ None. `counties: []`.
    stands.
 6. **Call history** — the `WRT` series prefills the name and the state,
    province or prefix by callsign.
-7. **Known limitation (inherited from the CWT's shape):** the dupe check reads
-   the received exchange as part of a contact (it has to, for a county
-   mobile), so one station logged twice on one band with two different
-   exchanges is two contacts here and one for the sponsor.
+7. **A dupe is the station and the band** (`dupeScope: "band"`, 2026-12-31),
+   whatever exchange either row carries. Until then the received exchange was
+   part of the dupe check and a corrected copy counted twice.
 8. **Known limitation:** a DX prefix is checked against the ARRL DXCC list
    in the list's own form. It prints Russia's with a call-area digit (`UA3`,
    `UA9`), so a bare `UA` or `R9` is refused, and Brazil's and Venezuela's

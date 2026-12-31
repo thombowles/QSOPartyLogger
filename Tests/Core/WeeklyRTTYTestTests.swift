@@ -99,7 +99,7 @@ final class WeeklyRTTYTestTests: XCTestCase {
         XCTAssertNil(wrt.memberExchange)
         XCTAssertNil(wrt.cqLabel, "the sponsor names no CQ")
         XCTAssertTrue(wrt.isPartiallyVerified, "the dupe rule and the VE reading are not the sponsor's sentences")
-        XCTAssertEqual(wrt.dupeScope, .bandMode)
+        XCTAssertEqual(wrt.dupeScope, .band)
 
         // One rule for every entrant: "Each unique call (once per session)
         // is a multiplier".
@@ -179,7 +179,7 @@ final class WeeklyRTTYTestTests: XCTestCase {
         }
     }
 
-    /// KNOWN LIMITATION 5, pinned: a prefix must be in the ARRL list's own
+    /// KNOWN LIMITATION 4, pinned: a prefix must be in the ARRL list's own
     /// form. Russia's are printed with their call-area digit, so a bare UA
     /// or R9 is refused; Brazil's and Venezuela's without one, so PY2 and
     /// YV5 — the other two in the call history file — are refused, and PY
@@ -227,7 +227,7 @@ final class WeeklyRTTYTestTests: XCTestCase {
         }
     }
 
-    /// KNOWN LIMITATION 5, pinned: Setup takes a DX entrant's own country
+    /// KNOWN LIMITATION 4, pinned: Setup takes a DX entrant's own country
     /// prefix only in a party whose slot also takes a member number (CWT),
     /// so here a DX entrant types DX.
     func testKnownGapADXEntrantsOwnPrefixIsRefusedInSetup() {
@@ -264,17 +264,16 @@ final class WeeklyRTTYTestTests: XCTestCase {
         XCTAssertEqual(s.total, 2)
     }
 
-    /// KNOWN LIMITATION 3, pinned: the dupe check reads the received
-    /// exchange as part of the contact, so one station logged on one band
-    /// with two different exchanges is two points. The multiplier is not.
-    func testKnownGapOneStationLoggedWithTwoExchangesCountsTwice() {
+    /// Once per band, whatever was copied: a station logged again with another
+    /// state is the same station.
+    func testAStationLoggedAgainWithAnotherExchangeIsADupe() {
         let s = ScoreEngine.score(log: log([
             qso(call: "W1AW", band: .m20, their: "CT"),
             qso(call: "W1AW", band: .m20, their: "MA"),
         ]), party: wrt)
-        XCTAssertEqual(s.validQSOs, 2, "once per band would count one")
-        XCTAssertEqual(s.multiplierKeys.count, 1, "a callsign counts once")
-        XCTAssertEqual(s.total, 2)
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.total, 1)
     }
 
     /// RTTY only: an FT8 contact and a CW contact are invalid, not
@@ -394,10 +393,10 @@ final class WeeklyRTTYTestTests: XCTestCase {
         }
     }
 
-    /// Five marked items, shown most severe first.
-    func testCaveatsAreTheFiveMarkedItems() {
+    /// Four marked items, shown most severe first.
+    func testCaveatsAreTheFourMarkedItems() {
         XCTAssertEqual(wrt.caveats.map(\.kind),
-                       [.scoreAffecting, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
+                       [.ruleInference, .ruleInference, .cosmetic, .cosmetic])
         for caveat in wrt.caveats {
             let detail = caveat.detail ?? ""
             XCTAssertFalse(detail.isEmpty)

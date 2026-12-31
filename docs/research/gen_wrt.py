@@ -165,15 +165,6 @@ OQ_PROVINCE = (
     "Nothing counts this element, so the reading costs no score either way."
 )
 
-KL_DUPE = (
-    "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT EXCHANGES COUNTS AS TWO "
-    "CONTACTS. This app's dupe check reads the received exchange as part of the contact - it "
-    "has to, for a county mobile in a QSO party - so W1AW logged on 20 m as CT and logged "
-    "again on 20 m as MA is two points here and one under a once-per-band rule. The "
-    "multiplier is not affected: a callsign counts once. If the first copy was wrong, "
-    "correct that row instead of logging the station again."
-)
-
 KL_SESSIONS = (
     "THE APP KNOWS THE STANDING SESSION ONLY - Friday 0145-0215Z, Thursday evening in North "
     "America. The page prints no dates and no exceptions; if a week is moved or dropped, the "
@@ -223,9 +214,8 @@ NOTES = (
     "trailing paragraph would ride along into the last caveat's detail. "
     f"OPEN QUESTION 1: {OQ_DUPE} "
     f"OPEN QUESTION 2: {OQ_PROVINCE} "
-    f"KNOWN LIMITATION 3: {KL_DUPE} "
-    f"KNOWN LIMITATION 4: {KL_SESSIONS} "
-    f"KNOWN LIMITATION 5: {KL_PREFIX}"
+    f"KNOWN LIMITATION 3: {KL_SESSIONS} "
+    f"KNOWN LIMITATION 4: {KL_PREFIX}"
 )
 
 # One rule for every entrant - "Each unique call (once per session) is a
@@ -251,11 +241,6 @@ CAVEATS = [
         "detail": OQ_PROVINCE,
     },
     {
-        "kind": "scoreAffecting",
-        "summary": "If you log a station again to fix its exchange, both contacts count. Edit the first one instead.",
-        "detail": KL_DUPE,
-    },
-    {
         "kind": "cosmetic",
         "summary": "Only the standing Friday 0145Z session is known. Setup offers High power, "
                    "which this contest does not have - choose Low (100 W) or QRP (5 W).",
@@ -278,7 +263,7 @@ party = {
     "countyAbbrLength": 2,
     "validBands": BANDS,
     "points": {"phone": 1, "cw": 1, "digital": 1},
-    "dupeScope": "bandMode",
+    "dupeScope": "band",
     "multipliers": {"inState": dict(RULE), "outState": dict(RULE)},
     "bonuses": [],
     "dxStyle": "prefix",
@@ -300,8 +285,8 @@ party = {
 for caveat in party["caveats"]:
     assert caveat["detail"] in party["notes"], "caveat detail not in notes"
 assert party["notes"].count("OPEN QUESTION") == 2
-assert party["notes"].count("KNOWN LIMITATION") == 3
-assert len(re.findall(r"(?i)open questions?|known limitations?", party["notes"])) == 5, \
+assert party["notes"].count("KNOWN LIMITATION") == 2
+assert len(re.findall(r"(?i)open questions?|known limitations?", party["notes"])) == 4, \
     "a marker phrase appears outside the marked items - gen_caveats would split on it"
 assert "verified: partial" in party["notes"]
 

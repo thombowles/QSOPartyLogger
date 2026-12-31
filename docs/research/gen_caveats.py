@@ -247,9 +247,8 @@ KINDS = {
     "wrt": [
         (0, "ruleInference", "The rules page names no dupe rule; read as once per band, as the CWT it follows, the NAQP it suggests and the sponsor's own N1MM module all count."),
         (1, "ruleInference", "A VE station's 'State' is read as its province - Canada has no states, and the call history file shows the provinces sent."),
-        (2, "scoreAffecting", "If you log a station again to fix its exchange, both contacts count. Edit the first one instead."),
-        (3, "cosmetic", "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W)."),
-        (4, "cosmetic", "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element."),
+        (2, "cosmetic", "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W)."),
+        (3, "cosmetic", "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element."),
     ],
     "tnqp": [],
     "tqp": [],

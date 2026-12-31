@@ -751,9 +751,9 @@ in the history**, because the sponsors take a score per session.
   caveat in the app:** the page names **no dupe rule** — the app counts a
   station once per band, which the CWT it compares itself to, the NAQP
   module it suggests and the organizers' own N1MM module (`DupeType =2`) all
-  do; and the VE-province reading above. **Known limitations:** one station
-  logged twice on one band with two *different* exchanges counts as two
-  contacts — correct the first row instead; Contest Setup offers High power,
+  do, whatever exchange each row carries (`dupeScope: "band"`, since
+  2026-12-31); and the VE-province reading above. **Known limitations, neither
+  of which moves a score:** Contest Setup offers High power,
   which the contest does not have — choose Low (100 W) or QRP (5 W); and a DX
   prefix must be in the DXCC list's own form, so `UA`, `R9`, `PY2` and `YV5`
   are refused — type `UA3`, `PY`, `YV` or `DX` — and a DX entrant types `DX`
