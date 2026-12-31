@@ -125,11 +125,24 @@ final class CombinedPartyTests: XCTestCase {
         ISO8601DateFormatter().date(from: s)!
     }
 
+    /// All four members open on the combined entry's Saturday and end inside its
+    /// window, or one shared log would make no sense.
+    func testEveryMemberSharesTheWeekend() throws {
+        let whole = try XCTUnwrap(combined.schedule?.first)
+        XCTAssertEqual(whole.start, instant("2027-05-01T13:00:00Z"))
+        XCTAssertEqual(whole.end, instant("2027-05-03T00:00:00Z"))
+        for id in combined.combines {
+            let windows = try XCTUnwrap(PartyCatalog.party(id: id)?.schedule)
+            XCTAssertTrue(windows.allSatisfy { whole.start <= $0.start && $0.end <= whole.end },
+                          "\(id) runs outside the shared weekend")
+        }
+    }
+
     /// KE5CW is in Texas — outside all four — so the May weekend opens on the
     /// combined entry.
     func testAnOutOfRegionOperatorGetsTheCombinedEntry() {
         let suggested = PartyCatalog.suggestedParty(
-            on: instant("2026-05-02T20:00:00Z"), operatorState: "TX")
+            on: instant("2027-05-01T20:00:00Z"), operatorState: "TX")
         XCTAssertEqual(suggested?.id, "in7qpne")
     }
 
@@ -155,7 +168,7 @@ final class CombinedPartyTests: XCTestCase {
     /// whatever they last chose.
     func testNothingIsSuggestedWhenNoPartyIsRunning() {
         XCTAssertNil(PartyCatalog.suggestedParty(
-            on: instant("2026-03-15T12:00:00Z"), operatorState: "TX"))
+            on: instant("2027-06-15T12:00:00Z"), operatorState: "TX"))
     }
 
     // MARK: What it cannot do

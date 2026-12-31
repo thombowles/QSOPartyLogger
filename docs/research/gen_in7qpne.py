@@ -66,7 +66,7 @@ for pid, d in members.items():
 
 # THEY MUST ALL BE THE SAME WEEKEND, or combining them is meaningless.
 starts = {pid: d["schedule"][0]["start"][:10] for pid, d in members.items()}
-assert set(starts.values()) == {"2026-05-02"}, starts
+assert set(starts.values()) == {"2027-05-01"}, starts
 
 # ------------------------------------------------------------- the union
 counties, home_states, seen = [], [], {}
@@ -180,7 +180,7 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-05-02T13:00:00Z", "end": "2026-05-04T00:00:00Z"},
+        {"start": "2027-05-01T13:00:00Z", "end": "2027-05-03T00:00:00Z"},
     ],
     "counties": counties,
     "hubSpots": None,

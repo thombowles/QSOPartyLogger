@@ -80,8 +80,8 @@
   "outStateWorksHomeStationsOnly": true,
   "schedule": [
     {
-      "start": "2026-05-02T13:00:00Z",
-      "end": "2026-05-04T00:00:00Z"
+      "start": "2027-05-01T13:00:00Z",
+      "end": "2027-05-03T00:00:00Z"
     }
   ],
   "counties": [

@@ -341,8 +341,8 @@ Entries are in contest-date order.
   Hartford is not a multiplier any more. Its id is **`newenglandqp`**, because
   Nebraska already holds `neqp`. Digital scores as CW by the sponsor's own
   words. `verified: partial`.
-- **Combined: Indiana + 7th Call Area + New England + Delaware** (May 2–3,
-  2026) — the four above accept **one shared log**, and this is it: the union
+- **Combined: Indiana + 7th Call Area + New England + Delaware** (May 1–2,
+  2027) — the four above accept **one shared log**, and this is it: the union
   of their county lists (422 codes across 16 states, generated from the four
   bundled definitions so it cannot drift from them), modelled on N1MM's
   `IN7QPNE` module including who it is for. **Use it only if you are outside
