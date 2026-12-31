@@ -193,7 +193,7 @@ KINDS = {
     # left out moves the total, as with vaqp's, so it is scoreAffecting now.
     "paqp": [
         (0, "cosmetic", "630 m, 2200 m and anything above 23 cm are legal here but cannot be logged."),
-        (1, "scoreAffecting", "The 2027 bonus station hasn't been announced, so its 200 points a contact aren't included."),
+        (1, "provenance", "The 2027 bonus station hasn't been announced. Contest Setup takes it, at 200 points a contact."),
     ],
     "qcqp": [
         (0, "ruleInference", "Whether 60 m is legal is ambiguous; seven bands ship without it."),

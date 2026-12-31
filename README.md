@@ -130,8 +130,9 @@ separate runnings of that length.
 | Weekly RTTY Test (WRT) | weekly — Fri 0145Z (Thu evening in the US) | 30 min | every different callsign, once |
 
 **Two things worth knowing before you enter.** Where the app's score can't match
-the sponsor's, Contest Setup says so *before* the contest starts. Among the
-parties that is only Pennsylvania, until its 2027 bonus station is announced.
+the sponsor's, Contest Setup says so *before* the contest starts; no
+party needs that today. Pennsylvania's bonus station is named only in late
+summer, so its *Bonus Stations* list starts empty, for you to type the call into.
 And the combined May weekend is one log for four contests: it
 shows **what each of the four would count and score**, by that sponsor's own
 rules, and no single total, because there isn't one.
@@ -3300,7 +3301,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5903 unit tests**, none of which need hardware, a network or a microphone —
+**5904 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

@@ -18,12 +18,12 @@ final class ContestNoticeTests: XCTestCase {
     }
 
     func testAScoreGapDrawsOneQuietLine() throws {
-        let paqp = try party("paqp")
-        let rows = ContestNotice(party: paqp).rows
+        let contest = Self.contest(caveats: [.init(kind: .scoreAffecting, summary: "A score gap.", detail: nil)])
+        let rows = ContestNotice(contest: contest).rows
         XCTAssertEqual(rows.map(\.text), [ContestNotice.estimate])
         XCTAssertEqual(rows.map(\.isWarning), [false])
-        XCTAssertEqual(rows.first?.help, paqp.blockingCaveats.map(\.summary).joined(separator: "\n"),
-                       "what is not scored is still one hover away")
+        XCTAssertEqual(rows.first?.help, "A score gap.", "what is not scored is still one hover away")
+        XCTAssertTrue(ContestNotice(party: try party("paqp")).rows.isEmpty, "its bonus station has a row in Setup instead")
     }
 
     /// Inferences, stale sources and cosmetic notes are the maintainer's.

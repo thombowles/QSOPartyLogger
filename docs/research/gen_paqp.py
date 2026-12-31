@@ -154,6 +154,9 @@ assert ("For the year 2026: 1600Z (1200EDT) October 10 to 0400Z (Midnight EDT) O
 assert "The Bonus Station(s) for the 2026 PAQSO Party is the Pottstown Area Amateur Radio " \
        "Club (PAARC), callsign K3ZMC" in rules_2026, "the 2026 bonus station changed — fix the notes"
 
+assert "Valid QSOs with the bonus station are worth 200 points" in rules_2026, \
+    "rule 11.c changed — bonusStationRule is stale"
+
 # --- The rule sentences this file encodes. ---
 for quote in [
     "Sequential serial number plus PA county, ARRL section, Canadian section, or \"DX\"",
@@ -232,9 +235,11 @@ paqp = {
     # "PA Mobile and Rover Bonus: Add 500 Points to final score for each PA
     # County you operated from where you made at least 10 valid QSOs."
     #
-    # The 200-point-per-QSO bonus station is deliberately ABSENT: the rules still
-    # name the 2025 station (N3XF) and the 2026 one is unannounced, so shipping a
-    # call here would credit a phantom bonus. See notes.
+    # The 200-point-per-QSO bonus station is deliberately ABSENT: the 2027 one is
+    # unannounced, and shipping last year's call would credit a phantom bonus.
+    # Rule 11.c says what it is worth, so Contest Setup takes the call when it is
+    # named. Then: a perQSO `workStation` here, and bonusStationRule goes.
+    "bonusStationRule": {"points": 200, "scope": "perQSO"},
     "bonuses": [{"type": "activatedCountyCount", "minQSOs": 10, "points": 500}],
     # 'or "DX"' — the literal token, not a prefix.
     "dxStyle": "token",
@@ -313,8 +318,8 @@ paqp = {
         "published arithmetic, the 2025 station N3XF reporting '1796 QSO's which results in "
         "359,200 bonus points', exactly 200 per QSO. It changes every year and is named late: "
         "2026's, callsign K3ZMC in Montgomery County, was named on 2026-08-17, and shipping it for "
-        "2027 would credit points nobody will award. Until 2027's is added here, or as a user "
-        "file (Article 21), a log is short 200 points for each QSO with it. "
+        "2027 would credit points nobody will award. Until 2027's is added here, Contest "
+        "Setup's Bonus Stations list takes it, at 200 points a QSO (11.c). "
         "(2) No rule states whether a non-PA station may work only PA stations. Rule 1.b frames "
         "the party as 'Non-Pennsylvania Amateurs try to contact as many Pennsylvania Amateurs "
         "as possible' and out-of-state multipliers are PA counties only, but neither is a "

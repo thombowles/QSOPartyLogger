@@ -427,3 +427,12 @@ The site ([`paqp_page_2027.txt`](paqp_page_2027.txt)): "71st PA QSO Party - Octo
 - **Windows: 2027-10-09 16:00Z to 2027-10-10 04:00Z, and 2027-10-10 13:00Z to 22:00Z.**
 - **The 2027 bonus station is not named.** K3ZMC was 2026's, announced 2026-08-17. Look
   again from August; it is worth 200 points a QSO.
+
+## 2026-12-31: the unnamed station has a place to go
+
+11.c, unchanged in the 2026 edition, says what a station is worth whoever it is: "Valid
+QSOs with the bonus station are worth 200 points plus a possible county multiplier." So the
+definition ships `bonusStationRule` (200, per QSO) and no call. Contest Setup shows an empty
+Bonus Stations list, and a call typed there is scored. Nothing is left out of the score that
+the operator cannot put in, so the caveat is `provenance` now: once the sponsor names 2027's,
+add it to `bonuses` and drop the rule.

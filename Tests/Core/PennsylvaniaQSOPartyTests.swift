@@ -295,9 +295,9 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
     }
 
     /// The bonus station changes every year and is named late. 2027's is not
-    /// named, so none ships, and the caveat says so as a scoring warning: last
+    /// named, so none ships, and Contest Setup takes it when it is: last
     /// year's call would credit a phantom 200 points per QSO.
-    func testNoBonusStationShipsAndTheNamedOneIsReported() throws {
+    func testNoBonusStationShipsAndSetupTakesOne() throws {
         for bonus in paqp.bonuses {
             if case .workStation = bonus {
                 XCTFail("name the edition that announces the 2027 bonus station")
@@ -308,11 +308,24 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
                       "the sponsor's own arithmetic for 200 points per QSO is recorded")
         XCTAssertTrue(notes.contains("callsign K3ZMC"), "2026's station is named in the notes")
         let caveat = try XCTUnwrap(paqp.caveats.first { $0.summary.contains("2027 bonus station") })
-        XCTAssertEqual(caveat.kind, .scoreAffecting, "a known bonus left out moves the total")
+        XCTAssertEqual(caveat.kind, .provenance, "to be added here once it is named; until then Setup has the row")
+        XCTAssertEqual(paqp.bonusStationRule, BonusStationRule(points: 200, scope: .perQSO))
         // Working last year's call must earn nothing extra.
         let s = ScoreEngine.score(log: outLog([qso(call: "K3ZMC", their: "MGY")]), party: paqp)
         XCTAssertEqual(s.validQSOs, 1)
         XCTAssertEqual(s.bonusPoints, 0)
+    }
+
+    /// 11.c: "Valid QSOs with the bonus station are worth 200 points" — each
+    /// of them, once the station is typed into Contest Setup.
+    func testAStationTypedIntoSetupPaysTwoHundredAContact() {
+        var log = outLog([qso(call: "W3ZZZ", their: "MGY"), qso(call: "W3ZZZ", band: .m20, their: "MGY"), qso(call: "W3A", their: "MGY")])
+        var setup = ContestSetup(contest: PartyLowering.lowered(paqp), standalone: false, log: log, station: log.station)
+        XCTAssertTrue(setup.takesBonusStations)
+        XCTAssertEqual(setup.bonusStations.count, 0)
+        setup.setBonusStation(setup.addBonusStation(), call: "W3ZZZ")
+        log.bonusStations = setup.storedBonusStations
+        XCTAssertEqual(ScoreEngine.score(log: log, party: paqp).bonusPoints, 400)
     }
 
     // MARK: Dupes, mobiles, county lines

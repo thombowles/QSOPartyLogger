@@ -44,11 +44,10 @@ final class CaveatRosterTests: XCTestCase {
     ///
     /// **`sdqp` joined 2026-12-30**: its 2027 rules let digital in, with grid
     /// multipliers and a grid exchange this app does not have.
-    private static let badges: Set<String> = [
-
-
-        "paqp",
-    ]
+    ///
+    /// **`paqp` left 2026-12-31**, the last one: Contest Setup takes its bonus
+    /// station when the sponsor names it.
+    private static let badges: Set<String> = []
 
     func testBadgeRosterIsExactlyAsExpected() {
         let actual = Set(parties.filter { !$0.blockingCaveats.isEmpty }.map(\.id))

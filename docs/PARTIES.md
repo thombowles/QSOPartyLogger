@@ -575,8 +575,9 @@ Entries are in contest-date order.
   multiplier**, 500 points per county a PA mobile activates with 10+ QSOs, and
   twelve valid bands, every one the app has but the WARC four (33 cm and 23 cm
   since 2026-12-02). `verified: partial` — the **2027 bonus
-  station is not named yet**, so none is counted. It
-  is worth 200 points a QSO, changes every year and is announced in late summer.
+  station is not named yet**, so Contest Setup's *Bonus
+  Stations* list starts empty: type the call there and each QSO with it pays 200
+  points. It changes every year and is announced in late summer.
 
 - **South Dakota QSO Party** (Oct 9–10, 2027) — 66 counties with **mixed 3/4
   character** codes (`DAY` is the lone 3-letter one), several vowel-dropped to
