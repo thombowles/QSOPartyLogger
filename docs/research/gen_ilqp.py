@@ -161,10 +161,9 @@ ilqp = {
     # "Phone QSO: 1 point; CW/digital QSO 2 points."
     "points": {"phone": 1, "cw": 2, "digital": 2},
     # "Stations may be worked once per band and mode (phone and CW/digital)".
-    # NOTE the sponsor's mode split is TWO-WAY; this app keys on three mode
-    # classes, so a CW + digital pair on one band is not flagged as a dupe. See
-    # notes and ilqp_rules.md §5.
+    # so CW and digital are one mode here.
     "dupeScope": "bandMode",
+    "modeGroups": [{"id": "cwDigital", "label": "CW/DIG", "modeClasses": ["cw", "digital"]}],
     "multipliers": {
         # "IL stations multiply points by the sum of IL counties, US states, VE
         # provinces and DXCC countries (maximum 5) worked."
@@ -273,13 +272,9 @@ ilqp = {
         "Whiteside (WTSD)' and 'Mason (MASN) and Macon (MACN)'. That second pair also settles a "
         "conflict between two sponsor documents - the website FAQ says Macon should be MCON, "
         "while the county list and the rules both say MACN, so MACN ships. "
-        "KNOWN LIMITATION 1 - DUPES ACROSS CW AND DIGITAL ARE NOT FLAGGED. The sponsor's mode "
-        "split is TWO-WAY: 'Stations may be worked once per band and mode (phone and CW/digital)'. "
-        "This app keys dupes on three mode classes, so working one station on CW and again on "
-        "RTTY on the same band shows as two valid QSOs when ILQP counts the second as a "
-        "duplicate. Multipliers are unaffected - they count once regardless - and the sponsor's "
-        "stated penalty is loss of the QSO with no further deduction, but the extra QSO points "
-        "will not survive adjudication. "
+        "CW AND DIGITAL ARE ONE MODE: 'Stations may be worked once per band and mode (phone and "
+        "CW/digital)', so a station worked on CW and again on RTTY on one band is a duplicate "
+        "(modeGroups, 2026-12-31). "
         "OPEN QUESTIONS (why this is partial): (1) Whether Illinois itself counts as a state "
         "multiplier for IL entrants is not stated, and there is no in-state maximum to settle it "
         "by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP and SDQP. (2) No "

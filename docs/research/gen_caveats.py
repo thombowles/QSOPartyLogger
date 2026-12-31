@@ -88,8 +88,7 @@ KINDS = {
     # The same day the 2026 edition was adopted, which closed the open question
     # about the edition; the two inferences left are the NHQP pair.
     "ilqp": [
-        (0, "scoreAffecting", "A station worked on both CW and digital on one band should count once. The app counts both."),
-        (1, "ruleInference", "Whether Illinois counts itself, and whether outside stations may work only Illinois, are both inferred."),
+        (0, "ruleInference", "Whether Illinois counts itself, and whether outside stations may work only Illinois, are both inferred."),
     ],
     "in7qpne": [
         (0, "scoreAffecting", "This score is only a guide, because the four parties score differently. Your log and exports are correct."),

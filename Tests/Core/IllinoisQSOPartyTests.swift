@@ -312,20 +312,19 @@ final class IllinoisQSOPartyTests: XCTestCase {
     }
 
     /// ILQP's mode split is TWO-WAY — "once per band and mode (phone and
-    /// CW/digital)" — while this app keys dupes on three mode classes. So a CW +
-    /// RTTY pair on one band is *not* flagged, and the sponsor counts the second
-    /// as a duplicate. Pinned so the gap stays deliberate and visible; recorded
-    /// in notes and in the worklist's deferred engine gaps.
-    func testKnownGapCWAndDigitalAreNotDupesHereButAreForTheSponsor() throws {
+    /// CW/digital)" — so a station worked on CW and again on RTTY on one band
+    /// is one contact, and phone on that band is another.
+    func testCWAndDigitalOnOneBandAreOneContact() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W9M", band: .m40, mode: .cw, their: "PEOR"),
             qso(call: "W9M", band: .m40, mode: .digital, their: "PEOR"),
+            qso(call: "W9M", band: .m40, mode: .phone, their: "PEOR"),
+            qso(call: "W9M", band: .m20, mode: .digital, their: "PEOR"),
         ]), party: ilqp)
-        XCTAssertEqual(s.dupeCount, 0, "current behaviour — three mode classes, so no dupe")
-        XCTAssertEqual(s.validQSOs, 2)
-        XCTAssertEqual(s.multiplierCount, 1, "multipliers are unaffected: they count once")
-        XCTAssertTrue(try XCTUnwrap(ilqp.notes).contains("DUPES ACROSS CW AND DIGITAL"),
-                      "the limitation must be stated where an operator will see it")
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.validQSOs, 3)
+        XCTAssertEqual(s.qsoPoints, 2 + 1 + 2)
+        XCTAssertEqual(s.multiplierCount, 1)
     }
 
     /// "once per band/mode/county for IL Mobile and Rover stations"
@@ -388,19 +387,17 @@ final class IllinoisQSOPartyTests: XCTestCase {
     /// states the date the formula gave and changes no encoded rule, so the
     /// open question about the edition, and the provenance caveat drawn from
     /// it, are gone. Two inferences remain, and neither raises a warning.
-    func testNotesRecordTheDupeLimitationAndTheStaleSecondarySource() throws {
+    func testNotesRecordTheInferencesAndTheStaleSecondarySource() throws {
         let notes = try XCTUnwrap(ilqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("NO SUCH RULE IS IN THE SPONSOR'S RULES"),
                       "the invented per-eight-QSOs multiplier must stay recorded")
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"),
-                       "FT4/FT8 earn no credit, and since 2026-12-02 the app bars them")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "CW and digital are one mode since 2026-12-31")
         XCTAssertTrue(notes.contains("FT8 AND FT4 EARN NO CREDIT, AND THIS APP BARS THEM"))
         XCTAssertTrue(notes.contains("'Announcing the 2026 Illinois QSO Party'"), "the edition the definition rests on")
         XCTAssertTrue(notes.contains("ilqp_rules_2026.txt"))
         XCTAssertFalse(notes.contains("still rests on the 2025 edition"))
-        XCTAssertEqual(ilqp.caveats.map(\.kind), [.scoreAffecting, .ruleInference],
+        XCTAssertEqual(ilqp.caveats.map(\.kind), [.ruleInference],
                        "the edition caveat is gone with its open question")
         let questions = try XCTUnwrap(ilqp.openQuestions)
         XCTAssertFalse(questions.contains("no 2026 rule revision has been posted"), "the 2026 edition was banked 2026-12-02")

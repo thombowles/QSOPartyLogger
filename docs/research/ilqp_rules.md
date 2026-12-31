@@ -136,7 +136,7 @@ The Mode pickers do not offer FT8 or FT4, typing either is refused, and a row
 logged in one anyway is an invalid-mode row: no points and no multiplier, which
 is the sponsor's "no contact credit". The notes item that recorded the gap
 (KNOWN LIMITATION 2) is gone, and with it the party's second `scoreAffecting`
-caveat. The dupe gap (§5, KNOWN LIMITATION 1) still raises a warning.
+caveat. The dupe gap (§5) closed on 2026-12-31.
 
 **Out of the Cabrillo file too, later on 2026-12-02** —
 `"cabrilloOmitsExcludedModes": true`. The sponsor's reason for the bar is that
@@ -160,7 +160,8 @@ is a duplicate. This app's `ModeClass` has three cases and `dupeScope: bandMode`
 keys on all three, so **it will not flag that dupe** — the second QSO shows as
 valid and adds points the sponsor will remove.
 
-Recorded as a KNOWN LIMITATION and added to the worklist's deferred engine gaps.
+**Closed 2026-12-31**: `modeGroups` makes CW and digital one mode for ILQP.
+Until then it was a KNOWN LIMITATION on the worklist of deferred engine gaps.
 It affects the dupe *warning* only: multipliers here count once regardless (§6),
 so no multiplier is over-credited, and the sponsor's FAQ confirms there is "no
 penalty beyond loss of the QSO". See §14 for the shape a fix would take.
@@ -332,7 +333,8 @@ for Santa Clara, in a different party.
 
 1. **ILQP's mode split is two-way, not three** — "once per band and mode (phone
    and CW/digital)". This app keys dupes on three mode classes, so a CW + RTTY
-   pair on one band is not flagged. **The one genuine gap this party leaves**,
+   pair on one band was not flagged until `modeGroups` (2026-12-31). What follows
+   is the gap as it stood. **The one genuine gap this party left**,
    recorded in `notes` and in the worklist. A fix would be a party-level grouping
    of mode classes for dupe purposes — e.g. `dupeModeGroups: [["cw",
    "digital"]]` consulted by `DupeChecker` — and it would want a second user

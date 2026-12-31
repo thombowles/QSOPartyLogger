@@ -606,8 +606,8 @@ Entries are in contest-date order.
   corners worth **2/3/4 counties as 2/3/4 QSOs**, and both club calls (`W9AWE`,
   `W9OAB`) paying 100 once each for 200 maximum. Eight bands — and unlike NYQP
   the sponsor **excludes 60 m**, counting it among the WARC bands.
-  `verified: partial`, with one limitation recorded: ILQP's mode split is
-  two-way (CW and digital are one mode for dupes, which this app doesn't flag).
+  Its mode split is two-way: CW and digital are one mode, so a station worked
+  on both on one band is a dupe (`modeGroups`, 2026-12-31).
   "FT4 and FT8 contacts will receive no contact credit": since 2026-12-02 the
   app bars both by name (`excludedModes`), so they are not offered, a row in
   either scores nothing, and the Cabrillo file leaves it out

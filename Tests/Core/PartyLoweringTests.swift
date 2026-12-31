@@ -20,7 +20,11 @@ final class PartyLoweringTests: XCTestCase {
             XCTAssertEqual(c.modeClasses, p.allowedModeClasses, p.id)
             XCTAssertEqual(c.schedule, p.schedule, p.id)
             XCTAssertEqual(c.caveats, p.caveats, p.id)
-            XCTAssertEqual(c.dupe, .partyDefault, p.id)
+            // Per band and mode, a new county a new contact, unless the party
+            // says otherwise: a coarser scope or its own idea of one mode.
+            XCTAssertEqual(c.dupe.scope, p.dupeScope == .band ? .band : .bandMode, p.id)
+            XCTAssertEqual(c.dupe.locationSensitive, p.dupeScope == .bandMode, p.id)
+            XCTAssertEqual(c.dupe.modeGroups, p.modeGroups, p.id)
             XCTAssertEqual(c.family, .stateQSOParty, p.id)
             XCTAssertEqual(c.bonuses, p.bonuses, p.id)
             XCTAssertEqual(c.sources.hubSpots, p.hubSpots, p.id)
