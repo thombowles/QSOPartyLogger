@@ -269,3 +269,11 @@ Mississippi QSO Party". That is 1400Z to 0200Z, the 2026 rules' hours.
 
 - **Window: 2027-04-03 14:00Z to 2027-04-04 02:00Z.**
 - The rules PDF it links is still the 2026 one. Read it again in March.
+
+**Closed 2026-12-31:** all four gaps of section 12, which keeps them as they were
+written: grid squares (`gridExchange`, `gridShare`), the grid as the FT4/8
+exchange, RTTY as a mode of its own (`modeGroups`), and the county-by-county
+score of a portable or mobile (`scoresEachCounty`). Two readings: a station whose
+square is one of the sponsor's nine is taken to be in Mississippi, though several
+of them reach into its neighbors, since the square is all an FT8 contact says;
+and a rover is scored as a mobile, the sponsor having named no third class.

@@ -193,10 +193,11 @@ Entries are in contest-date order.
   rules still print the 2025 running.
 - **Mississippi QSO Party** (Apr 3, 2027) — 12 hours, overlapping Louisiana
   exactly. **The first bundled party that builds FT4/FT8 in on purpose**, where
-  four others bar it — and every one of its limitations flows from that: the
-  sponsor counts **MS grid squares** as multipliers (up to 9 for an out-of-state
-  entrant on a base of 82), the FT4/8 exchange is a grid square rather than a
-  location, and RTTY and FT4/8 are separate modes to the sponsor. 82 counties
+  four others bar it. FT4/8 stations send a **grid square**, and grids are
+  multipliers: nine Mississippi squares on top of the 82 counties for everyone
+  else, and a quarter of the squares worked, rounded up, for a Mississippi
+  station. RTTY is a mode apart from FT4/8, and a Mississippi mobile or portable
+  is **scored county by county** and added up (all since 2026-12-31). 82 counties
   with some of the densest clusters here — four `Ca-`/`Cl-`, four `La-`, four
   `Wa-`, and `GRN` Greene against `GRE` Grenada. Its dates are the cleanest of
   the run: both instants *and* the duration printed, corroborated by the

@@ -137,11 +137,7 @@ KINDS = {
         (0, "ruleInference", "An expedition is credited for the counties it activates, which rule 3 names only mobiles and portables for."),
     ],
     "msqp": [
-        (0, "scoreAffecting", "Grid-square multipliers aren't included. Add them yourself."),
-        (1, "scoreAffecting", "FT8 and FT4 contacts send a grid square, which can't be logged here. Score them separately."),
-        (2, "scoreAffecting", "RTTY and FT8/FT4 should count as separate modes. The app counts them as one."),
-        (3, "scoreAffecting", "Mississippi portables and mobiles should be scored county by county. The app gives one score."),
-        (4, "ruleInference", "County lines are unmentioned in the rules; a two-county entry is refused on the reading that silence is not permission."),
+        (0, "ruleInference", "County lines are unmentioned in the rules, so a two-county entry is refused; that outside stations work Mississippi only is inferred."),
     ],
     # NCQP carried three scoreAffecting caveats and now carries none. The
     # "Rarest of NC" 10× points and the 500-point sweep shipped 2026-07-28

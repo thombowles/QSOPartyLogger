@@ -152,7 +152,7 @@ final class MississippiQSOPartyTests: XCTestCase {
     }
 
     func testOutOfStateCeilingIs82Counties() {
-        XCTAssertEqual(Set(msqp.multipliers.outState.classes), [.county])
+        XCTAssertEqual(Set(msqp.multipliers.outState.classes), [.county, .grid])
         let rows = msqp.counties.enumerated().map { i, c in qso(call: "W5\(i)", their: c.abbr) }
         XCTAssertEqual(ScoreEngine.score(log: outLog(rows), party: msqp).multiplierCount, 82)
     }
@@ -167,7 +167,7 @@ final class MississippiQSOPartyTests: XCTestCase {
     }
 
     func testInStateCountsCountiesStatesProvincesAndDXCC() {
-        XCTAssertEqual(Set(msqp.multipliers.inState.classes), [.county, .state, .province, .dx])
+        XCTAssertEqual(Set(msqp.multipliers.inState.classes), [.county, .state, .province, .dx, .grid])
         let s = ScoreEngine.score(log: inLog([
             qso(call: "W5A", my: "HIN", their: "WAR"),
             qso(call: "K5B", my: "HIN", their: "TX"),
@@ -177,66 +177,85 @@ final class MississippiQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 4)
     }
 
-    /// **KNOWN LIMITATION 1, pinned — the largest gap here.** On FT4/8 the
-    /// sponsor counts **MS grid squares** as multipliers: up to nine
-    /// (EM41–44, EM50–54) for an out-of-state entrant on a base of 82, and
-    /// *grids ÷ 4 rounded up*, uncapped, for an MS entrant. `MultClass` has no
-    /// grid case and `QSO` has no grid field, so none of it is counted.
-    ///
-    /// The grids still are not counted, and that half of the limitation
-    /// stands. What is gone is the *phantom*: this party's DX style is
-    /// `.prefix`, and the old `isPlausibleDXPrefix` accepted any 1–5
-    /// alphanumeric token with a letter in it, so `EM42` parsed happily as a
-    /// DX prefix and an MS entrant who logged one earned a DXCC multiplier
-    /// that does not exist. `DXCCTable` checks the ARRL list instead, so the
-    /// grid square is an error again.
-    func testGridSquaresAreRejectedRatherThanCountedAsAPhantomEntity() throws {
-        guard case .failure(let error) =
-                ExchangeParser.parse("EM42", party: msqp, role: .inState) else {
-            return XCTFail("a grid square is not a DXCC prefix and must not validate")
-        }
-        guard case .unknownAbbreviation(let token, _) = error else {
-            return XCTFail("expected an unknown-abbreviation error, got \(error)")
-        }
-        XCTAssertEqual(token, "EM42")
+    // MARK: FT8 and FT4 — grid squares
 
-        // `EM` alone IS Ukraine's, which is exactly why shape was never a safe
-        // test: the grid square's own first two letters are a real prefix.
-        XCTAssertTrue(msqp.isDXPrefix("EM"))
-        XCTAssertFalse(msqp.isDXPrefix("EM42"))
-
-        let s = ScoreEngine.score(log: inLog([
-            qso(call: "W1AW", mode: .digital, my: "HIN", their: "EM42"),
-        ]), party: msqp)
-        XCTAssertEqual(s.workedValues(.dx), [], "no phantom entity")
-        XCTAssertEqual(s.multiplierCount, 0)
-
-        let notes = try XCTUnwrap(msqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(notes.contains("ADD THEM BY HAND"))
-        XCTAssertTrue(notes.contains("FT4/8 CONTACTS ARE BEST KEPT OUT OF THIS LOG"))
-        XCTAssertFalse(notes.contains("PHANTOM DX MULTIPLIER"),
-                       "the phantom is fixed — the warning must not outlive it")
+    private func ft8(_ call: String, _ grid: String, band: Band = .m20, my: String = "TX") -> QSO {
+        var row = qso(call: call, band: band, mode: .digital, my: my, their: "")
+        row.rawMode = "FT8"
+        row.rcvd[ExchangeElementID.grid] = grid
+        return row
     }
 
-    /// **KNOWN LIMITATION 3, pinned.** The sponsor's own example works one
-    /// station on "20m CW, 20m SSB, 20m RTTY, 20m FT4/8" — four QSOs. This app
-    /// collapses RTTY and FT4/8 into one mode class and flags the fourth as a
-    /// dupe. VTQP wants the identical finer split.
-    func testKnownGapRTTYAndFT4Or8ShareOneModeClass() throws {
-        var rtty = qso(call: "W1AW", band: .m20, mode: .digital, their: "HIN")
+    /// "1 for each MS Grid Square worked in FT8/4 (9 possible...EM41-44 and
+    /// EM50-54)", on top of the counties worked on the other modes.
+    func testOutsideMississippiNineGridsJoinTheCounties() {
+        let grids = ["EM41", "EM42", "EM43", "EM44", "EM50", "EM51", "EM52", "EM53", "EM54"]
+        let rows = grids.enumerated().map { ft8("W5A\($0)", $1) }
+            + [ft8("W5B", "EM42", band: .m40), ft8("K1C", "FN42"), qso(call: "W5D", their: "HIN")]
+        let s = ScoreEngine.score(log: outLog(rows), party: msqp)
+        XCTAssertEqual(s.workedValues(.grid), Set(grids))
+        XCTAssertEqual(s.multiplierCount, 9 + 1)
+        XCTAssertEqual(s.outOfScopeCount, 1, "FN42 is not Mississippi")
+    }
+
+    /// "taking the total number of Grid Squares worked in FT8/4 and dividing by
+    /// 4 … (Round up to nearest whole number.)", with the sponsor's own example.
+    func testInsideMississippiGridsAreDividedByFourAndRoundedUp() {
+        func multipliers(_ grids: Int) -> Int {
+            let rows = (0..<grids).map { ft8("K\($0)A", String(format: "EN%02d", $0), my: "HIN") }
+            return ScoreEngine.score(log: inLog(rows), party: msqp).multiplierCount
+        }
+        XCTAssertEqual(multipliers(100), 25)
+        XCTAssertEqual(multipliers(5), 2)
+    }
+
+    /// A grid is read as a grid on FT8 and FT4, and never as a country: `EM`
+    /// alone is Ukraine's.
+    func testAGridIsTakenOnFT8AndIsNeverACountry() throws {
+        XCTAssertEqual(try ExchangeParser.parse("EM42", party: msqp, role: .inState, rawMode: "FT8").get().locations, ["EM42"])
+        guard case .failure = ExchangeParser.parse("EM42", party: msqp, role: .inState, rawMode: "RTTY") else {
+            return XCTFail("RTTY sends a county, a state or a country")
+        }
+        XCTAssertTrue(msqp.isDXPrefix("EM"))
+        XCTAssertFalse(msqp.isDXPrefix("EM42"))
+        XCTAssertEqual(ScoreEngine.score(log: inLog([ft8("W1AW", "EM42", my: "HIN")]), party: msqp).workedValues(.dx), [])
+    }
+
+    /// The sponsor's own example: "W5XX can work W1AW on 20m CW, 20m SSB, 20m
+    /// RTTY, 20m FT4/8". FT4 after FT8 is the same mode again.
+    func testOneStationIsWorkedOnFourModesOnOneBand() {
+        var rtty = qso(call: "W1AW", band: .m20, mode: .digital, my: "HIN", their: "CT")
         rtty.rawMode = "RTTY"
-        var ft8 = qso(call: "W1AW", band: .m20, mode: .digital, their: "HIN")
-        ft8.rawMode = "FT8"
-        ft8.id = UUID()
-        let s = ScoreEngine.score(log: outLog([
-            qso(call: "W1AW", band: .m20, mode: .cw, their: "HIN"),
-            qso(call: "W1AW", band: .m20, mode: .phone, their: "HIN"),
-            rtty, ft8,
+        var ft4 = ft8("W1AW", "FN31", my: "HIN")
+        ft4.rawMode = "FT4"
+        let s = ScoreEngine.score(log: inLog([
+            qso(call: "W1AW", band: .m20, mode: .cw, my: "HIN", their: "CT"),
+            qso(call: "W1AW", band: .m20, mode: .phone, my: "HIN", their: "CT"),
+            rtty, ft8("W1AW", "FN31", my: "HIN"), ft4,
         ]), party: msqp)
-        XCTAssertEqual(s.validQSOs, 3, "the sponsor's example has four")
-        XCTAssertEqual(s.dupeCount, 1, "the FT4/8 contact is flagged, wrongly")
-        XCTAssertTrue(try XCTUnwrap(msqp.notes).contains("KNOWN LIMITATION 3"))
+        XCTAssertEqual(s.validQSOs, 4)
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.multiplierCount, 2, "Connecticut once, and one grid rounded up")
+    }
+
+    // MARK: Portables and mobiles
+
+    /// "Portable/Mobile: Final score will be the sum of the scores from each
+    /// County operated."
+    func testAMobilesScoreIsTheSumOfItsCounties() {
+        let rows = [qso(call: "W1AW", my: "HIN", their: "CT"), qso(call: "K5B", my: "HIN", their: "TX"),
+                    qso(call: "W1AW", my: "WAR", their: "CT"), qso(call: "K5B", my: "WAR", their: "TX")]
+        var log = inLog(rows)
+        let fixed = ScoreEngine.score(log: log, party: msqp).total
+        for station in [StationProfile.CategoryStation.mobile, .portable, .rover] {
+            log.station.categoryStation = station
+            let s = ScoreEngine.score(log: log, party: msqp)
+            XCTAssertEqual(s.productByLocation.count, 2, station.rawValue)
+            XCTAssertEqual(s.total, s.productByLocation.values.reduce(0, +))
+            XCTAssertEqual(s.total, fixed, "two like counties add up to the whole")
+        }
+        log.qsos.append(qso(call: "N0C", my: "WAR", their: "KS"))
+        XCTAssertEqual(ScoreEngine.score(log: log, party: msqp).total, 2 * 2 * 2 + 2 * 3 * 3)
     }
 
     // MARK: County lines — the rules say nothing
@@ -330,12 +349,11 @@ final class MississippiQSOPartyTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(caveat.detail).contains("COUNTY LINES ARE NOT MENTIONED ANYWHERE"))
     }
 
-    func testNotesRecordAllFourLimitations() throws {
+    func testNothingThatChangesTheScoreIsStillOpen() throws {
         let notes = try XCTUnwrap(msqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        for n in 1...4 {
-            XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n)")
-        }
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the four closed 2026-12-31")
+        XCTAssertEqual(msqp.caveats.map(\.kind), [.ruleInference])
         XCTAssertTrue(notes.contains("BUILDS FT4/FT8 IN ON PURPOSE"))
     }
 }

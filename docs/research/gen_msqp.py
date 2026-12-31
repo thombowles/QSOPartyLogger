@@ -19,14 +19,9 @@ browser User-Agent AND a Referer of https://arrlmiss.org/mississippi-qso-party/ 
 
 THE FIRST PARTY HERE THAT BUILDS FT4/FT8 IN ON PURPOSE - "Incorporate FT4/8
 digital modes into the event" is one of three stated objectives, where ILQP,
-NCQP, OKQP and IDQP all bar it. That is also where the gaps come from, all
-recorded in the notes and in msqp_rules.md section 12:
-  * GRID SQUARE MULTIPLIERS - up to 9 for an out-of-state entrant on a base of
-    82, and grids/4 rounded up for an MS entrant. No MultClass case exists.
-  * the FT4/8 exchange is a GRID SQUARE, not a location token, and this app has
-    one exchange shape per party.
-  * RTTY and FT4/8 are separate modes to the sponsor and one ModeClass here - the
-    sponsor's own example works one station on 20m RTTY AND 20m FT4/8.
+NCQP, OKQP and IDQP all bar it. FT4/8 stations send a GRID SQUARE and count as multipliers by it, which
+is `gridExchange` and `gridShare`; RTTY is a mode of its own, `modeGroups`; and a
+portable's or mobile's score is a sum over counties, `scoresEachCounty`.
 
 Usage:  python3 gen_msqp.py        (run from docs/research/)
 """
@@ -134,10 +129,10 @@ assert "April 4, 2026" in page and "9:00 am - 9:00 pm CDT" in page, \
 # future edition dropping FT4/8 leaves no stale limitation in the notes.
 assert "Incorporate FT4/8 digital modes into the event" in rules
 assert "1 for each MS Grid Square worked in FT8/4 (9 possible...EM41-44 and EM50-54)" in rules, \
-    "the grid-square multiplier rule changed - revisit KNOWN LIMITATION 1"
+    "the grid-square multiplier rule changed - revisit HOME_GRIDS"
 assert "dividing by 4" in rules and "Round up to nearest whole number" in rules
 assert "20m RTTY, 20m FT4/8" in rules, \
-    "the sponsor's own four-mode example is gone - revisit KNOWN LIMITATION 3"
+    "the sponsor's own four-mode example is gone - revisit modeGroups"
 
 # The rules say NOTHING about county lines. Assert that silence, so a future
 # edition adding a provision is noticed rather than passing unread.
@@ -150,6 +145,11 @@ assert "county line" not in rules.lower(), \
 date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "msqp_page_2027.txt"), encoding="utf-8").read())
 assert 'Apr 3 9:00 am - 9:00 pm 2027 Mississippi QSO Party' in date_page, \
     "the sponsor's 2027 date moved - re-derive the schedule"
+
+# "9 possible...EM41-44 and EM50-54", as asserted above.
+HOME_GRIDS = [f"EM{n}" for n in (41, 42, 43, 44, 50, 51, 52, 53, 54)]
+assert len(HOME_GRIDS) == 9
+assert "Final score will be the sum of the scores from each County operated" in rules
 
 msqp = {
     "schemaVersion": 1,
@@ -164,17 +164,25 @@ msqp = {
     "validBands": BANDS,
     # "SSB = 1; CW = 2; RTTY = 2; FT4/8 = 2." RTTY and FT4/8 pay alike, so four
     # sponsor modes collapse into three mode classes with no loss of POINTS
-    # accuracy - the difference matters for multipliers and dupes. See notes.
+    # accuracy - the difference matters for dupes, and `modeGroups` keeps it.
     "points": {"phone": 1, "cw": 2, "digital": 2},
     # "Same station can be worked on each separate band/mode."
+    # "20m CW, 20m SSB, 20m RTTY, 20m FT4/8" - four modes.
     "dupeScope": "bandMode",
+    "modeGroups": [{"id": "rtty", "label": "RTTY", "rawModes": ["RTTY"]}],
+    # "ALL FT4/8 stations send signal report and Grid Square."
+    "gridExchange": {"rawModes": ["FT8", "FT4"], "homeGrids": HOME_GRIDS},
+    # "Portable/Mobile: Final score will be the sum of the scores from each
+    # County operated." ROVER is Cabrillo's other word for a mobile.
+    "scoresEachCounty": ["PORTABLE", "MOBILE", "ROVER"],
     "multipliers": {
         # "1 for each MS County worked (82 possible), 1 for each of the remaining
         # States worked (49 possible), 1 for each Canadian Province/Territory
         # worked (13 possible), 1 for each remaining DX Country/Entity worked."
-        # The grid-square component has no MultClass; see notes.
         "inState": {
-            "classes": ["county", "state", "province", "dx"],
+            "classes": ["county", "state", "province", "dx", "grid"],
+            # "dividing by 4 ... (Round up to nearest whole number.)"
+            "gridShare": {"per": 4, "roundsUp": True},
             # "the REMAINING States worked (49 possible)" - 49, not 50, so
             # Mississippi is excluded.
             "homeStateCountsViaCounty": False,
@@ -187,7 +195,7 @@ msqp = {
         },
         # "W/VE stations earn 1 for each MS County worked ... (82 possible)".
         "outState": {
-            "classes": ["county"],
+            "classes": ["county", "grid"],
             "homeStateCountsViaCounty": False,
             "countScope": "once",
         },
@@ -232,33 +240,17 @@ msqp = {
         "categories'. Self-spotting is allowed for Mississippi mobile and portable stations only. "
         "THIS IS THE FIRST PARTY IN THIS APP THAT BUILDS FT4/FT8 IN ON PURPOSE - 'Incorporate "
         "FT4/8 digital modes into the event' is one of its three objectives, where Illinois, North "
-        "Carolina, Oklahoma and Idaho all bar it - and that is where every limitation below comes "
-        "from. "
-        "KNOWN LIMITATION 1 - GRID SQUARE MULTIPLIERS ARE NOT COUNTED, AND THIS IS THE BIGGEST "
-        "GAP. On FT4/8 the sponsor counts MS GRID SQUARES as multipliers: an out-of-state entrant "
-        "earns one for each of up to NINE (EM41-44 and EM50-54) on top of the 82 counties, better "
-        "than a tenth of the achievable total; a Mississippi entrant takes the total number of "
-        "grid squares worked and divides by four, rounding up, with no cap. This app has no grid "
-        "square multiplier class and no grid field on a QSO, so none of that is counted. ADD THEM "
-        "BY HAND on the sponsor's scoring spreadsheet. KNOWN LIMITATION 2 - THE FT4/8 EXCHANGE IS "
-        "A GRID SQUARE, NOT A LOCATION. 'ALL FT4/8 stations send signal report and Grid Square', "
-        "while every other mode sends a county, state, province or country. This app has ONE "
-        "exchange shape per party, so an FT4/8 contact cannot carry the token the sponsor asks "
-        "for. A GRID SQUARE IS AT LEAST REFUSED NOW rather than silently credited: because DX "
-        "stations here send a country prefix, a token like EM42 used to look like a valid prefix "
-        "to this app's shape guess, and a Mississippi entrant who logged one was credited a DXCC "
-        "entity that does not exist. Tokens are checked against the ARRL DXCC List (January 2026 "
-        "edition, Resources/DXCC) as of 2026-08-01, so EM42 is an error - note that EM alone IS "
-        "Ukraine's, which is why shape was never a safe test. TAKEN WITH LIMITATION 1, FT4/8 "
-        "CONTACTS ARE BEST KEPT OUT OF THIS LOG and scored by "
-        "hand - which is the reverse of the advice four other parties need, where FT8 is barred "
-        "outright. KNOWN LIMITATION 3 - RTTY AND FT4/8 ARE SEPARATE MODES TO THE SPONSOR AND ONE "
-        "MODE HERE. The sponsor's own example works one station on '20m CW, 20m SSB, 20m RTTY, 20m "
-        "FT4/8' - four QSOs where this app sees three and flags the fourth as a duplicate. "
-        "KNOWN LIMITATION 4 - PORTABLE AND MOBILE STATIONS SCORE DIFFERENTLY. 'Portable/Mobile: "
-        "Final score will be the sum of the scores from each County operated' is a different "
-        "scoring model rather than a bonus, and this app computes one score for the whole log. "
-        "MISSISSIPPI MOBILES AND PORTABLES ONLY; every fixed and out-of-state entrant is exact. "
+        "Carolina, Oklahoma and Idaho all bar it. FT4/8 COUNT GRID SQUARES (gridExchange, "
+        "2026-12-31): 'ALL FT4/8 stations send signal report and Grid Square', and stations "
+        "outside Mississippi earn one multiplier for each of nine MS grid squares, EM41-44 and "
+        "EM50-54, on top of the 82 counties, while a Mississippi entrant takes the grid "
+        "squares worked, divides by four and rounds up. A station whose square is one of the "
+        "nine is taken to be in Mississippi. RTTY IS A MODE APART FROM FT4/8 (modeGroups): the "
+        "sponsor's own example works one station on '20m CW, 20m SSB, 20m RTTY, 20m FT4/8', "
+        "four QSOs. MISSISSIPPI MOBILES AND PORTABLES ARE SCORED COUNTY BY COUNTY "
+        "(scoresEachCounty): 'Portable/Mobile: Final score will be the sum of the scores from "
+        "each County operated', so a state is a multiplier again from each county. A rover is "
+        "read as a mobile, since the sponsor names no third roving class. "
         "Cabrillo CONTEST value MS-QSO-PARTY per the WA7BNM registry - the rules print no header "
         "token and do not even require Cabrillo, since 'hand-written legible logs will be "
         "accepted'. Counties are 82 with uniform 3-letter codes and some of the densest clusters "
@@ -269,15 +261,15 @@ msqp = {
         "the shorter-looking code on the longer name. JEF Jefferson and JDV Jefferson Davis are "
         "the same pair Louisiana has, with different codes. DES is DeSoto as one word, where "
         "Louisiana prints De Soto as two. "
-        "OPEN QUESTIONS (why this is partial): (1) The four gaps above, all "
-        "consequences of FT4/8 being a first-class mode here; limitation 1 changes the score for "
-        "every entrant who works any FT4/8. (2) COUNTY LINES ARE NOT MENTIONED ANYWHERE in the "
+        "OPEN QUESTIONS (why this is partial): (1) COUNTY LINES ARE NOT MENTIONED ANYWHERE in "
+        "the "
         "rules - neither permitted nor forbidden - so a two-county entry is rejected here on the "
         "reading that silence is not permission, and because the Portable/Mobile scoring model "
-        "reads as one county at a time. (3) No rule states whether stations outside Mississippi "
+        "reads as one county at a time. (2) No rule states whether stations outside "
+        "Mississippi "
         "may work only Mississippi stations; the objectives and the multiplier list both point "
         "that way, and the restriction ships ON as for six other parties, so a stray non-MS "
-        "contact is visibly flagged NO CREDIT. Confirm all three with W5XX at ARRL.NET."
+        "contact is visibly flagged NO CREDIT. Confirm both with W5XX at ARRL.NET."
     ),
 }
 
@@ -291,5 +283,4 @@ print(f"  points: SSB 1, CW/RTTY/FT4-8 2; multipliers ONCE overall")
 print(f"  bands: {len(BANDS)}, listed outright; no bonuses, no power categories")
 print(f"  schedule: 1 window, 12 h - printed twice AND corroborated by the activity page")
 print(f"  county lines: NOT MENTIONED - shipped at 1, open question")
-print(f"  NOT shipped: grid-square multipliers, the FT4/8 grid exchange,")
-print(f"    the RTTY-vs-FT4/8 mode split, and per-county mobile scoring")
+print("  FT4/8 count grids (a quarter of them inside MS); mobiles scored per county")
