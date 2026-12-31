@@ -257,7 +257,7 @@ KINDS = {
     # The third item — in-state rovers short the county they work ten stations
     # from — left 2026-08-04, when `activatedCountyMultiplier` landed.
     "vaqp": [
-        (0, "scoreAffecting", "Virginia mobiles, expeditions and rovers are worth 3 points but score 1 or 2 here."),
+        (0, "ruleInference", "Virginia mobiles, rovers and expeditions are told by /M, /R, /E, /P or /EXP; the sponsor lists no suffixes."),
     ],
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
     # so the score is no longer a floor. Both W1AW/1 items left on 2026-12-30,

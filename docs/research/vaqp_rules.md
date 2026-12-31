@@ -313,4 +313,6 @@ banked as [`vaqp_rules_2027.txt`](vaqp_rules_2027.txt). It is one column now.
   QSO Party Bonus Station gives a one-time bonus of 50 points" is not in the 2027
   rules. The app never had them, so no score changes.
 - Everything else reads the same, the 3 points for a Virginia mobile, expedition
-  or rover included. That one is still missing here.
+  or rover included. **Shipped 2026-12-31** (`pointRules`), read from the
+  callsign suffix the rules require. They name no suffixes, so /M, /R, /E, /P and
+  /EXP are this app's reading.

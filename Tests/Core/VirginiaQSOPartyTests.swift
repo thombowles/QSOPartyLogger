@@ -151,20 +151,26 @@ final class VirginiaQSOPartyTests: XCTestCase {
         XCTAssertNil(vaqp.homeStationPoints)
     }
 
-    /// **KNOWN LIMITATION, pinned.** "…and 3 points per contact made with a
-    /// Virginia Mobile, Expedition, or Rover." The worked station's category is
-    /// not in the exchange — only in its callsign suffix, by convention — so this
-    /// app pays the by-mode rate. In a party with 133 entities most multipliers
-    /// come from mobiles, so this under-credits nearly every serious entrant.
-    func testKnownGapContactsWithVirginiaMobilesDoNotPayThreePoints() throws {
-        let s = ScoreEngine.score(log: outLog([
-            qso(call: "W4MOB/M", band: .m20, mode: .phone, their: "FFX"),
-        ]), party: vaqp)
-        XCTAssertEqual(s.qsoPoints, 1, "current behaviour — the sponsor pays 3")
+    /// "…and 3 points per contact made with a Virginia Mobile, Expedition, or
+    /// Rover", whatever the mode. The category is in the callsign: "Mobile,
+    /// Rover, and Expedition stations must use appropriate suffix in call sign".
+    func testContactsWithVirginiaMobilesPayThreePoints() {
+        for call in ["W4MOB/M", "W4MOB/R", "W4MOB/E", "W4MOB/P", "W4MOB/EXP"] {
+            for mode in [ModeClass.phone, .cw, .digital] {
+                let s = ScoreEngine.score(log: outLog([qso(call: call, band: .m20, mode: mode, their: "FFX")]), party: vaqp)
+                XCTAssertEqual(s.qsoPoints, 3, "\(call) \(mode)")
+            }
+        }
+        XCTAssertEqual(ScoreEngine.score(log: outLog([qso(call: "W4MOB/4", band: .m20, mode: .phone, their: "FFX")]), party: vaqp).qsoPoints, 1)
+    }
 
-        let notes = try XCTUnwrap(vaqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES"))
-        XCTAssertTrue(notes.contains("TO CORRECT BY HAND"))
+    /// The three points are for Virginia's: another state's mobile pays by mode.
+    func testAMobileOutsideVirginiaPaysByMode() {
+        let s = ScoreEngine.score(log: inLog([
+            qso(call: "K5B/M", band: .m20, mode: .phone, my: "FFX", their: "TX"),
+            qso(call: "W4MOB/M", band: .m20, mode: .phone, my: "FFX", their: "LDN"),
+        ]), party: vaqp)
+        XCTAssertEqual(s.qsoPoints, 1 + 3)
     }
 
     // MARK: Multipliers — once overall
@@ -431,14 +437,14 @@ final class VirginiaQSOPartyTests: XCTestCase {
         XCTAssertEqual(eastern.component(.hour, from: windows[1].end), 20)
     }
 
-    func testNotesRecordTheRemainingLimitation() throws {
+    func testNotesRecordTheSuffixReading() throws {
         let notes = try XCTUnwrap(vaqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES"))
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the last one closed 2026-12-31")
+        XCTAssertEqual(vaqp.caveats.map(\.kind), [.ruleInference])
         XCTAssertTrue(notes.contains("TEN DIFFERENT STATIONS, NOT TEN QSOS"),
                       "the unit is the trap this party sets for the next maintainer")
         XCTAssertTrue(notes.contains("FOUR NAMES APPEAR TWICE"))
-        XCTAssertTrue(try XCTUnwrap(vaqp.openQuestions).contains("3-point mobile rule"))
+        XCTAssertTrue(try XCTUnwrap(vaqp.openQuestions).contains("suffixes"))
     }
 }

@@ -180,8 +180,10 @@ Entries are in contest-date order.
   entity as a **multiplier** once they work **ten different stations** from it —
   the only party here whose threshold counts stations rather than QSOs, so one
   chaser worked on ten bands pays nothing — and that is on top of the separate
-  100-point bonus, which needs only one QSO. `verified: partial`: contacts with
-  Virginia mobiles are worth 3 points and this app pays 1 or 2. The 2026
+  100-point bonus, which needs only one QSO. **A Virginia mobile, rover or
+  expedition is worth 3 points** on any mode, told by its callsign suffix, which
+  the rules require (since 2026-12-31). `verified: partial`: the rules do not
+  list the suffixes. The 2026
   rules' 50-point bonus stations are gone from the 2027 rules.
 - **Louisiana QSO Party** (Apr 3, 2027) — **the first bundled party whose home
   entities are parishes**, all 64 of them, with mixed 3/4-character codes. Nine

@@ -155,7 +155,7 @@ for quote in [
     # Exchange: a QSO NUMBER and no report
     "Exchange QSO number and QTH",
     "sequential QSO",
-    # Points, including the 3-point rule that does NOT ship
+    # Points, including the 3 for Virginia mobiles
     "QSO's count 1 point per Phone, 2 points per CW, 2 points per digital mode",
     "3 points per contact made with a Virginia Mobile, Expedition, or Rover",
     # Multipliers
@@ -188,11 +188,11 @@ assert "Bonus Station" not in rules, "the bonus stations are back - see KNOWN LI
 assert "2027 Virginia QSO Party Rules" in rules, \
     "this is not the 2027 edition - re-verify every rule before shipping it"
 
-# The rule that deliberately does not ship.
+# What `pointRules` rests on.
 assert "3 points per contact made with a Virginia Mobile, Expedition, or Rover." in rules, \
-    "the 3-point mobile rule changed - revisit the KNOWN LIMITATION"
+    "the 3-point mobile rule changed - revisit pointRules"
 assert "must use appropriate suffix in call sign" in rules, \
-    "the callsign-suffix convention is gone - it is the only hint a fix could use"
+    "the callsign-suffix convention is gone - it is what pointRules reads"
 assert "Satellite contacts allowed" in rules
 
 vaqp = {
@@ -207,10 +207,13 @@ vaqp = {
     # "160 meters and up, except no WARC band QSO's permitted" - open at the
     # top; 60 m, named nowhere, stays out.
     "validBands": BANDS,
-    # "1 point per Phone, 2 points per CW, 2 points per digital mode". The
-    # 3-point rule for VA mobiles/expeditions/rovers cannot be expressed; see
-    # notes, KNOWN LIMITATION.
+    # "1 point per Phone, 2 points per CW, 2 points per digital mode"
     "points": {"phone": 1, "cw": 2, "digital": 2},
+    # "3 points per contact made with a Virginia Mobile, Expedition, or Rover",
+    # who "must use appropriate suffix in call sign". The suffixes are read, not
+    # listed; see the notes' open question.
+    "pointRules": [{"when": [{"workedSide": ["inside"], "callSuffix": ["M", "R", "E", "P", "EXP"]}],
+                    "points": 3}],
     # "Work fixed stations once per band/mode."
     "dupeScope": "bandMode",
     "multipliers": {
@@ -325,15 +328,11 @@ vaqp = {
         "pay per county as in Iowa and Oklahoma - so a two-entity entry is rejected here and the "
         "operator picks which one to claim. Virginia mobiles, rovers and expeditions earn 100 "
         "points for each county or city they log a valid QSO from, which is modelled. "
-        "KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES, EXPEDITIONS AND ROVERS ARE WORTH 3 "
-        "POINTS AND THIS APP PAYS 1 OR 2. The rule is 'QSO's count 1 point per Phone, 2 points per "
-        "CW, 2 points per digital mode, and 3 POINTS PER CONTACT MADE WITH A VIRGINIA MOBILE, "
-        "EXPEDITION, OR ROVER' - and the worked station's category is NOT part of the exchange. "
-        "The only hint available while logging is the sponsor's convention that 'Mobile, Rover, "
-        "and Expedition stations must use appropriate suffix in call sign', which is a convention "
-        "and not a rule. In a party with 133 entities most of the multipliers come from mobiles, "
-        "so THIS UNDER-CREDITS ALMOST EVERY SERIOUS ENTRANT. TO CORRECT BY HAND: add 2 points for "
-        "each phone QSO and 1 for each CW or digital QSO made with a /M, /R or expedition station. "
+        "CONTACTS WITH VIRGINIA MOBILES, EXPEDITIONS AND ROVERS PAY 3 POINTS WHATEVER THE MODE "
+        "(pointRules, 2026-12-31): 'QSO's count 1 point per Phone, 2 points per CW, 2 points "
+        "per digital mode, and 3 points per contact made with a Virginia Mobile, Expedition, "
+        "or Rover'. The exchange does not say which stations those are, but the callsign does: "
+        "'Mobile, Rover, and Expedition stations must use appropriate suffix in call sign'. "
         "THE 50-POINT BONUS STATIONS ARE GONE: the 2026 rules had them, the 2027 rules do not. "
         "VIRGINIA MOBILES, ROVERS AND EXPEDITIONS COUNT EACH COUNTY OR CITY THEY WORK TEN "
         "STATIONS FROM. 'Mobile, Rover, and Expedition stations that contact 10 (ten) or more "
@@ -349,9 +348,9 @@ vaqp = {
         "concept of them, though a satellite QSO still lands on a band it knows. "
         "Cabrillo CONTEST value VA-QSO-PARTY per the WA7BNM registry - the rules print no header "
         "token and give no Cabrillo example. "
-        "OPEN QUESTIONS (why this is partial): the 3-point "
-        "mobile rule above changes the score for ordinary entrants. It is a missing app feature "
-        "rather than a rule in doubt."
+        "OPEN QUESTIONS (why this is partial): The sponsor does not list the suffixes. /M, /R, "
+        "/E, /P and /EXP are read as a mobile, rover or expedition, so a station that signs "
+        "none of them pays by mode."
     ),
 }
 
@@ -366,4 +365,4 @@ print(f"  exchange: QSO NUMBER + location, NO signal report")
 print(f"  multipliers once overall; Virginia itself explicitly excluded")
 print(f"  county lines pay ONE multiplier - neither forbidden nor per-county")
 print(f"  bands: {len(BANDS)}; schedule: 2 windows, 14 h + 12 h = 26 h")
-print(f"  NOT shipped: 3-point mobile contacts")
+print("  3 points for a Virginia /M /R /E /P /EXP, any mode")
