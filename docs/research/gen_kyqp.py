@@ -3,10 +3,10 @@
 
 Per CONSTITUTION.md Article 2: the county list is parsed, never typed.
 
-THE SITE HAS ROLLED FORWARD TO 2027 and it does not matter, which is worth
-saying after Michigan and Ontario, where it did. The rules give a FORMULA and
-year-independent times - "always 1st Saturday in June", "13Z - 01Z" - so the
-2026 window derives from the sponsor rather than from the page's headline date.
+THE 2027 RULES ARE A DRAFT, and headed so: "2027 Kentucky QSO Party Rules (Draft,
+we welcome your comments!)". They print Saturday, June 5, 2027, 13Z - 01Z, and add
+"we are considering moving the start to 10am or 11am EDT, running 12 hours". The
+printed window ships, with that said as an open question.
 
 THE BONUS STATION SCOPE IS THE ONE ADDED FOR SOUTH CAROLINA. "K4KCG may be
 worked once per BAND and MODE for 100 bonus points per QSO" is exactly
@@ -15,11 +15,12 @@ February's parties. Second user.
 
 Sources (all banked):
 
-  kyqp_rules_2026.txt      https://kyqsoparty.org/rules/
+  kyqp_rules_2027.txt      https://kyqsoparty.org/rules/, fetched 2026-12-30
+  kyqp_rules_2026.txt      the same page on 2026-07-26 (not read here)
   kyqp_counties.txt        .../uploads/2018/02/Kentucky_Counties.pdf
   kyqp_cabrillo_name.txt   WA7BNM Cabrillo Names (Article 1 exception)
 
-  All fetched 2026-07-26. See kyqp_rules.md.
+  The rest fetched 2026-07-26. See kyqp_rules.md.
 
 Run:  python3 docs/research/gen_kyqp.py
 """
@@ -36,7 +37,7 @@ def read(name):
     with open(os.path.join(HERE, name), encoding="utf-8") as f:
         s = f.read()
     for a, b in [("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'),
-                 ("–", "-"), ("—", "-"), (" ", " ")]:
+                 ("–", "-"), ("—", "-"), (" ", " "), ("•", ""), ("◦", "")]:
         s = s.replace(a, b)
     return s.split("=" * 72, 1)[-1]
 
@@ -65,11 +66,15 @@ assert by_abbr["GRE"] == "Green" and by_abbr["GRP"] == "Greenup"
 assert by_abbr["GRT"] == "Grant" and by_abbr["GRV"] == "Graves" and by_abbr["GRY"] == "Grayson"
 
 # ------------------------------------------------------------------- the rules
-rules = read("kyqp_rules_2026.txt")
+rules = read("kyqp_rules_2027.txt")
 flat = re.sub(r"\s+", " ", rules)
 
-# The formula and the times, both year-independent.
-assert "UTC: 13Z - 01Z" in flat
+# The 2027 date and times, and the sponsor's warning that the start may move.
+assert "2027 Kentucky QSO Party Rules (Draft, we welcome your comments!)" in flat, \
+    "no longer the draft - re-read it and drop the open question"
+assert "Saturday, June 5, 2027:" in flat
+assert "we are considering moving the start to 10am or 11am EDT, running 12 hours" in flat
+assert "UTC: 13Z - 01Z June 6" in flat
 assert "EDT: 9AM - 9PM" in flat
 EDT = -4
 assert (13 + EDT) % 24 == 9 and (1 + EDT) % 24 == 21, "13Z-01Z is 9am-9pm EDT"
@@ -112,12 +117,9 @@ assert "Kentucky QSO Party" in name and "KYQP" in name
 
 NOTES = (
     "verified: partial - rules and county list from the Kentucky Contest Group's own site, "
-    "read verbatim 2026-07-26. THE SITE HAS ROLLED FORWARD TO 2027 AND IT DOES NOT MATTER, "
-    "which is worth saying after Michigan and Ontario where it did: the rules give a "
-    "formula and year-independent times - 'always 1st Saturday in June', 'UTC: 13Z - 01Z' - "
-    "so the 2026 window derives from the sponsor rather than from the page's headline date. "
-    "The first Saturday in June 2026 is the 6th, and all four of the sponsor's local zones "
-    "(EDT, CDT, MDT, PDT) are printed and consistent. 120 counties, the third-largest single "
+    "read verbatim 2026-12-30: '2027 Kentucky QSO Party Rules (Draft, we welcome your "
+    "comments!)'. They change no rule this app scores; the entry categories, the plaques and "
+    "the log deadline (June 20) are new. 120 counties, the third-largest single "
     "-state list here. WATCH THE CODES: they are not truncations where the obvious three "
     "letters were already taken - HAR is Hardin and HRL is Harlan; MON is Monroe and MOT is "
     "Montgomery; GRE Green, GRP Greenup, GRT Grant, GRV Graves and GRY Grayson are five "
@@ -130,8 +132,8 @@ NOTES = (
     "North Dakota and Indiana. THE BONUS STATION USES THE perBandMode SCOPE ADDED FOR SOUTH "
     "CAROLINA EARLIER IN THIS RUN: 'K4KCG may be worked once per BAND and MODE for 100 bonus "
     "points per QSO' - second user of that scope, and it fits exactly. NOTE THE SPONSOR'S "
-    "OWN WARNING: 'Bonus stations may change each year', so a 2027 session must re-read the "
-    "call rather than assume K4KCG. KNOWN LIMITATION 1 - THE 100-POINT LOG-SUBMISSION BONUS "
+    "OWN WARNING: 'Bonus stations may change each year', and the 2027 draft still "
+    "names K4KCG. KNOWN LIMITATION 1 - THE 100-POINT LOG-SUBMISSION BONUS "
     "IS NOT MODELLED: it pays for uploading a Cabrillo file, not for anything on the air, "
     "and no BonusRule shape describes that; Delaware has the same gap with its 50-point "
     "version. KNOWN LIMITATION 2 - COUNTY-LINE PERMISSION IS PER CATEGORY AND THE SCHEMA IS "
@@ -139,7 +141,10 @@ NOTES = (
     "county exchanges', while KY Mobile and Expedition stations may send several. "
     "maxSimultaneousCounties is one number for the whole party, so the schema default of 4 "
     "ships - permissive for mobiles, which is right, and permissive for fixed stations, "
-    "which the sponsor forbids. Refusing a legal mobile exchange would be the worse failure."
+    "which the sponsor forbids. Refusing a legal mobile exchange would be the worse failure. OPEN "
+    "QUESTION 1 - THE 2027 START MAY MOVE. The draft prints 9 AM to 9 PM EDT on Saturday, June "
+    "5, 2027, 1300Z to 0100Z, which ships, and adds: 'we are considering moving the start to "
+    "10am or 11am EDT, running 12 hours'. Check kyqsoparty.org/rules before the contest."
 )
 
 party = {
@@ -173,7 +178,7 @@ party = {
     "outStateWorksHomeStationsOnly": True,
     "scoreMultipliers": {"power": {"QRP": 3, "LOW": 2, "HIGH": 1}},
     "schedule": [
-        {"start": "2026-06-06T13:00:00Z", "end": "2026-06-07T01:00:00Z"},
+        {"start": "2027-06-05T13:00:00Z", "end": "2027-06-06T01:00:00Z"},
     ],
     "counties": counties,
     "hubSpots": {
@@ -188,8 +193,7 @@ with open(OUT, "w", encoding="utf-8") as f:
     f.write("\n")
 
 print(f"kyqp.json: {len(counties)} counties, 3-letter codes")
-print("  the site says 2027 and it DOES NOT MATTER - the rules give a formula")
-print("    and year-independent times, so 2026 derives from the sponsor")
+print("  the 2027 rules are a DRAFT: the start may move to 10 or 11 AM EDT")
 print("  codes are not truncations where taken: HAR/HRL, MON/MOT, GRE/GRP/GRT/GRV/GRY")
 print("  7 bands, no 160; NO DIGITAL; points phone 1, CW 2")
 print("  POWER MULTIPLIER SHIPS: QRP x3, LOW x2, HIGH x1")

@@ -128,3 +128,17 @@ current for 2026, and Kentucky's counties have not changed since 1912.
 ## 10. Open questions
 
 **None.**
+
+## Re-verified 2026-12-30: the 2027 draft
+
+[`kyqp_rules_2027.txt`](kyqp_rules_2027.txt) is "2027 Kentucky QSO Party Rules (Draft,
+we welcome your comments!)": "Saturday, June 5, 2027: EDT: 9AM – 9PM / UTC: 13Z –
+01Z June 6", then "NOTE: we are considering moving the start to 10am or 11am EDT,
+running 12 hours".
+
+- **Window: 2027-06-05 13:00Z to 2027-06-06 01:00Z**, as printed.
+- Bands, modes, exchange, points, power multipliers, multipliers, the K4KCG bonus,
+  the 100-point log bonus and the county-line rule are unchanged.
+- New: CW, Phone and Mixed classes for mobiles, more plaques with a 50-QSO minimum,
+  and logs due June 20 rather than June 30. None of it is scored.
+- **Open question 1:** the start may move. Re-read the page in May 2027.

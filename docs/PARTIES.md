@@ -364,14 +364,13 @@ Entries are in contest-date order.
   whose DX cap actually binds: "only count 1 DX multiplier", and one is what the
   token style produces. The rules state **no contest times**, only "the third
   Saturday in May". `verified: partial`.
-- **Kentucky QSO Party** (Jun 6, 2026) — 120 counties, 12 hours, and a site
-  that **has rolled forward to 2027 without it mattering**: the rules give a
-  formula ("always 1st Saturday in June") and year-independent times (13Z–01Z),
-  so the 2026 window derives from the sponsor rather than the page headline. Its
+- **Kentucky QSO Party** (Jun 5, 2027) — 120 counties, 12 hours. **The
+  2027 rules are a draft**, and the sponsor "considering" a start an hour or two
+  later than the 9 AM EDT it prints is an open question the app shows. Its
   bonus station uses the **`perBandMode` scope this run added for South
   Carolina** — second user, fitting without adjustment. Codes are truncations
   only where the letters were free: five `Gr` counties share two letters.
-  `verified: partial`, no open questions.
+  `verified: partial`.
 - **Alabama QSO Party** (Jul 25–26, 2026) — verified against the official 2026
   rules: 2 pts CW/phone, mults once **per mode**, DX-prefix mults, DC→MD,
   county-line sitting not permitted, phone/CW only.

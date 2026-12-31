@@ -1,12 +1,9 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Kentucky QSO Party — built from the Kentucky Contest Group's own site, read
-/// verbatim 2026-07-26. See docs/research/kyqp_rules.md.
-///
-/// **The site has rolled forward to 2027 and it does not matter** — the rules
-/// give a formula and year-independent times, so the 2026 window derives from
-/// the sponsor rather than from the page's headline date.
+/// Kentucky QSO Party — built from the Kentucky Contest Group's 2027 rules, a
+/// draft on its own site, read verbatim 2026-12-30. See
+/// docs/research/kyqp_rules.md.
 final class KentuckyQSOPartyTests: XCTestCase {
 
     var kyqp: PartyDefinition!
@@ -196,15 +193,15 @@ final class KentuckyQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.outOfScopeCount, 1)
     }
 
-    /// "**UTC: 13Z – 01Z**", "always **1st Saturday in June**". The site's
-    /// headline says 2027; the formula and times are year-independent, so 2026
-    /// derives from the sponsor.
-    func testScheduleDerivesFromTheFormulaNotThePagesHeadline() throws {
+    /// "Saturday, June 5, 2027: EDT: 9AM – 9PM / UTC: 13Z – 01Z June 6". The draft
+    /// adds that the start may move an hour or two later, which is a caveat.
+    func testScheduleIsTheDraftsPrintedWindow() throws {
+        XCTAssertTrue(kyqp.caveats.contains { $0.kind == .provenance && $0.summary.contains("draft") })
         let w = try XCTUnwrap(kyqp.schedule)
         XCTAssertEqual(w.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(w[0].start, f.date(from: "2026-06-06T13:00:00Z"))
-        XCTAssertEqual(w[0].end, f.date(from: "2026-06-07T01:00:00Z"))
+        XCTAssertEqual(w[0].start, f.date(from: "2027-06-05T13:00:00Z"))
+        XCTAssertEqual(w[0].end, f.date(from: "2027-06-06T01:00:00Z"))
         XCTAssertEqual(w[0].end.timeIntervalSince(w[0].start), 12 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
@@ -219,10 +216,10 @@ final class KentuckyQSOPartyTests: XCTestCase {
         XCTAssertEqual(eastern.component(.hour, from: w[0].end), 21, "9 PM EDT")
     }
 
-    func testNotesRecordTheRolloverAndTheBonusWarning() throws {
+    func testNotesRecordTheDraftAndTheBonusWarning() throws {
         let notes = try XCTUnwrap(kyqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("ROLLED FORWARD TO 2027 AND IT DOES NOT MATTER"))
+        XCTAssertTrue(notes.contains("we are considering moving the start to 10am or 11am EDT"))
         XCTAssertTrue(notes.contains("Bonus stations may change each year"))
     }
 }

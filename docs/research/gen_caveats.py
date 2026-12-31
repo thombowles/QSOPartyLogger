@@ -107,6 +107,7 @@ KINDS = {
     "kyqp": [
         (0, "scoreAffecting", "The 100-point log-submission bonus is not applied."),
         (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
+        (2, "provenance", "The 2027 rules are a draft, and the sponsor may start an hour or two later than shown."),
     ],
     "laqp": [
         (0, "scoreAffecting", "CW and digital are one mode for the sponsor and two here, which moves the score."),

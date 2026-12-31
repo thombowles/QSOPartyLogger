@@ -1216,6 +1216,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   on: September 10, 2026", and no 2027 edition is posted, nor on 2026-12-30. The
   2027 date is the rules' "first Saturday in May", confirmed by the New England
   QSO Party's page, which prints "May 1-2, 2027" and lists 7QP on that weekend.
+- KYQP: the Kentucky Contest Group's 2027 rules, headed "(Draft, we welcome your
+  comments!)", from kyqsoparty.org/rules, read verbatim 2026-12-30
+  ([`kyqp_rules_2027.txt`](research/kyqp_rules_2027.txt)). Nothing the app scores
+  differs from the page of 2026-07-26. The start may still move to 10 or 11 AM
+  EDT. The full record is [`kyqp_rules.md`](research/kyqp_rules.md).
 - INQP: rules and county list from the Hoosier DX and Contest Club's own site,
   read verbatim 2026-07-26, still headed 2026 on 2026-12-30; the home page has the
   2027 date, "May 1-2, 2027"
