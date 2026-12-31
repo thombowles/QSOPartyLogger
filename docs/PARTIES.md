@@ -540,7 +540,7 @@ Entries are in contest-date order.
   instead of RSTs, and a county-line contact carries one number across all its
   rows.
 
-- **Arizona QSO Party** (Oct 10, 2026) — the first party whose two sides use
+- **Arizona QSO Party** (Oct 9, 2027) — the first party whose two sides use
   **different multiplier scopes**: Arizona stations count states, provinces and
   DXCC **per mode**, everyone else counts the 15 counties **per band and per
   mode** (the sponsor's own `15 × 6 × 2 = 180`). Every one of the 15
@@ -549,7 +549,7 @@ Entries are in contest-date order.
   different pages as parallel lists, so the generator verifies the pairing three
   ways. DX sends a **prefix**, so entities are distinguishable here. K7A pays a
   one-time 100-point bonus; DC is *not* folded into Maryland. `verified: partial`
-  — the published rules are still the 2025 revision under a 2026 banner.
+  — whether Arizona counts as its own state multiplier is inferred.
 
 - **Pennsylvania QSO Party** (Oct 10–11, 2026) — the first party whose
   non-county exchange is an **ARRL/RAC section**, not a state: `NTX` is valid and

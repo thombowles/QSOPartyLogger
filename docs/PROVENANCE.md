@@ -774,12 +774,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   checker reads. Per the sponsor, county-line counties are sent "in a single
   exchange", so a county-line contact carries **one** number however many rows it
   logs.
-- AZQP: rules from azqp.org/rules and the rules PDF linked there, read verbatim
-  2026-07-24. `verified: partial` — **both are still the 2025 revision** (headed
-  "2025 Arizona QSO Party", footer "Rev: 2501 6/23/2025"), so a 2026 rule change
-  would not be visible; re-check before Oct 10. The **date** is not in doubt: the
-  sponsor's site-wide banner gives "1500z Oct 10 to 0500z Oct 11, 2026 (UTC)",
-  which agrees with the rules' own formula "2nd October Saturday, 8 AM to 10 PM
+- AZQP: rules from azqp.org/rules, headed "2026 Arizona QSO Party", read verbatim
+  2026-12-30 ([`azqp_rules_2026.txt`](research/azqp_rules_2026.txt)); every scored
+  sentence is the 2025 edition's. The 2027 date is the site's banner, "1500z Oct 9
+  to 0500z Oct 10, 2027 (UTC)", which agrees with the rules' own formula "2nd
+  October Saturday, 8 AM to 10 PM
   (AZ)" — Arizona keeps MST year round, so 8 AM is 1500Z and 10 PM is 0500Z. The
   generator asserts both of the sponsor's multiplier totals, `(50 + 13 + DXCC) ×
   2` in-state and `15 × 6 × 2 = 180` out-of-state, which between them pin the

@@ -279,3 +279,13 @@ There is no spelling anomaly in the sponsor's county names.
 5. **No DC rule at all** — no alias, unlike ALQP/TnQP/COQP/IAQP/MEQP/CQP.
 6. **Rules are the 2025 revision under a 2026 banner** — `verified: partial`,
    with a late re-check wanted, like TnQP and IAQP.
+
+## Re-verified 2026-12-30: the 2026 rules, and the 2027 date
+
+[`azqp_rules_2026.txt`](azqp_rules_2026.txt): the page is headed "2026 Arizona QSO Party"
+now, with logs due "0000z October 21, 2026", and its banner reads "1500z Oct 9 to 0500z
+Oct 10, 2027 (UTC)". Compared with the 2025 text, no rule changed; even the footer is
+still "Rev: 2501 6/23/2025 1100". So the open question about a stale edition is closed,
+and the one about Arizona as its own multiplier stands alone.
+
+- **Window: 2027-10-09 15:00Z to 2027-10-10 05:00Z.**

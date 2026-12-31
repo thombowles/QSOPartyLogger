@@ -45,7 +45,7 @@ KINDS = {
         (1, "scoreAffecting", "The 500-point live-streaming bonus is not applied."),
     ],
     "azqp": [
-        (0, "ruleInference", "Arizona counting itself as a multiplier is inferred, and the rules are still the 2025 revision."),
+        (0, "ruleInference", "Arizona counting itself as a multiplier is inferred."),
     ],
     "bcqp": [
         (0, "cosmetic", "ADIF export writes “BC,<district>” in the CNTY field."),

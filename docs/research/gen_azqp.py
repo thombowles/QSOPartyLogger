@@ -14,15 +14,12 @@ script cross-checks the pairing three ways:
      by even one position would break.
 
 Sources (committed alongside this script, so the run is reproducible):
-  azqp_rules_pdf.txt      — pdftotext -layout of the rules PDF linked from
-                            azqp.org/rules, footer "Rev: 2501 6/23/2025 1100"
-  azqp_rules_page.txt     — text of https://www.azqp.org/rules, whose site-wide
-                            banner carries the 2026 date the rules body lacks
+  azqp_rules_2026.txt     — text of https://www.azqp.org/rules, fetched
+                            2026-12-30: "2026 Arizona QSO Party" under a banner
+                            with the 2027 date
+  azqp_rules_pdf.txt      — the 2025 rules PDF, read for its county list only
   azqp_counties_page.txt  — text of https://www.azqp.org/counties (county names)
-  azqp_rules.md           — full rules research; all fetched 2026-07-24
-
-NOTE the rules text is still the 2025 revision under a 2026 banner; the party
-ships verified: partial for that reason. See azqp_rules.md section 2.
+  azqp_rules.md           — full rules research
 
 Usage:  python3 gen_azqp.py        (run from docs/research/)
 """
@@ -34,7 +31,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "azqp.json")
 PDF = os.path.join(HERE, "azqp_rules_pdf.txt")
-PAGE = os.path.join(HERE, "azqp_rules_page.txt")
+PAGE = os.path.join(HERE, "azqp_rules_2026.txt")
 COUNTIES = os.path.join(HERE, "azqp_counties_page.txt")
 
 
@@ -45,6 +42,7 @@ def read(path):
 pdf_raw, page_raw, counties_raw = read(PDF), read(PAGE), read(COUNTIES)
 pdf = re.sub(r"\s+", " ", pdf_raw)
 page = re.sub(r"\s+", " ", page_raw)
+rules = page.replace("×", "x")
 
 # --- Abbreviations, from the rules' exchange sentence (both sources) ---
 def abbrs_from(text, label):
@@ -108,15 +106,15 @@ assert not any(a == n.upper().replace(" ", "")[:3] for a, n in counties.items())
 # --- The rules' own arithmetic, which pins county count, bands and modes. ---
 BANDS = ["160m", "80m", "40m", "20m", "15m", "10m"]
 MODES = 2  # "MODES: CW, Phone"
-assert "Total possible multipliers = 15 x 6 x 2 = 180" in pdf, \
+assert "Total possible multipliers = 15 x 6 x 2 = 180" in rules, \
     "the sponsor's out-of-state multiplier arithmetic changed — re-read the source"
 assert len(counties) * len(BANDS) * MODES == 180, "15 counties x 6 bands x 2 modes"
-assert "maximum of 12 contacts" in pdf, "the sponsor's own 6 bands x 2 modes check"
+assert "maximum of 12 contacts" in rules, "the sponsor's own 6 bands x 2 modes check"
 assert len(BANDS) * MODES == 12
 
 # In-state: "Total possible multipliers = (50 + 13 + DXCC) x 2" — the 50 is what
 # settles homeStateCountsViaCounty, since an AZ station can never receive "AZ".
-assert "(50 + 13 + DXCC) x 2" in pdf, \
+assert "(50 + 13 + DXCC) x 2" in rules, \
     "the sponsor's in-state multiplier arithmetic changed — see azqp_rules.md section 6"
 
 # --- The rule sentences this file encodes. ---
@@ -132,13 +130,12 @@ for quote in [
     "one-time bonus of 100 points for a QSO with K7A",
     "2nd October Saturday, 8 AM to 10 PM (AZ)",
 ]:
-    assert quote in pdf, f"rules text no longer contains: {quote!r}"
+    assert quote in rules, f"rules text no longer contains: {quote!r}"
 
-# The rules body is last year's; the 2026 date lives only in the site banner.
-assert "2025 Arizona QSO Party" in pdf and "Rev: 2501" in pdf, \
-    "the rules PDF is no longer the 2025 revision — re-verify and drop the partial marker"
-assert "1500z Oct 10 to 0500z Oct 11, 2026" in page, \
-    "the 2026 date is no longer in the rules-page banner — re-read the source"
+# The edition the rules above come from, and the banner's 2027 date.
+assert "2026 Arizona QSO Party" in page and "Rev: 2501" in page, \
+    "the rules page is a new edition - read it"
+assert "1500z Oct 9 to 0500z Oct 10, 2027" in page, "the banner's date moved"
 
 azqp = {
     "schemaVersion": 1,
@@ -196,23 +193,19 @@ azqp = {
     # "A valid contact consists of ... the two-way exchange between an Arizona
     # station (AZ) and any other station (Non-AZ or AZ)."
     "outStateWorksHomeStationsOnly": True,
-    # Site banner: "1500z Oct 10 to 0500z Oct 11, 2026 (UTC)"; the rules'
-    # formula "2nd October Saturday, 8 AM to 10 PM (AZ)" agrees — 10 Oct 2026 is
+    # Site banner: "1500z Oct 9 to 0500z Oct 10, 2027 (UTC)"; the rules'
+    # formula "2nd October Saturday, 8 AM to 10 PM (AZ)" agrees — 9 Oct 2027 is
     # the 2nd Saturday, and Arizona keeps MST (UTC-7) year round, so 8 AM =
     # 1500Z and 10 PM = 0500Z next day. 14 hours.
-    "schedule": [{"start": "2026-10-10T15:00:00Z", "end": "2026-10-11T05:00:00Z"}],
+    "schedule": [{"start": "2027-10-09T15:00:00Z", "end": "2027-10-10T05:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
-        "verified: partial — rules from azqp.org/rules and the rules PDF linked there, read "
-        "verbatim 2026-07-24. Both are the SAME document and both are still last year's: "
-        "headed '2025 Arizona QSO Party', footer 'Rev: 2501 6/23/2025 1100', log deadline "
-        "'0000z October 22, 2025'. The 2026 date comes from the sponsor's own site-wide "
-        "banner, '1500z Oct 10 to 0500z Oct 11, 2026 (UTC)', which agrees with the rules' own "
-        "formula '2nd October Saturday, 8 AM to 10 PM (AZ)': 10 October 2026 is the second "
-        "Saturday, and Arizona keeps MST (UTC-7) all year, so 8 AM is 1500Z and 10 PM is "
-        "0500Z next day - a 14-hour window. The DATE is therefore not in doubt; what is "
-        "unverified is whether any RULE changed for 2026, since the sponsor has not re-issued "
-        "the document. "
+        "verified: partial — rules from azqp.org/rules, read verbatim 2026-12-30: headed '2026 "
+        "Arizona QSO Party', log deadline '0000z October 21, 2026', and in every scored sentence "
+        "the same as the 2025 edition this was first built from. The 2027 date is the site's own "
+        "banner, '1500z Oct 9 to 0500z Oct 10, 2027 (UTC)', which agrees with the rules' formula "
+        "'2nd October Saturday, 8 AM to 10 PM (AZ)': Arizona keeps MST (UTC-7) all year, so 8 AM "
+        "is 1500Z and 10 PM is 0500Z next day - a 14-hour window. "
         "Multiplier scopes are asymmetric and BOTH sides differ: Arizona stations count "
         "states, provinces and DXCC countries ONCE PER MODE ('Total possible multipliers = "
         "(50 + 13 + DXCC) x 2'), while stations outside Arizona count the 15 Arizona counties "
@@ -238,14 +231,11 @@ azqp = {
         "ways: both sources must list the same 15 abbreviations in the same order, the names "
         "must be alphabetical, and every abbreviation must be a subsequence of its county name "
         "(CNO in COCONINO, LPZ in LAPAZ, SCZ in SANTACRUZ). "
-        "OPEN QUESTIONS (why this is partial): (1) The published rules are the 2025 revision "
-        "under a 2026 banner, so a 2026 rule change would not be visible. Re-check azqp.org in "
-        "the fortnight before 10 October 2026, and re-run gen_azqp.py, whose quoted-sentence "
-        "assertions fail loudly if the text moved. (2) Whether Arizona itself counts as a state "
+        "OPEN QUESTION (why this is partial): whether Arizona itself counts as a state "
         "multiplier for Arizona stations is not stated in words. It ships as counting, because "
         "an AZ station can never receive the token AZ and the sponsor's stated total of 50 "
         "states is otherwise unreachable - the same arithmetic that settles KSQP, COQP and "
-        "IAQP, but an inference rather than a quotation. Confirm both with the sponsor "
+        "IAQP, but an inference rather than a quotation. Confirm with the sponsor "
         "(info@azqp.org) before submitting a log."
     ),
 }

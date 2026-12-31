@@ -1,9 +1,8 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Arizona QSO Party — rules from azqp.org, read verbatim 2026-07-24. The rules
-/// text is still the 2025 revision ("Rev: 2501 6/23/2025") under a 2026 banner,
-/// which is why AZQP ships `verified: partial`. See docs/research/azqp_rules.md.
+/// Arizona QSO Party — 2026 rules from azqp.org under a 2027 banner, read
+/// verbatim 2026-12-30. See docs/research/azqp_rules.md.
 ///
 /// AZQP is the first party whose two sides use *different multiplier scopes*:
 /// per mode in-state, per band **and** mode out-of-state.
@@ -94,7 +93,7 @@ final class ArizonaQSOPartyTests: XCTestCase {
                        "county lines are logged as multiple contacts")
         XCTAssertTrue(azqp.outStateWorksHomeStationsOnly)
         XCTAssertNil(azqp.scoreMultipliers, "score is (points × mults) + bonus, nothing else")
-        XCTAssertTrue(azqp.isPartiallyVerified, "rules are still the 2025 revision")
+        XCTAssertTrue(azqp.isPartiallyVerified, "Arizona as its own multiplier is inferred")
     }
 
     /// AZQP states no DC rule at all, so DC is its own token here — unlike the
@@ -362,16 +361,16 @@ final class ArizonaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(azqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-10-10T15:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-10-11T05:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-10-09T15:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-10-10T05:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 14 * 3600,
                        "8 AM to 10 PM Arizona time, which keeps MST (UTC−7) all year")
 
-        // "2nd October Saturday": 10 October 2026 is the second Saturday.
+        // "2nd October Saturday": 9 October 2027 is the second Saturday.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 10)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 9)
 
         // Arizona has no DST, so the local anchors hold in October.
         let phoenix = try XCTUnwrap(TimeZone(identifier: "America/Phoenix"))
@@ -382,11 +381,11 @@ final class ArizonaQSOPartyTests: XCTestCase {
         XCTAssertEqual(az.component(.hour, from: windows[0].end), 22, "10 PM AZ")
     }
 
-    func testNotesRecordBothOpenQuestions() throws {
+    func testNotesRecordTheOpenQuestion() throws {
         let notes = try XCTUnwrap(azqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         let questions = try XCTUnwrap(azqp.openQuestions)
-        XCTAssertTrue(questions.contains("2025 revision"), "the stale rules document")
+        XCTAssertFalse(questions.contains("2025"), "the 2026 rules are read")
         XCTAssertTrue(questions.contains("state multiplier"), "the Arizona-via-county inference")
     }
 }
