@@ -202,9 +202,9 @@ Entries are in contest-date order.
   Missouri's 114 counties plus the independent City of St. Louis — where `STL`
   is St. Louis *City* and `SLC` is St. Louis *County*, two adjacent entities
   whose codes share all three letters in a different order. Ten bands.
-  **Five bonus rules, of which only two fit**: `WØMA` and `KØGQ` at 100 each are
-  modelled; a 40/80 m daytime +1-per-QSO bonus capped at 250 and a flat 100 for
-  submitting a Cabrillo log are not. A roving Missouri entry claims each county
+  **Four bonuses, all added to the total**: `WØMA` and `KØGQ` at 100 each, 100
+  for submitting the Cabrillo log, and a point for each daytime contact on 40 and
+  80 m, up to 250 (the last two since 2026-12-31). A roving Missouri entry claims each county
   it makes **50 contacts** from as a multiplier — **the highest threshold of the
   five parties with that rule**, five times Tennessee's and Virginia's ten.
   `verified: partial`, and one of its open questions is that rule: it names

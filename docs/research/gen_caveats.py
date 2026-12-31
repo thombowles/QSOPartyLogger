@@ -134,9 +134,7 @@ KINDS = {
     # landed, which also renumbered the open questions: the shipped set now
     # covers Missouri Expedition, which rule 3 does not name.
     "moqp": [
-        (0, "scoreAffecting", "The 40 and 80 m daytime bonus isn't included."),
-        (1, "scoreAffecting", "The 100-point electronic-submission bonus isn't included."),
-        (2, "ruleInference", "An expedition is credited for the counties it activates, which rule 3 names only mobiles and portables for."),
+        (0, "ruleInference", "An expedition is credited for the counties it activates, which rule 3 names only mobiles and portables for."),
     ],
     "msqp": [
         (0, "scoreAffecting", "Grid-square multipliers aren't included. Add them yourself."),

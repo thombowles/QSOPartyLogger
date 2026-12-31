@@ -46,7 +46,7 @@ final class CaveatRosterTests: XCTestCase {
     /// multipliers and a grid exchange this app does not have.
     private static let badges: Set<String> = [
         "cwt", "fqp", "in7qpne",
-        "moqp", "msqp", "naqpcw", "naqprtty", "naqpssb", "neqp",
+        "msqp", "naqpcw", "naqprtty", "naqpssb", "neqp",
         "paqp", "sdqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
     ]
 

@@ -303,40 +303,48 @@ final class MissouriQSOPartyTests: XCTestCase {
         XCTAssertEqual(moqp.bonuses, [
             .workStation(call: "W0MA", points: 100, scope: .once),
             .workStation(call: "K0GQ", points: 100, scope: .once),
+            .submission(points: 100),
+            .hoursOfDay(bands: [.m40, .m80], fromUTC: "1400", toUTC: "2000", points: 1, max: 250),
         ])
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W0MA", band: .m20, mode: .cw, their: "SLC"),
             qso(call: "W0MA", band: .m40, mode: .cw, their: "SLC"),
             qso(call: "K0GQ", band: .m20, mode: .phone, their: "JAC"),
         ]), party: moqp)
-        XCTAssertEqual(s.bonusPoints, 200, "'a single 100-point bonus' each, not per band")
-    }
-
-    /// **KNOWN LIMITATION 1, pinned — and it affects every entrant.** Contacts on
-    /// 40 and 80 m inside two six-hour daytime windows earn **+1 point each**, up
-    /// to **250**. That is a band predicate, a time predicate and a cap — three
-    /// things `BonusRule` has none of — and it adds to *QSO points*, so it is
-    /// multiplied by the multiplier total as well.
-    func testKnownGapThe40And80MetreDaytimeBonusIsNotApplied() throws {
-        // A 40 m QSO inside the Saturday window scores the plain CW rate.
-        let s = ScoreEngine.score(log: outLog([
+        XCTAssertEqual(s.bonusPoints - ScoreEngine.score(log: outLog([
+            qso(call: "W0A", band: .m20, mode: .cw, their: "SLC"),
             qso(call: "W0A", band: .m40, mode: .cw, their: "SLC"),
-        ]), party: moqp)
-        XCTAssertEqual(s.qsoPoints, 2, "current behaviour — the sponsor pays 3")
-
-        let notes = try XCTUnwrap(moqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(notes.contains("TO CORRECT BY HAND"))
-        XCTAssertTrue(notes.contains("BEFORE multiplying"),
-                      "the operator must be told this one compounds")
+        ]), party: moqp).bonusPoints, 200, "'a single 100-point bonus' each, not per band")
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** A flat 100 points for submitting a
-    /// Cabrillo log electronically — a bonus that is not about contacts at all,
-    /// and the only such rule in the repo.
-    func testKnownGapTheLogSubmissionBonusIsNotApplied() throws {
-        XCTAssertEqual(moqp.bonuses.count, 2, "only the two station bonuses are modelled")
-        XCTAssertTrue(try XCTUnwrap(moqp.notes).contains("KNOWN LIMITATION 2"))
+    /// Rule 7: contacts "made between the hours of 1400 UTC Saturday to 2000 UTC
+    /// Saturday and 1400 UTC Sunday to 2000 UTC Sunday on the 40 and 80 meter
+    /// bands will count as an additional point each. Up to 250-point bonus can
+    /// be **added to the total score**" — so nothing multiplies it.
+    func testDaytimeContactsOn40And80PayAPointEachAddedToTheTotal() {
+        // 2026-04-11 14:00Z, the start of a Saturday running.
+        let start = Date(timeIntervalSince1970: 1_775_916_000)
+        func at(_ hours: Double, _ call: String, _ band: Band) -> QSO {
+            var row = qso(call: call, band: band, mode: .cw, their: "SLC")
+            row.timestampUTC = start.addingTimeInterval(hours * 3600)
+            return row
+        }
+        let s = ScoreEngine.score(log: outLog([
+            at(0, "W0A", .m40), at(5.9, "W0B", .m80), at(24, "W0C", .m40),
+            at(1, "W0D", .m20), at(7, "W0E", .m40), at(12, "W0F", .m80),
+        ]), party: moqp)
+        XCTAssertEqual(s.bonusPoints, 3 + 100, "two on Saturday, one on Sunday, and the log's own 100")
+        XCTAssertEqual(s.total, s.qsoPoints * s.multiplierCount + 103)
+
+        let many = (0..<260).map { at(Double($0) / 60, "K0\($0)X", .m40) }
+        XCTAssertEqual(ScoreEngine.score(log: outLog(many), party: moqp).bonusPoints, 250 + 100)
+    }
+
+    /// "A 100 point bonus will be awarded for successfully submitting a Cabrillo
+    /// log electronically."
+    func testSubmittingTheLogPaysAHundred() {
+        XCTAssertTrue(moqp.bonuses.contains(.submission(points: 100)))
+        XCTAssertEqual(ScoreEngine.score(log: outLog([]), party: moqp).total, 0)
     }
 
     // MARK: County lines, dupes, credit
@@ -415,15 +423,12 @@ final class MissouriQSOPartyTests: XCTestCase {
         XCTAssertEqual(utc.component(.day, from: windows[0].start), 3)
     }
 
-    func testNotesRecordTheDateSourceAndBothRemainingLimitations() throws {
+    func testNotesRecordTheDateSource() throws {
         let notes = try XCTUnwrap(moqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("THE DATE IS THE SPONSOR'S, FROM ITS HOME PAGE"))
-        // Two, not three: rule 3's multiplier landed 2026-08-04.
-        for n in 1...2 {
-            XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n)")
-        }
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 3"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the last two closed 2026-12-31")
+        XCTAssertEqual(moqp.caveats.map(\.kind), [.ruleInference])
         XCTAssertTrue(notes.contains("FIFTY IS THE HIGHEST THRESHOLD OF ANY PARTY"))
         XCTAssertTrue(notes.contains("THE TRAP THIS PARTY TURNS ON IS STL versus SLC"))
         XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"),

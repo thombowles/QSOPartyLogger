@@ -160,13 +160,15 @@ assert "FT4/FT8 or similar modes that do not allow free text sending will not be
     in rules, "rule 8 changed - re-read the modes"
 assert "Any digital mode contact counts as a valid QSO for digital" in rules
 
-# The two bonuses that DO ship, and the two that do not.
+# The four bonuses, all added to the total.
 assert "valid contact with the W0MA special event station will count as a single" in rules
 assert "valid contact with special event station K0GQ will count as a single" in rules
 assert "A 100 point bonus will be awarded for successfully submitting a Cabrillo log" in rules, \
-    "the log-submission bonus changed - revisit KNOWN LIMITATION 2"
+    "the log-submission bonus changed"
 assert "on the 40 and 80 meter bands will count as an additional point each" in rules, \
-    "the 40/80 m daytime bonus changed - revisit KNOWN LIMITATION 1"
+    "the 40/80 m daytime bonus changed"
+assert ("made between the hours of 1400 UTC Saturday to 2000 UTC Saturday and 1400 UTC "
+        "Sunday to 2000 UTC Sunday") in rules
 assert "Up to 250-point bonus can be added to the total score" in rules
 
 # The sponsor's published future dates confirm the formula resumes after Easter.
@@ -241,10 +243,15 @@ moqp = {
             "countScope": "once",
         },
     },
-    # Two of the sponsor's five bonus rules fit; see notes for the other three.
     "bonuses": [
         {"type": "workStation", "call": "W0MA", "points": 100, "scope": "once"},
         {"type": "workStation", "call": "K0GQ", "points": 100, "scope": "once"},
+        # "A 100 point bonus will be awarded for successfully submitting a
+        # Cabrillo log electronically."
+        {"type": "submission", "points": 100},
+        # Rule 7, both days: the contest runs from 1400 to 0400 and 1400 to 2000.
+        {"type": "hoursOfDay", "bands": ["40m", "80m"], "fromUTC": "1400", "toUTC": "2000",
+         "points": 1, "max": 250},
     ],
     # 'the exchange "DX"', and one multiplier for any and all DX worked.
     "dxStyle": "token",
@@ -298,21 +305,13 @@ moqp = {
         "refused, and the radio bar warns while the next contact would be logged in one of "
         "them. A contact logged in either anyway earns no points and no multiplier, and the "
         "Cabrillo export leaves it out, while the ADIF export keeps it. "
-        "THE SPONSOR HAS FIVE BONUS RULES AND ONLY TWO OF THEM FIT. Modelled: WOMA and KOGQ each "
-        "pay a single 100-point bonus for at least one valid contact. NOT modelled, and both "
-        "affect your claimed score: "
-        "KNOWN LIMITATION 1 - THE 40 AND 80 METRE DAYTIME BONUS IS NOT APPLIED. 'Any valid "
-        "contacts made between the hours of 1400 UTC Saturday to 2000 UTC Saturday and 1400 UTC "
-        "Sunday to 2000 UTC Sunday on the 40 and 80 meter bands will count as an additional point "
-        "each. Up to 250-point bonus.' That is a per-QSO bonus conditioned on BAND and on a TIME "
-        "WINDOW narrower than the contest, with a CAP - three things this app's bonus rules "
-        "cannot express - and it adds to QSO POINTS rather than to the total, so it is multiplied "
-        "by your multipliers as well. EVERY ENTRANT IS AFFECTED, since 40 and 80 m in daylight "
-        "are where most of this contest happens. TO CORRECT BY HAND: count your 40 m and 80 m "
-        "QSOs made in those two six-hour windows, cap the total at 250, and add it to your QSO "
-        "points BEFORE multiplying. KNOWN LIMITATION 2 - the flat 100-point bonus for submitting "
-        "a Cabrillo log electronically is not applied either, because it is not about contacts at "
-        "all. Add 100 to your claimed score. "
+        "ALL FOUR OF THE SPONSOR'S BONUSES ARE ADDED TO THE TOTAL. WOMA and KOGQ each pay a "
+        "single 100-point bonus for at least one valid contact, and a Cabrillo log submitted "
+        "electronically pays another 100. THE 40 AND 80 METRE DAYTIME BONUS (hoursOfDay, "
+        "2026-12-31): 'Any valid contacts made between the hours of 1400 UTC Saturday to 2000 "
+        "UTC Saturday and 1400 UTC Sunday to 2000 UTC Sunday on the 40 and 80 meter bands will "
+        "count as an additional point each. Up to 250-point bonus can be added to the total "
+        "score.' Added to the total, so the multipliers do not reach it. "
         "A ROVING MISSOURI ENTRY COUNTS EACH COUNTY IT MAKES 50 CONTACTS FROM. Rule 3: 'Any "
         "mobile or portable category entry that makes 50 or more valid contacts from a county or "
         "county lines will be given the multiplier for that county or counties.' The app now "
