@@ -67,13 +67,14 @@ nothing else, and an FT8, FT4 or PSK31 contact is logged but earns nothing.
 Its rules page names no dupe rule; the app counts a station once per band,
 as the CWT it follows does, and says so in Contest Setup.
 
-Dates are the UTC start of each running; "12 h each" means two separate
-runnings of that length.
+Dates are the UTC start of each running, 2026 unless a year is given: each
+party moves to 2027 when its sponsor prints the date. "12 h each" means two
+separate runnings of that length.
 
-| Party | 2026 | Window | Multipliers |
+| Party | Dates | Window | Multipliers |
 | --- | --- | --- | --- |
-| North American QSO Party, CW | Jan 10 + Aug 1 | 12 h each | 46 NA entities |
-| North American QSO Party, SSB | Jan 17 + Aug 15 | 12 h each | 46 NA entities |
+| North American QSO Party, CW | Jan 9 + Aug 7, 2027 | 12 h each | 46 NA entities |
+| North American QSO Party, SSB | Jan 16 + Aug 21, 2027 | 12 h each | 46 NA entities |
 | North American QSO Party, RTTY | Feb 27 + Jul 17, 2027 | 12 h each | 46 NA entities |
 | Vermont QSO Party | Feb 7 | 48 h | 14 counties |
 | Minnesota QSO Party | Feb 7 | 10 h | 87 counties |

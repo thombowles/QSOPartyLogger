@@ -128,3 +128,19 @@ into existence, every entrant out-of-state to the engine, the deliberate
 non-modeling of off-time/M2/penalty arithmetic, and two windows six months
 apart. The only SSB-specific difference in the definition is
 `allowedModes: ["phone"]`, the schedule, the Cabrillo name, and the id.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+Everything above was read from the 2026 rules. The party is now built from
+[`naqp_rules_2027.txt`](naqp_rules_2027.txt) (NCJ October/November 2026,
+fetched 2026-12-22; the live file was byte-identical on 2026-12-30).
+
+- **Windows** (rule 4): 2027-01-16 18:00Z to 2027-01-17 06:00Z, and 2027-08-21 18:00Z to 2027-08-22 06:00Z.
+- **Logs due** in 5 days, not 7 (rule 16): 0600 UTC January 22 and August 27.
+- **New in rule 10:** "All exchange information must be obtained through live,
+  on-the-air contact between the two operators engaged in the QSO".
+- **New in rule 5:** a Limited Antennas Overlay, with "no awards or
+  certificates". Not offered here.
+- **Contest manager:** Dan Craig, N6MJ (was Bill Lippert, ACØW). The web form for paper logs is `naqpssb_cab3.php`.
+- Exchange, points, dupes, bands, power and multipliers are word for word the
+  2026 rules, so scoring does not change.

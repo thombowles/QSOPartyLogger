@@ -29,18 +29,17 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
    DC is its own multiplier, unaliased — and both facts are asserted so a
    future checklist revision that adds DC is noticed.
 
-5. RTTY IS BUILT FROM THE 2027 RULES, CW AND SSB FROM THE 2026 ONES. The RTTY
-   event was added 2026-12-22, when both 2026 runnings were over and NCJ had
-   published 2027. That PDF is page images; naqp_rules_2027.txt is
-   ocr_pdf.swift's reading of it, checked against the pages by eye.
+5. ALL THREE ARE BUILT FROM THE 2027 RULES (CW and SSB since 2026-12-30). That
+   PDF is page images; naqp_rules_2027.txt is ocr_pdf.swift's reading of it,
+   checked against the pages by eye.
 
-Sources (2026 set, all banked, all fetched 2026-07-27):
+Sources, all banked:
 
-  naqp_rules_2026.txt          https://www.ncjweb.com/NAQP-Rules.pdf
+  naqp_rules_2027.txt          https://www.ncjweb.com/NAQP-Rules.pdf, fetched
+                               2026-12-22, unchanged on 2026-12-30
   naqp_paper_log_form.txt      https://ncjweb.com/NAQP-Paper-Log-Form.pdf
   arrl_dxcc_current_2026.txt   http://www2.arrl.org/files/file/DXCC/DXCC_Current.pdf
-
-  naqp_rules_2027.txt          the same URL, fetched 2026-12-22
+                               (these two fetched 2026-07-27)
   cabrillo_v3_spec_2025.txt    wwrof.org, where 2027 rule 15 sends the reader
 
   See naqpcw_rules.md / naqpssb_rules.md / naqprtty_rules.md.
@@ -137,8 +136,8 @@ assert len(states) == 50 and len(set(states)) == 50, (len(states), states)
 assert "DC" not in states, "form now lists DC — reconcile with rule 11"
 assert "HI" in states and "AK" in states, "rule 3/11: Alaska and Hawaii are states"
 
-rules = read("naqp_rules_2026.txt")
-flat = re.sub(r"\s+", " ", rules)
+rules = read("naqp_rules_2027.txt")
+flat = re.sub(r"\s+", " ", rules).replace("mari- time", "maritime")   # broken across a line
 assert ("Multipliers are all 50 US states, including Alaska and Hawaii, the District "
         "of Columbia (DC), the 13" in flat)
 
@@ -232,15 +231,18 @@ assert by_abbr["ZF"] == "Cayman Is."
 assert "HI" not in by_abbr
 
 # ------------------------------------------------------------------ the rules
-assert "1800 UTC Jan 10 to 0559 UTC Jan 11" in flat
-assert "1800 UTC Aug 1 to 0559 UTC Aug 2" in flat
-assert "1800 UTC Jan 17 to 0559 UTC Jan 18" in flat
-assert "1800 UTC Aug 15 to 0559 UTC Aug 16" in flat
+assert ("CW 18:00 UTC Jan 9 to 05:59 UTC Jan 10 0600 UTC January 15 2nd full weekend January "
+        "18:00 UTC Aug 7 to 05:59 UTC Aug 8 0600 UTC August 13 1st full weekend August" in flat)
+assert ("SSB 18:00 UTC Jan 16 to 05:59 UTC Jan 17 0600 UTC Jan 22 3rd full weekend January "
+        "18:00 UTC Aug 21 to 05:59 UTC Aug 22 0600 UTC August 27 3rd full weekend August" in flat)
+assert "CW: Dave Mueller, N2NL, cwnaqpmgr@ncjweb.com" in flat
+assert "SSB: Dan Craig, N6MJ, ssbnaqpmgr@ncjweb.com" in flat
+assert "www.b4h.net/cabforms/naqpcw_cab3.php" in flat and "www.b4h.net/cabforms/naqpssb_cab3.php" in flat
 assert "The contest period ends at 05:59:59 UTC" in flat
 assert ("Exchange: Operator name and station location (state, province, or country) for "
         "North American stations; operator name only for non-North American stations." in flat)
 assert "Mode: CW only in CW parties. SSB only in phone parties." in flat
-assert "Bands: 160, 80, 40, 20, 15, and 10 meters only" in flat
+assert "Bands: 160, 80, 40, 20, 15, and 10meters only" in flat
 assert "Stations may be worked once per band." in flat
 assert "Multipliers count again on each band." in flat
 assert ("Non-North American countries, maritime mobiles, and aeronautical mobiles do not "
@@ -282,20 +284,22 @@ CAVEAT_4U1 = (
 
 def notes(mode_word, cabrillo, jan, aug, due, manager, form_url):
     return (
-        f"Rules from the sponsor's own document: 'Rules: 2026 North American QSO Party "
+        f"Rules from the sponsor's own document: 'Rules: 2027 North American QSO Party "
         f"(CW/SSB/RTTY)', NCJ (National Contest Journal), printed NCJ October/November "
-        f"2025, fetched from ncjweb.com 2026-07-27 and read verbatim - one document "
+        f"2026, fetched from ncjweb.com 2026-12-22 and unchanged 2026-12-30 - one document "
         f"governs all three NAQP modes, and this party is its {mode_word} event. NOT A "
         f"STATE QSO PARTY: NAQP is deliberately absent from the State QSO Party Challenge "
         f"approved list, appears under 'not approved' in the dashboard, and adds nothing "
-        f"to the Challenge score. TWO RUNNINGS IN 2026, both windows shipped (Article 19, "
-        f"target year only): {jan}, already past, and {aug}. The rules pin the endpoint "
+        f"to the Challenge score. TWO RUNNINGS IN 2027, both windows shipped (Article 19, "
+        f"target year only): {jan}, and {aug}. The rules pin the endpoint "
         f"exactly - 'The contest period ends at 05:59:59 UTC'. Single ops may operate at "
         f"most 10 of the 12 hours with 30-minute minimum off-times, which this app does "
         f"not track. EXCHANGE IS NAME + LOCATION AND NOTHING ELSE - no RST, no serial: "
         f"'Operator name and station location (state, province, or country) for North "
         f"American stations; operator name only for non-North American stations', one "
-        f"name for the whole contest. ONE POINT PER VALID CONTACT, one legal mode "
+        f"name for the whole contest. NEW FOR 2027: 'All exchange information must be "
+        f"obtained through live, on-the-air contact between the two operators engaged in "
+        f"the QSO.' Log what you copy, not what a prefill offers. ONE POINT PER VALID CONTACT, one legal mode "
         f"('{mode_word} only'), stations worked once per band. MULTIPLIERS COUNT AGAIN ON "
         f"EACH BAND: all 50 US states plus DC - DC IS ITS OWN MULTIPLIER, never aliased "
         f"to MD - the standard 13 Canadian provinces/territories (NL spelling), and the "
@@ -312,9 +316,10 @@ def notes(mode_word, cabrillo, jan, aug, due, manager, form_url):
         f"stations, NO final-score multipliers; QRP and Low Power are entry categories "
         f"(over 100 W is reclassified a check log). Bands 160/80/40/20/15/10 m. Cabrillo "
         f"CONTEST header {cabrillo} per the WA7BNM registry (Article 1 exception - the "
-        f"rules print no token). Logs due within 7 days ({due}) at "
+        f"rules print no token). LOGS ARE DUE WITHIN 5 DAYS, two fewer than in 2026: {due}, at "
         f"ncjweb.com/naqplogsubmit; paper logs via {form_url}. Contest manager: "
-        f"{manager}. Not modelled, deliberately: the 10-of-12-hour off-time accounting, "
+        f"{manager}. The 2027 Limited Antennas Overlay carries no awards and is not offered "
+        f"here. Not modelled, deliberately: the 10-of-12-hour off-time accounting, "
         f"M2's 10-minute band timer (rule 5C(vi)), and the sponsor-side NIL/bust penalty "
         f"arithmetic of rule 12. Nothing may follow the last marked item below: the "
         f"caveats pass (gen_caveats.py) copies each item's body from the notes, and a "
@@ -400,16 +405,16 @@ naqpcw = party(
     "NAQP-CW",
     "cw",
     [
-        {"start": "2026-01-10T18:00:00Z", "end": "2026-01-11T06:00:00Z"},
-        {"start": "2026-08-01T18:00:00Z", "end": "2026-08-02T06:00:00Z"},
+        {"start": "2027-01-09T18:00:00Z", "end": "2027-01-10T06:00:00Z"},
+        {"start": "2027-08-07T18:00:00Z", "end": "2027-08-08T06:00:00Z"},
     ],
     notes(
         "CW", "NAQP-CW",
-        "1800 UTC 10 January to 0559:59 UTC 11 January",
-        "1800 UTC 1 August to 0559:59 UTC 2 August",
-        "CW August: 0600 UTC August 9",
+        "1800 UTC 9 January to 0559:59 UTC 10 January",
+        "1800 UTC 7 August to 0559:59 UTC 8 August",
+        "0600 UTC January 15 and 0600 UTC August 13",
         "Dave Mueller, N2NL, cwnaqpmgr@ncjweb.com",
-        "b4h.net/cabforms/naqpcw_cab.php",
+        "b4h.net/cabforms/naqpcw_cab3.php",
     ),
 )
 
@@ -419,16 +424,16 @@ naqpssb = party(
     "NAQP-SSB",
     "phone",
     [
-        {"start": "2026-01-17T18:00:00Z", "end": "2026-01-18T06:00:00Z"},
-        {"start": "2026-08-15T18:00:00Z", "end": "2026-08-16T06:00:00Z"},
+        {"start": "2027-01-16T18:00:00Z", "end": "2027-01-17T06:00:00Z"},
+        {"start": "2027-08-21T18:00:00Z", "end": "2027-08-22T06:00:00Z"},
     ],
     notes(
         "SSB", "NAQP-SSB",
-        "1800 UTC 17 January to 0559:59 UTC 18 January",
-        "1800 UTC 15 August to 0559:59 UTC 16 August",
-        "SSB August: 0600 UTC August 23",
-        "Bill Lippert, AC0W, ssbnaqpmgr@ncjweb.com",
-        "b4h.net/cabforms/naqpssb_cab.php",
+        "1800 UTC 16 January to 0559:59 UTC 17 January",
+        "1800 UTC 21 August to 0559:59 UTC 22 August",
+        "0600 UTC January 22 and 0600 UTC August 27",
+        "Dan Craig, N6MJ, ssbnaqpmgr@ncjweb.com",
+        "b4h.net/cabforms/naqpssb_cab3.php",
     ),
 )
 
@@ -485,8 +490,7 @@ NOTES_RTTY = (
     "Rules from the sponsor's own document: 'Rules: 2027 North American QSO Party "
     "(CW/SSB/RTTY)', NCJ (National Contest Journal), printed NCJ October/November 2026, "
     "fetched from ncjweb.com 2026-12-22. The PDF is page images, so the banked text is a "
-    "machine reading checked against the pages. This party is its RTTY event; the CW and SSB "
-    "parties here are still built from the 2026 edition. NOT A STATE QSO PARTY: it adds "
+    "machine reading checked against the pages. This party is its RTTY event. NOT A STATE QSO PARTY: it adds "
     "nothing to the State QSO Party Challenge. TWO RUNNINGS IN 2027: 1800 UTC 27 February to "
     "0559:59 UTC 28 February, and 1800 UTC 17 July to 0559:59 UTC 18 July. EXCHANGE IS NAME + "
     "LOCATION AND NOTHING ELSE - no RST, no serial; stations outside North America send a name "
@@ -508,7 +512,7 @@ NOTES_RTTY = (
     "ncjweb.com/naqplogsubmit. Contest manager: Mark Aaker, K6UFO, rttynaqpmgr@ncjweb.com. Not "
     "modelled, deliberately: the 10-minute band timer of the two-transmitter class (rule "
     "5C(vi)) and the sponsor-side NIL/bust penalties of rule 12. verified: partial - every "
-    "rule is the sponsor's sentence but one reading, marked OPEN QUESTION below. Nothing may "
+    "rule is the sponsor's sentence but one reading, the third item below. Nothing may "
     "follow the last marked item below: the caveats pass (gen_caveats.py) copies each item's "
     f"body from the notes. KNOWN LIMITATION 1: {CAVEAT_HI} KNOWN LIMITATION 2: {CAVEAT_TWICE} "
     f"OPEN QUESTION 3: {CAVEAT_HOURS} KNOWN LIMITATION 4: {CAVEAT_LOCATION} "

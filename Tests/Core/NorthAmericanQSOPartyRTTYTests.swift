@@ -204,5 +204,10 @@ final class NorthAmericanQSOPartyRTTYTests: XCTestCase {
         for caveat in naqp.caveats {
             XCTAssertTrue(naqp.notes?.contains(caveat.detail ?? "missing") ?? false)
         }
+        // Each summary has its own item's words. Until 2026-12-30 the notes named the
+        // marker in passing, which counted as an item and shifted every detail by one.
+        XCTAssertTrue(naqp.caveats[0].detail?.hasPrefix("A DOMINICAN REPUBLIC CONTACT") ?? false)
+        XCTAssertTrue(naqp.caveats[2].detail?.hasPrefix("CONTACTS PAST A SINGLE OPERATOR'S TENTH HOUR") ?? false)
+        XCTAssertTrue(naqp.caveats[4].detail?.hasPrefix("THE CHECKLIST TOKEN") ?? false)
     }
 }

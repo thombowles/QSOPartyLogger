@@ -25,7 +25,7 @@ final class NorthAmericanQSOPartySSBTests: XCTestCase {
         nameSent: String? = "TOM", nameRcvd: String? = "BILL"
     ) -> QSO {
         seq += 60
-        // 2026-08-15 18:00Z + n minutes — inside the August window.
+        // 2026-08-15 18:00Z + n minutes — the engine does not read the date.
         return QSO(
             timestampUTC: Date(timeIntervalSince1970: 1_786_816_800 + seq),
             call: call, band: band, modeClass: mode,
@@ -58,10 +58,10 @@ final class NorthAmericanQSOPartySSBTests: XCTestCase {
         let windows = try XCTUnwrap(naqp.schedule)
         let iso = ISO8601DateFormatter()
         XCTAssertEqual(windows.count, 2)
-        XCTAssertEqual(windows[0].start, iso.date(from: "2026-01-17T18:00:00Z"))
-        XCTAssertEqual(windows[0].end, iso.date(from: "2026-01-18T06:00:00Z"))
-        XCTAssertEqual(windows[1].start, iso.date(from: "2026-08-15T18:00:00Z"))
-        XCTAssertEqual(windows[1].end, iso.date(from: "2026-08-16T06:00:00Z"))
+        XCTAssertEqual(windows[0].start, iso.date(from: "2027-01-16T18:00:00Z"))
+        XCTAssertEqual(windows[0].end, iso.date(from: "2027-01-17T06:00:00Z"))
+        XCTAssertEqual(windows[1].start, iso.date(from: "2027-08-21T18:00:00Z"))
+        XCTAssertEqual(windows[1].end, iso.date(from: "2027-08-22T06:00:00Z"))
     }
 
     /// Rule 7 the other way around: a CW or digital row in the phone party is

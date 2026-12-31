@@ -7,11 +7,11 @@ the table in the [README](../README.md#supported-parties); the sources behind
 
 Entries are in contest-date order.
 
-- **North American QSO Party, CW** (Jan 10 + Aug 1, 2026) — the first bundled
+- **North American QSO Party, CW** (Jan 9 + Aug 7, 2027) — the first bundled
   contest that is **not a State QSO Party**, and it says so: NAQP is
   deliberately absent from the SQP Challenge's approved list, shows under
   "not approved" on the dashboard, and adds nothing to the Challenge score.
-  NCJ's own 2026 rules document, one per year for all three modes; **two
+  NCJ's own 2027 rules document, one per year for all three modes; **two
   12-hour runnings** (January and August), both windows shipped. The exchange
   is **name + location with no report** — the party that forced `{NAME}`,
   `nameSent`/`nameRcvd`, and the name-gated Log button into existence — and
@@ -23,8 +23,9 @@ Entries are in contest-date order.
   Non-NA stations are `DX`: a point, never a multiplier. The 47th country is
   the caveat — the sponsor prints `HI` as both Hawaii and the Dominican
   Republic, the state wins here, and working both on one band scores one
-  multiplier where the sponsor counts two.
-- **North American QSO Party, SSB** (Jan 17 + Aug 15, 2026) — the phone event
+  multiplier where the sponsor counts two. New for 2027: logs are due in **5
+  days**, not 7, and the exchange must be copied live on the air.
+- **North American QSO Party, SSB** (Jan 16 + Aug 21, 2027) — the phone event
   of the same NCJ rules document, and byte-identical to the CW party
   everywhere the document is shared: same one-generator country list, same
   per-band multipliers, same name-and-location exchange, same non-Challenge
@@ -33,8 +34,7 @@ Entries are in contest-date order.
   the `NAQP-SSB` Cabrillo header — and the test suite asserts the identity
   rather than trusting it.
 - **North American QSO Party, RTTY** (Feb 27 + Jul 17, **2027**): the RTTY event
-  of the same NCJ document, built from the 2027 edition while CW and SSB still
-  carry 2026. Same exchange, multipliers and country list as the CW party; five
+  of the same NCJ document. Same exchange, multipliers and country list as the CW party; five
   bands, because there are "no 160 meters for the RTTY contest"; RTTY alone, so
   FT8, FT4 and PSK31 are refused; header `NAQP-RTTY`. **The first party with an
   operating-time limit**: a single operator has 10 of the 12 hours, and the app

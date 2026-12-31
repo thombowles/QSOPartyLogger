@@ -288,3 +288,19 @@ CY9 → St. Paul I., CY0 → Sable I.
    separate runnings scored separately; the app's schedule array simply
    carries both 2026 windows (Article 19: target year only), and the January
    pair being past is correct data, not a defect.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+Everything above was read from the 2026 rules. The party is now built from
+[`naqp_rules_2027.txt`](naqp_rules_2027.txt) (NCJ October/November 2026,
+fetched 2026-12-22; the live file was byte-identical on 2026-12-30).
+
+- **Windows** (rule 4): 2027-01-09 18:00Z to 2027-01-10 06:00Z, and 2027-08-07 18:00Z to 2027-08-08 06:00Z.
+- **Logs due** in 5 days, not 7 (rule 16): 0600 UTC January 15 and August 13.
+- **New in rule 10:** "All exchange information must be obtained through live,
+  on-the-air contact between the two operators engaged in the QSO".
+- **New in rule 5:** a Limited Antennas Overlay, with "no awards or
+  certificates". Not offered here.
+- **Contest manager:** Dave Mueller, N2NL, as before. The web form for paper logs is `naqpcw_cab3.php`.
+- Exchange, points, dupes, bands, power and multipliers are word for word the
+  2026 rules, so scoring does not change.

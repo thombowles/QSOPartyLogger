@@ -25,7 +25,7 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         nameSent: String? = "TOM", nameRcvd: String? = "BILL"
     ) -> QSO {
         seq += 60
-        // 2026-08-01 18:00Z + n minutes — inside the August window.
+        // 2026-08-01 18:00Z + n minutes — the engine does not read the date.
         return QSO(
             timestampUTC: Date(timeIntervalSince1970: 1_785_607_200 + seq),
             call: call, band: band, modeClass: mode,
@@ -125,10 +125,10 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         let windows = try XCTUnwrap(naqp.schedule)
         let iso = ISO8601DateFormatter()
         XCTAssertEqual(windows.count, 2)
-        XCTAssertEqual(windows[0].start, iso.date(from: "2026-01-10T18:00:00Z"))
-        XCTAssertEqual(windows[0].end, iso.date(from: "2026-01-11T06:00:00Z"))
-        XCTAssertEqual(windows[1].start, iso.date(from: "2026-08-01T18:00:00Z"))
-        XCTAssertEqual(windows[1].end, iso.date(from: "2026-08-02T06:00:00Z"))
+        XCTAssertEqual(windows[0].start, iso.date(from: "2027-01-09T18:00:00Z"))
+        XCTAssertEqual(windows[0].end, iso.date(from: "2027-01-10T06:00:00Z"))
+        XCTAssertEqual(windows[1].start, iso.date(from: "2027-08-07T18:00:00Z"))
+        XCTAssertEqual(windows[1].end, iso.date(from: "2027-08-08T06:00:00Z"))
     }
 
     // MARK: Exchange parsing
@@ -511,6 +511,6 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         let row = try XCTUnwrap(upcoming.first { $0.partyID == "naqpcw" })
         XCTAssertFalse(row.isApproved)
         XCTAssertEqual(row.dateSource, .partyDefinition)
-        XCTAssertEqual(row.nextWindow.start, ISO8601DateFormatter().date(from: "2026-08-01T18:00:00Z"))
+        XCTAssertEqual(row.nextWindow.start, ISO8601DateFormatter().date(from: "2027-01-09T18:00:00Z"))
     }
 }
