@@ -191,3 +191,12 @@ now NT." S2 accordingly still labels `MD = Maryland DC` while also listing
 6. **No bonuses, no final-score multipliers, no county lines.**
 7. Not modeled: the 500-foot rule for mobiles claiming a new county, and the
    no-cross-mode-contacts rule — both operator discipline, not scoring inputs.
+
+## Re-verified 2026-12-30: the 2027 date
+
+[`ohqp_page_2027.txt`](ohqp_page_2027.txt) is headed "Next OhQP Sat 28 Aug 2027", the
+fourth Saturday of August. Compared line by line with the July capture, one rule
+differs: "The log submittal period ends 7 days after the event ends. [New 2026]", and
+logs are Cabrillo uploads only, no paper.
+
+- **Window: 2027-08-28 16:00Z to 2027-08-29 04:00Z.**

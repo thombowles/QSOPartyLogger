@@ -1,8 +1,8 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Ohio QSO Party — rules from ohqp.org (captured 2026-07-23, re-checked
-/// 2026-07-24). See docs/research/ohqp_rules.md.
+/// Ohio QSO Party — rules from ohqp.org (read 2026-07-23 and
+/// again 2026-12-30). See docs/research/ohqp_rules.md.
 final class OhioQSOPartyTests: XCTestCase {
 
     var ohqp: PartyDefinition!
@@ -267,9 +267,9 @@ final class OhioQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(ohqp.schedule)
         XCTAssertEqual(windows.count, 1, "a single 12-hour period")
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-08-22T16:00:00Z"),
-                       "noon EDT on the fourth Saturday of August 2026")
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-08-23T04:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-08-28T16:00:00Z"),
+                       "noon EDT on the fourth Saturday of August 2027")
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-08-29T04:00:00Z"),
                        "midnight EDT")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
     }

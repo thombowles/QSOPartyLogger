@@ -79,6 +79,14 @@ assert len(dx) == 1, "exactly one DX multiplier"
 total = len(counties) + len(states) + len(provinces) + len(dx)
 assert total == 150, f"rules say 150 multipliers for Ohio stations, computed {total}"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The formula, the fourth Saturday of August, gives the same day. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "ohqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Next OhQP Sat 28 Aug 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+assert '1600Z Saturday until 0400Z Sunday' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 ohqp = {
     "schemaVersion": 1,
     "id": "ohqp",
@@ -120,14 +128,14 @@ ohqp = {
     "provinces": PROVINCE_TOKENS,
     # "The Ohio QSO Party occurs on the fourth Saturday of August ... 1200 EDT
     # [noon] to 2400 EDT [midnight] (1600Z Saturday until 0400Z Sunday)."
-    # Fourth Saturday of Aug 2026 = Aug 22.
-    "schedule": [{"start": "2026-08-22T16:00:00Z", "end": "2026-08-23T04:00:00Z"}],
+    # Fourth Saturday of Aug 2027 = Aug 28, as the page's header says.
+    "schedule": [{"start": "2027-08-28T16:00:00Z", "end": "2027-08-29T04:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "Verified against the sponsor's official rules (ohqp.org/index.php/rules/, "
-        "captured 2026-07-23, page re-checked 2026-07-24 — header reads 'Next OhQP Sat 22 "
-        "Aug 2026' and the self-spotting rule is tagged '[New 2026]', so this is the "
-        "current-year revision). Counties generated from the sponsor's official multiplier "
+        "read 2026-07-23 and again 2026-12-30, when its header reads 'Next OhQP Sat 28 "
+        "Aug 2027'). The one rule that changed between the two is the log deadline, now 7 days "
+        "after the event. Counties generated from the sponsor's official multiplier "
         "list (ohqp_mults_ohio.html), which states 'these abbreviations must be used ... "
         "this list trumps all other lists' — never hand-typed. The rules' stated 'Total of "
         "150 multipliers for Ohio Stations' is asserted by the generator (88 counties + 49 "

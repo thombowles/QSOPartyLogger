@@ -448,8 +448,8 @@ Entries are in contest-date order.
   Hawaii stations count everything **once**; all three modes legal with digital
   worth 3 points like CW. A Hawaii station may sit on a **district line** and send
   both, which is two contacts.
-- **Ohio QSO Party** (Aug 22, 2026) — verified against the current MRRC rules
-  (self-spotting is "[New 2026]"): 88 counties, mults **once per mode**, phone
+- **Ohio QSO Party** (Aug 28, 2027) — verified against the current MRRC rules
+  (logs are now due in **7 days**): 88 counties, mults **once per mode**, phone
   1 / CW 2, no digital. Only **11** Canadian provinces count, and `NT` is a
   *combined* Yukon–NWT–Nunavut multiplier, so `YT` and `NU` are rejected on
   entry the way the sponsor's official list requires. The rules' own "150
