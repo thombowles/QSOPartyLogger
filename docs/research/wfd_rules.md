@@ -310,16 +310,16 @@ follows ARRL's list and the question is recorded as OPEN QUESTION 5.
    the floor a contest with nothing to count multiplies by zero.
 4. **`scoreFactors.objectives`** carries the thirteen; the engine's factor is
    `1 + Σ om` over `ContestLog.selectedObjectives`. There is no implication
-   between objectives, so #2 does not bring #1 (KNOWN LIMITATION 4).
+   between objectives, so #2 does not bring #1 (KNOWN LIMITATION 2).
 5. **`excludedRawModes`** carries the twelve WSJT names; the engine upper-cases
    both sides, so `Echo` is stored `ECHO`. The pickers do not read a v2
    contest's excluded modes yet, so FT8 and FT4 are still offered and then
    voided by the fold.
-6. **Bands are not checked by the engine** — a row on 17 m is scored (KNOWN
-   LIMITATION 2). The band list only narrows the pickers.
-7. **Mode groups** come from `ModeClass.classify`: CW; SSB/USB/LSB/AM/FM/PH;
-   everything else digital. DMR and C4FM (sponsor: Phone) and MCW (sponsor:
-   CW) therefore fall under digital (KNOWN LIMITATION 3).
+6. **The barred bands earn nothing** (`bandCredit.contestBandsOnly`, since
+   2026-12-31): a row on 17 m is logged and exported and scores zero.
+7. **Mode groups** come from `ModeClass.classify`: CW and MCW;
+   SSB/USB/LSB/AM/FM/PH and ADIF's digital voice modes, DMR and C4FM among
+   them; everything else digital.
 8. **Cabrillo**: `contest: WFD`, `location: section`, `categoryMode: MIXED`,
    `exchangeHeader: class` and `endOfLogSpace: true` — the sponsor's
    `X-EXCHANGE: 3O` line (the entrant's own class, after `NAME:`) and
@@ -375,11 +375,9 @@ Numbered as in `wfd.json`'s notes.
    data for WFD)" and the 2027 edition does not. The mode column may read PH,
    FM or RY where the 2027 examples show DG and CW. The ADIF carries every
    required field.
-2. **LIMITATION — barred bands are scored if logged.**
-3. **LIMITATION — DMR, C4FM and MCW are filed under Digital.**
-4. **LIMITATION — objectives are claimed, never checked; #2 does not bring #1.**
-5. **OPEN — `YT`.** See §13.
-6. **LIMITATION — no bands below 160 m or above 23 cm.**
+2. **LIMITATION — objectives are claimed, never checked; #2 does not bring #1.**
+3. **OPEN — `YT`.** See §13.
+4. **LIMITATION — no bands below 160 m or above 23 cm.**
 
 ## 17. Call history and station memory (hints, not rules)
 

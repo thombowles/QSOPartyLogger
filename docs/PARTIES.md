@@ -862,10 +862,9 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   objectives are ticked in Contest Setup — the app checks none of them. The
   Cabrillo file carries the sponsor's `X-EXCHANGE:` line and its
   `END-OF-LOG: ` spelling. The default messages are `CQ WFD` and `{EXCH}`
-  (`3O NTX`). **Known limitations, each a caveat in the app:** a contact on
-  12, 17, 30 or 60 m is scored where the sponsor bars those bands; DMR, C4FM
-  and MCW are filed under Digital where the sponsor files voice under Phone
-  and MCW under CW; sections are ARRL's 85, where the sponsor's resources
+  (`3O NTX`). A contact on 12, 17, 30 or 60 m stays in the log and earns
+  nothing, DMR and C4FM count as Phone, and MCW as CW. **Known limitations,
+  each a caveat in the app:** sections are ARRL's 85, where the sponsor's resources
   page mentions a new RAC section `YT`; bands below 160 m and above 23 cm
   cannot be logged. `verified: partial`.
   **What a station sends is offered**: the class and section it gave

@@ -360,26 +360,17 @@ NOTES = (
     "column is this app's usual Cabrillo word - CW, PH, FM, RY or DG - where the 2027 examples show only DG and CW; "
     "the 2026 edition listed 'CW, PH, FM, RY, DG' as valid and the 2027 edition has no such list. The ADIF export "
     "carries all seven fields the sponsor requires, and the sponsor takes either file. "
-    "KNOWN LIMITATION 2: A CONTACT ON 12, 17, 30 OR 60 M IS SCORED IF IT IS LOGGED. "
-    f"'{Q_BANDS}' Nothing in the score voids a row on a band the contest does not run - that has never been checked "
-    "for any contest in this app - so such a contact earns its one or two points here and nothing from the sponsor. "
-    "Do not log Winter Field Day contacts on those four bands. "
-    "KNOWN LIMITATION 3: A DMR, C4FM OR MCW CONTACT IS FILED UNDER DIGITAL. "
-    f"'{Q_GROUP_MEMBERS}' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word "
-    "under Digital. A contact whose mode is logged as DMR or C4FM therefore earns two points in the Digital group "
-    "where the sponsor gives one in the Phone group, and an MCW contact counts apart from a CW contact with the same "
-    "station on the same band. Log a digital-voice contact under a Phone mode and an MCW contact as CW. "
-    "KNOWN LIMITATION 4: THE OBJECTIVES ARE YOURS TO CLAIM - THE APP CHECKS NONE OF THEM, AND ONE BRINGS ANOTHER. "
+    "KNOWN LIMITATION 2: THE OBJECTIVES ARE YOURS TO CLAIM - THE APP CHECKS NONE OF THEM, AND ONE BRINGS ANOTHER. "
     "'When you submit your log, we will ask you to select your completed objectives.' The app multiplies by the "
     "objectives claimed for the log; it does not look in the log for the ones a log could show (three contacts on six or "
     "twelve bands, more than one mode). Of 'Operate 100% on alternative power' the sponsor says "
     f"'{Q_IMPLIES}' - tick both, for OM 1 + 2; the app does not tick the second for you. "
-    "OPEN QUESTION 5: A STATION SENDING YT CANNOT BE LOGGED AS YT. The rules say 'the ARRL / RAC Section as "
+    "OPEN QUESTION 3: A STATION SENDING YT CANNOT BE LOGGED AS YT. The rules say 'the ARRL / RAC Section as "
     "designated by those organizations'. The sponsor's resources page (fetched 2026-12-07), beside its link to "
     "ARRL's section list, says 'Note new RAC section YT, valid since July 2025.' ARRL's list (fetched the same day) "
     "still prints 85 sections with Territories as TER and no YT. This app accepts ARRL's 85, MX and DX; which "
     "token the sponsor's log check wants for a Yukon station is not stated. "
-    "KNOWN LIMITATION 6: BANDS THIS APP DOES NOT KNOW CANNOT BE LOGGED. The sponsor allows every amateur band but "
+    "KNOWN LIMITATION 4: BANDS THIS APP DOES NOT KNOW CANNOT BE LOGGED. The sponsor allows every amateur band but "
     "four; this app knows sixteen bands from 160 m to 23 cm, twelve of them allowed here. A contact on 2200 m, "
     "630 m or anything above 23 cm has no band to be logged on, so 'Make three contacts on at least twelve (12) "
     "different bands' takes every one of the twelve."
@@ -388,8 +379,6 @@ assert "verified: partial" in NOTES
 MARKED = items(NOTES)
 assert [(kind, first) for kind, _, first, _ in MARKED] == [
     ("OPEN QUESTION", "THE CABRILLO FILE CARRIES LINES THE SPONSOR'S EXAMPLE DOES NOT SHOW."),
-    ("KNOWN LIMITATION", "A CONTACT ON 12, 17, 30 OR 60 M IS SCORED IF IT IS LOGGED."),
-    ("KNOWN LIMITATION", "A DMR, C4FM OR MCW CONTACT IS FILED UNDER DIGITAL."),
     ("KNOWN LIMITATION", "THE OBJECTIVES ARE YOURS TO CLAIM - THE APP CHECKS NONE OF THEM, AND ONE BRINGS ANOTHER."),
     ("OPEN QUESTION", "A STATION SENDING YT CANNOT BE LOGGED AS YT."),
     ("KNOWN LIMITATION", "BANDS THIS APP DOES NOT KNOW CANNOT BE LOGGED."),
@@ -398,8 +387,6 @@ assert [(kind, first) for kind, _, first, _ in MARKED] == [
 # kind and summary are judgement and authored; detail is the item's own body.
 CAVEAT_KINDS = [
     ("ruleInference", "The Cabrillo file carries ordinary header lines (CATEGORY, SOAPBOX) the sponsor's example does not show; the ADIF is the alternative."),
-    ("scoreAffecting", "Contacts on 12, 17, 30 or 60 m are scored here but don't count."),
-    ("scoreAffecting", "DMR, C4FM and MCW count as Digital here. DMR and C4FM should be Phone, and MCW should be CW."),
     ("cosmetic", "Objectives are claimed by hand; the app checks none. Operating 100% on alternative power earns the station-equipment objective too - claim both."),
     ("ruleInference", "Sections are ARRL's 85, where Yukon is in TER; the sponsor's resources page mentions a new RAC section YT."),
     ("cosmetic", "Contacts on 2200 m, 630 m or above 23 cm cannot be logged - the app has no such bands."),
@@ -448,6 +435,8 @@ CONTEST = {
         {"points": 2},
     ],
     "dupe": {"scope": "bandMode"},
+    # "All Amateur bands may be used except 12, 17, 30, and 60 meters."
+    "bandCredit": {"contestBandsOnly": True},
     "sideRules": {"all": {"multiplierFloor": 1}},
     "scoreFactors": {"objectives": OBJECTIVES},
     "categories": {"power": ["QRP", "LOW"]},

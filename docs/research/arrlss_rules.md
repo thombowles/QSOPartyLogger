@@ -251,7 +251,7 @@ Rules, Special Rules 3 and the Entry Categories table (v1.6):
   read — rules, page, package, tutorial, upload form (2026 bank `[9]`) — prints a
   Cabrillo `CATEGORY-OVERLAY:` token for it, and the Cabrillo specification's own
   list (CLASSIC, ROOKIE, TB-WIRES, YOUTH, NOVICE-TECH) has none. Not offered;
-  KNOWN LIMITATION 5.
+  KNOWN LIMITATION 4.
 - Shipped `categories`: operator SINGLE-OP / MULTI-OP / CHECKLOG; assisted
   NON-ASSISTED / ASSISTED; power HIGH / LOW / QRP; transmitter ONE; station
   FIXED / SCHOOL; band ALL; no overlay.

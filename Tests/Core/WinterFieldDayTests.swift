@@ -161,15 +161,20 @@ final class WinterFieldDayTests: XCTestCase {
         XCTAssertEqual(Set(Band.allCases).subtracting(contest.bands), [.m12, .m17, .m30, .m60])
     }
 
-    /// KNOWN LIMITATION 2: the score does not look at a row's band. Until it
-    /// does, the notes must say that a contact on a barred band is scored.
-    func testABarredBandRowIsVoidedOrAdmitted() throws {
-        let contest = try wfd
-        let score = ScoreEngine.score(log: log([try row("K4FUN", .m17, "CW")]), contest: contest)
-        let voided = score.validQSOs == 0 && score.total == 0
-        let admitted = (contest.notes ?? "").contains("A CONTACT ON 12, 17, 30 OR 60 M IS SCORED IF IT IS LOGGED")
-        XCTAssertNotEqual(voided, admitted, "void the row, or keep the limitation in the notes — never neither, never both")
-        XCTAssertEqual(contest.caveats.contains { $0.kind == .scoreAffecting && $0.summary.contains("12, 17, 30 or 60 m") }, admitted)
+    /// Such a contact stays in the log and earns nothing.
+    func testABarredBandEarnsNothing() throws {
+        let score = ScoreEngine.score(log: log([try row("K4FUN", .m17, "CW"), try row("K4FUN", .m20, "CW")]), contest: try wfd)
+        XCTAssertEqual([score.validQSOs, score.qsoPoints], [1, 2])
+    }
+
+    /// "CW includes CW and MCW. Phone includes SSB, AM, FM, DMR, C4FM, and all
+    /// other amateur radio voice modes."
+    func testVoiceIsPhoneAndMCWIsCWWhateverTheWord() throws {
+        let rows = [try row("K4FUN", .m2, "FM"), try row("K4FUN", .m2, "DMR", at: "2027-01-23T16:10:00Z"),
+                    try row("K4FUN", .m2, "C4FM", at: "2027-01-23T16:15:00Z"), try row("K4FUN", .m2, "CW", at: "2027-01-23T16:20:00Z"),
+                    try row("K4FUN", .m2, "MCW", at: "2027-01-23T16:25:00Z")]
+        let score = ScoreEngine.score(log: log(rows), contest: try wfd)
+        XCTAssertEqual([score.validQSOs, score.dupeCount, score.qsoPoints], [2, 3, 3])
     }
 
     /// "Modes are combined into three groups: CW, Phone, and Digital."
@@ -320,7 +325,7 @@ final class WinterFieldDayTests: XCTestCase {
     /// "Achieving this objective qualifies you for the 'Operate station
     /// equipment on alternative power' objective." — said of "Operate 100% on
     /// alternative power". The schema has no implication, so both are claimed
-    /// for OM 1 + 2; KNOWN LIMITATION 4 says so until one tick brings the other.
+    /// for OM 1 + 2; KNOWN LIMITATION 2 says so until one tick brings the other.
     func testFullAlternativePowerBringsTheEquipmentObjectiveOrSaysSo() throws {
         let contest = try wfd
         let rows = [try row("W1AW", .m20, "CW")]
@@ -435,12 +440,11 @@ final class WinterFieldDayTests: XCTestCase {
                      "Total score = (total QSO points) x (OM+1)",
                      "All Amateur bands may be used except 12, 17, 30, and 60 meters.",
                      "Spotting: You may spot yourself and others only via amateur RF.",
-                     "OPEN QUESTION 1:", "KNOWN LIMITATION 2:", "KNOWN LIMITATION 3:",
-                     "KNOWN LIMITATION 4:", "OPEN QUESTION 5:", "KNOWN LIMITATION 6:"] {
+                     "OPEN QUESTION 1:", "KNOWN LIMITATION 2:", "OPEN QUESTION 3:", "KNOWN LIMITATION 4:"] {
             XCTAssertTrue(notes.contains(text), "notes must carry: \(text)")
         }
         XCTAssertEqual(contest.caveats.map(\.kind),
-                       [.scoreAffecting, .scoreAffecting, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
+                       [.ruleInference, .ruleInference, .cosmetic, .cosmetic])
         for caveat in contest.caveats {
             let detail = try XCTUnwrap(caveat.detail)
             XCTAssertTrue(notes.contains(detail), "a caveat's detail is copied from the notes: \(caveat.summary)")
