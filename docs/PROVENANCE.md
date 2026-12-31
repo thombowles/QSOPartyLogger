@@ -789,30 +789,24 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   alphabetical, and every code a subsequence of its county name (`CNO` ⊂
   `COCONINO`, `SCZ` ⊂ `SANTACRUZ`).
 - PAQP: rules from the PA QSO Party Association's official PDF
-  (paqso.org/files/PAQSO_Rules.pdf, 13 pages, footer "Revision: 08/19/25"), plus
+  (paqso.org/files/PAQSO_Rules.pdf, 14 pages, footer "Revision: 09/20/26"), plus
   the sponsor's two official abbreviation PDFs — 67 counties and 85 ARRL/RAC
-  sections — all read verbatim 2026-07-24. Both lists are parsed from the
+  sections. The rules are banked as
+  [`paqp_rules_2026.txt`](research/paqp_rules_2026.txt) and were read in full
+  2026-12-30. Both lists are parsed from the
   committed source text by [`gen_paqp.py`](research/gen_paqp.py) with hard
   count assertions, and the rules state both counts independently (rule 10.b's
   "67 PA Counties", rule 16.a's "The 14 Canadian Sections"). `verified: partial`
-  for two reasons: the rules are still the 2025 revision, and **the 2026 bonus
-  station is unannounced**. Its value is not in doubt — the 2025 station N3XF
-  published "1796 QSO's which results in 359,200 bonus points", exactly 200 per
-  QSO — but shipping last year's call would credit a phantom bonus, so none
-  ships. The **dates** are settled: the sponsor's banner says Oct 10 & 11 2026,
-  the rules' own formula is "Always the 2nd Full Weekend in October", and their
-  EDT parentheticals (1600Z = 1200EDT, 0400Z = midnight, …) still hold in 2026.
+  because **2027's bonus station is not named yet**. Its value is not in doubt (the
+  2025 station N3XF published "1796 QSO's which results in 359,200 bonus points",
+  exactly 200 per QSO), but shipping an earlier year's call would credit a phantom
+  bonus, so none ships. The 2027 dates are the site's, "October 9 & 10, 2027"
+  ([`paqp_page_2027.txt`](research/paqp_page_2027.txt), 2026-12-30), with the 2026
+  rules' hours.
   **Known limitation:** the rules permit 630 m, 2200 m and microwave, which
   `Band` cannot express above 23 cm, so those QSOs cannot be logged; the sponsor
   itself describes typical activity as 160 m through 2 m. 33 cm and 23 cm
-  joined on 2026-12-02. **Update 2026-12-02:** the same URL now serves the 2026
-  edition (14 pages, "Revision: 09/20/26"), banked as
-  [`paqp_rules_2026.txt`](research/paqp_rules_2026.txt) and asserted by the
-  generator for rules 3.a/3.b (word for word as in 2025) and the 2026 window.
-  Nothing else in it is read into the definition yet: 5.i, the 9.j team
-  competition, and the 2026 bonus station, "the Pottstown Area Amateur Radio
-  Club (PAARC), callsign K3ZMC" (11.d). That station is recorded, not shipped,
-  and its caveat is now a scoring one.
+  joined on 2026-12-02.
 - SDQP: rules from the Prairie Dog Amateur Radio Club's current page
   (sdqsoparty.com, headed "October 10 & 11, 2026"), read verbatim 2026-07-24.
   **Provenance hazard worth knowing:** the domain serves *two* rule pages — the

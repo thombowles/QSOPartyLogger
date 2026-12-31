@@ -551,7 +551,7 @@ Entries are in contest-date order.
   one-time 100-point bonus; DC is *not* folded into Maryland. `verified: partial`
   — whether Arizona counts as its own state multiplier is inferred.
 
-- **Pennsylvania QSO Party** (Oct 10–11, 2026) — the first party whose
+- **Pennsylvania QSO Party** (Oct 9–10, 2027) — the first party whose
   non-county exchange is an **ARRL/RAC section**, not a state: `NTX` is valid and
   `TX` is not, `PA` itself is `EPA`/`WPA`, and Canada is **14 sections** where
   Ontario alone is four tokens (`GH`, `ONE`, `ONN`, `ONS`) and the territories
@@ -561,10 +561,9 @@ Entries are in contest-date order.
   transmitted. Serial-number exchange with no RST, QRP as a **×2 final-score
   multiplier**, 500 points per county a PA mobile activates with 10+ QSOs, and
   twelve valid bands, every one the app has but the WARC four (33 cm and 23 cm
-  since 2026-12-02). `verified: partial` — built from the 2025 revision, and
-  **no bonus station ships**. The 2026 rules, banked 2026-12-02, name K3ZMC.
-  It is not added, so a 2026 log scored here is short 200 points per K3ZMC QSO,
-  and the setup sheet warns of it.
+  since 2026-12-02). `verified: partial` — the **2027 bonus
+  station is not named yet**, so none is counted and the setup sheet says so. It
+  is worth 200 points a QSO, changes every year and is announced in late summer.
 
 - **South Dakota QSO Party** (Oct 10–11, 2026) — 66 counties with **mixed 3/4
   character** codes (`DAY` is the lone 3-letter one), several vowel-dropped to

@@ -216,7 +216,7 @@ KINDS = {
     # left out moves the total, as with vaqp's, so it is scoreAffecting now.
     "paqp": [
         (0, "cosmetic", "630 m, 2200 m and anything above 23 cm are legal here but cannot be logged."),
-        (1, "scoreAffecting", "The 2026 bonus station, K3ZMC (200 points a QSO), is not shipped, and the definition is built from the 2025 rules."),
+        (1, "scoreAffecting", "The 2027 bonus station (200 points a QSO) has not been named yet, so none is counted."),
     ],
     "qcqp": [
         (0, "scoreAffecting", "The mobile activation bonus can be over-credited when one station is worked on three bands."),

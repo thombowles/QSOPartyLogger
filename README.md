@@ -120,7 +120,7 @@ separate runnings of that length.
 | Maine QSO Party | Sep 25, 2027 | 24 h | 16 counties |
 | California QSO Party | Oct 3 | 30 h | 58 counties |
 | Arizona QSO Party | Oct 9, 2027 | 14 h | 15 counties |
-| Pennsylvania QSO Party | Oct 10 | 21 h | 67 counties |
+| Pennsylvania QSO Party | Oct 9, 2027 | 21 h | 67 counties |
 | South Dakota QSO Party | Oct 10 | 24 h | 66 counties |
 | New York QSO Party | Oct 17 | 12 h | 62 counties |
 | Illinois QSO Party | Oct 18 | 8 h | 102 counties |

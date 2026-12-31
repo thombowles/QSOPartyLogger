@@ -412,3 +412,18 @@ here is short 200 points for each valid K3ZMC QSO. The notes say so, and the
 caveat that carries open questions (1)–(3) is now `scoreAffecting`, so the setup
 sheet warns. Open question (1) now says what was and was not re-read, and asks
 for the rest before the 2027 running.
+
+## Re-verified 2026-12-30: the 2026 rules in full, and the 2027 date
+
+The 2026 edition ([`paqp_rules_2026.txt`](paqp_rules_2026.txt)) was compared with the 2025
+one from end to end. What differs is the dates, 5.i (no credit for a station you also
+take part from), 9.j (the team competition) and 11.d (that year's bonus station). Every
+rule the definition encodes is unchanged, and the generator asserts them against the 2026
+text now, so the open question about the edition is closed.
+
+The site ([`paqp_page_2027.txt`](paqp_page_2027.txt)): "71st PA QSO Party - October 9 & 10,
+2027". The rules are still 2026's, and give the hours.
+
+- **Windows: 2027-10-09 16:00Z to 2027-10-10 04:00Z, and 2027-10-10 13:00Z to 22:00Z.**
+- **The 2027 bonus station is not named.** K3ZMC was 2026's, announced 2026-08-17. Look
+  again from August; it is worth 200 points a QSO.

@@ -2,8 +2,8 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// Pennsylvania QSO Party — PA QSO Party Association rules PDF, `Revision:
-/// 08/19/25`, plus the sponsor's two official abbreviation PDFs, all read
-/// verbatim 2026-07-24. See docs/research/paqp_rules.md.
+/// 09/20/26`, read in full 2026-12-30, plus the sponsor's two official
+/// abbreviation PDFs. See docs/research/paqp_rules.md.
 ///
 /// PAQP is the first party whose non-county exchange is an **ARRL/RAC section**
 /// rather than a state or province, and the first to be granted multipliers
@@ -94,7 +94,7 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
         XCTAssertEqual(paqp.maxSimultaneousCounties, 4,
                        "'at least two or more adjacent counties', no stated maximum")
         XCTAssertTrue(paqp.outStateWorksHomeStationsOnly)
-        XCTAssertTrue(paqp.isPartiallyVerified, "built from the 2025 revision + no bonus station shipped")
+        XCTAssertTrue(paqp.isPartiallyVerified, "no bonus station is named for 2027 yet")
     }
 
     /// "Sequential serial number plus PA county, ARRL section, Canadian section,
@@ -294,25 +294,24 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
                        "nine does not")
     }
 
-    /// No bonus station ships. When the definition was built the 2026 station
-    /// was unannounced, and shipping the 2025 call would have credited a phantom
-    /// 200 points per QSO. The 2026 rules banked on 2026-12-02 name K3ZMC; the
-    /// band commit that banked them records it and does not add it, and the
-    /// caveat says so as a scoring warning.
+    /// The bonus station changes every year and is named late. 2027's is not
+    /// named, so none ships, and the caveat says so as a scoring warning: last
+    /// year's call would credit a phantom 200 points per QSO.
     func testNoBonusStationShipsAndTheNamedOneIsReported() throws {
         for bonus in paqp.bonuses {
             if case .workStation = bonus {
-                XCTFail("adding a bonus station is a scoring change of its own, not part of the band work")
+                XCTFail("name the edition that announces the 2027 bonus station")
             }
         }
         let notes = try XCTUnwrap(paqp.notes)
         XCTAssertTrue(notes.contains("359,200 bonus points"),
                       "the sponsor's own arithmetic for 200 points per QSO is recorded")
-        XCTAssertTrue(notes.contains("callsign K3ZMC"), "the 2026 station is named in the notes")
-        let caveat = try XCTUnwrap(paqp.caveats.first { $0.summary.contains("K3ZMC") })
+        XCTAssertTrue(notes.contains("callsign K3ZMC"), "2026's station is named in the notes")
+        let caveat = try XCTUnwrap(paqp.caveats.first { $0.summary.contains("2027 bonus station") })
         XCTAssertEqual(caveat.kind, .scoreAffecting, "a known bonus left out moves the total")
         // Working last year's call must earn nothing extra.
-        let s = ScoreEngine.score(log: outLog([qso(call: "N3XF", their: "SOM")]), party: paqp)
+        let s = ScoreEngine.score(log: outLog([qso(call: "K3ZMC", their: "MGY")]), party: paqp)
+        XCTAssertEqual(s.validQSOs, 1)
         XCTAssertEqual(s.bonusPoints, 0)
     }
 
@@ -395,39 +394,37 @@ final class PennsylvaniaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(paqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-10-10T16:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-10-11T04:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-10-11T13:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-10-11T22:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-10-09T16:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-10-10T04:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-10-10T13:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-10-10T22:00:00Z"))
 
         let total = windows.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) }
         XCTAssertEqual(total, 21 * 3600, "12 h Saturday + 9 h Sunday")
 
-        // "Always the 2nd Full Weekend in October": Oct 10 2026 is a Saturday,
+        // "Always the 2nd Full Weekend in October": Oct 9 2027 is a Saturday,
         // and the rules' EDT parentheticals hold — 1600Z is 1200 EDT.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 10)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 9)
 
         let ny = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
         XCTAssertEqual(ny.secondsFromGMT(for: windows[0].start), -4 * 3600,
-                       "still EDT in October — DST ends 1 November 2026")
+                       "still EDT in October — DST ends 7 November 2027")
         var eastern = Calendar(identifier: .gregorian)
         eastern.timeZone = ny
         XCTAssertEqual(eastern.component(.hour, from: windows[0].start), 12, "1200 EDT")
         XCTAssertEqual(eastern.component(.hour, from: windows[1].start), 9, "0900 EDT")
     }
 
-    func testNotesRecordAllThreeOpenQuestions() throws {
+    func testNotesRecordBothOpenQuestions() throws {
         let notes = try XCTUnwrap(paqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION"), "630 m / 2200 m are unloggable")
         let questions = try XCTUnwrap(paqp.openQuestions)
-        XCTAssertTrue(questions.contains("2025 revision"))
-        XCTAssertTrue(questions.contains("paqp_rules_2026.txt"), "the 2026 edition is banked")
-        XCTAssertTrue(questions.contains("before the 2027 running"))
-        XCTAssertTrue(questions.contains("THE BONUS STATION IS NOT SHIPPED"))
+        XCTAssertTrue(notes.contains("Revision: 09/20/26"), "the edition the definition rests on")
+        XCTAssertTrue(questions.contains("THE 2027 BONUS STATION IS NOT NAMED YET"))
         XCTAssertTrue(questions.contains("only PA stations"))
     }
 }

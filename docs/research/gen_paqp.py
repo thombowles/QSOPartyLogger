@@ -6,24 +6,22 @@ out of the sponsor's own abbreviation lists, and every rule below is asserted
 against the quoted text of the rules PDF.
 
 Sources (committed alongside this script, so the run is reproducible):
-  paqp_rules_2025.txt      — pdftotext -layout of https://www.paqso.org/files/PAQSO_Rules.pdf
-                             13 pages, footer "Revision: 08/19/25"; what this is built from
-  paqp_rules_2026.txt      — the same URL's 2026 edition, 14 pages, footer
-                             "Revision: 09/20/26", fetched 2026-12-02. Read here for the
-                             band rule and the 2026 window only; see the notes.
-  paqp_rules_page.txt      — text of https://www.paqso.org/pa-qso-party-rules.html,
-                             whose banner carries the 2026 dates the rules body lacks
+  paqp_rules_2026.txt      — pdftotext -layout of https://www.paqso.org/files/PAQSO_Rules.pdf,
+                             14 pages, footer "Revision: 09/20/26", fetched 2026-12-02 and
+                             read in full 2026-12-30; what this is built from
+  paqp_rules_2025.txt      — the same URL's 2025 edition, footer "Revision: 08/19/25", for
+                             the bonus station whose published total proves 200 a QSO
+  paqp_page_2027.txt       — https://www.paqso.org/pa-qso-party-rules.html, fetched
+                             2026-12-30, for the 2027 date
   paqp_counties.txt        — https://paqso.org/files/PA_QSO_County_Abbreviations.pdf
   paqp_arrl_sections.txt   — https://paqso.org/files/ARRL-Section-List.pdf
-  paqp_rules.md            — full rules research; all fetched 2026-07-24
+  paqp_rules.md            — full rules research
 
 Both abbreviation PDFs are laid out in columns, so both are parsed with
 column-aware patterns and hard count assertions (67 and 85).
 
-NOTE the definition is still built from the 2025 revision, and ships no bonus
-station; the party ships verified: partial for both. The 2026 edition has been
-re-read for bands only, and it names a 2026 bonus station this file does not
-add. See paqp_rules.md sections 2, 7 and 15.
+NOTE no bonus station ships: each year's is named late, and 2027's is not named
+yet. See paqp_rules.md.
 
 Usage:  python3 gen_paqp.py        (run from docs/research/)
 """
@@ -171,23 +169,21 @@ for quote in [
     "sends a single report with the multiple county abbreviations (CAR/LEH)",
     "Final Score: Total points times Total Multipliers + Bonus Station Points",
 ]:
-    assert quote in rules, f"rules text no longer contains: {quote!r}"
+    assert quote in rules_2026, f"rules text no longer contains: {quote!r}"
 
 # Digital was removed outright; the change log says so.
 assert "Removed digital modes" in rules, "the digital-mode removal note is gone"
 
-# The rules body is last year's; the 2026 dates live only in the site banner.
-assert "Pennsylvania QSO Party 2025 Rules" in rules and "Revision: 08/19/25" in rules, \
-    "the rules PDF is no longer the 2025 revision — re-verify and revisit the partial marker"
-assert "October 10 & 11, 2026" in page and "2nd Full Weekend in October" in page, \
-    "the 2026 dates are no longer in the rules-page banner — re-read the source"
-# The 2025 window pattern, whose times transfer to 2026 unchanged (still EDT).
-assert "1600Z (1200EDT)" in rules and "0400Z (Midnight EDT)" in rules \
-    and "1300Z (0900EDT)" in rules and "2200Z (1800EDT)" in rules, \
-    "the operating-window times changed — re-derive the 2026 schedule"
-# The 2025 bonus station is still the one named, i.e. 2026 is unannounced.
-assert "The Bonus Station(s) for the 2025 PAQSO Party is N3XF" in rules, \
-    "rule 11.d moved — check whether the 2026 bonus station is now named"
+# The edition this is built from.
+assert "Revision: 09/20/26" in rules_2026, "the 2026 rules were revised - read them again"
+# The 2025 bonus station, whose published total is quoted in the notes.
+assert "The Bonus Station(s) for the 2025 PAQSO Party is N3XF" in rules
+
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The hours are the 2026 rules', asserted above. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "paqp_page_2027.txt"), encoding="utf-8").read())
+assert '71st PA QSO Party - October 9 & 10, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 paqp = {
     "schemaVersion": 1,
@@ -259,19 +255,24 @@ paqp = {
     "outStateWorksHomeStationsOnly": True,
     # "QRP Operation Multiplier: Multiply QSO Points times 2."
     "scoreMultipliers": {"power": {"HIGH": 1, "LOW": 1, "QRP": 2}},
-    # 2026 dates from the sponsor's banner ("October 10 & 11, 2026" / "Always the
-    # 2nd Full Weekend in October"); times from rule 2.a, whose own EDT
-    # parentheticals still hold in 2026 (DST ends 1 November). 12 h + 9 h = 21 h.
+    # "71st PA QSO Party - October 9 & 10, 2027" / "Always the 2nd Full Weekend in
+    # October"; times from rule 2.a, whose own EDT parentheticals still hold (DST
+    # ends 7 November). 12 h + 9 h = 21 h.
     "schedule": [
-        {"start": "2026-10-10T16:00:00Z", "end": "2026-10-11T04:00:00Z"},
-        {"start": "2026-10-11T13:00:00Z", "end": "2026-10-11T22:00:00Z"},
+        {"start": "2027-10-09T16:00:00Z", "end": "2027-10-10T04:00:00Z"},
+        {"start": "2027-10-10T13:00:00Z", "end": "2027-10-10T22:00:00Z"},
     ],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the PA QSO Party Association's official PDF "
-        "(paqso.org/files/PAQSO_Rules.pdf, 13 pages, footer 'Revision: 08/19/25'), plus the "
+        "(paqso.org/files/PAQSO_Rules.pdf, 14 pages, footer 'Revision: 09/20/26', banked as "
+        "paqp_rules_2026.txt and read in full 2026-12-30), plus the "
         "sponsor's two official abbreviation PDFs for the 67 counties and the 85 ARRL/RAC "
-        "sections, all read verbatim 2026-07-24. "
+        "sections, read verbatim 2026-07-24. Against the 2025 edition this was first built from, the "
+        "2026 one changes the dates, the bonus station and the team competition, and adds 5.i, 'A "
+        "person may not contact for QSO credit any station from which they also participate', which "
+        "this app cannot see in a log. The 2027 date is the site's: '71st PA QSO Party - October 9 "
+        "& 10, 2027', with the 2026 rules' hours. "
         "THE EXCHANGE IS A SERIAL NUMBER PLUS A SECTION, NOT A STATE: 'Sequential serial "
         "number plus PA county, ARRL section, Canadian section, or \"DX\"'. There is no RST. "
         "Non-PA stations send their ARRL/RAC SECTION, so NTX, STX and WTX are valid and TX is "
@@ -302,38 +303,24 @@ paqp = {
         "activity as 160 m through 2 m, so this is recorded rather than fixed. Twelve bands "
         "ship: 160, 80, 40, 20, 15, 10, 6, 2, 1.25 m, 70 cm, 33 cm and 23 cm - everything the "
         "app has but the WARC bands the rules exclude; 33 cm and 23 cm joined on 2026-12-02, "
-        "once the app had them. Rules 3.a and 3.b read the same, word for word, in the 2026 "
-        "edition. "
+        "once the app had them. "
         "Cabrillo CONTEST value PA-QSO-PARTY per WA7BNM; the sponsor mandates Cabrillo 3.0 and "
         "cites the Cabrillo QSO-data spec but prints no header token. County and section lists "
         "are parsed from the sponsor's own PDFs with hard count assertions (67 and 85, both of "
         "which the rules state independently in 10.b and 16.a). "
-        "OPEN QUESTIONS (why this is partial): (1) This definition is built from the 2025 "
-        "revision ('Pennsylvania QSO Party 2025 Rules', Revision 08/19/25). The 2026 edition "
-        "(Revision 09/20/26, banked as paqp_rules_2026.txt on 2026-12-02) has been re-read only "
-        "for rules 3.a and 3.b, which it repeats word for word, and for the 2026 window, which "
-        "it confirms: 'For the year 2026: 1600Z (1200EDT) October 10 to 0400Z (Midnight EDT) "
-        "October 11, and 1300Z (0900EDT) October 11 to 2200Z (1800EDT) October 11'. Its change "
-        "log names what else is new for 2026 - the dates, the bonus station in 11.d, a 9.j "
-        "Team Competition, and 5.i, 'A person may not contact for QSO credit any station from "
-        "which they also participate.' - and none of it is read into this definition yet. "
-        "Re-verify the rest against it, and re-run gen_paqp.py, before the 2027 running. "
-        "(2) THE BONUS STATION IS NOT SHIPPED. Valid QSOs with it are worth 200 points each - "
-        "confirmed by the sponsor's own published arithmetic, the 2025 station N3XF reporting "
-        "'1796 QSO's which results in 359,200 bonus points', exactly 200 per QSO. When this "
-        "definition was built the 2026 station was unannounced, and shipping 2025's call would "
-        "have credited a phantom 200 points per QSO. The 2026 rules have since named it in "
-        "11.d, 'the Pottstown Area Amateur Radio Club (PAARC), callsign K3ZMC', in Montgomery "
-        "County (named 2026-08-17 and the club corrected 2026-09-20, per the change log). It "
-        "is not added here, so a 2026 log scored by this app is short 200 points for each "
-        "valid K3ZMC QSO. Add it as a user file (Article 21), and expect each year's station "
-        "to be named late. "
-        "(3) No rule states whether a non-PA station may work only PA stations. Rule 1.b frames "
+        "OPEN QUESTIONS (why this is partial): (1) THE 2027 BONUS STATION IS NOT NAMED YET, SO "
+        "NONE SHIPS. Valid QSOs with it are worth 200 points each - confirmed by the sponsor's own "
+        "published arithmetic, the 2025 station N3XF reporting '1796 QSO's which results in "
+        "359,200 bonus points', exactly 200 per QSO. It changes every year and is named late: "
+        "2026's, callsign K3ZMC in Montgomery County, was named on 2026-08-17, and shipping it for "
+        "2027 would credit points nobody will award. Until 2027's is added here, or as a user "
+        "file (Article 21), a log is short 200 points for each QSO with it. "
+        "(2) No rule states whether a non-PA station may work only PA stations. Rule 1.b frames "
         "the party as 'Non-Pennsylvania Amateurs try to contact as many Pennsylvania Amateurs "
         "as possible' and out-of-state multipliers are PA counties only, but neither is a "
         "prohibition. Shipped with the restriction ON, as for NJQP, IAQP and NHQP, so a stray "
-        "non-PA contact is visibly flagged NO CREDIT rather than silently scoring. Confirm all "
-        "three with the sponsor (info@paqso.org) before submitting a log."
+        "non-PA contact is visibly flagged NO CREDIT rather than silently scoring. Confirm "
+        "both with the sponsor (info@paqso.org) before submitting a log."
     ),
 }
 
