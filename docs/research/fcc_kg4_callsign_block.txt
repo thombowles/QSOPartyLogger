@@ -1,0 +1,20 @@
+# Source: https://docs.fcc.gov/public/attachments/DA-04-95A1.pdf
+# FCC, Order of Modification DA 04-95, adopted January 16, 2004, released January 22, 2004
+# (Chief, Public Safety and Critical Infrastructure Division, Wireless Telecommunications Bureau).
+# Fetched: 2026-12-31. 197218 bytes, sha256 476b2e3501e00fd92d5f9024c373b411a0d6535baaf21ad835685154e597a095,
+# text by pdftotext -layout. EXCERPT: the two passages that say which KG4 calls are Guantanamo Bay's and that a
+# KG4 call with a three-letter suffix is an ordinary one. Where to put a KG4 call: DXCCTable.isStatesideKG4.
+
+ this regard, we note that other call sign blocks have been made available to other agencies'^ and that with
+ the exception of the call sign block KG4AA-KG4ZZ, very few of these call signs have been assigned.
+ Nonetheless, once the FCC makes a call sign block available to another licensing agency, those call signs
+
+[a footnote to the first passage]
+ not available for assignment: KC4AAA-KC4AAF and KC4USA-KC4USZ.)
+   For example, the call sign block KA2AA-KA9ZZ is available to U.S. Army authorized amateur stations in Japan,
+ the call sign block KG4AA-KG4ZZ is available to U.S. Navy authorized amateur stations at Guantanamo Bay,
+ Cuba, and forty call signs having the first two letters AF, KF, OT, or WF and the letters EMA following a niuneral
+
+[from the ordering clauses]
+ station license for KC4USH, Chesapeake, Virginia, by exchanging the call sign KC4USH with the call
+ sign KG4UKV."

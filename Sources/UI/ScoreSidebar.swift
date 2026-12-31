@@ -241,7 +241,7 @@ struct ScoreSidebar: View {
                     )
                 )
                 if let hoursLimit,
-                   let hours = OperatingHours.reading(log: log, score: score, limit: hoursLimit, now: context.date) {
+                   let hours = OperatingHours.reading(log: log, limit: hoursLimit, now: context.date) {
                     Divider()
                     operatingHours(hours)
                 }

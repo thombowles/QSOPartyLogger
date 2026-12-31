@@ -60,8 +60,11 @@ extension ScoreEngine {
         // contest leaves out: such a log is a POTA log as well, and POTA runs
         // on the bands the contest does not.
         let parks = listedParks(contest)
+        // …nor one on a band this entry gets no credit for (`BandCredit`).
+        let entryBand = log.station.categoryBand
         let contestRows = inAllowedMode.filter { row in
             if let parks, !touches(row, parks: parks) || !contest.bands.contains(row.band) { return false }
+            guard contest.bandCredit.credits(row.band, bands: contest.bands, entryBand: entryBand) else { return false }
             guard let worked = workedSideID(of: row, contest: contest), workable.contains(worked),
                   contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
             else { return false }
@@ -70,12 +73,13 @@ extension ScoreEngine {
         }
         let outOfScope = Set(inAllowedMode.map(\.id)).subtracting(contestRows.map(\.id))
         // Rows past the operating-time limit are logged and exported but earn
-        // nothing (SS 1.2, WPX FAQ). Measured over every contest row, dupes
-        // included — a dupe is still time on the air.
+        // nothing (SS 1.2, WPX FAQ). Measured over every row in the log, dupes
+        // and rows that earn no credit included — each is time on the air, and
+        // off time is "a period during which no contacts are logged" (ARRL).
         var operatingTime = OperatingTime.Result.zero
         var scored = contestRows
         if let rule = contest.operatingTime, rule.applies(to: log.categoryValues) {
-            operatingTime = OperatingTime.compute(rows: contestRows, rule: rule)
+            operatingTime = OperatingTime.compute(rows: rows, rule: rule)
             scored = contestRows.filter { !operatingTime.outOfTimeRowIDs.contains($0.id) }
         }
         return Classified(
@@ -95,7 +99,7 @@ extension ScoreEngine {
         let geo = needsGeo ? CTYTable.shared?.match(callsign: row.call) : nil
         let ctx = SidePredicate.Context(
             exchange: row.rcvd.mapValues { [$0] },
-            entityCode: geo?.entity.entityCode, continent: geo?.continent,
+            entityCode: geo?.entity.entityCode, continent: geo?.continent, call: row.call,
             sets: { contest.tokenSet(id: $0) }
         )
         return contest.sides.first { $0.workedPredicate.matches(ctx) }?.id
@@ -332,7 +336,10 @@ extension ScoreEngine {
             // value is the set's canonical token (aliases fold here, not in
             // the log), or the token's group where `mapTo: "group"` (a
             // county's state).
-            guard let element = r.element, let setID = r.set, let raw = rcvd[element], owners[element] == setID,
+            // A resolver kept to a suffix has said who sent the token, so the
+            // token need not be its set's alone: a /MM's region is a number.
+            guard let element = r.element, let setID = r.set, let raw = rcvd[element],
+                  owners[element] == setID || r.onlySuffix != nil,
                   let set = contest.tokenSet(id: setID), let canonical = set.canonical(raw) else { return nil }
             return r.mapTo == "group" ? set.token(for: canonical)?.group : canonical
         case .dxccEntity:
@@ -432,14 +439,21 @@ extension ScoreEngine {
     }
 
     /// Field Day's checklist: `points × min(count, max)` per claimed bonus,
-    /// added after the multiplier and never scaled — or, for the items that
-    /// say so, with the QSO points.
+    /// added after the multiplier and never scaled — or, `asQSOPoints`, the
+    /// QSO points the same claims are worth.
     static func declaredPoints(contest: ContestDefinition, log: ContestLog, asQSOPoints: Bool) -> Int {
-        (contest.scoreFactors?.declaredBonuses ?? []).filter { $0.addsToQSOPoints == asQSOPoints }.reduce(0) { total, bonus in
-            let count = log.declaredBonuses[bonus.id] ?? 0
-            guard count > 0 else { return total }
-            return total + (bonus.perCount.map { bonus.points * min(count, $0.max) } ?? bonus.points)
+        guard let declared = contest.scoreFactors?.declaredBonuses, !declared.isEmpty else { return 0 }
+        let entryClass = entryClass(contest: contest, log: log)
+        return declared.reduce(0) { total, bonus in
+            let count = min(log.declaredBonuses[bonus.id] ?? 0, bonus.most(entryClass: entryClass))
+            return total + max(count, 0) * (asQSOPoints ? bonus.qsoPoints : bonus.points)
         }
+    }
+
+    /// The class the entrant sends ("3A"), or "" where the contest has none
+    /// or Setup has not been given one.
+    static func entryClass(contest: ContestDefinition, log: ContestLog) -> String {
+        contest.exchange.first { $0.kind == .classToken }.map { ContestEntryForm.sentValue(of: $0, log: log) } ?? ""
     }
 
     /// The party bonus rules on the model. The county-keyed cases read the

@@ -214,7 +214,8 @@ struct DXCCTable: Sendable {
         var length = min(longestPrefix, stem.count)
         while length > 0 {
             let candidate = String(stem.prefix(length))
-            if let code = prefixes[candidate], let entity = byCode[code] {
+            if let code = prefixes[candidate], let entity = byCode[code],
+               !(candidate == "KG4" && Self.isStatesideKG4(stem)) {
                 return Match(entity: entity, prefix: candidate)
             }
             length -= 1
@@ -233,6 +234,18 @@ struct DXCCTable: Sendable {
     func entity(forCallsign call: String) -> Entity? { match(callsign: call)?.entity }
 
     // MARK: Callsign shape
+
+    /// Whether a KG4 call is an ordinary United States one. Guantanamo Bay has
+    /// the block KG4AA-KG4ZZ — "available to U.S. Navy authorized amateur
+    /// stations at Guantanamo Bay" (FCC DA 04-95; the same order gives
+    /// KG4UKV to a station in Virginia) — so KG4 with one letter or three is
+    /// the FCC's. `stem` is a call's location part; a bare KG4 (W1AW/KG4) is
+    /// Guantanamo.
+    static func isStatesideKG4(_ stem: String) -> Bool {
+        guard stem.hasPrefix("KG4") else { return false }
+        let suffix = stem.dropFirst(3)
+        return !suffix.isEmpty && suffix.count != 2
+    }
 
     /// Suffixes that say how a station is operating, not where it is.
     private static let operatingSuffixes: Set<String> = [

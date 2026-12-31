@@ -130,7 +130,7 @@ struct ContestSetup: Equatable, Sendable {
     }
 
     private static func everySetupElement(of contest: ContestDefinition) -> [ExchangeElement] {
-        contest.exchange.filter { $0.kind != .rst && $0.kind != .serial && $0.kind != .callEcho }
+        contest.exchange.filter { $0.kind != .rst && $0.kind != .serial && $0.kind != .callEcho && $0.onlySuffix == nil }
     }
 
     private var setupElements: [ExchangeElement] {
@@ -604,7 +604,18 @@ struct ContestSetup: Equatable, Sendable {
     /// `ContestLog.selectedObjectives` as Save stores it, in the contest's order.
     var storedObjectives: [String] { objectiveOptions.map(\.id).filter(objectives.contains) }
 
-    var bonusOptions: [ScoreFactors.DeclaredBonus] { contest?.scoreFactors?.declaredBonuses ?? [] }
+    /// What this entry may claim: a bonus closed to the class typed above is
+    /// not offered.
+    var bonusOptions: [ScoreFactors.DeclaredBonus] {
+        (contest?.scoreFactors?.declaredBonuses ?? []).filter { $0.most(entryClass: entryClass) > 0 }
+    }
+
+    /// The class being typed ("3A"); empty until it is one.
+    private var entryClass: String {
+        guard let element = contest?.exchange.first(where: { $0.kind == .classToken }) else { return "" }
+        let typed = (sent[element.id] ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        return typed.last?.isLetter == true ? typed : ""
+    }
 
     /// How many of a bonus are claimed: 0 or 1 for a plain bonus, up to its
     /// `perCount.max` for a counted one.
@@ -613,7 +624,7 @@ struct ContestSetup: Equatable, Sendable {
     /// Claims `count` of a bonus, held to what the contest pays for.
     mutating func setBonus(_ id: String, count: Int) {
         guard let bonus = bonusOptions.first(where: { $0.id == id }) else { return }
-        let held = min(max(count, 0), Self.maxCount(bonus))
+        let held = min(max(count, 0), bonus.most(entryClass: entryClass))
         bonuses[id] = held > 0 ? held : nil
     }
 
@@ -624,7 +635,11 @@ struct ContestSetup: Equatable, Sendable {
     /// transmitters".
     static func bonusLabel(_ bonus: ScoreFactors.DeclaredBonus) -> String {
         if let per = bonus.perCount {
-            return "\(bonus.label) — \(bonus.points) points each, up to \(per.max) \(per.label)"
+            var worth = bonus.points > 0 ? ["\(bonus.points) points each"] : []
+            if bonus.qsoPoints > 0 { worth.append("\(bonus.qsoPoints) QSO point\(bonus.qsoPoints == 1 ? "" : "s") each") }
+            // A most nobody reaches is not a limit worth reading.
+            let limit = per.max < 10_000 ? ", up to \(per.max) \(per.label)" : ""
+            return "\(bonus.label) — \(worth.joined(separator: " and "))\(limit)"
         }
         return "\(bonus.label) — \(bonus.points) points"
     }

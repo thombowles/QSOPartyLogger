@@ -112,6 +112,9 @@ struct Resolver: Codable, Equatable, Sendable {
     /// Callsign suffixes for which the resolver yields nothing (CQ WW: `/MM`
     /// counts only for a zone).
     let unlessSuffix: [String]?
+    /// The reverse: suffixes the worked call must carry (a maritime mobile's
+    /// ITU region, which on any other call is a serial number).
+    let onlySuffix: [String]?
     /// `dxccEntity` with `from: receivedTokenOrCallsign` only: the ids of the
     /// enumerated sets whose token this resolver takes over when the worked
     /// callsign decides the token is a DXCC prefix — a state or province code
@@ -135,6 +138,7 @@ struct Resolver: Codable, Equatable, Sendable {
     init(kind: Kind, element: String? = nil, set: String? = nil, mapTo: String? = nil,
          from: From? = nil, list: EntityList? = nil, exclude: [Int] = [], countEntities: Bool = true,
          precision: Int? = nil, sides: [String]? = nil, unlessSuffix: [String]? = nil,
+         onlySuffix: [String]? = nil,
          callsignOverrides: [String]? = nil) {
         self.kind = kind
         self.element = element
@@ -147,12 +151,13 @@ struct Resolver: Codable, Equatable, Sendable {
         self.precision = precision
         self.sides = sides
         self.unlessSuffix = unlessSuffix
+        self.onlySuffix = onlySuffix
         self.callsignOverrides = callsignOverrides
     }
 
     private enum CodingKeys: String, CodingKey {
         case kind, element, set, mapTo, from, list, exclude, countEntities, precision, sides, unlessSuffix
-        case callsignOverrides
+        case callsignOverrides, onlySuffix
     }
 
     init(from decoder: Decoder) throws {
@@ -169,6 +174,7 @@ struct Resolver: Codable, Equatable, Sendable {
             precision: try c.decodeIfPresent(Int.self, forKey: .precision),
             sides: try c.decodeIfPresent([String].self, forKey: .sides),
             unlessSuffix: try c.decodeIfPresent([String].self, forKey: .unlessSuffix),
+            onlySuffix: try c.decodeIfPresent([String].self, forKey: .onlySuffix),
             callsignOverrides: try c.decodeIfPresent([String].self, forKey: .callsignOverrides)
         )
     }
@@ -177,10 +183,8 @@ struct Resolver: Codable, Equatable, Sendable {
     /// served, and the worked call carries none of the excluded suffixes.
     func applies(side: String, call: String) -> Bool {
         if let sides, !sides.contains(side) { return false }
-        if let unlessSuffix {
-            let upper = call.uppercased()
-            for suffix in unlessSuffix where upper.hasSuffix("/" + suffix.uppercased()) { return false }
-        }
+        if let unlessSuffix, call.hasSuffix(in: unlessSuffix) { return false }
+        if let onlySuffix, !call.hasSuffix(in: onlySuffix) { return false }
         return true
     }
 }

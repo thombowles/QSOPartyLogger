@@ -697,6 +697,12 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   the rest are the ARRL key its primary pointed at, where `cty.dat` is more
   specific (`CE0Y` → `CE0`) or shaped differently (`JD/o` → `JD1`).
 
+  **A KG4 call is Guantanamo Bay only with two letters after the 4.** The FCC
+  gives the base the block `KG4AA`-`KG4ZZ` and issues the rest itself (Order
+  DA 04-95, excerpt banked 2026-12-31 as
+  [`fcc_kg4_callsign_block.txt`](research/fcc_kg4_callsign_block.txt)); both
+  lists print a bare `KG4`, so `DXCCTable.isStatesideKG4` reads the suffix.
+
   **Resolution follows N1MM's split, which is prior art for behaviour and never
   for a rule:** the exchange field says which *location* was sent and the
   callsign says which *entity* sent it. N1MM matches the entity from the call

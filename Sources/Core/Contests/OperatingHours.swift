@@ -60,11 +60,10 @@ struct OperatingHours: Equatable, Sendable {
 
     /// Nil where the limit is not this entrant's (a multi-operator entry in a
     /// contest that limits single operators).
-    static func reading(log: ContestLog, score: ScoreEngine.ScoreBreakdown, limit: Limit, now: Date) -> OperatingHours? {
+    static func reading(log: ContestLog, limit: Limit, now: Date) -> OperatingHours? {
         guard limit.rule.applies(to: log.categoryValues) else { return nil }
-        // The rows the engine measured: every contest row, dupes included.
-        let excluded = score.invalidRowIDs.union(score.outOfScopeRowIDs)
-        return reading(rows: log.qsos.filter { !excluded.contains($0.id) }, limit: limit, now: now)
+        // The rows the engine measured: every row in the log.
+        return reading(rows: log.qsos, limit: limit, now: now)
     }
 
     static func reading(rows: [QSO], limit: Limit, now: Date) -> OperatingHours {

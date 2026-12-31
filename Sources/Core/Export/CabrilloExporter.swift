@@ -227,11 +227,14 @@ enum CabrilloExporter {
 
     static func cabrilloMode(_ rawMode: String) -> String {
         switch rawMode.uppercased() {
-        case "CW": "CW"
-        case "SSB", "USB", "LSB", "AM": "PH"
         case "FM": "FM"
         case "RTTY": "RY"
-        default: "DG"
+        default:
+            switch ModeClass.classify(rawMode: rawMode) {
+            case .cw: "CW"
+            case .phone: "PH"
+            case .digital: "DG"
+            }
         }
     }
 

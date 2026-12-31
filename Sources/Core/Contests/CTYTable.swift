@@ -131,7 +131,8 @@ struct CTYTable: Sendable {
         if let rule = exact[part] { return make(rule, exact: true) }
         var length = min(part.count, longestPrefix)
         while length > 0 {
-            if let rule = prefixes[String(part.prefix(length))] { return make(rule, exact: false) }
+            let prefix = String(part.prefix(length))
+            if let rule = prefixes[prefix], !(prefix == "KG4" && DXCCTable.isStatesideKG4(part)) { return make(rule, exact: false) }
             length -= 1
         }
         return nil

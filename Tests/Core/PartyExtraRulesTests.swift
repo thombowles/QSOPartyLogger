@@ -109,7 +109,7 @@ final class PartyExtraRulesTests: XCTestCase {
     // MARK: Declared
 
     func testADeclaredItemPaysAsABonusOrAsQSOPoints() throws {
-        let p = try party(#""declaredBonuses":[{"id":"stream","label":"Live streaming","points":500},{"id":"sat","label":"Satellite contacts","points":4,"perCount":{"label":"contacts","max":999},"addsToQSOPoints":true}],"#)
+        let p = try party(#""declaredBonuses":[{"id":"stream","label":"Live streaming","points":500},{"id":"sat","label":"Satellite contacts","points":0,"perCount":{"label":"contacts","max":999},"qsoPoints":4}],"#)
         XCTAssertEqual(PartyLowering.lowered(p).scoreFactors?.declaredBonuses.map(\.id), ["stream", "sat"])
         let s = score(p, [qso("W0A")]) { $0.declaredBonuses = ["stream": 1, "sat": 3] }
         XCTAssertEqual([s.qsoPoints, s.bonusPoints, s.total], [13, 500, 513])

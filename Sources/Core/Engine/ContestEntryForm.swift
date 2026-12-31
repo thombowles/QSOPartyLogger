@@ -29,6 +29,8 @@ struct ContestEntryForm: Sendable {
         /// stations send and W/VE stations do not) is asked for only when the
         /// station in the call field is on one of them.
         let sentBy: Set<String>
+        /// The call suffixes it is asked of; nil = every call.
+        var onlySuffix: [String]? = nil
     }
 
     let contest: ContestDefinition
@@ -52,7 +54,7 @@ struct ContestEntryForm: Sendable {
         let all = contest.receivedElements(for: side).map { e in
             Field(id: e.id, kind: e.kind, label: e.label, shortLabel: e.shortLabel ?? e.label,
                   columns: Self.columns(for: e), required: e.required,
-                  sentBy: Set(e.sentBy.keys).intersection(workable))
+                  sentBy: Set(e.sentBy.keys).intersection(workable), onlySuffix: e.onlySuffix)
         }
         self.all = all
         rst = all.first { $0.kind == .rst }
@@ -102,6 +104,10 @@ struct ContestEntryForm: Sendable {
         guard let workedSide else { return true }
         return field.sentBy.contains(workedSide)
     }
+
+    /// Whether the row draws `field` for this call: always, but for one only
+    /// stations with a certain suffix send.
+    func shows(_ field: Field, call: String) -> Bool { field.onlySuffix.map(call.hasSuffix(in:)) ?? true }
 
     /// Where Space stops after the call, as element ids in spec order: the
     /// required fields the worked side sends. The reports are skipped — they
@@ -226,8 +232,9 @@ struct ContestEntryForm: Sendable {
     /// The elements this side sends that are set once in Contest Setup:
     /// everything but the report, the number and the echoed call.
     static func setupElements(contest: ContestDefinition, side: String) -> [ExchangeElement] {
-        contest.sentElements(for: contest.resolvedSideID(side)).filter {
-            $0.kind != .rst && $0.kind != .serial && $0.kind != .callEcho
+        let side = contest.resolvedSideID(side)
+        return contest.sentElements(for: side).filter {
+            $0.kind != .rst && !$0.isSerial(for: side) && $0.kind != .callEcho && $0.onlySuffix == nil
         }
     }
 
@@ -255,6 +262,13 @@ struct ContestEntryForm: Sendable {
     func sent(log: ContestLog, rst: String, serial: Int?) -> [String: String] {
         var sent: [String: String] = [:]
         for element in contest.sentElements(for: side) {
+            if element.kind != .serial, element.isSerial(for: side) {
+                // In the element's own column, and as the row's number, which
+                // is where the next one is counted from.
+                sent[element.id] = serial.map(String.init) ?? ""
+                sent[ExchangeElementID.serial] = sent[element.id]
+                continue
+            }
             switch element.kind {
             case .rst: sent[element.id] = rst
             case .serial: sent[element.id] = serial.map(String.init) ?? ""
@@ -266,7 +280,7 @@ struct ContestEntryForm: Sendable {
     }
 
     /// Whether this side sends a QSO number.
-    var sendsSerial: Bool { contest.sentElements(for: side).contains { $0.kind == .serial } }
+    var sendsSerial: Bool { contest.sentElements(for: side).contains { $0.isSerial(for: side) } }
 
     /// Checks a value typed into Contest Setup for a sent element: a token
     /// must come from the sets *this* side sends (a W/VE entrant in ARRL DX
@@ -302,6 +316,7 @@ struct ContestEntryForm: Sendable {
     /// have macros of their own.
     func exchangeMacro(log: ContestLog) -> String {
         contest.sentElements(for: side).compactMap { element -> String? in
+            if element.isSerial(for: side) || element.onlySuffix != nil { return nil }
             switch element.kind {
             case .rst, .serial, .name: return nil
             case .callEcho: return log.station.callsign.trimmingCharacters(in: .whitespaces).uppercased()
@@ -318,8 +333,8 @@ struct ContestEntryForm: Sendable {
     /// {EXCH}` in Sweepstakes, `{EXCH}` on Field Day.
     var sentTemplate: String {
         var tokens: [MacroToken] = []
-        for element in contest.sentElements(for: side) {
-            let token: MacroToken = switch element.kind {
+        for element in contest.sentElements(for: side) where element.onlySuffix == nil {
+            let token: MacroToken = switch element.isSerial(for: side) ? .serial : element.kind {
             case .rst: .rst
             case .serial: .serial
             case .name: .name
@@ -342,7 +357,7 @@ struct ContestEntryForm: Sendable {
         let needsGeo = contest.sides.contains { $0.predicate.kind == .dxccIn || $0.predicate.kind == .continentIn }
         let geo = needsGeo && !call.isEmpty ? CTYTable.shared?.match(callsign: call) : nil
         let context = SidePredicate.Context(
-            exchange: sentExchange, entityCode: geo?.entity.entityCode, continent: geo?.continent,
+            exchange: sentExchange, entityCode: geo?.entity.entityCode, continent: geo?.continent, call: call,
             sets: { contest.tokenSet(id: $0) })
         return contest.sides.first { $0.predicate.matches(context) }?.id
     }

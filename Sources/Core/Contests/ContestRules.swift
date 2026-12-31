@@ -175,6 +175,41 @@ struct OperatingTimeRule: Codable, Equatable, Sendable {
     }
 }
 
+/// Which bands earn credit, where a contest says more than a list. Such a
+/// contact stays in the log and in the Cabrillo file, and scores nothing.
+struct BandCredit: Codable, Equatable, Sendable {
+    /// A contact on a band outside the contest's list earns nothing (Field
+    /// Day: "No Field Day activity is permitted on the 60-, 30-, 17- or
+    /// 12-Meter HF Bands").
+    let contestBandsOnly: Bool
+    /// A single-band entry (`CATEGORY-BAND`) scores that band alone (ARRL DX:
+    /// "Only contacts from the band of entry are counted towards the final
+    /// score").
+    let entryBandOnly: Bool
+
+    static let all = BandCredit()
+
+    init(contestBandsOnly: Bool = false, entryBandOnly: Bool = false) {
+        self.contestBandsOnly = contestBandsOnly
+        self.entryBandOnly = entryBandOnly
+    }
+
+    private enum CodingKeys: String, CodingKey { case contestBandsOnly, entryBandOnly }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(contestBandsOnly: try c.decodeIfPresent(Bool.self, forKey: .contestBandsOnly) ?? false,
+                  entryBandOnly: try c.decodeIfPresent(Bool.self, forKey: .entryBandOnly) ?? false)
+    }
+
+    func credits(_ band: Band, bands: [Band], entryBand: String?) -> Bool {
+        if contestBandsOnly, !bands.contains(band) { return false }
+        guard entryBandOnly, let entry = entryBand?.trimmingCharacters(in: .whitespaces).uppercased(),
+              !entry.isEmpty, entry != "ALL" else { return true }
+        return band.rawValue.uppercased() == entry
+    }
+}
+
 /// The Cabrillo category values a contest admits per axis; nil = the full enum.
 struct Categories: Codable, Equatable, Sendable {
     let `operator`: [String]?
@@ -336,33 +371,61 @@ struct ScoreFactors: Codable, Equatable, Sendable {
         struct PerCount: Codable, Equatable, Sendable {
             let label: String
             let max: Int
+            /// Entry class letter → a lower most for that class (Field Day:
+            /// a Class B station has two operators at most).
+            let maxByClass: [String: Int]?
+            /// No more than the transmitters the class states: 3A claims
+            /// emergency power for three.
+            let heldToTransmitters: Bool?
+
+            init(label: String, max: Int, maxByClass: [String: Int]? = nil, heldToTransmitters: Bool? = nil) {
+                self.label = label
+                self.max = max
+                self.maxByClass = maxByClass
+                self.heldToTransmitters = heldToTransmitters
+            }
         }
         let id: String
         let label: String
         let points: Int
         /// Field Day's "100 per transmitter, up to 20": points × count ≤ max.
         let perCount: PerCount?
-        /// Counted with the QSO points, before the multipliers, rather than
-        /// added to the finished score: contacts that earn points but cannot
-        /// be in this log as what they are. Default false.
-        let addsToQSOPoints: Bool
+        /// QSO points each is worth as well, counted before the multipliers:
+        /// contacts that earn points and cannot be in this log as what they
+        /// are (Field Day's GOTA station, on its own callsign). Default 0.
+        let qsoPoints: Int
+        /// Entry class letters that may claim it; nil = every class.
+        let classes: [String]?
 
-        init(id: String, label: String, points: Int, perCount: PerCount? = nil, addsToQSOPoints: Bool = false) {
+        init(id: String, label: String, points: Int, perCount: PerCount? = nil, qsoPoints: Int = 0, classes: [String]? = nil) {
             self.id = id
             self.label = label
             self.points = points
             self.perCount = perCount
-            self.addsToQSOPoints = addsToQSOPoints
+            self.qsoPoints = qsoPoints
+            self.classes = classes
         }
 
-        private enum CodingKeys: String, CodingKey { case id, label, points, perCount, addsToQSOPoints }
+        private enum CodingKeys: String, CodingKey { case id, label, points, perCount, qsoPoints, classes }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             self.init(id: try c.decode(String.self, forKey: .id), label: try c.decode(String.self, forKey: .label),
                       points: try c.decode(Int.self, forKey: .points),
                       perCount: try c.decodeIfPresent(PerCount.self, forKey: .perCount),
-                      addsToQSOPoints: try c.decodeIfPresent(Bool.self, forKey: .addsToQSOPoints) ?? false)
+                      qsoPoints: try c.decodeIfPresent(Int.self, forKey: .qsoPoints) ?? 0,
+                      classes: try c.decodeIfPresent([String].self, forKey: .classes))
+        }
+
+        /// The most an entry of `entryClass` ("3A") may claim; 0 where its
+        /// class may not claim it at all. Nothing is held back while no
+        /// class has been given.
+        func most(entryClass: String) -> Int {
+            let most = perCount?.max ?? 1
+            guard let letter = entryClass.last.map({ String($0).uppercased() }) else { return most }
+            if let classes, !classes.contains(letter) { return 0 }
+            let transmitters = perCount?.heldToTransmitters == true ? Int(entryClass.prefix { $0.isNumber }) : nil
+            return min(most, perCount?.maxByClass?[letter] ?? most, transmitters ?? most)
         }
     }
 

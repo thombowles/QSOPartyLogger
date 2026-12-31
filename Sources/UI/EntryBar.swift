@@ -278,7 +278,7 @@ struct EntryBar: View {
         if let serial = row.serial {
             contestField(serial, label: row.serialRcvdLabel, text: $entry.serialRcvd)
         }
-        ForEach(row.fields) { element in
+        ForEach(row.fields.filter { form?.shows($0, call: entry.callNormalized) ?? true }) { element in
             contestField(element, label: element.label, text: Binding(
                 get: { entry.elementValue(element.id) },
                 set: { entry.setElementValue($0, for: element.id) }

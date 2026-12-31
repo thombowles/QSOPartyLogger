@@ -119,10 +119,10 @@ final class OperatingHoursTests: XCTestCase {
         }
         let score = ScoreEngine.score(log: log, party: naqp)
         let later = opening.addingTimeInterval(400 * 3600)
-        let h = try XCTUnwrap(OperatingHours.reading(log: log, score: score, limit: limit, now: later))
-        XCTAssertEqual(h.usedMinutes, 20, "the FT8 row is not a contest row")
+        let h = try XCTUnwrap(OperatingHours.reading(log: log, limit: limit, now: later))
+        XCTAssertEqual(h.usedMinutes, 40, "the FT8 row earns nothing and is still time on the air")
         XCTAssertEqual(h.usedMinutes, score.operatedMinutes)
         log.station.categoryOperator = .multiOp
-        XCTAssertNil(OperatingHours.reading(log: log, score: score, limit: limit, now: later))
+        XCTAssertNil(OperatingHours.reading(log: log, limit: limit, now: later))
     }
 }

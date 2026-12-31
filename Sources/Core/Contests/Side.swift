@@ -33,13 +33,27 @@ struct SidePredicate: Codable, Equatable, Sendable {
     let set: String?
     let codes: [Int]?
     let continents: [String]?
+    /// Calls that go by their suffix instead of their prefix.
+    let mobiles: Mobiles?
 
-    init(kind: Kind, element: String? = nil, set: String? = nil, codes: [Int]? = nil, continents: [String]? = nil) {
+    /// A call ending in one of `suffixes` is on this side only when it sends a
+    /// token of one of `sets`. ARRL: a maritime mobile, and an aeronautical
+    /// mobile outside the US and Canada, sends its ITU region and is a DX
+    /// station whatever its call; over land it sends its section.
+    struct Mobiles: Codable, Equatable, Sendable {
+        let suffixes: [String]
+        let element: String
+        let sets: [String]
+    }
+
+    init(kind: Kind, element: String? = nil, set: String? = nil, codes: [Int]? = nil, continents: [String]? = nil,
+         mobiles: Mobiles? = nil) {
         self.kind = kind
         self.element = element
         self.set = set
         self.codes = codes
         self.continents = continents
+        self.mobiles = mobiles
     }
 
     static let always = SidePredicate(kind: .always)
@@ -51,10 +65,15 @@ struct SidePredicate: Codable, Equatable, Sendable {
         let exchange: [String: [String]]
         let entityCode: Int?
         let continent: String?
+        var call = ""
         let sets: (String) -> TokenSet?
     }
 
     func matches(_ ctx: Context) -> Bool {
+        if let mobiles, ctx.call.hasSuffix(in: mobiles.suffixes) {
+            let sent = ctx.exchange[mobiles.element] ?? []
+            guard mobiles.sets.contains(where: { id in sent.contains { ctx.sets(id)?.accepts($0) ?? false } }) else { return false }
+        }
         switch kind {
         case .always:
             return true
@@ -68,5 +87,13 @@ struct SidePredicate: Codable, Equatable, Sendable {
             guard let continent = ctx.continent else { return false }
             return (continents ?? []).contains(continent)
         }
+    }
+}
+
+extension String {
+    /// Whether this callsign ends `/` and one of `suffixes`, in any case.
+    func hasSuffix(in suffixes: [String]) -> Bool {
+        let call = trimmingCharacters(in: .whitespaces).uppercased()
+        return suffixes.contains { call.hasSuffix("/" + $0.uppercased()) }
     }
 }

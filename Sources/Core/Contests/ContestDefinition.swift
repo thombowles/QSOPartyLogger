@@ -52,6 +52,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     let bonuses: [BonusRule]
     let scoreFactors: ScoreFactors?
     let operatingTime: OperatingTimeRule?
+    let bandCredit: BandCredit
     let categories: Categories
     let cabrillo: CabrilloSpec
     let sources: ContestSources
@@ -92,7 +93,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
          bands: [Band], modeClasses: [ModeClass], allowedRawModes: [String]? = nil, excludedRawModes: [String] = [], tokenSets: [TokenSet] = [],
          sides: [Side], exchange: [ExchangeElement], multipliers: [MultiplierClass], points: [PointRule],
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
-         bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil,
+         bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil, bandCredit: BandCredit = .all,
          categories: Categories = .all, cabrillo: CabrilloSpec, sources: ContestSources = .none,
          potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false,
          eventStation: Bool = false, entryRow: EntryRowTraits = .none,
@@ -121,6 +122,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.bonuses = bonuses
         self.scoreFactors = scoreFactors
         self.operatingTime = operatingTime
+        self.bandCredit = bandCredit
         self.categories = categories
         self.cabrillo = cabrillo
         self.sources = sources
@@ -135,7 +137,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, weeklySessions, bands, modeClasses, allowedRawModes, excludedRawModes
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
-        case operatingTime, categories, cabrillo, sources
+        case operatingTime, bandCredit, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
         case eventStation, entryRow, parks
     }
@@ -167,6 +169,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             bonuses: try c.decodeIfPresent([BonusRule].self, forKey: .bonuses) ?? [],
             scoreFactors: try c.decodeIfPresent(ScoreFactors.self, forKey: .scoreFactors),
             operatingTime: try c.decodeIfPresent(OperatingTimeRule.self, forKey: .operatingTime),
+            bandCredit: try c.decodeIfPresent(BandCredit.self, forKey: .bandCredit) ?? .all,
             categories: try c.decodeIfPresent(Categories.self, forKey: .categories) ?? .all,
             cabrillo: try c.decode(CabrilloSpec.self, forKey: .cabrillo),
             sources: try c.decodeIfPresent(ContestSources.self, forKey: .sources) ?? .none,

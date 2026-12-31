@@ -128,7 +128,8 @@ struct ContestScoreboard: Equatable, Sendable {
             section(cls, contest: contest, side: side, score: score,
                     granted: Set(granted.filter { $0.classID == cls.id }.map(\.value)), bundle: bundle)
         }
-        let (factors, declared) = lines(log: log, factors: contest.scoreFactors)
+        let (factors, declared) = lines(log: log, factors: contest.scoreFactors,
+                                        entryClass: ScoreEngine.entryClass(contest: contest, log: log))
         let bonuses = earnedLines(contest: contest, score: score) + declared
         return ContestScoreboard(
             contestID: contest.id, modeClasses: contest.modeClasses,
@@ -211,7 +212,7 @@ struct ContestScoreboard: Equatable, Sendable {
 
     /// The factor and bonus lines a log's `scoreFactors` produce, read the
     /// way `ScoreEngine.categoryFactor` and `declaredPoints` read them.
-    private static func lines(log: ContestLog, factors f: ScoreFactors?) -> (factors: [Line], bonuses: [Line]) {
+    private static func lines(log: ContestLog, factors f: ScoreFactors?, entryClass: String) -> (factors: [Line], bonuses: [Line]) {
         guard let f else { return ([], []) }
         var factors: [Line] = []
         if let power = f.power {
@@ -238,18 +239,22 @@ struct ContestScoreboard: Equatable, Sendable {
             factors.append(Line(id: "objective." + objective.id, label: objective.label, value: "+\(objective.om)",
                                 claimed: log.selectedObjectives.contains(objective.id)))
         }
-        let bonuses = f.declaredBonuses.map { bonus -> Line in
+        let bonuses = f.declaredBonuses.compactMap { bonus -> Line? in
+            let most = bonus.most(entryClass: entryClass)
+            guard most > 0 else { return nil }
+            // Claims worth QSO points only are in the QSO points already.
+            guard bonus.points > 0 else { return nil }
             let count = log.declaredBonuses[bonus.id] ?? 0
             guard count > 0 else {
                 // What is on offer, in the sponsor's own unit where it is
                 // paid per count.
-                let label = bonus.perCount.map { "\(bonus.label) (per \($0.label), up to \($0.max))" } ?? bonus.label
+                let label = bonus.perCount.map { "\(bonus.label) (per \($0.label), up to \(most))" } ?? bonus.label
                 return Line(id: "bonus." + bonus.id, label: label, value: "+\(bonus.points)", claimed: false)
             }
-            guard let per = bonus.perCount else {
+            guard bonus.perCount != nil else {
                 return Line(id: "bonus." + bonus.id, label: bonus.label, value: "+\(bonus.points)", claimed: true)
             }
-            let counted = min(count, per.max)
+            let counted = min(count, most)
             return Line(id: "bonus." + bonus.id, label: "\(bonus.label) (\(counted) × \(bonus.points))",
                         value: "+\(bonus.points * counted)", claimed: true)
         }

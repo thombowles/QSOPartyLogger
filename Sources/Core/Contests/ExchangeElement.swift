@@ -60,9 +60,14 @@ struct ExchangeElement: Codable, Equatable, Sendable, Identifiable {
         let sets: [String]?
         /// Several values at once — a county-line entrant (token kinds only).
         let multi: Multi?
-        init(sets: [String]? = nil, multi: Multi? = nil) {
+        /// This side sends the QSO number here, one higher each contact, where
+        /// the other sides send a location (ARRL 10 Meter: "DX stations send
+        /// a serial number"). Nil = no.
+        let countsUp: Bool?
+        init(sets: [String]? = nil, multi: Multi? = nil, countsUp: Bool? = nil) {
             self.sets = sets
             self.multi = multi
+            self.countsUp = countsUp
         }
     }
 
@@ -102,11 +107,16 @@ struct ExchangeElement: Codable, Equatable, Sendable, Identifiable {
     let minNumber: Int?
     /// `memberOrPower`: labels and the QRP ceilings.
     let member: MemberSpec?
+    /// Sent only by a station whose call carries one of these suffixes: a
+    /// maritime mobile's ITU region. The entry row shows the field for such a
+    /// call and for no other, and Contest Setup never asks for it.
+    let onlySuffix: [String]?
 
     init(id: String, kind: Kind, label: String? = nil, shortLabel: String? = nil,
          sentBy: [String: SentSpec], fixed: Bool = false, required: Bool = true,
          cabrilloWidth: Int? = nil, prefill: [PrefillSource] = [], derived: Derivation? = nil,
-         letters: [String]? = nil, minNumber: Int? = nil, member: MemberSpec? = nil) {
+         letters: [String]? = nil, minNumber: Int? = nil, member: MemberSpec? = nil,
+         onlySuffix: [String]? = nil) {
         self.id = id
         self.kind = kind
         self.label = label ?? kind.defaultLabel
@@ -120,10 +130,11 @@ struct ExchangeElement: Codable, Equatable, Sendable, Identifiable {
         self.letters = letters
         self.minNumber = minNumber
         self.member = member
+        self.onlySuffix = onlySuffix
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, label, shortLabel, sentBy, fixed, required, cabrilloWidth, prefill, derived, letters, minNumber, member
+        case id, kind, label, shortLabel, sentBy, fixed, required, cabrilloWidth, prefill, derived, letters, minNumber, member, onlySuffix
     }
 
     init(from decoder: Decoder) throws {
@@ -141,9 +152,13 @@ struct ExchangeElement: Codable, Equatable, Sendable, Identifiable {
             derived: try c.decodeIfPresent(Derivation.self, forKey: .derived),
             letters: try c.decodeIfPresent([String].self, forKey: .letters),
             minNumber: try c.decodeIfPresent(Int.self, forKey: .minNumber),
-            member: try c.decodeIfPresent(MemberSpec.self, forKey: .member)
+            member: try c.decodeIfPresent(MemberSpec.self, forKey: .member),
+            onlySuffix: try c.decodeIfPresent([String].self, forKey: .onlySuffix)
         )
     }
+
+    /// Whether `side` sends a QSO number in this element.
+    func isSerial(for side: String) -> Bool { kind == .serial || sentBy[side]?.countsUp == true }
 
     /// The token-set ids the given sides send, in declaration order, deduplicated.
     func setsSent(by sides: [String]) -> [String] {

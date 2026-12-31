@@ -94,8 +94,8 @@ struct EntryLayout: Equatable {
             // The number each way wears the element's own label — "Nr S" and
             // "Nr R" side by side, a bare "Nr" where only the other side
             // sends one (a W/VE entrant in the 10-Meter Contest).
-            let sentNumber = sent.first { $0.kind == .serial }
-            let sentLabel = sentNumber.map { "\($0.shortLabel ?? $0.label) S" }
+            let sentNumber = sent.first { $0.isSerial(for: form.side) }
+            let sentLabel = sentNumber.map { $0.kind == .serial ? "\($0.shortLabel ?? $0.label) S" : "Nr S" }
             contestRow = ContestRow(
                 serialSentLabel: sentLabel,
                 serial: form.serial,

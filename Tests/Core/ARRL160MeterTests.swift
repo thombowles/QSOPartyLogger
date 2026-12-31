@@ -626,23 +626,18 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(c.caveats[1].detail).hasPrefix("KNOWN LIMITATION 2:"))
     }
 
-    /// KNOWN LIMITATION 1, pinned as it stands so that closing it is a
-    /// visible change. KG4W is a stateside call and sends a section; the
-    /// sponsor scored it as a W/VE contact (K1EO's 2025 log). The country
-    /// file gives every KG4 call to Guantanamo Bay, and a side is decided by
-    /// the callsign alone — so today it is 5 points, the section, and an
-    /// entity. The sponsor's answer is 2 points and the section.
-    func testKnownLimitation_AStatesideKG4CallIsScoredAsDX() throws {
+    /// KG4W is a stateside call and sends a section; the sponsor scored it as
+    /// a W/VE contact (K1EO's 2025 log): 2 points and the section. Only
+    /// KG4AA-KG4ZZ is Guantanamo Bay (FCC DA 04-95).
+    func testAStatesideKG4CallIsAWVEStation() throws {
         let c = try contest
         let kg4 = try row("KG4W", "VA", minute: 0)
-        XCTAssertEqual(ScoreEngine.workedSideID(of: kg4, contest: c), "dx")
+        XCTAssertEqual(ScoreEngine.workedSideID(of: kg4, contest: c), "wve")
         let s = try score(side: "wve", [kg4])
-        XCTAssertEqual(s.validQSOs, 1)
-        XCTAssertEqual(s.qsoPoints, 5, "the sponsor: 2")
-        XCTAssertEqual(s.workedValues(classID: "section"), ["VA"], "the section still counts")
-        XCTAssertEqual(s.workedValues(classID: "dx"), ["KG4"], "the sponsor: none")
-        // …and a DX entrant gets no credit for it.
-        XCTAssertEqual(try score(side: "dx", [try row("KG4W", "VA", minute: 0, from: "dx")]).outOfScopeCount, 1)
+        XCTAssertEqual(s.qsoPoints, 2)
+        XCTAssertEqual(s.workedValues(classID: "section"), ["VA"])
+        XCTAssertEqual(s.workedValues(classID: "dx"), [])
+        XCTAssertEqual(try score(side: "dx", [try row("KG4W", "VA", minute: 0, from: "dx")]).qsoPoints, 2)
     }
 
     /// KNOWN LIMITATION 2, likewise: rule 4.3's ITU region has no field. A

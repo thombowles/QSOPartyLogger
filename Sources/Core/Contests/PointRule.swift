@@ -130,7 +130,7 @@ struct PointCondition: Codable, Equatable, Sendable {
         }
         if let callsign, !callsign.contains(ctx.call.uppercased()) { return false }
         if let entrantPower, !entrantPower.contains(ctx.entrantPower) { return false }
-        if let callSuffix, !callSuffix.contains(where: { ctx.call.uppercased().hasSuffix("/" + $0) }) { return false }
+        if let callSuffix, !ctx.call.hasSuffix(in: callSuffix) { return false }
         return true
     }
 }

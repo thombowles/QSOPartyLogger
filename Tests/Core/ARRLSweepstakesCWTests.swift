@@ -367,7 +367,7 @@ final class ARRLSweepstakesCWTests: XCTestCase {
                     f.qso("KL7AA", section: "AK", minutes: 6), f.qso("KH6AA", section: "PAC", minutes: 7),
                     f.qso("KP4AA", section: "PR", minutes: 8), f.qso("KP2AA", section: "VI", minutes: 9),
                     f.qso("KH2AA", section: "PAC", minutes: 10),
-                    // OPEN QUESTION 2: the country file gives every KG4 call to Guantanamo.
+                    // KG4 with three letters is a stateside call.
                     f.qso("KG4ABC", section: "VA", minutes: 11)]
         let s = f.score(dx + home)
         XCTAssertEqual(s.outOfScopeCount, 4)
@@ -489,11 +489,9 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         XCTAssertTrue(lines.contains("CLAIMED-SCORE: 146"))
     }
 
-    func testANoCreditContactDoesNotInterruptABreak() throws {
-        // KNOWN LIMITATION 3 — this pins what the engine does today, not the
-        // sponsor's rule ("Off Time: A period during which no contacts are
-        // logged"): operating time is measured over the rows that count, so
-        // a DX contact logged at 0130 leaves 0115–0144 credited as off time.
+    func testANoCreditContactInterruptsABreak() throws {
+        // "Off Time: A period during which no contacts are logged." A DX
+        // contact logged at 0130 earns nothing and still ends the break.
         let f = try fixture
         let day = SweepstakesFixture.utc("2027-11-07T00:00:00Z")
         let s = f.score([f.qso("K1AAA", section: "CT", minutes: 60, from: day),
@@ -501,8 +499,8 @@ final class ARRLSweepstakesCWTests: XCTestCase {
                          f.qso("DL1AA", section: "CT", minutes: 90, from: day),
                          f.qso("K1ACA", section: "CT", minutes: 105, from: day)])
         XCTAssertEqual(s.outOfScopeCount, 1)
-        XCTAssertEqual(s.offMinutes, 30)
-        XCTAssertEqual(s.operatedMinutes, 14)
+        XCTAssertEqual(s.offMinutes, 0)
+        XCTAssertEqual(s.operatedMinutes, 45)
     }
 
     // MARK: Schedule
