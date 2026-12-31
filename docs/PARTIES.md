@@ -182,9 +182,9 @@ Entries are in contest-date order.
   are `St.` parishes and no two follow the same pattern — watch `SMT` St. Martin
   against `SMAR` St. Mary. Phone 2 / CW and digital 4; multipliers count **per
   band and mode**; `N5LCC` pays a one-time 100, and Louisiana rovers 50 per
-  parish activated. `verified: partial`: CW/digital are one
-  mode for the sponsor and two here, which **over-counts multipliers** because
-  they are scoped per band and mode.
+  parish activated. CW and digital are one mode, for dupes
+  and multipliers alike (`modeGroups`, 2026-12-31). `verified: partial`: the
+  rules still print the 2025 running.
 - **Mississippi QSO Party** (Apr 3, 2027) — 12 hours, overlapping Louisiana
   exactly. **The first bundled party that builds FT4/FT8 in on purpose**, where
   four others bar it — and every one of its limitations flows from that: the

@@ -173,33 +173,23 @@ final class LouisianaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 4)
     }
 
-    // MARK: The mode-grouping gap — and here it moves the score
+    // MARK: Two modes, not three
 
-    /// **KNOWN LIMITATION, pinned.** The sponsor's split is two-way: "once on
-    /// CW/Digital and once on Phone PER BAND", and "CW/Digital and Phone contacts
-    /// count as separate multipliers". This app keys on three mode classes.
-    ///
-    /// ILQP has the identical rule, but there it touched only dupe accounting,
-    /// because ILQP counts multipliers **once overall**. LAQP counts them **per
-    /// band and mode**, so the over-count reaches the final score — which is what
-    /// this test shows.
-    func testKnownGapCWAndDigitalAreOneModeForTheSponsorAndTwoHere() throws {
+    /// The sponsor's split is two-way: "once on CW/Digital and once on Phone PER
+    /// BAND", and "CW/Digital and Phone contacts count as separate multipliers".
+    /// A station worked on CW and again on RTTY on one band is one contact and
+    /// one multiplier; a parish worked on both by two stations is one too.
+    func testCWAndDigitalAreOneModeForDupesAndMultipliers() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W5M", band: .m20, mode: .cw, their: "ORLE"),
             qso(call: "W5M", band: .m20, mode: .digital, their: "ORLE"),
+            qso(call: "K5N", band: .m20, mode: .digital, their: "ORLE"),
+            qso(call: "K5N", band: .m20, mode: .phone, their: "ORLE"),
         ]), party: laqp)
-        XCTAssertEqual(s.dupeCount, 0, "current behaviour — three mode classes, so no dupe")
-        XCTAssertEqual(s.validQSOs, 2, "the sponsor counts one")
-        XCTAssertEqual(s.multiplierCount, 2,
-                       "AND two multipliers, where the sponsor counts one — this is the "
-                           + "difference from ILQP, whose multipliers count once overall")
-
-        // The contrast, made explicit: ILQP's identical rule costs no multiplier.
-        let ilqp = try XCTUnwrap(PartyCatalog.party(id: "ilqp"))
-        XCTAssertEqual(ilqp.multipliers.outState.countScope, .once)
-        XCTAssertEqual(laqp.multipliers.outState.countScope, .perBandMode)
-
-        XCTAssertTrue(try XCTUnwrap(laqp.notes).contains("KNOWN LIMITATION"))
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.validQSOs, 3)
+        XCTAssertEqual(s.qsoPoints, 4 + 4 + 2)
+        XCTAssertEqual(s.multiplierCount, 2, "ORLE on CW/Digital, and ORLE on phone")
     }
 
     // MARK: Bonuses
@@ -303,11 +293,12 @@ final class LouisianaQSOPartyTests: XCTestCase {
                                  "the first Saturday in April")
     }
 
-    func testNotesRecordTheDateSourceAndTheModeGap() throws {
+    func testNotesRecordTheDateSource() throws {
         let notes = try XCTUnwrap(laqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("THE DATE IS THE SPONSOR'S"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "closed 2026-12-31")
+        XCTAssertEqual(laqp.caveats, [])
         XCTAssertTrue(notes.contains("THE FIRST BUNDLED PARTY WHOSE HOME ENTITIES ARE PARISHES"))
     }
 }

@@ -158,9 +158,9 @@ laqp = {
     # "two (2) points for each complete PHONE QSO ... four (4) points for each
     # complete CW/Digital QSO." CW at 4 ties BCQP for the highest here.
     "points": {"phone": 2, "cw": 4, "digital": 4},
-    # "once on CW/Digital and once on Phone PER BAND". NOTE the sponsor's split is
-    # TWO-WAY where this app keys on three mode classes; see notes.
+    # "once on CW/Digital and once on Phone PER BAND": two modes, not three.
     "dupeScope": "bandMode",
+    "modeGroups": [{"id": "cwDigital", "label": "CW/DIG", "modeClasses": ["cw", "digital"]}],
     "multipliers": {
         # "Louisiana Parishes, States (other than Louisiana), Provinces, and
         # DXCC, per band/mode."
@@ -225,16 +225,10 @@ laqp = {
         "parishes with a separate log entry for each, which is what this app writes. N5LCC, the "
         "club station, pays a ONE-TIME 100-point bonus; Louisiana rovers earn 50 points per "
         "parish activated. No power multiplier - power selects the award only. "
-        "KNOWN LIMITATION - CW AND DIGITAL ARE ONE MODE FOR THE SPONSOR AND TWO FOR THIS APP, AND "
-        "HERE THAT MOVES THE SCORE. The rules say fixed stations 'may be worked once on CW/Digital "
-        "and once on Phone PER BAND' and that 'CW/Digital and Phone contacts count as separate "
-        "multipliers' - a TWO-WAY split, where this app keys on three mode classes. So working one "
-        "station on CW and again on RTTY on the same band shows here as two valid QSOs and TWO "
-        "MULTIPLIERS, while the sponsor counts one of each. Illinois has the identical rule, but "
-        "there it touched only dupe accounting because ILQP counts multipliers once overall; "
-        "LOUISIANA COUNTS THEM PER BAND AND MODE, so the over-count reaches the final score. If "
-        "you work any station on both CW and a digital mode on the same band, delete the second "
-        "contact before submitting. "
+        "CW AND DIGITAL ARE ONE MODE (modeGroups, 2026-12-31): fixed stations 'may be worked once "
+        "on CW/Digital and once on Phone PER BAND' and 'CW/Digital and Phone contacts count as "
+        "separate multipliers', so one station on CW and again on RTTY on a band is one contact, "
+        "and a parish counts once for the two together. "
         "Cabrillo CONTEST value LA-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo "
         "but print no header token. Parishes are 64 with MIXED 3- AND 4-CHARACTER codes: five are "
         "three characters, all contractions of long names - EBR East Baton Rouge, WBR West Baton "
@@ -245,8 +239,7 @@ laqp = {
         "Rouges contract, and JEFF Jefferson against JFDV Jefferson Davis. The sponsor prints 'St. "
         "John Baptist', dropping the 'the' of the official St. John the Baptist Parish; it ships "
         "as printed. "
-        "The CW/digital grouping above is why this is partial. It is a missing app feature rather "
-        "than a rule in doubt, and it over-counts multipliers."
+        "It stays partial because rule 2 prints the 2025 running and no newer edition is posted."
     ),
 }
 
@@ -260,5 +253,4 @@ print(f"  points: phone 2, CW/digital 4; multipliers PER BAND/MODE both sides")
 print(f"  bands: {len(BANDS)} - 160 m through 2 m, no WARC")
 print(f"  bonuses: N5LCC 100 once, 50 per parish activated")
 print(f"  schedule: 1 window, 12 h (1400Z 3 Apr -> 0200Z 4 Apr 2027)")
-print(f"  KNOWN LIMITATION: CW/digital are one mode for the sponsor - and here")
-print(f"    that OVER-COUNTS MULTIPLIERS, unlike ILQP where only dupes were hit")
+print(f"  CW and digital are one mode, for dupes and multipliers alike")

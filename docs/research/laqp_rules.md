@@ -126,6 +126,7 @@ on the same band is two QSOs here and **one** for the sponsor.
 
 **This is exactly ILQP's gap, and LAQP is its second user** — which matters,
 because VTQP wants the *opposite* (RTTY split out of the WSJT group). See §13.
+**Closed 2026-12-31** with `modeGroups`.
 
 > "9.4.1 Rovers may be worked once on CW/Digital and once on Phone per band, **in
 > EACH parish activated**."
@@ -222,7 +223,8 @@ Traps worth spot-checking:
 
 ## 13. Engine shapes to watch
 
-1. **Mode grouping — ILQP's gap gets its second user.** §6. LAQP's split is
+1. **Mode grouping — ILQP's gap gets its second user. Closed 2026-12-31**
+   (`modeGroups`); what follows is the gap as it stood. §6. LAQP's split is
    two-way (Phone | CW/Digital) and this app keys on three mode classes, so a CW +
    RTTY pair on one band shows as two valid QSOs where the sponsor counts one, and
    as two multipliers where the sponsor counts one. **Multipliers are affected

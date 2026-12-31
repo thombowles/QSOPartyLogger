@@ -106,9 +106,7 @@ KINDS = {
         (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
         (2, "provenance", "The 2027 rules are a draft, and the sponsor may start an hour or two later than shown."),
     ],
-    "laqp": [
-        (0, "scoreAffecting", "A station worked on both CW and digital on one band should count once. The app counts both."),
-    ],
+    "laqp": [],
     "mdc": [],
     "meqp": [
         (0, "ruleInference", "Whether Maine counts as its own state multiplier is not stated; shipped as not counting."),
