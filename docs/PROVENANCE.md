@@ -842,9 +842,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   sample log contains 902 MHz, 1.2 GHz and 10 GHz QSOs. The first two are 33 cm
   and 23 cm, in the band list since 2026-12-02; `Band` cannot express 10 GHz, so
   those contacts cannot be logged.
-- ILQP: rules from the Western Illinois ARC's official PDF ("Announcing the 2025
-  Illinois QSO Party") plus the club's official county abbreviation PDF, both read
-  verbatim 2026-07-24. **A secondary source was wrong and it mattered:** a web
+- ILQP: rules from the Western Illinois ARC's official PDF ("Announcing the 2026
+  Illinois QSO Party", [`ilqp_rules_2026.txt`](research/ilqp_rules_2026.txt)) plus
+  the club's official county abbreviation PDF. The 2027 date is the ILQP page's
+  ([`ilqp_page_2027.txt`](research/ilqp_page_2027.txt), 2026-12-30). **A secondary source was wrong and it mattered:** a web
   search reported that ILQP awards "one extra multiplier for every eight QSOs made
   with the same Illinois county". No such rule is in the sponsor's rules, and
   taking it on trust would have inflated every ILQP score —

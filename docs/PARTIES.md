@@ -598,7 +598,7 @@ Entries are in contest-date order.
   banked 2026-12-02) changes no rule it encodes. `verified: partial` — whether
   stations outside New York may work only New York stations is inferred.
 
-- **Illinois QSO Party** (Oct 18, 2026) — the season's last, and its shortest:
+- **Illinois QSO Party** (Oct 17, 2027) — the season's last, and its shortest:
   **8 hours, Sunday only**. 102 counties with mixed 3/4 codes (`LEE` alone is
   three), and the rules name their own worst traps — `WHIT`/`WTSD`,
   `MASN`/`MACN` — which became the spot checks. Phone 1 / CW and digital 2,

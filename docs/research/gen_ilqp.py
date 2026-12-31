@@ -140,6 +140,12 @@ EXCLUDED_MODES = ["FT8", "FT4"]
 assert "FT4 and FT8 contacts will receive no contact credit. Other digital modes are encouraged." \
     in rules, "the digital-modes note changed - re-read the modes"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules are still 2026's, and give the hours, 1700 to 0100 UTC. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "ilqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Next Date for the ILQP : October 17, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 ilqp = {
     "schemaVersion": 1,
     "id": "ilqp",
@@ -217,7 +223,7 @@ ilqp = {
     # edition's own date, which the sponsor page's "Sunday the third full weekend
     # of October" had already given. Eight hours, the shortest window and the
     # only Sunday-only party here.
-    "schedule": [{"start": "2026-10-18T17:00:00Z", "end": "2026-10-19T01:00:00Z"}],
+    "schedule": [{"start": "2027-10-17T17:00:00Z", "end": "2027-10-18T01:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Western Illinois Amateur Radio Club's official PDF "
@@ -228,6 +234,8 @@ ilqp = {
         "the ILQP page had already given, the bonus stations' heading ('NEW FOR 2025/2026') and "
         "W9AWE's mode (now 'TBD'), the QRP wording ('5 watts CW/DIGITAL or 10 watts SSB'), the "
         "log deadline (November 4, 2026) and a shorter abbreviation paragraph. "
+        "THE 2027 DATE is the ILQP page's: 'Next Date for the ILQP : October 17, 2027', with the "
+        "2026 rules' hours. "
         "PROVENANCE NOTE WORTH KEEPING: a web search reported that ILQP awards 'one extra "
         "multiplier for every eight QSOs made with the same Illinois county'. NO SUCH RULE IS IN "
         "THE SPONSOR'S RULES - the multiplier paragraph is a plain sum with a DX cap - and taking "

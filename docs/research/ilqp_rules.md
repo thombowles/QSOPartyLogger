@@ -351,3 +351,11 @@ for Santa Clara, in a different party.
 7. **Two fixed bonus stations** rather than a rotating one, so they ship (§7).
 8. Otherwise data only: `once` scope both sides, no score multiplier, no serial,
    eight bands.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The ILQP page ([`ilqp_page_2027.txt`](ilqp_page_2027.txt)): "Next Date for the ILQP :
+October 17, 2027", the Sunday of October's third full weekend. The rules are still 2026's,
+which give 1700 to 0100 UTC.
+
+- **Window: 2027-10-17 17:00Z to 2027-10-18 01:00Z.**

@@ -370,16 +370,16 @@ final class IllinoisQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(ilqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-10-18T17:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-10-19T01:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-10-17T17:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-10-18T01:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 8 * 3600,
                        "the shortest window of any bundled party")
 
-        // "Sunday the third full weekend of October": 18 October 2026.
+        // "Sunday the third full weekend of October": 17 October 2027.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 1, "Sunday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 18)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 17)
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 10)
     }
 

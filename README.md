@@ -123,7 +123,7 @@ separate runnings of that length.
 | Pennsylvania QSO Party | Oct 9, 2027 | 21 h | 67 counties |
 | South Dakota QSO Party | Oct 9, 2027 | 24 h | 66 counties |
 | New York QSO Party | Oct 17 | 12 h | 62 counties |
-| Illinois QSO Party | Oct 18 | 8 h | 102 counties |
+| Illinois QSO Party | Oct 17, 2027 | 8 h | 102 counties |
 | K1USN Slow Speed Test (SST) | weekly — Mon 0000Z, Fri 2000Z | 1 h each | states, provinces + DXCC countries, per band |
 | ICWC Medium Speed Test (MST) | weekly — Mon 1300Z + 1900Z, Tue 0300Z | 1 h each | every different callsign, once |
 | CWops Test (CWT) | weekly — Wed 1300Z + 1900Z, Thu 0300Z + 0700Z | 1 h each | every different callsign, once |
