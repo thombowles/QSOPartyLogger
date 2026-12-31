@@ -158,9 +158,9 @@ struct SetupSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     if let party {
-                        verificationNotice(party)
+                        noticeRows(ContestNotice(party: party))
                     } else if let standaloneContest {
-                        verificationNotice(standaloneContest)
+                        noticeRows(ContestNotice(contest: standaloneContest))
                     }
                     if let party {
                         callHistoryRow(id: party.id, source: party.callHistory)
@@ -837,66 +837,6 @@ struct SetupSheet: View {
         return isInState ? .countySearch : .stateToken
     }
 
-    /// What this app will and will not do for the selected party.
-    ///
-    /// **Orange is reserved for `blockingCaveats`** — the app will mis-score or
-    /// mis-export this party, which is worth interrupting someone for. It is no
-    /// longer keyed on `isPartiallyVerified`, which fired on 39 of 46 parties
-    /// and so said nothing. Stale sources, inferred readings and cosmetic notes
-    /// keep the informational tone; the full provenance paragraph stays behind
-    /// the disclosure, and is offered for every party.
-    ///
-    /// Which group a line belongs to is decided by `ContestNotice`, and **every
-    /// group it hands back is drawn with its own heading** — colour on its own
-    /// never has to explain why one bullet is orange and the next is grey.
-    ///
-    /// **One `ForEach`, over `ContestNotice.rows`.** Drawing the two groups from
-    /// two sibling `ForEach`es gave this section two rows identified `0`, and
-    /// on a re-diff — opening *Rules provenance* — the first orange bullet
-    /// came back carrying the grey line's text and colour. `Row.id` is
-    /// namespaced by tone; there is nothing left for a row to collide with.
-    @ViewBuilder
-    private func verificationNotice(_ party: PartyDefinition) -> some View {
-        ForEach(ContestNotice(party: party).rows) { row in
-            noticeRow(row)
-        }
-
-        if let notes = party.notes {
-            DisclosureGroup("Rules provenance") {
-                Text(notes)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-            }
-            .font(.caption)
-        }
-    }
-
-    /// The same notice for a contest that is its own exchange spec. One with
-    /// no typed caveats — Parks on the Air, a special-event log — draws
-    /// nothing here, provenance included: their rows above already say what
-    /// they are.
-    @ViewBuilder
-    private func verificationNotice(_ contest: ContestDefinition) -> some View {
-        if !contest.caveats.isEmpty {
-            ForEach(ContestNotice(contest: contest).rows) { row in
-                noticeRow(row)
-            }
-
-            if let notes = contest.notes {
-                DisclosureGroup("Rules provenance") {
-                    Text(notes)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                .font(.caption)
-            }
-        }
-    }
-
     /// The contest's N1MM call history file: the toggle, what revision is
     /// cached, and a Refresh that overrides the once-a-day check. Hidden for
     /// the contests with no file upstream — there is nothing to control.
@@ -984,20 +924,14 @@ struct SetupSheet: View {
         return callHistory.statusLine(for: id)
     }
 
-    /// A heading or a bullet — never both for one `Row.id`, so the branch a row
-    /// takes is fixed for the life of its identity.
-    @ViewBuilder
-    private func noticeRow(_ row: ContestNotice.Row) -> some View {
-        if let systemImage = row.systemImage {
-            Label(row.text, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(row.tone.style)
-        } else {
-            Text("• \(row.text)")
-                .font(row.tone.bulletFont)
-                .foregroundStyle(row.tone.style)
+    /// The one or two lines `ContestNotice` has for the selected contest, or none.
+    private func noticeRows(_ notice: ContestNotice) -> some View {
+        ForEach(notice.rows) { row in
+            Label(row.text, systemImage: row.systemImage)
+                .font(.caption)
+                .foregroundStyle(row.isWarning ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+                .help(row.help ?? "")
         }
     }
 

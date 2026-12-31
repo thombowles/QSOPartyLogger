@@ -460,9 +460,8 @@ Entries are in contest-date order.
   (`excludedModes`), so they are not offered, a row in either scores nothing,
   and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the ADIF
   keeps it). RTTY and PSK31 stay. The FT4/8 category itself, with its separate
-  `YOURCALL_FT.LOG` and count-only scoring, is not modelled; the setup sheet
-  says so in a grey note (one `cosmetic` caveat, as for Nebraska's FT8/FT4
-  competition) and raises no warning.
+  `YOURCALL_FT.LOG` and count-only scoring, is not modelled (one
+  `cosmetic` caveat, as for Nebraska's FT8/FT4 competition).
 - **Tennessee QSO Party** (Sep 5, 2027) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
   allowed, DC counts as Maryland, K4TCG pays 100 bonus **per band and
@@ -563,7 +562,7 @@ Entries are in contest-date order.
   multiplier**, 500 points per county a PA mobile activates with 10+ QSOs, and
   twelve valid bands, every one the app has but the WARC four (33 cm and 23 cm
   since 2026-12-02). `verified: partial` — the **2027 bonus
-  station is not named yet**, so none is counted and the setup sheet says so. It
+  station is not named yet**, so none is counted. It
   is worth 200 points a QSO, changes every year and is announced in late summer.
 
 - **South Dakota QSO Party** (Oct 9–10, 2027) — 66 counties with **mixed 3/4

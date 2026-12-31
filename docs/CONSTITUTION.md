@@ -136,7 +136,7 @@ matches the literal string `verified: partial`. So:
   `OPEN QUESTIONS`), and modelling gaps with **`KNOWN LIMITATION`**.
   `PartyDefinition.openQuestions` splits the notes at the first marker for
   auditing, and `operatorAlerts` cuts each numbered item to its headline
-  sentence for display.
+  sentence. Neither is shown in the app.
 - Both properties are covered by `PartyCatalogTests`, including a per-party
   roster of which parties are partial — so a status change has to be deliberate.
 
@@ -147,7 +147,7 @@ as a catalogue of broken things. **What the operator sees is
 the gap costs them** — see
 [the design](superpowers/specs/2026-07-26-party-caveats-design.md):
 
-| kind | means | raises a warning |
+| kind | means | badges |
 | --- | --- | --- |
 | `exportBlocking` | the log this app writes cannot be submitted as-is | **yes** |
 | `scoreAffecting` | the app's total will differ from the sponsor's | **yes** |
@@ -158,9 +158,16 @@ the gap costs them** — see
 So a **new party must carry both**: the `verified: partial` marker in `notes`
 where the rules were not fully confirmed, *and* a typed caveat for each thing
 that costs the operator something. A party whose only gaps are provenance ones is
-still `verified: partial`, and correctly raises no warning. Caveats are never
-read by `ScoreEngine`; `summary` is authored, `detail` is copied from the notes
-rather than retyped (Article 2).
+still `verified: partial`, and correctly raises no warning.
+
+**Amended 2026-12-30, at the operator's word: "users don't care about it."**
+Contest Setup shows an `exportBlocking` summary in orange, and one line, "Score is
+an estimate", for however many `scoreAffecting` ones, their summaries in its
+tooltip. The other kinds and `notes` are recorded here and never drawn. Record
+everything; show only what changes what an operator does.
+
+Caveats are never read by `ScoreEngine`; `summary` is authored, `detail` is copied
+from the notes rather than retyped (Article 2).
 
 ### Article 4 — The schema evolves additively; refactors are quarantined
 

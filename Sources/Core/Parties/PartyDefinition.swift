@@ -691,8 +691,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// A marker that is the default state cannot tell "your Cabrillo will be
     /// rejected" apart from "re-check the sponsor's page next spring", and the
     /// picker read as a list of broken things. Only `Kind.badges` raises a
-    /// visible warning; the rest stay available in the sheet and under Rules
-    /// provenance.
+    /// visible notice (`ContestNotice`); the rest are the maintainer's record.
     ///
     /// **Never read by `ScoreEngine`.** Caveats describe the gap between this
     /// app and the sponsor's rules; they never change a score themselves, which
@@ -746,8 +745,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     }
 
     /// This party's caveats, most severe first. Empty for a party that has not
-    /// been classified yet — including any user-installed file — in which case
-    /// the sheet falls back to `operatorAlerts`.
+    /// been classified yet — including any user-installed file.
     var caveats: [Caveat] {
         (caveatsRaw ?? []).sorted { $0.kind.severity < $1.kind.severity }
     }
@@ -757,7 +755,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// mis-export this party.
     var blockingCaveats: [Caveat] { caveats.filter(\.kind.badges) }
 
-    /// Everything else — worth reading, not worth interrupting for.
+    /// Everything else — the maintainer's record, not drawn in the app.
     var advisoryCaveats: [Caveat] { caveats.filter { !$0.kind.badges } }
 
     /// Whether this party shipped with rules that could not be fully confirmed
@@ -776,9 +774,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// needs to act on before submitting a log, separated from the provenance
     /// paragraph that precedes it. `nil` when the notes carry no such section.
     /// The raw provenance tail, from the first marker to the end of `notes` —
-    /// the maintainer's record, used for auditing. **The setup sheet does not
-    /// show this**; it shows `operatorAlerts`, which is the same information cut
-    /// down to what someone mid-contest has to act on.
+    /// the maintainer's record, used for auditing and never shown in the app.
     var openQuestions: String? {
         guard let notes,
               let marker = notes.range(of: "OPEN QUESTION", options: .caseInsensitive)
@@ -787,7 +783,8 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         return tail.isEmpty ? nil : tail
     }
 
-    /// The things an operator has to *act on*, one short line each.
+    /// The numbered items in `notes`, one short line each, for auditing; the app
+    /// does not show them.
     ///
     /// `notes` is a maintainer's provenance record — long, shouty, and written
     /// to be audited rather than read mid-contest. This pulls out only the
@@ -796,8 +793,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// to the end of the notes and put the whole provenance paragraph on screen
     /// in caption text.
     ///
-    /// Each item is trimmed to its own headline sentence, so what reaches the
-    /// sheet is "Is the start 1400Z or 1300Z?" rather than four sentences about
+    /// Each item is trimmed to its own headline sentence, so it reads "Is the start 1400Z or 1300Z?" rather than four sentences about
     /// which aggregator believed which.
     var operatorAlerts: [String] {
         guard let notes else { return [] }

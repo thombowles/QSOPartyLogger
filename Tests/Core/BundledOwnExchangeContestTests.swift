@@ -90,9 +90,9 @@ final class BundledOwnExchangeContestTests: XCTestCase {
         }
     }
 
-    /// Article 3: every caveat's detail is the notes' own prose, and the
-    /// notice Setup draws carries each caveat exactly once.
-    func testEveryCaveatIsTheNotesOwnProseAndReachesTheNotice() throws {
+    /// Article 3: every caveat's detail is the notes' own prose. What Setup
+    /// draws of them is `ContestNoticeTests`' business.
+    func testEveryCaveatIsTheNotesOwnProse() throws {
         for contest in contests {
             let notes = try XCTUnwrap(contest.notes, "\(contest.id) has no provenance")
             XCTAssertTrue(notes.contains("verified"), "\(contest.id): notes do not state how far the rules are verified")
@@ -101,8 +101,6 @@ final class BundledOwnExchangeContestTests: XCTestCase {
                     XCTAssertTrue(notes.contains(detail), "\(contest.id): '\(caveat.summary)' is not in the notes")
                 }
             }
-            let notice = ContestNotice(contest: contest)
-            XCTAssertEqual(notice.groups.flatMap(\.lines).sorted(), contest.caveats.map(\.summary).sorted(), contest.id)
         }
     }
 

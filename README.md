@@ -65,7 +65,7 @@ Contest Setup for your own. The WRT's is a name and a state, province or DX
 country prefix, and it runs RTTY alone: every mode picker offers RTTY and
 nothing else, and an FT8, FT4 or PSK31 contact is logged but earns nothing.
 Its rules page names no dupe rule; the app counts a station once per band,
-as the CWT it follows does, and says so in Contest Setup.
+as the CWT it follows does.
 
 Dates are the UTC start of each running, 2026 unless a year is given: each
 party moves to 2027 when its sponsor prints the date. "12 h each" means two
@@ -586,9 +586,8 @@ multiply as phone and export as what they are: Cabrillo `FM` for FM, `PH` for AM
   North Dakota (FT8 alone — its rules never name FT4, so FT4 stays offered and
   the party records it as an open question). Kansas gives FT4 and FT8 an entry
   of their own, with a separate log the app does not model, and asks that they
-  stay out of the regular log, which is what its bar and its Cabrillo file do;
-  the setup sheet lists that second entry as a grey note, as it does Nebraska's
-  FT8/FT4 competition. The combined Indiana + 7QP + New England + Delaware log
+  stay out of the regular log, which is what its bar and its Cabrillo file do.
+  The combined Indiana + 7QP + New England + Delaware log
   bars nothing, since Delaware admits FT8, but its per-sponsor lines leave a
   barred contact out of that sponsor's count. A party whose sponsor wants those
   contacts out of the log, not just unscored, can also leave them out of its
@@ -3198,7 +3197,7 @@ reported with the reason, and the app keeps running on the bundled set. See
   "caveats": [
     { "kind": "scoreAffecting",
       "summary": "Score is a floor — rare-county multipliers aren't modelled.",
-      "detail": "Optional. The summary is the line the setup sheet displays." }
+      "detail": "Optional. The summary is what Contest Setup's tooltip shows." }
   ],
   "notes": "Verify against current-year rules."
 }
@@ -3207,17 +3206,17 @@ reported with the reason, and the app keeps running on the bundled set. See
 `caveats` never affects scoring. It classifies the gaps between this app and the
 sponsor's rules by what they cost you, so that a warning means something:
 
-| kind | means | warns |
+| kind | means | in Contest Setup |
 | --- | --- | --- |
-| `exportBlocking` | the log this app writes can't be submitted as-is | **yes, in orange** |
-| `scoreAffecting` | the app's total will differ from the sponsor's | **yes, in orange** |
-| `ruleInference` | the sponsor's text is ambiguous; this app inferred a reading | no |
-| `provenance` | source stale or archived; re-check before the next running | no |
-| `cosmetic` | recorded for completeness, no consequence | no |
+| `exportBlocking` | the log this app writes can't be submitted as-is | its summary, in orange |
+| `scoreAffecting` | the app's total will differ from the sponsor's | one line for all of them, details in its tooltip |
+| `ruleInference` | the sponsor's text is ambiguous; this app inferred a reading | nothing |
+| `provenance` | source stale or archived; re-check before the next running | nothing |
+| `cosmetic` | recorded for completeness, no consequence | nothing |
 
-Only the first two interrupt you. Warnings and notes are drawn as separate
-headed groups — an orange ⚠︎ over the warnings, a grey ⓘ over the notes — so the
-icon says which is which without relying on colour.
+The one line reads "Score is an estimate. The sponsor's final score may differ."
+The other kinds, and `notes`, are for whoever maintains the file and are not
+shown in the app.
 
 `excludedModes` names raw modes the sponsor bars *in so many words* while
 admitting their class — `"excludedModes": ["FT8", "FT4"]` where the rules say
@@ -3284,7 +3283,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5821 unit tests**, none of which need hardware, a network or a microphone —
+**5810 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
