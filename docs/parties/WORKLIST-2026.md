@@ -47,13 +47,8 @@ and you have everything; nothing important lives only in a chat log.
 
 - **Time-sensitive, independent of building new parties:** the `verified: partial`
   parties each want a re-check shortly before they run — see *Late re-verification
-  pass* under Deferred engine gaps. Nearest are Hawaii (Aug 22, and its window
-  question needs an email) and Tennessee (Sep 6, rules still the 2025 edition).
-  **Five parties now ship against a stale-year rules document** — TnQP, IAQP, AZQP,
-  PAQP, SDQP's sub-site hazard, NYQP and ~~ILQP~~ (2026 edition adopted
-  2026-12-02) — and two carry a bonus-station question: PAQP's 2026 station is
-  unannounced (worth 200 points per QSO), and ~~ILQP's two club calls are marked
-  "NEW FOR 2025" and have run only once~~ (the 2026 edition says both ran in 2026).
+  pass* under Deferred engine gaps, which says what every sponsor had posted for
+  2027 on 2026-12-30.
 
 **The 2026 season runs Saturday 7 February → Sunday 18 October 2026.** Two
 independent calendars agree there is no state or provincial QSO party in
@@ -601,20 +596,22 @@ its own commit (Article 4).
   cannot be reproduced. `alqp` and `tqp` needed `dxCountsEntities` from this
   survey and had to be edited in the JSON directly, with the generator patched
   to match for whenever its sources are restored.
-- **Late re-verification pass.** TnQP ships against a rules document titled for
-  2025 (no 2026 revision posted). Sponsors commonly post revisions weeks before
-  the event, so every `verified: partial` party wants one re-check in the fortnight
-  before it runs — TnQP in late August, and HQP's window question settled by email.
-  **AZQP is the same case as TnQP and wants the same treatment** (early October):
-  its published rules — page and PDF alike — are headed "2025 Arizona QSO Party"
-  with footer "Rev: 2501 6/23/2025", while only the site banner carries the 2026
-  date. The date itself is settled (the rules' own "2nd October Saturday" formula
-  agrees with the banner); what is unverified is whether any *rule* moved.
-  **MEQP needs one too** (mid-September): the sponsor edits its rules PDF in place
-  at a stable URL with no revision marker, so the only way to detect a change is
-  to re-fetch and re-run `gen_meqp.py`, whose quoted-sentence assertions fail
-  loudly if the text moved. Its open question (is Maine itself a state multiplier
-  for Maine entrants?) is one email to `maineqsoparty@gmail.com`.
+- **Late re-verification pass.** Every contest was compared with its sponsor's
+  current page on 2026-12-30, and moved to 2027 where the sponsor prints the date.
+  A changed contest's `<id>_rules.md` ends with what was found. What is left for 2027:
+  - **No 2027 date posted; the 2026 date still ships:** OKQP, GAQP, NDQP, QCQP,
+    NEQP (Nebraska), ARQP, ALQP, KSQP, MDC, TQP, NHQP, the Salmon Run, CQP, NYQP,
+    the Flight of the Bumblebees, the Skeeter Hunt and the State QSO Party
+    Challenge. OKQP is the first to run, in March.
+  - **2027 date posted, rules still 2026's:** SCQP, WIQP, MOQP, LAQP, MSQP, NMQP,
+    OQP, FQP, INQP, New England, OhQP, TnQP, COQP, NJQP, IAQP, MEQP, AZQP, PAQP,
+    ILQP and the ARRL 10-Meter. NJQP promises new rules "early 2027".
+  - **Told to change:** KYQP's rules are a draft, and its start may move an hour or
+    two. PAQP's 2027 bonus station (200 points a QSO) and FQP's 1x1 calls are
+    unannounced. IDQP prints its Saturday start as "xxxxZ".
+  Re-fetch each in the fortnight before it runs and re-run its generator: the
+  quoted-sentence assertions fail loudly if the text moved, which is the only way to
+  see MEQP change, since that PDF is edited in place with no revision marker.
 
 ## Also outstanding
 
