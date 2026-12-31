@@ -113,7 +113,9 @@ final class ContestNoticeTests: XCTestCase {
     /// beside its advisory band limitation; the K1USN SST joined 2026-12-07
     /// carrying both — one narrow double count and two advisories — and so
     /// did CWops' CWT, in the same shape, and the WRT 2026-12-10;
-    /// NAQP RTTY joined 2026-12-22, as the other NAQPs had).
+    /// NAQP RTTY joined 2026-12-22, as the other NAQPs had; on 2026-12-30 LAQP
+    /// left when its 2027 date was posted, and SDQP joined when its 2027 rules
+    /// brought digital, and grid multipliers this app does not count).
     func testTheTwoGroupCaseIsCommon() {
         let mixed = parties.filter { ContestNotice(party: $0).groups.count == 2 }.map(\.id)
         XCTAssertEqual(mixed.count, 21, "got: \(mixed)")
@@ -244,7 +246,7 @@ final class ContestNoticeTests: XCTestCase {
             "2 things this app cannot score for you here."
         )
         XCTAssertEqual(
-            ContestNotice(party: try party("hqp")).informational?.header,
+            ContestNotice(party: try party("meqp")).informational?.header,
             "1 note on how this app handles this party."
         )
     }
