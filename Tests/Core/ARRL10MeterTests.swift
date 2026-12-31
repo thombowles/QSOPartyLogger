@@ -87,8 +87,7 @@ final class ARRL10MeterTests: XCTestCase {
         }
         // Article 3: typed caveats, each one's detail copied from the notes.
         XCTAssertEqual(c.caveats.map(\.kind),
-                       [.exportBlocking, .scoreAffecting, .ruleInference,
-                        .ruleInference, .ruleInference, .cosmetic, .cosmetic])
+                       [.ruleInference, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
         for caveat in c.caveats {
             XCTAssertFalse(caveat.summary.isEmpty)
             let detail = try XCTUnwrap(caveat.detail)
@@ -112,7 +111,7 @@ final class ARRL10MeterTests: XCTestCase {
         let states = try XCTUnwrap(c.tokenSet(id: "states"))
         let provinces = try XCTUnwrap(c.tokenSet(id: "provinces"))
         let mexican = try XCTUnwrap(c.tokenSet(id: "mexicanStates"))
-        XCTAssertEqual(c.tokenSets.map(\.id), ["states", "provinces", "mexicanStates"])
+        XCTAssertEqual(c.tokenSets.map(\.id), ["states", "provinces", "mexicanStates", "ituRegions"])
         XCTAssertEqual(states.tokens.count, 51)
         XCTAssertEqual(provinces.tokens.count, 14)
         XCTAssertEqual(mexican.tokens.count, 32)
@@ -389,8 +388,8 @@ final class ARRL10MeterTests: XCTestCase {
 
     /// "…the number of US states (plus the District of Columbia), Canadian
     /// Provinces and Territories, Mexican states, DXCC entities, and ITU
-    /// regions you contacted." Every kind but the last (see
-    /// `testKnownLimitationAMaritimeMobileEarnsPointsAndNoMultiplier`).
+    /// regions you contacted." The regions are in
+    /// `testAMaritimeMobileCountsItsITURegionOncePerMode`.
     func testEachKindOfMultiplier() throws {
         let s = try score([
             row("W1AW", "CT"), row("W3XYZ", "DC"),
@@ -436,16 +435,28 @@ final class ARRL10MeterTests: XCTestCase {
         XCTAssertEqual(blank.outOfScopeCount, 1)
     }
 
-    /// KNOWN LIMITATION 3, pinned. "Maritime mobile stations send their ITU
-    /// Region (1, 2 or 3)" and "5.2.4 ITU regions" are multipliers; this file
-    /// cannot count them. The contact still earns its points, and no entity —
+    /// "Maritime mobile stations send their ITU Region (1, 2 or 3)" and
+    /// "5.2.4 ITU regions", once per mode whatever the call. No entity:
     /// "contacts with aeronautical mobile and maritime mobile stations outside
     /// the US and Canada count for contact credit only."
-    func testKnownLimitationAMaritimeMobileEarnsPointsAndNoMultiplier() throws {
-        let s = try score([row("DL1ABC/MM", "1"), row("G4ABC/AM", "2", .cw)])
-        XCTAssertEqual(s.validQSOs, 2)
-        XCTAssertEqual(s.qsoPoints, 2 + 4)
-        XCTAssertEqual(s.multiplierCount, 0, "the sponsor counts ITU Region 1 on phone here: 1")
+    func testAMaritimeMobileCountsItsITURegionOncePerMode() throws {
+        let s = try score([row("DL1ABC/MM", "1"), row("W1AW/MM", "2"), row("G4ABC/MM", "1"), row("DL1ABC/MM", "1", .cw),
+                           row("G4ABC/AM", "2", .cw), row("F5ABC", "3")])
+        XCTAssertEqual(s.validQSOs, 6)
+        XCTAssertEqual(s.qsoPoints, 4 * 2 + 2 * 4)
+        XCTAssertEqual(keys(s, "ituRegion"), ["1|phone", "2|phone", "1|cw"], "F5ABC's 3 is a serial number, and an aircraft sends no region")
+        XCTAssertEqual(keys(s, "country"), ["F|phone"])
+    }
+
+    /// "DX stations send a serial number": one higher each contact, in the
+    /// field where the others send a state, and Setup asks for nothing.
+    func testADXEntrantSendsACountingSerialNumber() throws {
+        let c = try contest(), form = ContestEntryForm(contest: c, sideID: "dx")
+        XCTAssertTrue(form.sendsSerial)
+        XCTAssertTrue(ContestEntryForm.setupElements(contest: c, side: "dx").isEmpty)
+        XCTAssertEqual(form.sentTemplate, "{RST} {SERIAL}")
+        XCTAssertEqual(form.sent(log: log(c, side: "dx", location: "", rows: []), rst: "59", serial: 12)["location"], "12")
+        for side in ["wve", "xe"] { XCTAssertFalse(ContestEntryForm(contest: c, sideID: side).sendsSerial, side) }
     }
 
     /// The entity is found through cty (`list: arrlViaCTY`), which knows the
@@ -473,7 +484,7 @@ final class ARRL10MeterTests: XCTestCase {
         XCTAssertEqual(try entity("4U1UN"), ["4U1U|phone"], "the United Nations, not Italy's 4U block")
     }
 
-    /// KNOWN LIMITATION 4, pinned: what was received does not gate the
+    /// KNOWN LIMITATION 2, pinned: what was received does not gate the
     /// entity, so a DX call that sent a state earns the state and its entity.
     func testKnownLimitationADXCallThatSentAStateEarnsBoth() throws {
         let s = try score([row("DL1ABC", "CT")])
@@ -601,23 +612,23 @@ final class ARRL10MeterTests: XCTestCase {
     /// "Final score equals the total QSO points times the total multipliers
     /// contacted." The sponsor's example — KA1RWY, 1305 phone and 930 CW
     /// contacts, 83 phone and 57 CW multipliers, 886,200 — at a scale a test
-    /// can hold, without its maritime mobile (KNOWN LIMITATION 3).
+    /// can hold, its "maritime mobile station in Region 2" included.
     func testFinalScoreIsPointsTimesTheMultipliersOfBothModes() throws {
         XCTAssertEqual(1305 * 2 + 930 * 4, 6330)
         XCTAssertEqual(6330 * (83 + 57), 886_200)
 
         let phone = [row("W1AW", "CT"), row("K1XX", "MA"), row("K1YY", "MA"), row("VE3AA", "ON"),
-                     row("XE1AA", "CMX"), row("DL1AA", "1"), row("PY5EG", "2")]
+                     row("XE1AA", "CMX"), row("DL1AA", "1"), row("PY5EG", "2"), row("G3AA/MM", "2")]
         let cw = [row("W1AW", "CT", .cw), row("VE3AA", "ON", .cw), row("DL1AA", "5", .cw)]
         let s = try score(phone + cw)
-        let phoneMults = 2 + 1 + 1 + 2      // CT MA · ON · CMX · DL PY
+        let phoneMults = 2 + 1 + 1 + 2 + 1  // CT MA · ON · CMX · DL PY · Region 2
         let cwMults = 1 + 1 + 1             // CT · ON · DL
         XCTAssertEqual(s.validQSOs, phone.count + cw.count)
         XCTAssertEqual(s.qsoPoints, phone.count * 2 + cw.count * 4)
         XCTAssertEqual(s.multiplierKeys.filter { $0.scope == "phone" }.count, phoneMults)
         XCTAssertEqual(s.multiplierKeys.filter { $0.scope == "cw" }.count, cwMults)
         XCTAssertEqual(s.multiplierCount, phoneMults + cwMults)
-        XCTAssertEqual(s.total, (7 * 2 + 3 * 4) * (6 + 3))
+        XCTAssertEqual(s.total, (8 * 2 + 3 * 4) * (7 + 3))
         XCTAssertEqual(s.bonusPoints, 0)
         XCTAssertEqual(s.categoryFactor, .one)
     }

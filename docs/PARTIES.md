@@ -797,8 +797,8 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   so the row has one field after the call and it takes whichever the station
   sends (`CT`, `CMX`, `123`). Phone is 2 points, CW 4; a station counts once
   per mode. **Multipliers are states and DC, provinces and territories,
-  Mexican states and DXCC entities, each counted once on phone and once on
-  CW**; the sponsor's worked example (KA1RWY, 886,200) is replayed by the
+  Mexican states, DXCC entities and the ITU region a maritime mobile sends,
+  each counted once on phone and once on CW**; the sponsor's worked example (KA1RWY, 886,200) is replayed by the
   generator and the tests. Operating time is capped at 36 hours with off
   times of 30 minutes or more; contacts past the cap score nothing and stay
   in the log. Contest Setup puts your callsign on its side (W/VE, Mexico or
@@ -807,11 +807,7 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   section**. **Read from results, not the rules text:** US, Canadian,
   Mexican, Alaskan and Hawaiian stations are states and provinces and never
   DXCC entities — the rules do not say, and five logs in ARRL's 2025 results
-  score only that way. **Known limitations, each a caveat in the app:** a
-  station outside the US, Canada and Mexico cannot *enter* with this file
-  (its serial number would not count up; working such stations is complete);
-  ITU regions are not counted, so a maritime mobile earns points and no
-  multiplier; an entity is where `cty.dat` puts the callsign; a Mexican
+  score only that way. **Known limitations, each a caveat in the app:** an entity is where `cty.dat` puts the callsign; a Mexican
   entrant's `LOCATION:` is `DX`, not its state; CW below 28.3 MHz and the
   mode-category rules are not checked. `verified: partial`. **What a
   station sends is offered**: a state, province or Mexican state from your

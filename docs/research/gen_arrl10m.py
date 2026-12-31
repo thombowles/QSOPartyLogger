@@ -261,8 +261,9 @@ HEAD = (
 MODELLED = (
     f"AS MODELLED: 10 m only, phone and CW. Phone 2 points, CW 4 ('{S_POINTS}'). A station counts once per mode "
     f"('Contact stations only once per mode'). Multipliers count once per mode ('{S_PER_MODE}'): states and DC, "
-    "provinces and territories, Mexican states, DXCC entities. Exchange: a signal report and, in one field, a state "
-    "or province (W/VE, Alaska and Hawaii with them), a Mexican state, or a serial number (everyone else). At most "
+    "provinces and territories, Mexican states, DXCC entities, and the ITU region a maritime mobile sends (a /MM call; "
+    f"it earns no entity: '{S_MOBILES}'). Exchange: a signal report and, in one field, a state or province (W/VE, "
+    "Alaska and Hawaii with them), a Mexican state, or a serial number that counts up (everyone else). At most "
     f"36 hours of the 48, off times of 30 minutes or more ('{S_TIME}'). Score = QSO points x multipliers. The "
     "sponsor's example (KA1RWY: 1305 phone and 930 CW contacts, 6330 points, 83 + 57 multipliers, 886,200) is "
     "checked by the generator and reproduced at scale by the tests."
@@ -292,21 +293,7 @@ LIMIT_1 = (
 )
 
 LIMIT_2 = (
-    "KNOWN LIMITATION 2: A station outside the United States, Canada and Mexico cannot enter with this file: it "
-    "sends a serial number that counts up with each contact, and the one exchange field holds a fixed value. "
-    "Contacts WITH such stations are logged and scored in full."
-)
-
-LIMIT_3 = (
-    "KNOWN LIMITATION 3: ITU regions are not counted. A maritime mobile sends its ITU Region (1, 2 or 3) and each "
-    "region is a multiplier on each mode ('5.2.4 ITU regions'); here a /MM contact earns its points and no "
-    "multiplier, because the region's digit cannot be told from a serial number, so a log with maritime mobiles in "
-    "it scores up to 3 multipliers a mode low. A /MM or /AM call earns no DXCC entity, which is the rule "
-    f"('{S_MOBILES}')."
-)
-
-LIMIT_4 = (
-    "KNOWN LIMITATION 4: A DXCC entity is read from the callsign through the bundled cty.dat table, whatever was "
+    "KNOWN LIMITATION 2: A DXCC entity is read from the callsign through the bundled cty.dat table, whatever was "
     f"received. The rules go by the callsign ('{S_CALLSIGNS[4:]}'); cty.dat goes by it too, except for the calls it "
     "lists one by one as being somewhere other than their prefix says, and those count where cty.dat puts them. Of "
     "the 613 serial-sending calls in the sponsor-published 2025 log of K5TR that is one - KP4WW, which cty.dat "
@@ -314,30 +301,25 @@ LIMIT_4 = (
     "that sent a state earns the state and its entity both."
 )
 
-LIMIT_5 = (
-    f"KNOWN LIMITATION 5: Not checked: that CW contacts are below 28.3 MHz ('{S_CW_BELOW[4:]}'); that a "
+LIMIT_3 = (
+    f"KNOWN LIMITATION 3: Not checked: that CW contacts are below 28.3 MHz ('{S_CW_BELOW[4:]}'); that a "
     "multioperator entry is Mixed-Mode and not QRP; that a CW-Only or Phone-Only entry holds one mode "
     "(CATEGORY-MODE: follows the modes in the log). The Limited Antennas overlay and the youth box are ticks on "
     "ARRL's upload form, not lines this app writes. NL is refused: the sponsor's list has NF ('Newfoundland and "
-    "Labrador (VO1/VO2)') and LB ('Labrador (VO2)')."
+    "Labrador (VO1/VO2)') and LB ('Labrador (VO2)'). An entrant who is at sea sends its ITU region, and Contest Setup "
+    "has no place for one."
 )
 
 NOTES = " ".join([HEAD, MODELLED, INFERENCE, "OPEN QUESTIONS:", OPEN_1,
-                  "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2, LIMIT_3, LIMIT_4, LIMIT_5])
+                  "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2, LIMIT_3])
 
 # Typed caveats (Article 3). `summary` is authored; `detail` is the prose
 # above, the same string object - never retyped.
 CAVEATS = [
-    {"kind": "exportBlocking",
-     "summary": "Stations outside the US, Canada and Mexico can't submit this log: its sent serial numbers don't count up.",
-     "detail": LIMIT_2},
-    {"kind": "scoreAffecting",
-     "summary": "Maritime mobile ITU regions aren't counted as multipliers.",
-     "detail": LIMIT_3},
     {"kind": "ruleInference",
      "summary": "A DXCC entity is where cty.dat puts the callsign, which for a few calls is not where the prefix "
                 "says; a DX call that sent a state earns both",
-     "detail": LIMIT_4},
+     "detail": LIMIT_2},
     {"kind": "ruleInference",
      "summary": "US, Canadian, Mexican, Alaskan and Hawaiian stations count as states and provinces, never as DXCC "
                 "entities: read from ARRL's 2025 results, not the rules text",
@@ -348,7 +330,7 @@ CAVEATS = [
     {"kind": "cosmetic",
      "summary": "Not checked: CW below 28.3 MHz and the mode-category rules; Limited Antennas is a tick on ARRL's "
                 "upload form",
-     "detail": LIMIT_5},
+     "detail": LIMIT_3},
     {"kind": "cosmetic",
      "summary": "Cabrillo LOCATION: is the ARRL/RAC section you give Contest Setup; a Mexican station enters DX "
                 "there, not its state",
@@ -388,6 +370,8 @@ contest = {
         {"id": "states", "term": "state", "termPlural": "states", "tokens": states},
         {"id": "provinces", "term": "province", "termPlural": "provinces", "tokens": provinces},
         {"id": "mexicanStates", "term": "Mexican state", "termPlural": "Mexican states", "tokens": mexican},
+        {"id": "ituRegions", "term": "ITU region", "termPlural": "ITU regions",
+         "tokens": [{"abbr": n, "name": f"ITU Region {n}"} for n in "123"]},
     ],
     # Who sends what. First match wins, so `dx` - everyone else - is last.
     "sides": [
@@ -402,7 +386,7 @@ contest = {
         {"id": "location", "kind": "token", "label": "State, province or serial", "shortLabel": "Exch",
          "sentBy": {"wve": {"sets": ["states", "provinces"]},
                     "xe": {"sets": ["mexicanStates"]},
-                    "dx": {"sets": ["memberNumber"]}},
+                    "dx": {"sets": ["memberNumber"], "countsUp": True}},
          "fixed": True, "required": True, "cabrilloWidth": 6,
          # A state, a province or a Mexican state is the station's to keep,
          # so it may be offered: from this log (phone, then CW), an earlier
@@ -421,6 +405,10 @@ contest = {
          "resolvers": [{"kind": "dxccEntity", "from": "callsign", "list": "arrlViaCTY",
                         "exclude": [USA, CANADA, ALASKA, HAWAII, MEXICO], "unlessSuffix": ["MM", "AM"]}],
          "counting": PER_MODE, "layout": "workedOnly"},
+        # The digit is a region only from a /MM; from anyone else it is a serial.
+        {"id": "ituRegion", "term": "ITU region", "termPlural": "ITU regions",
+         "resolvers": [{"kind": "receivedToken", "element": "location", "set": "ituRegions", "onlySuffix": ["MM"]}],
+         "counting": PER_MODE, "roster": "ituRegions", "layout": "tokens"},
     ],
     "points": [
         {"when": [{"modeClass": ["cw"]}], "points": CW_POINTS},

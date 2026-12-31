@@ -149,7 +149,7 @@ running the sponsor has announced.
 
 | Contest | Next running (UTC) | Window | You copy | Multipliers |
 | --- | --- | --- | --- | --- |
-| ARRL 10-Meter Contest | Dec 11–12, 2027 | 0000Z Sat – 2359Z Sun; 36 of the 48 hours | RS(T) + state or province (W/VE), Mexican state (XE), or serial number (DX) | States + DC, provinces, Mexican states and DXCC entities — each once on phone and once on CW |
+| ARRL 10-Meter Contest | Dec 11–12, 2027 | 0000Z Sat – 2359Z Sun; 36 of the 48 hours | RS(T) + state or province (W/VE), Mexican state (XE), or serial number (DX) | States + DC, provinces, Mexican states, DXCC entities and maritime mobiles' ITU regions — each once on phone and once on CW |
 | ARRL RTTY Roundup | Jan 2–3, 2027 | 1800Z Sat – 2359Z Sun; 24 of the 30 hours single-op, in at most two breaks | RST + state or province (W/VE) or serial number (DX) — RTTY only | States + DC, provinces and DXCC entities, each once for the whole contest |
 | Winter Field Day | Jan 23–24, 2027 | 1600Z Sat – 2159Z Sun | Class (`3O`) + ARRL/RAC section, `MX` or `DX` | None — QSO points × (objectives claimed + 1) |
 | CQ WPX RTTY Contest | Feb 13–14, 2027 | 0000Z Sat – 2359Z Sun; 30 of the 48 hours single-op, breaks of an hour or more | RST + serial number, from everyone — RTTY only | Callsign prefixes (`W1`, `DL2`, `PA0`), each once for the whole contest |
@@ -3284,7 +3284,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5879 unit tests**, none of which need hardware, a network or a microphone —
+**5880 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

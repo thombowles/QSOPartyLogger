@@ -79,7 +79,7 @@ stations."
 | W/VE, with Alaska and Hawaii | RS(T) + state or province | side `wve`, sets `states`, `provinces` |
 | Mexico | RS(T) + state | side `xe`, set `mexicanStates` |
 | DX | RS(T) + serial number | side `dx`, the dynamic set `memberNumber` (any number 1–99999) |
-| Maritime mobile | RS(T) + ITU Region 1, 2 or 3 | accepted as a number; **not counted** (section 6) |
+| Maritime mobile | RS(T) + ITU Region 1, 2 or 3 | accepted as a number; a multiplier from a `/MM` call (section 6) |
 
 The sponsor's two examples: `VE6SH 599 CT` answered `599 AB`; `PY5EG 59 CT`
 answered `59 1256`.
@@ -133,7 +133,7 @@ sides count the same four classes, each `perMode`, no cap:
 | `province` | the received token, when it is one of the 14 | once per mode |
 | `mexicanState` | the received token, when it is one of the 32 | once per mode |
 | `country` | the DXCC entity of the worked **callsign**, found through cty (rule 6.3: "Call signs must indicate the DXCC entity of operation"), except the United States, Canada, Alaska, Hawaii and Mexico, and except a `/MM` or `/AM` call | once per mode |
-| ITU region | **not modelled** — see section 14 | — |
+| `ituRegion` | the received 1, 2 or 3, from a `/MM` call only | once per mode |
 
 Maritime and aeronautical mobiles: "OPRG.5.1. In contests in which DX stations
 may be worked by W/VE stations, contacts with aeronautical mobile and maritime
@@ -336,19 +336,13 @@ each gap. Line numbers are at commit f9b9ba2.
    log whose side nobody chose, which is scored as the last-listed side
    (`ContestDefinition.resolvedSideID`,
    `Sources/Core/Contests/ContestDefinition.swift:219`).
-3. **ITU regions.** "Maritime mobile stations send their ITU Region (1, 2 or
-   3)"; "5.2.4 ITU regions". A resolver can be switched *off* by suffix
-   (`Resolver.unlessSuffix`, `Sources/Core/Contests/MultiplierClass.swift:178`)
-   but not *on*, and a region digit is indistinguishable from a serial. The
-   smallest additive change: `Resolver.onlySuffix: [String]?` (nil = today),
-   with a `receivedToken` resolver over a three-token `ituRegions` set gated
-   by `onlySuffix: ["MM"]`.
-4. **A DX entrant's serial number.** "DX stations send a serial number."
-   `ExchangeElement.fixed` and `kind` are per element, not per side
-   (`Sources/Core/Contests/ExchangeElement.swift:93`), so the one field cannot
-   be a fixed token for one side and a counting serial for another. Smallest
-   additive change: `SentSpec.serial: Bool` (default false). Until then a
-   `dx` entrant's messages key `{RST} {EXCH}` with one fixed number behind it.
+3. **ITU regions** — closed 2026-12-31. The `ituRegion` class reads the one
+   field through a three-token set, kept to `/MM` calls by
+   `Resolver.onlySuffix`: from anyone else a 1, 2 or 3 is a serial number.
+4. **A DX entrant's serial number** — closed 2026-12-31. `countsUp` on the
+   `dx` side's `sentBy` makes the one field a counting serial there and a
+   fixed state or province for the others. An entrant at sea still has no
+   place for its own region (KNOWN LIMITATION 3).
 5. **`LOCATION:` as an ARRL/RAC section — closed.** `CabrilloSpec.location:
    section` reads the section Contest Setup stores for a side whose exchange
    has none (`ContestSetup.headerSectionID`; the 85 are bundled in
@@ -376,7 +370,7 @@ each gap. Line numbers are at commit f9b9ba2.
    being in the United States, so it earns no entity though it sent K5TR a
    serial number. That is cty's per-callsign knowledge overriding the prefix,
    where the rule goes by the callsign ("Call signs must indicate the DXCC
-   entity of operation") — `KNOWN LIMITATION 4`, a `ruleInference` caveat. It
+   entity of operation") — `KNOWN LIMITATION 2`, a `ruleInference` caveat. It
    cuts both ways: K5TR's log also has KL7YK sending `TX`.
 
    Still true under any list: nothing ties the entity to what was received,
