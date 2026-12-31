@@ -210,9 +210,7 @@ KINDS = {
     ],
     # Digital joined with the 2027 rules, and its grids came with it.
     "sdqp": [
-        (0, "scoreAffecting", "Grid multipliers for digital contacts aren't included. Add them yourself."),
-        (1, "scoreAffecting", "For FT8 and FT4, log the county or state. Grids aren't accepted."),
-        (2, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
+        (0, "ruleInference", "How grids join the total, whether South Dakota counts itself, and whether outside stations may work only SD, are inferred."),
     ],
     # 7QP's WSJT bar is enforced since 2026-12-02 (excludedModes), which closed
     # its cosmetic caveat; the counties question moved up to item 0.

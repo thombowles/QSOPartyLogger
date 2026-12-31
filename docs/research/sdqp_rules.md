@@ -299,5 +299,9 @@ The sentence "The South Dakota QSO Party does not include digital modes" is gone
 each class gained a Digital division. So digital is allowed at 1 point. The grid rule is
 one sentence: it does not say which grids count, or how they combine with counties. It is
 recorded as a limitation, as Mississippi's is, and so is the grid exchange.
+**Closed 2026-12-31** (`gridExchange`): each grid worked on FT8 or FT4 is one
+multiplier, once, added to the rest, which is how Vermont and Mississippi join
+them. No list of South Dakota grids is printed, so none is assumed, and outside
+the state a contact needs its county to count.
 
 - **Window: 2027-10-09 18:00Z to 2027-10-10 18:00Z**; logs due 1300Z October 23, 2027.

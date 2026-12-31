@@ -586,9 +586,10 @@ Entries are in contest-date order.
   WARC), and DX sends a prefix so DXCC countries count separately. The sponsor's
   own worked example — 50 phone × 20 counties + 100 bonus = 1,100 — is
   reproduced end-to-end in the tests. Cabrillo name is the short `SDQSOP`.
-  `verified: partial` — the two standard open questions, and two limitations that
-  move a score: digital contacts also "multiply qso points by grids", which this
-  app does not count, and their exchange is a grid, which this party cannot log.
+  FT8 and FT4 stations send a **grid**, and each grid is a multiplier once (since
+  2026-12-31); the sponsor lists no South Dakota grids, so an entrant outside the
+  state logs the county too. `verified: partial` — the two standard open
+  questions, and how grids join the total, which the rule leaves in one sentence.
 
 - **New York QSO Party** (Oct 17, 2026) — the best-documented party here: the
   sponsor's rules carry a county table, a Canadian list **and a full Cabrillo

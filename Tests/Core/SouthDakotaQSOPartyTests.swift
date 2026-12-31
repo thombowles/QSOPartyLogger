@@ -151,15 +151,36 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 2)
     }
 
-    /// "Digital contacts multiply qso points by grids" and "Digital exchanges are
-    /// standard FT exchanges": neither is modelled, both are warned about, and a
-    /// grid is refused rather than read as a country.
-    func testGridsAreRefusedAndTheGapIsAScoringWarning() {
-        guard case .failure = ExchangeParser.parse("EN13", party: sdqp, role: .outOfState) else {
+    /// "Digital exchanges are standard FT exchanges", a report and a grid, and
+    /// "Digital contacts multiply qso points by grids": each grid worked on FT8
+    /// or FT4 is a multiplier, once, beside the counties.
+    func testEachGridWorkedOnFT8OrFT4IsAMultiplier() {
+        func ft8(_ call: String, _ grid: String, band: Band = .m40, my: String, their: String = "") -> QSO {
+            var row = qso(call: call, band: band, mode: .digital, my: my, their: their)
+            row.rawMode = "FT8"
+            row.rcvd[ExchangeElementID.grid] = grid
+            return row
+        }
+        let inside = ScoreEngine.score(log: inLog([
+            ft8("K1A", "FN42", my: "MINN"), ft8("K1B", "FN42", band: .m20, my: "MINN"), ft8("W9C", "EN52", my: "MINN"),
+            qso(call: "K5D", my: "MINN", their: "TX"),
+        ]), party: sdqp)
+        XCTAssertEqual(inside.workedValues(.grid), ["FN42", "EN52"])
+        XCTAssertEqual(inside.multiplierCount, 3)
+
+        // The sponsor lists no South Dakota grids, so outside the state it is
+        // the county in the log that says the station is in South Dakota.
+        let outside = ScoreEngine.score(log: outLog([
+            ft8("W0A", "EN13", my: "TX", their: "MINN"), ft8("W0B", "EN13", my: "TX"),
+        ]), party: sdqp)
+        XCTAssertEqual([outside.validQSOs, outside.multiplierCount], [1, 1])
+        XCTAssertEqual(sdqp.caveats.map(\.kind), [.ruleInference])
+    }
+
+    func testAGridIsRefusedOnAnyOtherMode() {
+        guard case .failure = ExchangeParser.parse("EN13", party: sdqp, role: .inState, rawMode: "RTTY") else {
             return XCTFail("a grid must not be credited as a location")
         }
-        XCTAssertEqual(sdqp.caveats.filter { $0.kind == .scoreAffecting }.count, 2)
-        XCTAssertTrue(sdqp.caveats.contains { $0.summary.contains("Grid multipliers") })
     }
 
     // MARK: Multipliers — once each, stated outright
@@ -186,7 +207,7 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
 
     /// In-state counts counties, states, provinces and DXCC countries.
     func testInStateCountsEverything() {
-        XCTAssertEqual(Set(sdqp.multipliers.inState.classes), [.county, .state, .province, .dx])
+        XCTAssertEqual(Set(sdqp.multipliers.inState.classes), [.county, .state, .province, .dx, .grid])
         let s = ScoreEngine.score(log: inLog([
             qso(call: "W0A", my: "MINN", their: "PENN"),
             qso(call: "K5B", my: "MINN", their: "TX"),
