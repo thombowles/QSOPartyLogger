@@ -80,7 +80,7 @@ separate runnings of that length.
 | Minnesota QSO Party | Feb 6, 2027 | 10 h | 87 counties |
 | British Columbia QSO Party | Feb 6, 2027 | 20 h | 43 districts |
 | South Carolina QSO Party | Feb 28 | 11 h | 46 counties |
-| North Carolina QSO Party | Mar 1 | 10 h | 100 counties |
+| North Carolina QSO Party | Feb 28, 2027 | 10 h | 100 counties |
 | Oklahoma QSO Party | Mar 14 | 20 h | 77 counties |
 | Idaho QSO Party | Mar 14 | 24 h | 44 counties |
 | Wisconsin QSO Party | Mar 15 | 7 h | 72 counties |

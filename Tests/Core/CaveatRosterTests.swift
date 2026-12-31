@@ -28,14 +28,10 @@ final class CaveatRosterTests: XCTestCase {
     /// what is left is one `ruleInference` about how 9.2.2's numbered list
     /// reads, which correctly raises no warning.
     ///
-    /// **`ncqp` left 2026-08-04 too**, and it is the only party to have shed
-    /// three `scoreAffecting` caveats. Two closed on 2026-07-28 — the "Rarest
-    /// of NC" 10× points as `countyPointFactor` and the five-county sweep as a
-    /// `designatedCountySweep` bonus — and the self-activation multiplier
-    /// closed with `activatedCountyMultiplier`. No scoring rule of that party
-    /// is now unexpressed. It stays `verified: partial`, on a `provenance`
-    /// item that correctly raises no warning: the Cabrillo CONTEST header is
-    /// the WA7BNM registry's, since the sponsor's rules state none.
+    /// **`ncqp` left 2026-08-04 too**, when its last unexpressed scoring rule
+    /// shipped. It stays `verified: partial`, on a `provenance` item that
+    /// correctly raises no warning: the Cabrillo CONTEST header is the WA7BNM
+    /// registry's, since the sponsor's rules state none.
     ///
     /// **`cwt` joined 2026-12-07** on one narrow `scoreAffecting` item: one
     /// station logged twice on a band with two different exchanges is two

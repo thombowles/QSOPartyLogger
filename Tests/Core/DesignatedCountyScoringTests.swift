@@ -10,11 +10,10 @@ import XCTest
 /// - `BonusRule.designatedCountySweep` — working `need` of them pays once,
 ///   **after** the multiplication.
 ///
-/// North Carolina has both ("Rarest of NC": 10× QSO points, and 500 for five of
-/// the ten), and the placement either side of the multiplier is the sponsor's
-/// own distinction, not a modelling convenience. Its own commit under Article 4,
-/// adding no party — `testTheBundledRosterForBothShapesIsPinned` is the proof
-/// that every already-bundled party still scores identically.
+/// North Carolina's 2026 rules had both ("Rarest of NC": 10× QSO points, and 500
+/// for five of the ten), and the placement either side of the multiplier was the
+/// sponsor's own distinction. Its 2027 rules dropped them, so no bundled party
+/// uses either shape today.
 final class DesignatedCountyScoringTests: XCTestCase {
 
     /// A synthetic party: six counties, two of them designated at 10×, and a
@@ -259,8 +258,8 @@ final class DesignatedCountyScoringTests: XCTestCase {
     /// the parties named here, so a party joining is a deliberate edit with its
     /// own commit and every other party still scores as it did.
     ///
-    /// North Carolina is the only entry: its "Rarest of NC" 10× QSO points and
-    /// its 500-point five-county sweep are what the shapes were built for.
+    /// None today: North Carolina, which they were built for, dropped its rare
+    /// counties in 2027.
     /// Ontario wants points by *callsign* and Delaware wants them by *band* —
     /// neither is county-keyed, so neither is covered here.
     func testTheBundledRosterForBothShapesIsPinned() {
@@ -268,7 +267,7 @@ final class DesignatedCountyScoringTests: XCTestCase {
         XCTAssertGreaterThan(parties.count, 40, "the catalogue loaded")
 
         let withFactor = Set(parties.filter { $0.countyPointFactor != nil }.map(\.id))
-        XCTAssertEqual(withFactor, ["ncqp"])
+        XCTAssertEqual(withFactor, [])
 
         let withSweep = Set(parties.filter { party in
             party.bonuses.contains {
@@ -276,6 +275,6 @@ final class DesignatedCountyScoringTests: XCTestCase {
                 return false
             }
         }.map(\.id))
-        XCTAssertEqual(withSweep, ["ncqp"])
+        XCTAssertEqual(withSweep, [])
     }
 }

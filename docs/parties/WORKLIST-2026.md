@@ -358,7 +358,8 @@ its own commit (Article 4).
   `verified: partial` on the self-activation multiplier below — which shipped
   in turn on 2026-08-04, closing the last scoring gap of that party. NCQP stays
   partial now only on a provenance item: the Cabrillo `CONTEST:` value is the
-  WA7BNM registry's, since the sponsor's rules state none.*
+  WA7BNM registry's, since the sponsor's rules state none.* The 2027 rules
+  dropped both (2026-12-30), so no bundled party uses either shape now.
 
   **The shape does not cover the other two points-table users.** Ontario wants
   points by *callsign* and at a flat rate, Delaware by *band* and by the

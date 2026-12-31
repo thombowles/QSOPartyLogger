@@ -95,29 +95,23 @@ Entries are in contest-date order.
   counties as separate numbered multipliers with no exclusion clause and no
   county ceiling — so a county both sat in and worked ships counting **twice**,
   which is the one reading of the five parties with this rule that is additive.
-- **North Carolina QSO Party** (Mar 1, 2026) — ten hours, Sunday only. 100
+- **North Carolina QSO Party** (Feb 28, 2027) — ten hours, Sunday only. 100
   counties, and **the sponsor encodes each code as the dark-red letters of the
   county name**, not as its capitals: `CABarrus` is `CAB`, `DaViDson` is `DVD`.
   New Hanover proves the two rules differ — its capital `H` is black, so the code
   is `NEW`, not `NEWH` — so [`gen_ncqp.py`](research/gen_ncqp.py) reads the
-  PDF's colour and cross-checks all ten "Rarest of NC" codes against the rules.
+  PDF's colour and cross-checks ten codes the 2026 rules print in plain text.
   Phone 2 / CW 3 / **digital 5**, the only bundled party where digital outscores
   CW; multipliers count once overall to the sponsor's stated 164. No 160 m.
-  **The party that put points-by-county in the schema**: QSOs with ten
-  designated "Rarest of NC" counties are worth **10×** — phone 20, CW 30,
-  digital 50 — and the sponsor stresses the placement, *"prior to MULT
-  multiplication"*, so it scores as a points rule inside the multiplier rather
-  than a bonus outside it. Five of those ten pays a further 500 afterwards,
-  once. Both sides earn the 10×, and both numbers are parsed out of the rules
-  text by the generator, which asserts that 10× the ordinary points reproduces
-  the table the sponsor prints beside the factor. **Every NC entrant also counts
+  **New for 2027: no "Rarest of NC" counties.** The 10× and the five-county sweep
+  are gone. Six Mountain-to-Sea Trail stations, `N4H N4I N4K N4E N4N N4C`, pay 50
+  points each and 200 more for all six, and a Mobile or Portable earns 100 for
+  each county it activates, all after the multiplication. **Every NC entrant also counts
   the county it operates from as a multiplier**, fixed stations included — the
   rule says "NC stations", naming mobiles and portables only as the multi-county
   case, which makes this the one party in the catalogue where a fixed station
   gains a multiplier that way. A county both sat in and worked counts once: 164
-  is the sponsor's own ceiling, so 165 is not available. That was the last of
-  its three scoring gaps, so **an NCQP score from this app is now a total rather
-  than a floor**, in state and out; it stays `verified: partial` on a question
+  is the sponsor's own ceiling, so 165 is not available. It stays `verified: partial` on a question
   that costs no points, the Cabrillo `CONTEST:` header coming from the WA7BNM
   registry because the sponsor's rules state none. FT8/FT4 belong to a separate
   Weak Signal Showcase and must be kept out of this log; since 2026-12-02 the

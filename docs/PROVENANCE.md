@@ -957,24 +957,26 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   here to get backwards — and, since 2026-08-04, all three sentences of the
   county-activation multiplier, so a revision that moves its threshold or its
   scope fails the generator rather than scoring on last year's reading.
-- NCQP: rules from the North Carolina QSO Party Committee's official 2026 PDF
-  ("Updated 10/13/2025") plus the sponsor's county abbreviation sheet, both read
-  verbatim 2026-07-26. **The abbreviation is encoded by colour, not by case** —
+- NCQP: rules from the North Carolina QSO Party Committee's official 2027 PDF
+  (`Rules_2027_261115a.pdf`, "Updated 11/07/2026", fetched 2026-12-02 and banked as
+  [`ncqp_rules_2027.txt`](research/ncqp_rules_2027.txt); the live file is identical
+  on 2026-12-30) plus the sponsor's county abbreviation sheet, read 2026-07-26. **The abbreviation is encoded by colour, not by case** —
   the sheet prints each county name with its code in dark red and says so — so
   [`gen_ncqp.py`](research/gen_ncqp.py) parses `pdftohtml -c` output and
   takes the `#cc0000` runs as the code, while taking the *names* from the plain
   text (pdftohtml pads every run, making a mid-word boundary indistinguishable
-  from the real space in "New Hanover"). The cross-check is the rules PDF, which
-  prints ten codes in plain text for the "Rarest of NC" counties; all ten agree.
+  from the real space in "New Hanover"). The cross-check is the 2026 rules PDF, which
+  prints ten codes in plain text for that year's "Rarest of NC" counties; all ten
+  agree.
   Independent validation: 99 of the 100 names match the real North Carolina
   county list exactly, and the hundredth is the sponsor's own typo — the sheet
   spells Chowan "Chowen", which ships as printed and is asserted, the same call
-  the repo makes for NHQP's "Merrimac". The **rare-county scoring is parsed, not
-  typed**: the generator reads the 10× factor, the sweep's threshold of five and
-  its 500 points out of the sponsor's own sentences, and asserts that the factor
-  times the ordinary points reproduces the 20/30/50 table printed beside it — so
-  an edition that changes either half of the rule fails the run instead of
-  quietly scoring last year's numbers. The generator likewise asserts the
+  the repo makes for NHQP's "Merrimac". The **bonuses are parsed, not
+  typed**: the six 2027 station calls, their 50 points, the 200 for all six and the
+  100 per activated county are read out of the sponsor's own sentences, and checked
+  against its printed "300 possible" and "Maximum 500 points". The 2026 edition's
+  10× counties and five-county sweep are gone from the rules and from the party.
+  The generator likewise asserts the
   sentences behind the self-activation multiplier, including "each county
   activated where at least one QSO was completed". What keeps NCQP
   `verified: partial` is no longer a scoring gap at all: the Cabrillo
@@ -983,11 +985,7 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   **FT8 and FT4 are barred by name** (`excludedModes`, 2026-12-02): "Except for
   FT-8/4 as noted below in Weak Signal Showcase, all other digital modes are
   allowed" and "DO NOT INCLUDE FT-8/4 QSOS in the regular Cabrillo log". The
-  generator asserts both in the 2026 rules and in the 2027 edition
-  (`Rules_2027_261115a.pdf`, "Updated 11/07/2026", served Last-Modified
-  2026-11-15, fetched 2026-12-02 and banked as
-  [`ncqp_rules_2027.txt`](research/ncqp_rules_2027.txt)), which repeats them
-  word for word. The party itself still encodes the 2026 running. The second
+  generator asserts both in the 2026 and the 2027 rules. The second
   sentence is why the Cabrillo file leaves such a row out
   (`cabrilloOmitsExcludedModes`, the same day; the ADIF keeps it).
 - OKQP: rules from the sponsor's official 2026 PDF (`k5cm.com/okqp2026rules.pdf`)

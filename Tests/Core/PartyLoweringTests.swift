@@ -156,8 +156,9 @@ final class PartyLoweringTests: XCTestCase {
         XCTAssertEqual(c.rules(for: "all").multiplierFloor, 1)
     }
 
-    func testNorthCarolinaScalesDesignatedCounties() throws {
-        let c = try lowered("ncqp"), p = try party("ncqp")
+    /// North Carolina's 2026 shape, which no bundled party uses since.
+    func testDesignatedCountiesAreScaled() throws {
+        let p = try DesignatedCountyScoringTests().party(), c = try PartyLowering.lower(p)
         let designated = try XCTUnwrap(c.tokenSet(id: "designatedCounties"))
         XCTAssertEqual(designated.tokens.count, p.countyPointFactor?.counties.count)
         XCTAssertEqual(c.points.count, 7)      // 3 designated + 3 by mode + the unconditional tail

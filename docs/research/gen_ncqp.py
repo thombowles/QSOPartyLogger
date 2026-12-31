@@ -2,19 +2,17 @@
 """Generate ncqp.json from the North Carolina QSO Party Committee's own documents.
 
 Sources (committed alongside this script, so the run is reproducible):
-  ncqp_rules_2026.txt      — pdftotext -layout of Rules_2026_251013.pdf,
-                             "2026 North Carolina QSO Party Contest Rules",
-                             "Updated 10/13/2025". THE AUTHORITY.
   ncqp_rules_2027.txt      — pdftotext -layout of Rules_2027_261115a.pdf,
-                             "Updated 11/07/2026", fetched 2026-12-02. Read only
-                             to re-verify the FT-8/4 exclusion, which it repeats
-                             word for word; this file still encodes 2026.
+                             "Updated 11/07/2026", fetched 2026-12-02, the live
+                             file identical 2026-12-30. THE AUTHORITY.
+  ncqp_rules_2026.txt      — the 2026 edition. Read only for the ten county
+                             codes it prints in plain text; see below.
   ncqp_abbreviations.html  — pdftohtml -c of NCQP_Abbreviations_221121.pdf, the
                              sponsor's official county sheet. THIS is what the
                              counties are parsed from; see below.
   ncqp_counties.txt        — pdftotext of the same sheet, committed for auditing
                              but NOT parsed (the plain text loses the colour).
-  ncqp_rules.md            — full rules research; all fetched 2026-07-26
+  ncqp_rules.md            — full rules research; the rest fetched 2026-07-26
 
 THE COUNTY ABBREVIATION IS ENCODED BY COLOUR, NOT BY CASE. The sponsor's sheet
 prints each county name with its code picked out in dark red, and says so:
@@ -25,24 +23,17 @@ CASE ALONE IS NOT SUFFICIENT AND ONE COUNTY PROVES IT: "NEW Hanover" has a
 capital H, so a case-based parse yields NEWH. The colour shows NEW in #cc0000
 and " Hanover" in black - the code is NEW, and every code here is three letters.
 
-The cross-check: the RULES PDF prints ten codes in plain text, for the "Rarest of
-NC" counties - CAB GRM VAN MAC DAV CUR PAM ALL PER CAS - and all ten must agree
-with the colour reading. That is asserted below.
+The cross-check: the 2026 RULES PDF prints ten codes in plain text, for that
+year's "Rarest of NC" counties - CAB GRM VAN MAC DAV CUR PAM ALL PER CAS - and
+all ten must agree with the colour reading. That is asserted below.
 
-THE RAREST-OF-NC SCORING NOW SHIPS, and both halves are PARSED OUT OF THE RULES
-TEXT rather than typed (Article 2) - the ten codes above, the 10X factor, the
-threshold of five and the 500 points all come from the sponsor's own sentences,
-so an edition that changes any of them fails this script instead of quietly
-scoring last year's rules:
-  * countyPointFactor pays the ten counties 10X, INSIDE the multiplication. The
-    sponsor prints the factor AND its worked-out table (phone 20 / CW 30 /
-    digital 50); the factor is what ships, and the printed table is asserted
-    against factor x the ordinary points, so the two cannot drift apart.
-  * a designatedCountySweep bonus pays 500 for working five of the ten, AFTER
-    multiplication. sweepTiers could not express it - it counts ANY counties,
-    not five of a named ten, so reusing it would have paid nearly every log.
+THE RAREST-OF-NC SCORING IS GONE FROM THE 2027 RULES, both halves of it: no 10X
+counties, no five-county sweep. In its place the rules have six bonus stations
+(N4H N4I N4K N4E N4N N4C, 50 points each, 200 more for all six) and 100 points
+for each county a Mobile or Portable activates. The numbers are PARSED OUT OF THE
+RULES TEXT rather than typed (Article 2).
 
-THE SELF-ACTIVATION MULTIPLIER NOW SHIPS TOO, as of 2026-08-04 - every NC
+THE SELF-ACTIVATION MULTIPLIER ships as of 2026-08-04 - every NC
 station counts the county it operates from, fixed stations included, and a
 county both sat in and worked counts once. See ncqp_rules.md section 14.
 
@@ -60,8 +51,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "ncqp.json")
-RULES = os.path.join(HERE, "ncqp_rules_2026.txt")
-RULES_2027 = os.path.join(HERE, "ncqp_rules_2027.txt")
+RULES = os.path.join(HERE, "ncqp_rules_2027.txt")
+RULES_2026 = os.path.join(HERE, "ncqp_rules_2026.txt")
 ABBR_HTML = os.path.join(HERE, "ncqp_abbreviations.html")
 COUNTIES_TXT = os.path.join(HERE, "ncqp_counties.txt")
 
@@ -73,10 +64,10 @@ def read(path):
     return s
 
 
-rules = re.sub(r"\s+", " ", read(RULES))
-# The 2027 edition, without its '#' provenance lines.
-rules_2027 = re.sub(r"\s+", " ", "\n".join(
-    line for line in read(RULES_2027).splitlines() if not line.startswith("#")))
+# Without its '#' provenance lines.
+rules = re.sub(r"\s+", " ", "\n".join(
+    line for line in read(RULES).splitlines() if not line.startswith("#")))
+rules_2026 = re.sub(r"\s+", " ", read(RULES_2026))
 html = read(ABBR_HTML)
 
 # --- Which CSS classes are dark red (#cc0000)? pdftohtml emits one class per
@@ -183,7 +174,7 @@ assert {len(a) for a in counties} == {3}, \
     f"NC codes should be uniformly 3 letters, got {sorted({len(a) for a in counties})}"
 assert "100 North Carolina Counties" in rules, "the sponsor's own county count changed"
 
-# THE CROSS-CHECK: the rules PDF prints these ten codes in plain text. They must
+# THE CROSS-CHECK: the 2026 rules PDF prints these ten codes in plain text. They must
 # agree with what the colour reading produced, or one of the two sources moved.
 RAREST = {
     "CAB": "Cabarrus", "GRM": "Graham", "VAN": "Vance", "MAC": "Macon",
@@ -193,8 +184,8 @@ RAREST = {
 for abbr, name in RAREST.items():
     assert counties.get(abbr) == name, \
         f"rarest-county cross-check failed: {abbr} is {counties.get(abbr)!r}, rules say {name}"
-    assert f"{name} {abbr}" in re.sub(r"\s+", " ", read(RULES)), \
-        f"the rules no longer print '{name} {abbr}' in the Rarest of NC table"
+    assert f"{name} {abbr}" in rules_2026, \
+        f"the 2026 rules no longer print '{name} {abbr}' in the Rarest of NC table"
 
 # The colour reading's own hard cases. NEW is the one that case alone gets wrong.
 for abbr, name in [
@@ -230,16 +221,16 @@ for excluded in ["160m", "60m", "30m", "17m", "12m", "1.25m", "70cm"]:
 
 # --- The rule sentences this file encodes. ---
 for quote in [
-    "1500 UTC March 1 to 0100 UTC March 2, 2026",
-    "(10 am to 8 pm EST on March 1, 2026)",
+    "1500 UTC February 28 to 0100 UTC March 1, 2027",
+    "(10 am to 8 pm EST on February 28, 2027)",
     "North Carolina (NC) stations work everyone, send call sign and NC county",
-    "Send call sign and state/province, or \"DX\"",
+    "Send call sign and state/province or \"DX\"",
     "Sending signal report (i.e., 59) is optional",
     "Stations outside of North Carolina (Non-NC) work NC stations only",
     "Phone - 2 points each",
     "CW - 3 points each",
     "Digital - 5 points each",
-    "Work 100 North Carolina Counties, 49 US States (not NC) plus DC",
+    "Work 100 North Carolina Counties, 49 other US States plus DC, 13 Canadian Provinces/Territories",
     "plus one DX. 164 total possible",
     "Count each multiplier worked only once across all modes, bands, and operating location",
     "A maximum of two counties may be worked simultaneously",
@@ -250,10 +241,10 @@ for quote in [
     # another, so a revision dropping it must not pass silently.
     "each county activated where at least one QSO was completed",
 ]:
-    assert quote in rules, f"the 2026 rules no longer contain: {quote!r}"
+    assert quote in rules, f"the 2027 rules no longer contain: {quote!r}"
 
-assert "Updated 10/13/2025" in rules, \
-    "this is not the 10/13/2025 revision - re-verify every rule before shipping it"
+assert "Updated 11/07/2026" in rules, \
+    "this is not the 11/07/2026 revision - re-verify every rule before shipping it"
 
 # --- Modes: FT8 and FT4 are barred by name (excludedModes). ---
 #
@@ -262,11 +253,8 @@ assert "Updated 10/13/2025" in rules, \
 # FT-8/4 should not be included.)" FT8 and FT4 have their own, separately scored
 # event, and the sponsor says twice that they stay out of this one. Every other
 # digital mode is one mode here, so the list is exactly the two it names.
-# Asserted in the 2026 edition this file encodes AND in the 2027 edition, which
-# repeats every one of these sentences (re-verified 2026-12-02).
 EXCLUDED_MODES = ["FT8", "FT4"]
-assert "Updated 11/07/2026" in rules_2027, "not the 11/07/2026 revision of the 2027 rules"
-for edition, text in [("2026", rules), ("2027", rules_2027)]:
+for edition, text in [("2026", rules_2026), ("2027", rules)]:
     for quote in [
         "Except for FT-8/4 as noted below in Weak Signal Showcase, all other digital modes "
         "are allowed and considered one mode",
@@ -282,57 +270,27 @@ for edition, text in [("2026", rules), ("2027", rules_2027)]:
 # + 13 provinces + 1 DX = 164.
 assert 100 + (51 - 1) + 13 + 1 == 164, "the multiplier arithmetic no longer reconciles"
 
-# --- The Rarest-of-NC scoring, PARSED rather than typed (Article 2). ---
-#
-# The sponsor prints its points twice: once under "Scoring / QSO Points" as the
-# ordinary rate, and again under "Bonus QSO Points" as the rare-county rate. Both
-# blocks match the same sentence shape, so each is read from its own section.
-WORDS = {"five": 5, "ten": 10}
+# --- The points and the bonuses, PARSED rather than typed (Article 2). ---
 NUMBER = re.compile(r"(\w+) - (\d+) points each")
-
-base_block = rules.split("Scoring QSO Points")[1].split("Bonus QSO Points")[0]
-rare_block = rules.split("Bonus QSO Points")[1].split("Rarest of NC Counties")[0]
-
-POINTS = {m.group(1).lower(): int(m.group(2)) for m in NUMBER.finditer(base_block)}
-RARE_POINTS = {m.group(1).lower(): int(m.group(2)) for m in NUMBER.finditer(rare_block)}
-assert set(POINTS) == set(RARE_POINTS) == {"phone", "cw", "digital"}, \
-    f"the points blocks no longer name three modes: {sorted(POINTS)} / {sorted(RARE_POINTS)}"
-
-# "A QSO with someone in one of these counties will be scored 10X QSO points."
-FACTOR = int(re.search(r"will be scored (\d+)X QSO points", rules).group(1))
-
-# THE CROSS-CHECK THAT MAKES THE FACTOR SAFE TO SHIP: the sponsor states the
-# rule as a multiple AND prints its arithmetic. The multiple is what goes in the
-# JSON, so the printed table must be exactly what it produces - if a future
-# edition raises phone to 3 but leaves "Phone - 20 points each" behind, this
-# fails rather than silently paying 30.
-for mode, base in POINTS.items():
-    assert base * FACTOR == RARE_POINTS[mode], (
-        f"{mode}: the sponsor prints {RARE_POINTS[mode]} for a rare county but "
-        f"{base} x {FACTOR} = {base * FACTOR} - the two halves of the rule disagree"
-    )
-assert "These points are added to the rest of the regular QSO Points prior to MULT multiplication" \
-    in rules, "the 10X no longer lands BEFORE multiplication - countyPointFactor is wrong for it"
-
-# "Ten NC Counties designated below as 'Rarest of NC'."
-assert WORDS[re.search(r"(\w+) NC Counties designated below", rules).group(1).lower()] \
-    == len(RAREST), "the sponsor's own count of rare counties no longer matches the ten codes"
-
-# "If at least one QSO is made with a station in five of the 'Rarest of NC'
-# counties, 500 additional bonus points are added to the score after
-# multiplication." Once, at the threshold or past it - "This would constitute a
-# sweep", singular, and the certificate goes to "all participants achieving this
-# sweep".
-sweep = re.search(
-    r'in (\w+) of the "Rarest of NC" counties, (\d+) additional bonus points', rules)
-SWEEP_NEED, SWEEP_POINTS = WORDS[sweep.group(1).lower()], int(sweep.group(2))
-assert SWEEP_NEED <= len(RAREST), "the sweep needs more counties than the party designates"
-assert "added to the score after multiplication" in rules, \
-    "the sweep no longer lands AFTER multiplication - a BonusRule is wrong for it"
-
-# The ordinary rate this file ships, pinned to the sponsor's own block above.
+POINTS = {m.group(1).lower(): int(m.group(2)) for m in NUMBER.finditer(rules)}
 assert POINTS == {"phone": 2, "cw": 3, "digital": 5}, \
-    f"the ordinary QSO points changed: {POINTS} - re-read the rules before shipping"
+    f"the QSO points changed: {POINTS} - re-read the rules before shipping"
+assert "Rarest of NC" not in rules and "10X" not in rules, "the rare counties are back - read the rules again"
+
+# "The call signs will be: N4H, N4I, N4K, N4E, N4N, N4C."
+STATIONS = re.search(r"The call signs will be: ([^.]+)\.", rules).group(1).split(", ")
+assert len(STATIONS) == 6 and "".join(c[-1] for c in STATIONS) == "HIKENC", STATIONS
+# "Earn 50 points each during NCQP for working these bonus stations. (300
+# possible). In addition, 200 extra bonus points will be awarded for working a
+# sweep of all six. (Maximum 500 points.)" - 300 and 500 fix the scope: once each.
+EACH = int(re.search(r"Earn (\d+) points each during NCQP for working these bonus stations", rules).group(1))
+SWEEP = int(re.search(r"(\d+) extra bonus points will be awarded for working a sweep of all six", rules).group(1))
+assert f"({EACH * 6} possible)" in rules and f"(Maximum {EACH * 6 + SWEEP} points.)" in rules
+# "Note to Mobiles and Portables only: 100 bonus points will be awarded
+# additionally for each county activated where at least one QSO was completed."
+ACTIVATED = int(re.search(r"Note to Mobiles and Portables only: (\d+) bonus points will be awarded "
+                          r"additionally for each county activated where at least one QSO was completed", rules).group(1))
+assert "Add bonus points to score (as applicable) after the multiplication" in rules
 
 ncqp = {
     "schemaVersion": 1,
@@ -350,20 +308,13 @@ ncqp = {
     # outscores CW. FT8/FT4 are excluded from this contest entirely; they belong
     # to the separate Weak Signal Showcase. See notes.
     "points": {"phone": 2, "cw": 3, "digital": 5},
-    # "A QSO with someone in one of these counties will be scored 10X QSO points
-    # ... These points are added to the rest of the regular QSO Points PRIOR TO
-    # MULT multiplication." So this is a points rule, not a bonus: it lands
-    # inside the multiplication, where a BonusRule would land after it. Stated
-    # unconditionally, two paragraphs after the multiplier rules split by side,
-    # so BOTH in-state and out-of-state entrants earn it.
-    "countyPointFactor": {"counties": sorted(RAREST), "factor": FACTOR},
     "dupeScope": "bandMode",
     "multipliers": {
-        # "100 North Carolina Counties, 49 US States (not NC) plus DC, 13 Canadian
-        # Provinces/Territories, plus one DX. 164 total possible."
+        # "100 North Carolina Counties, 49 other US States plus DC, 13 Canadian
+        # Provinces/Territories ..., plus one DX. 164 total possible."
         "inState": {
             "classes": ["county", "state", "province", "dx"],
-            # "49 US States (NOT NC)" - stated outright, in the negative.
+            # "49 OTHER US States" - not North Carolina.
             "homeStateCountsViaCounty": False,
             # "Count each multiplier worked only once across all modes, bands,
             # and operating location."
@@ -401,26 +352,22 @@ ncqp = {
                 "notOtherwiseWorked": True,
             },
         },
-        # "Non-NC participants: Work stations in 100 North Carolina Counties."
+        # "Non-NC participants: Work 100 North Carolina Counties."
         "outState": {
             "classes": ["county"],
             "homeStateCountsViaCounty": False,
             "countScope": "once",
         },
     },
-    # "If at least one QSO is made with a station in five of the 'Rarest of NC'
-    # counties, 500 additional bonus points are added to the score AFTER
-    # multiplication. This would constitute a sweep." Once - singular sweep,
-    # singular certificate - and "at least", so all ten still pays the one 500.
-    # sweepTiers cannot express it: it counts ANY counties, not five of a named
-    # ten, and would have paid nearly every log.
-    "bonuses": [{
-        "type": "designatedCountySweep",
-        "counties": sorted(RAREST),
-        "need": SWEEP_NEED,
-        "points": SWEEP_POINTS,
-    }],
-    # 'Send call sign and state/province, or "DX"'; "Any location not listed above
+    # The six Mountain-to-Sea Trail stations, once each, 200 more for all six;
+    # and the county-activation bonus, which names Mobiles and Portables only (an
+    # Expedition stays in one place).
+    "bonuses": [{"type": "workStation", "call": c, "points": EACH, "scope": "once"} for c in STATIONS] + [
+        {"type": "stationSweep", "calls": STATIONS, "points": SWEEP},
+        {"type": "activatedCountyCount", "minQSOs": 1, "points": ACTIVATED,
+         "categories": ["MOBILE", "PORTABLE"]},
+    ],
+    # 'Send call sign and state/province or "DX"'; "Any location not listed above
     # is considered DX. This includes US Territories, Mexican provinces, and DXCC
     # countries" - and all of it is worth exactly one multiplier.
     "dxStyle": "token",
@@ -439,30 +386,28 @@ ncqp = {
     "exchangeIncludesRST": False,
     # "Stations outside of North Carolina (Non-NC) work NC stations only."
     "outStateWorksHomeStationsOnly": True,
-    # "1500 UTC March 1 to 0100 UTC March 2, 2026" - printed as a round instant,
+    # "1500 UTC February 28 to 0100 UTC March 1, 2027" - printed as a round instant,
     # with no last-minute notation to resolve. Sunday only, like ILQP.
-    "schedule": [{"start": "2026-03-01T15:00:00Z", "end": "2026-03-02T01:00:00Z"}],
+    "schedule": [{"start": "2027-02-28T15:00:00Z", "end": "2027-03-01T01:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/ncqp-table.php",
         "postURL": "http://qsopartyhub.com/ncqp-spots.php",
     },
     "notes": (
-        "verified: partial - rules from the North Carolina QSO Party Committee's official 2026 "
-        "PDF ('2026 North Carolina QSO Party Contest Rules', Updated 10/13/2025) and the "
-        "sponsor's official county abbreviation sheet, both read verbatim 2026-07-26. Ten hours, "
-        "1500Z to 0100Z, SUNDAY 1 MARCH 2026 - a Sunday-only party like ILQP, and the day after "
-        "South Carolina finishes. The sponsor prints a round end instant, so unlike MNQP, BCQP "
-        "and SCQP there is no last-minute notation to resolve. "
-        "THE COUNTY CODES ARE ENCODED BY COLOUR, NOT BY CASE. The sponsor's sheet prints each "
+        "verified: partial - rules from the North Carolina QSO Party Committee's official 2027 "
+        "PDF ('2027 North Carolina QSO Party Contest Rules', Updated 11/07/2026), fetched "
+        "2026-12-02 and identical to the live file on 2026-12-30, and the sponsor's official "
+        "county abbreviation sheet, read 2026-07-26. Ten hours, 1500Z to 0100Z, SUNDAY 28 FEBRUARY "
+        "2027 - a Sunday-only party like ILQP, and the day after South Carolina's starts. "
+"THE COUNTY CODES ARE ENCODED BY COLOUR, NOT BY CASE. The sponsor's sheet prints each "
         "county name with its code picked out in dark red - 'Abbreviation in dark red capital "
         "letters' - so CABarrus is CAB, GRahaM is GRM and DaViDson is DVD. CASE ALONE IS NOT "
         "ENOUGH AND ONE COUNTY PROVES IT: 'NEW Hanover' has a capital H, so reading the capitals "
         "gives NEWH, while the colour shows NEW in dark red and ' Hanover' in black. The code is "
         "NEW and every code here is three letters. gen_ncqp.py therefore parses the colour and "
-        "cross-checks all ten codes the rules PDF prints in plain text. Watch DVD Davidson "
-        "against DAV Davie - two different counties one letter apart, and DAV is one of the ten "
-        "rare ones, so confusing them swaps a 2-point QSO for a 20-point one. Also GRM Graham vs "
+        "cross-checks the ten codes the 2026 rules print in plain text. Watch DVD Davidson "
+        "against DAV Davie - two different counties one letter apart. Also GRM Graham vs "
         "GRA Granville, PEQ Perquimans vs PER Person, and WLK Wilkes vs WIL Wilson. "
         "Phone 2 points, CW 3, DIGITAL 5 - the only bundled party where digital outscores CW. "
         "FT8 AND FT4 ARE NOT PART OF THIS CONTEST: they belong to the separate Weak Signal "
@@ -474,7 +419,7 @@ ncqp = {
         "and the Cabrillo export leaves it out, as the rules ask, while the ADIF export keeps "
         "it; Showcase contacts go to the sponsor through its separate form. "
         "Multipliers count ONCE overall - not per band, not per mode. NC stations count the 100 "
-        "counties, 49 states (explicitly NOT North Carolina), DC, the 13 provinces and "
+        "counties, '49 other US States' (not North Carolina), DC, the 13 provinces and "
         "territories and ONE DX for any and all DX worked, which is the sponsor's stated 164 "
         "maximum and is exactly what this app produces. Everyone else counts the 100 NC counties. "
         "The exchange is CALL SIGN AND LOCATION with NO SIGNAL REPORT - 'Sending signal report "
@@ -482,21 +427,14 @@ ncqp = {
         "nothing replaces it, so nothing is missing from the log. County lines pay two counties, "
         "logged as two separate lines, which is what this app writes; the sponsor delegates the "
         "definition of a county border to MARAC's county-hunter rules by reference. "
-        "THE 'RAREST OF NC' SCORING IS APPLIED, BOTH HALVES OF IT. A QSO with one of ten "
-        "designated counties scores TEN TIMES the normal points - phone 20, CW 30, digital 50 - "
-        "and the sponsor stresses that these are 'added to the rest of the regular QSO Points "
-        "PRIOR TO MULT multiplication so they have a significant positive effect on the final "
-        "score', so this ships as a POINTS rule (countyPointFactor) rather than a bonus: the 10X "
-        "lands INSIDE the multiplication, where a bonus would land after it and pay a fraction of "
-        "what the sponsor intends. The ten counties are CAB Cabarrus, GRM Graham, VAN Vance, MAC "
-        "Macon, DAV Davie, CUR Currituck, PAM Pamlico, ALL Alleghany, PER Person and CAS Caswell. "
-        "BOTH SIDES EARN THE 10X: the rule is stated unconditionally, two paragraphs after the "
-        "multiplier rules split 'NC participants' from 'Non-NC participants', so an NC station "
-        "working Graham earns it exactly as a Texan does. Working at least one station in FIVE of "
-        "those ten adds 500 points AFTER multiplication, paid ONCE - 'This would constitute a "
-        "sweep' is singular, and 'at least' means all ten still pays the one 500. Both numbers "
-        "are parsed from the rules text by gen_ncqp.py, which also asserts that 10 x the ordinary "
-        "points reproduces the 20/30/50 table the sponsor prints alongside the factor. "
+        "NEW FOR 2027: THE 'RAREST OF NC' COUNTIES ARE GONE - no county pays 10X and there is no "
+        "five-county sweep. A log made under the 2026 rules scores lower if it is opened now. "
+        "SIX BONUS STATIONS instead, N4H N4I N4K N4E N4N N4C, for the Mountain-to-Sea Trail's 50th "
+        "anniversary: 'Earn 50 points each during NCQP for working these bonus stations. (300 "
+        "possible). In addition, 200 extra bonus points will be awarded for working a sweep of all "
+        "six. (Maximum 500 points.)' And 'Mobiles and Portables only: 100 bonus points will be "
+        "awarded additionally for each county activated where at least one QSO was completed'. All "
+        "three are added after the multiplication; gen_ncqp.py parses the numbers from the rules. "
         "EVERY NC STATION COUNTS THE COUNTY IT OPERATES FROM. 'NC stations may include the county "
         "from which operation takes place in the Multiplier count regardless of whether any QSOs "
         "are logged from that same county. This includes Mobile and Portable stations where "
@@ -509,11 +447,8 @@ ncqp = {
         "printed '164 total possible' is exactly 100 counties + 50 state-class tokens + 13 "
         "provinces + 1 DX, so a ceiling of 165 is not available. OUT-OF-STATE ENTRANTS ARE "
         "UNAFFECTED. "
-        "EVERY SCORING RULE OF THIS PARTY NOW SHIPS. The 10X, the sweep and the self-activation "
-        "multiplier were the three gaps this app carried here, and the last of them closed "
-        "2026-08-04; an NCQP score from this app is a total rather than a floor, in state and "
-        "out. "
-        "Logs are due 2026-03-15, Cabrillo only, paper no longer accepted. "
+        "Every scoring rule of this party ships. Logs are due by March 9, 2027, through the "
+        "sponsor's website only. "
         "OPEN QUESTION (why this is partial): (1) THE CABRILLO CONTEST VALUE IS NOT THE "
         "SPONSOR'S. NC-QSO-PARTY comes from the WA7BNM contest registry - the rules enumerate the "
         "CATEGORY headers an entrant must set and omit CONTEST: entirely, so the one header that "
@@ -536,9 +471,7 @@ print(f"  points: phone 2, CW 3, digital 5 - the only party where digital beats 
 print(f"  multipliers: once overall; in-state 100+50+13+1 = 164 (sponsor's own total)")
 print(f"  bands: {len(BANDS)} - 80 m up, 160 m explicitly excluded")
 print(f"  modes: phone, CW, digital; barred by name: {', '.join(EXCLUDED_MODES)} (2026 and 2027 rules)")
-print(f"  schedule: 1 window, 10 h Sunday-only (1500Z -> 0100Z, 1-2 Mar 2026)")
-print(f"  Rarest of NC: {len(RAREST)} counties at {FACTOR}x QSO points, BEFORE multiplication")
-print(f"    parsed table: " + ", ".join(f"{m} {POINTS[m]}->{RARE_POINTS[m]}" for m in POINTS))
-print(f"    sweep: {SWEEP_NEED} of {len(RAREST)} pays {SWEEP_POINTS}, once, AFTER multiplication")
+print(f"  schedule: 1 window, 10 h Sunday-only (1500Z -> 0100Z, 28 Feb - 1 Mar 2027)")
+print(f"  bonuses: {' '.join(STATIONS)} at {EACH} each, {SWEEP} for all six; {ACTIVATED} per county activated")
 print(f"  activation mults: every NC station, minCount 1, once, forfeited if worked")
 print(f"  NOT shipped: nothing - every scoring rule of this party is expressed")

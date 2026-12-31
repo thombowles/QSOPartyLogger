@@ -400,3 +400,28 @@ Everything else maps cleanly:
 **`outStateWorksHomeStationsOnly` is in the Object and again in Operating
 Details** — *"Stations outside of North Carolina (Non-NC) work NC stations
 only"* — the twelfth party to state it rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 edition ships
+
+Built from [`ncqp_rules_2027.txt`](ncqp_rules_2027.txt) ("Updated 11/07/2026"); the
+live PDF is byte-identical to the one banked 2026-12-02.
+
+- **Window: 2027-02-28 15:00Z to 2027-03-01 01:00Z**, "1500 UTC February 28 to
+  0100 UTC March 1, 2027".
+
+| Rule | 2026 | 2027 |
+| --- | --- | --- |
+| "Rarest of NC" counties | ten at 10× QSO points | gone |
+| Five of those ten | 500, once | gone |
+| Bonus stations | none | N4H N4I N4K N4E N4N N4C: "Earn 50 points each during NCQP for working these bonus stations. (300 possible)" |
+| All six | — | "200 extra bonus points will be awarded for working a sweep of all six. (Maximum 500 points.)" |
+| Counties activated | multiplier only | also "Note to Mobiles and Portables only: 100 bonus points will be awarded additionally for each county activated where at least one QSO was completed" |
+| Logs due | March 15, 2026 | March 9, 2027 |
+
+Points, multipliers, bands, the 164 total, the two-county limit and the FT8/FT4
+bar are unchanged. "49 US States (not NC)" now reads "49 other US States".
+
+The sweep is `stationSweep` and the activation bonus carries
+`categories: ["MOBILE", "PORTABLE"]`, both added in their own commit first: an
+Expedition is "required to be in, and stay in, one fixed location" and the
+sentence does not name it.

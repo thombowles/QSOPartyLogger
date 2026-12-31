@@ -2,22 +2,14 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// North Carolina QSO Party — NCQP Committee. Built from the sponsor's official
-/// 2026 rules ("Updated 10/13/2025") and its county abbreviation sheet, read
-/// verbatim 2026-07-26. See docs/research/ncqp_rules.md.
+/// 2027 rules ("Updated 11/07/2026") and its county abbreviation sheet. See
+/// docs/research/ncqp_rules.md.
 ///
-/// **The party that forced points-by-county into the schema.** Its "Rarest of
-/// NC" rules move every entrant's score, in state and out: ten designated
-/// counties pay 10× QSO points *before* multiplication (`countyPointFactor`),
-/// and five of those ten pay a further 500 *after* it
-/// (`BonusRule.designatedCountySweep`). Which side of the multiplier each lands
-/// on is the sponsor's own emphasis, and the cases below pin both.
-///
-/// **Every scoring rule of this party is now modelled.** The self-activation
-/// multiplier was the last one outstanding and landed 2026-08-04: every NC
-/// station counts the county it operates from, fixed stations included. The
-/// party remains `verified: partial` on a provenance question that costs no
-/// points — the Cabrillo CONTEST header is the WA7BNM registry's, since the
-/// sponsor's rules state none.
+/// The 2026 edition's "Rarest of NC" counties, 10× and a five-county sweep, are
+/// gone; the shapes they needed stay in `DesignatedCountyScoringTests`. The party
+/// remains `verified: partial` on a provenance question that costs no points —
+/// the Cabrillo CONTEST header is the WA7BNM registry's, since the sponsor's
+/// rules state none.
 final class NorthCarolinaQSOPartyTests: XCTestCase {
 
     var ncqp: PartyDefinition!
@@ -25,9 +17,6 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
     override func setUpWithError() throws {
         ncqp = try XCTUnwrap(PartyCatalog.party(id: "ncqp"), "bundled NCQP should load")
     }
-
-    /// The ten counties the sponsor designates "Rarest of NC", each worth 10×.
-    static let rarest = ["CAB", "GRM", "VAN", "MAC", "DAV", "CUR", "PAM", "ALL", "PER", "CAS"]
 
     var seq: TimeInterval = 0
     /// NCQP exchanges call sign and location and **no signal report** — "Sending
@@ -41,7 +30,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
     ) -> QSO {
         seq += 60
         return QSO(
-            timestampUTC: Date(timeIntervalSince1970: 1_772_377_200 + seq),  // 2026-03-01 15:00Z
+            timestampUTC: Date(timeIntervalSince1970: 1_803_826_800 + seq),  // 2027-02-28 15:00Z
             call: call, band: band, modeClass: mode,
             rawMode: mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY",
             rstSent: "", rstRcvd: "",
@@ -86,14 +75,9 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
                      "reading the capitals instead of the colour would produce this")
     }
 
-    /// `DVD` Davidson against `DAV` Davie is the costliest confusion in this
-    /// party: Davie is one of the ten rare counties, so mixing them swaps a
-    /// 3-point QSO for a 30-point one.
-    func testDavidsonAndDavieAreDifferentCountiesAndOnlyOneIsRare() {
+    func testDavidsonAndDavieAreDifferentCounties() {
         XCTAssertEqual(ncqp.county(for: "DVD")?.name, "Davidson")
         XCTAssertEqual(ncqp.county(for: "DAV")?.name, "Davie")
-        XCTAssertTrue(Self.rarest.contains("DAV"))
-        XCTAssertFalse(Self.rarest.contains("DVD"))
     }
 
     func testOtherCodesTheColourReadingHasToGetRight() {
@@ -114,15 +98,6 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
     /// the repo handles NHQP's "Merrimac".
     func testTheSponsorsChowanTypoShipsAsPrinted() {
         XCTAssertEqual(ncqp.county(for: "CHO")?.name, "Chowen")
-    }
-
-    /// All ten rare-county codes are cross-checked by the generator against the
-    /// rules PDF, which prints them in plain text. Assert they all exist here.
-    func testEveryRarestOfNCCodeIsARealCounty() {
-        for code in Self.rarest {
-            XCTAssertNotNil(ncqp.county(for: code), "\(code) must be a county")
-        }
-        XCTAssertEqual(Set(Self.rarest).count, 10)
     }
 
     // MARK: Shape
@@ -164,8 +139,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
 
     /// "Digital - Except for FT-8/4 as noted below in Weak Signal Showcase, all
     /// other digital modes are allowed and considered one mode. (Note: QSO's
-    /// made using FT-8/4 should not be included.)" The 2026 rules, and the 2027
-    /// edition word for word (re-read 2026-12-02). The pickers drop the two and
+    /// made using FT-8/4 should not be included.)" The pickers drop the two and
     /// keep every other digital mode. A contact logged in either anyway earns
     /// nothing: no points, no county, and it is counted as an invalid-mode row.
     func testFT8AndFT4AreBarredAndEveryOtherDigitalModeIsAllowed() {
@@ -178,7 +152,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         let log = outLog([ft8, qso(call: "K4XYZ", mode: .digital, their: "WAK")])
         let s = ScoreEngine.score(log: log, party: ncqp)
         XCTAssertEqual(s.invalidModeCount, 1, "'QSO's made using FT-8/4 should not be included'")
-        XCTAssertEqual(s.qsoPoints, 5, "the RTTY contact's 5 alone; Cabarrus at 10X would have paid 50 more")
+        XCTAssertEqual(s.qsoPoints, 5, "the RTTY contact's 5 alone")
         XCTAssertEqual(s.multiplierCount, 1, "Wake only: a barred contact works no county")
 
         // And out of the Cabrillo file, which the rules ask for in so many
@@ -190,130 +164,43 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertTrue(AdifExporter.export(log: log, party: ncqp).contains("W4FT"), "the ADIF keeps every row")
     }
 
-    // MARK: The "Rarest of NC" — 10× before the multiplier, 500 after it
+    // MARK: Bonuses — six stations, all six, and counties activated
 
-    /// The party file designates exactly the ten codes the rules PDF prints in
-    /// plain text, at the factor it states — and no eleventh.
-    func testTheDesignatedTenAreTheSponsorsTen() throws {
-        let factor = try XCTUnwrap(ncqp.countyPointFactor, "the Rarest of NC 10× must ship")
-        XCTAssertEqual(factor.factor, 10, "'will be scored 10X QSO points'")
-        XCTAssertEqual(Set(factor.counties), Set(Self.rarest))
-        XCTAssertEqual(factor.counties.count, 10, "'Ten NC Counties designated below'")
+    static let trail = ["N4H", "N4I", "N4K", "N4E", "N4N", "N4C"]
+
+    /// "Earn 50 points each during NCQP for working these bonus stations. (300
+    /// possible). In addition, 200 extra bonus points will be awarded for
+    /// working a sweep of all six. (Maximum 500 points.)"
+    func testTheSixStationsPayFiftyEachAndTwoHundredForAllSix() {
+        func bonus(_ calls: ArraySlice<String>) -> Int {
+            ScoreEngine.score(log: outLog(calls.map { qso(call: $0) }), party: ncqp).bonusPoints
+        }
+        XCTAssertEqual(bonus(Self.trail.prefix(1)), 50)
+        XCTAssertEqual(bonus(Self.trail.prefix(5)), 250)
+        XCTAssertEqual(bonus(Self.trail.prefix(6)), 500, "the sponsor's stated maximum")
+
+        let again = Self.trail.map { qso(call: $0) } + Self.trail.map { qso(call: $0, band: .m40) }
+        XCTAssertEqual(ScoreEngine.score(log: outLog(again), party: ncqp).bonusPoints, 500, "once each, not per band")
     }
 
-    /// "A QSO with someone in one of these counties will be scored **10X QSO
-    /// points** as follows: Phone - 20 points each / CW – 30 points each /
-    /// Digital - 50 points each."
-    func testARareCountyPaysTenTimesTheModeRate() {
-        let abbrs = Set(ncqp.counties.map(\.abbr))
-        for (mode, rare, ordinary) in [
-            (ModeClass.phone, 20, 2), (.cw, 30, 3), (.digital, 50, 5),
-        ] {
-            XCTAssertEqual(
-                ncqp.pointsTable(forTheirLoc: "GRM", countyAbbrs: abbrs).points(for: mode),
-                rare, "\(mode) in Graham — the sponsor's printed rare-county table")
-            XCTAssertEqual(
-                ncqp.pointsTable(forTheirLoc: "WAK", countyAbbrs: abbrs).points(for: mode),
-                ordinary, "\(mode) in Wake — an ordinary county")
+    /// "Note to Mobiles and Portables only: 100 bonus points will be awarded
+    /// additionally for each county activated where at least one QSO was
+    /// completed." An Expedition stays in one fixed location and is not named.
+    func testMobilesAndPortablesEarnAHundredPerCountyActivated() {
+        let rows = [qso(call: "K5A", my: "WAK", their: "TX"), qso(call: "K5B", my: "MEC", their: "OK")]
+        for (category, points) in [(StationProfile.CategoryStation.mobile, 200), (.portable, 200), (.expedition, 0), (.fixed, 0)] {
+            XCTAssertEqual(ScoreEngine.score(log: inLog(rows, station: category), party: ncqp).bonusPoints, points, category.rawValue)
         }
     }
 
-    /// The county-code trap with a price on it, now that the price is real:
-    /// `DAV` Davie is one of the rare ten and `DVD` Davidson is not, so logging
-    /// the wrong one of the two costs 27 points on a single CW QSO before the
-    /// multiplier ever touches it.
-    func testDavieIsRareAndDavidsonIsNot() {
-        let abbrs = Set(ncqp.counties.map(\.abbr))
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "DAV", countyAbbrs: abbrs).cw, 30)
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "DVD", countyAbbrs: abbrs).cw, 3)
-        // …and the same one letter apart in the other confusable pairs.
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "GRM", countyAbbrs: abbrs).cw, 30)
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "GRA", countyAbbrs: abbrs).cw, 3)
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "PER", countyAbbrs: abbrs).cw, 30)
-        XCTAssertEqual(ncqp.pointsTable(forTheirLoc: "PEQ", countyAbbrs: abbrs).cw, 3)
-    }
-
-    /// **The placement the sponsor insists on**: "These points are added to the
-    /// rest of the regular QSO Points **prior to MULT multiplication** so they
-    /// have a significant positive effect on the final score."
-    ///
-    /// One rare and one ordinary county, both CW, two multipliers: 30 + 3 = 33
-    /// QSO points × 2 = 66. Paid as a bonus instead it would have been
-    /// 6 + 27 = 33 — half the score — so this number is what separates the two
-    /// readings.
-    func testTheTenTimesLandsBeforeTheMultiplication() {
-        let s = ScoreEngine.score(log: outLog([
-            qso(call: "W4G", band: .m20, mode: .cw, their: "GRM"),
-            qso(call: "W4W", band: .m20, mode: .cw, their: "WAK"),
-        ]), party: ncqp)
-        XCTAssertEqual(s.qsoPoints, 33, "30 for Graham, 3 for Wake")
-        XCTAssertEqual(s.multiplierCount, 2)
-        XCTAssertEqual(s.bonusPoints, 0, "two counties is short of the five-county sweep")
-        XCTAssertEqual(s.total, 66)
-    }
-
-    /// The 10× is stated unconditionally, two paragraphs after the multiplier
-    /// rules split "NC participants" from "Non-NC participants" — so an NC
-    /// station working Graham earns it exactly as an out-of-state entrant does.
-    func testAnInStateEntrantEarnsTheTenTimesToo() {
-        let s = ScoreEngine.score(log: inLog([
-            qso(call: "W4G", band: .m20, mode: .cw, my: "WAK", their: "GRM"),
-        ]), party: ncqp)
-        XCTAssertEqual(s.qsoPoints, 30)
-    }
-
-    /// "If at least one QSO is made with a station in **five** of the 'Rarest of
-    /// NC' counties, **500 additional bonus points** are added to the score
-    /// **after multiplication**. This would constitute a sweep."
-    func testFiveOfTheRareTenPaysFiveHundredOnce() throws {
-        XCTAssertEqual(
-            ncqp.bonuses,
-            [.designatedCountySweep(counties: Self.rarest.sorted(), need: 5, points: 500)],
-            "the sweep is over the named ten, not any five counties")
-
-        func bonus(_ counties: ArraySlice<String>) -> Int {
-            let rows = counties.enumerated().map { i, c in qso(call: "W4R\(i)", their: c) }
-            return ScoreEngine.score(log: outLog(Array(rows)), party: ncqp).bonusPoints
-        }
-        XCTAssertEqual(bonus(Self.rarest.prefix(4)), 0, "four is short of the sweep")
-        XCTAssertEqual(bonus(Self.rarest.prefix(5)), 500)
-        XCTAssertEqual(bonus(Self.rarest.prefix(10)), 500,
-                       "'at least' five — all ten still pays the one 500")
-    }
-
-    /// Five *ordinary* counties are not a sweep. This is the distinction
-    /// `sweepTiers` could not draw, and the reason it was not reused: it counts
-    /// any counties, so it would have paid nearly every log.
-    func testFiveOrdinaryCountiesAreNotASweep() {
-        let ordinary = ["WAK", "MEC", "GUI", "FOR", "DUR"]
-        for c in ordinary { XCTAssertFalse(Self.rarest.contains(c), "\(c) is not rare") }
-        let rows = ordinary.enumerated().map { i, c in qso(call: "W4O\(i)", their: c) }
-        let s = ScoreEngine.score(log: outLog(rows), party: ncqp)
-        XCTAssertEqual(s.multiplierCount, 5)
-        XCTAssertEqual(s.bonusPoints, 0)
-    }
-
-    /// Both rules together, end to end, in the sponsor's own order: "Multiply
-    /// the total (QSO points plus Bonus QSO Points) times the total multiplier
-    /// value. Add bonus points to score (as applicable) after the
-    /// multiplication."
-    ///
-    /// Five rare counties on phone (5 × 20 = 100) plus two ordinary ones
-    /// (2 × 2 = 4) is 104 QSO points over 7 multipliers — 728 — and the sweep
-    /// adds its 500 afterwards.
+    /// "Multiply the total QSO points times the total multiplier value. Add
+    /// bonus points to score (as applicable) after the multiplication."
     func testTheWholeFormulaEndToEnd() {
-        var rows = Self.rarest.prefix(5).enumerated().map { i, c in
-            qso(call: "W4R\(i)", mode: .phone, their: c)
-        }
-        rows += ["WAK", "MEC"].enumerated().map { i, c in
-            qso(call: "W4O\(i)", mode: .phone, their: c)
-        }
+        let rows = Self.trail.map { qso(call: $0, mode: .phone, their: "WAK") } + [qso(call: "W4G", their: "GRM")]
         let s = ScoreEngine.score(log: outLog(rows), party: ncqp)
-        XCTAssertEqual(s.validQSOs, 7)
-        XCTAssertEqual(s.qsoPoints, 104)
-        XCTAssertEqual(s.multiplierCount, 7)
-        XCTAssertEqual(s.bonusPoints, 500)
-        XCTAssertEqual(s.total, 104 * 7 + 500)
+        XCTAssertEqual(s.qsoPoints, 6 * 2 + 3, "Graham paid ten times this in 2026")
+        XCTAssertEqual(s.multiplierCount, 2)
+        XCTAssertEqual(s.total, 15 * 2 + 500)
     }
 
     // MARK: Multipliers — once overall, and the sponsor states the total
@@ -339,7 +226,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertEqual(ScoreEngine.score(log: outLog(rows), party: ncqp).multiplierCount, 100)
     }
 
-    /// "Work 100 North Carolina Counties, 49 US States (not NC) plus DC, 13
+    /// "Work 100 North Carolina Counties, 49 other US States plus DC, 13
     /// Canadian Provinces/Territories, plus one DX. **164 total possible.**"
     func testInStateMaximumIsExactlyTheSponsorsStated164() {
         XCTAssertEqual(Set(ncqp.multipliers.inState.classes), [.county, .state, .province, .dx])
@@ -370,8 +257,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.selfActivatedCounties, [])
     }
 
-    /// "49 US States (**not NC**)" — stated outright in the negative, as MNQP
-    /// does and the opposite of SCQP.
+    /// "49 **other** US States" — not North Carolina, the opposite of SCQP.
     func testNorthCarolinaIsNotAStateMultiplier() {
         XCTAssertFalse(ncqp.multipliers.inState.homeStateCountsViaCounty)
         let s = ScoreEngine.score(log: inLog([qso(my: "WAK", their: "MEC")]), party: ncqp)
@@ -463,7 +349,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
             entry: .init(
                 call: "W4LIN", rstSent: "", rstRcvd: "",
                 band: .m40, modeClass: .cw, rawMode: "CW",
-                freqKHz: nil, timestampUTC: Date(timeIntervalSince1970: 1_772_377_200)
+                freqKHz: nil, timestampUTC: Date(timeIntervalSince1970: 1_803_826_800)
             ),
             myLocs: ["TX"],
             theirLocs: ["WAK", "DUR"]
@@ -527,27 +413,24 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(ncqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-03-01T15:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-03-02T01:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-02-28T15:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-03-01T01:00:00Z"),
                        "printed as a round instant — no last-minute notation to resolve")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 10 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 1, "Sunday, like ILQP")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 1)
-        XCTAssertEqual(utc.component(.month, from: windows[0].start), 3)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 28)
+        XCTAssertEqual(utc.component(.month, from: windows[0].start), 2)
     }
 
     func testNotesRecordNoLimitationsAndTheFT8Exclusion() throws {
         let notes = try XCTUnwrap(ncqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        // None left. The 10× and the sweep stopped being limitations on
-        // 2026-07-28, the county-activation multiplier on 2026-08-04, and each
-        // one's prose is now a plain statement of what the app does.
         XCTAssertFalse(notes.contains("KNOWN LIMITATION"),
                        "every scoring rule of this party is expressed")
-        XCTAssertTrue(notes.contains("THE 'RAREST OF NC' SCORING IS APPLIED, BOTH HALVES OF IT"))
+        XCTAssertTrue(notes.contains("THE 'RAREST OF NC' COUNTIES ARE GONE"))
         XCTAssertTrue(notes.contains("EVERY NC STATION COUNTS THE COUNTY IT OPERATES FROM"))
         XCTAssertTrue(notes.contains("the Cabrillo export leaves it out, as the rules ask"))
         XCTAssertTrue(notes.contains("Showcase contacts go to the sponsor through its separate form"),
@@ -565,7 +448,7 @@ final class NorthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertEqual(ncqp.caveats.count, 1)
         XCTAssertEqual(ncqp.caveats.first?.kind, .provenance)
         XCTAssertTrue(ncqp.blockingCaveats.isEmpty,
-                      "the 10×, the sweep and the self-activation multiplier all score now")
+                      "every scoring rule ships")
         XCTAssertTrue(
             ncqp.caveats.first?.summary.contains("WA7BNM") ?? false,
             "what is left is where the Cabrillo CONTEST header came from")

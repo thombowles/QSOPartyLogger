@@ -429,9 +429,8 @@ final class ContestScoreEngineTests: XCTestCase {
             row("F5ABC", band: .m40, rcvd: ["rst": "599", "zone": "14"]), row("G3XYZ", mode: .phone, rcvd: ["rst": "59", "zone": "14"]),
         ])
         XCTAssertEqual(ScoreEngine.bandModeCounts(log: l, contest: c), [.m20: [.cw: 1], .m40: [.cw: 1]], "the dupe and the phone row do not count")
-        let nc = try lowered("ncqp"), ncp = try XCTUnwrap(PartyCatalog.party(id: "ncqp"))
-        guard case .designatedCountySweep(let designated, _, _)? = ncp.bonuses.first(where: { if case .designatedCountySweep = $0 { return true } else { return false } })
-        else { return XCTFail("NCQP has a designated sweep") }
+        let nc = try PartyLowering.lower(DesignatedCountyScoringTests().party())
+        let designated = ["ALL", "BAR", "CHA"]
         var nlog = ContestLog(partyID: nc.id, myLocation: .outOfState(location: "TX"))
         nlog.station.callsign = "KE5CW"
         nlog.qsos = [row("W4AA", rcvd: ["rst": "599", "location": designated[0]], sent: ["rst": "599", "location": "TX"]),

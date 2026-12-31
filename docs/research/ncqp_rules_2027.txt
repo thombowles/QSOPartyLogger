@@ -4,9 +4,7 @@
 # NCQP 2027 Rules", 7 pages; served Last-Modified: Sun, 15 Nov 2026 17:40:18 GMT; sha256
 # d3fd2653f4ec5dbf68e7252579dcff05f0b552d571bd7decf885681ca0477c21.
 # Fetched: 2026-12-02. Text: pdftotext -layout (poppler 26.06.0), unedited below.
-# Banked to re-verify the FT-8/4 sentences against the sponsor's current edition, which
-# repeats them word for word. ncqp.json still encodes the 2026 running (1 March 2026);
-# the 2027 party (28 February 2027) is not encoded from this file yet.
+# ncqp.json is built from this file since 2026-12-30, when the live PDF was still identical.
 # gen_ncqp.py drops these '#' lines before asserting anything against the text.
 
 2027 North Carolina QSO Party Contest Rules
