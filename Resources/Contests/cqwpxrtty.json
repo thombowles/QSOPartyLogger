@@ -8,12 +8,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A contact logged without its serial number still scores; the sponsor removes it",
+      "summary": "Contacts logged without a serial number are scored here but won't count.",
       "detail": "KNOWN LIMITATION 1: A contact whose received serial number was not logged still scores. 'All logs, including Multi-Op, must include both sent and received serial numbers.' and 'Contacts with an incorrectly received exchange are removed with no additional penalty.' The app never requires a received serial number, in any contest, so a row with the number left empty earns its points and its prefix here, and the claimed score can run higher than the sponsor's. Copy the number on every contact."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "Single-band entries: the score shown counts every band; the sponsor counts only yours",
+      "summary": "For a single-band entry, the score still counts every band.",
       "detail": "KNOWN LIMITATION 2: A single-band entry's score counts every band. 'Only contacts made on the band specified in the Cabrillo header will be considered for scoring purposes.' With a single band chosen in Contest Setup the Cabrillo header names it and the log keeps every contact, as the rules ask, but the score shown, and the CLAIMED-SCORE: line, include contacts on the other bands. An all-band entry is not affected."
     },
     {

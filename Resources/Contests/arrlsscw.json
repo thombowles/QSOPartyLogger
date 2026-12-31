@@ -297,7 +297,7 @@
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A DX or wrong-mode contact logged during a break does not end the break here; the sponsor's 24-hour cutoff may fall earlier.",
+      "summary": "If you logged a DX or wrong-mode contact during a break, your 24 hours may end sooner than shown.",
       "detail": "A LOGGED CONTACT THAT EARNS NO CREDIT DOES NOT INTERRUPT A BREAK, SO THE 24-HOUR CUTOFF CAN FALL LATER HERE THAN IN THE SPONSOR'S CHECK. The sponsor: 'Off Time: A period during which no contacts are logged.' This app measures operating time over the contacts that count, so a DX station or a wrong-mode contact logged in the middle of an otherwise empty half hour leaves that half hour credited as off time, and the OFFTIME line is written across it - while the contact itself is in the Cabrillo file for the sponsor to see. If you log such a contact during a break, the operated time shown here is short by that break, and contacts scored near the end may lie past the sponsor's 24 hours."
     },
     {

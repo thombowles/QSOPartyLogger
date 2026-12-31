@@ -479,7 +479,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "Single-band entrants: the score counts every band in the log, not only the band of entry.",
+      "summary": "For a single-band entry, the score still counts every band.",
       "detail": "A SINGLE-BAND ENTRANT'S SCORE COUNTS EVERY BAND IN THE LOG. 'Only contacts from the band of entry are counted towards the final score. Contacts from other bands will be used for log-checking but will not result in log-checking penalties.' (HCAT.3.5), and 'If contacts are made on other bands, they must be included in the log.' (HCAT.3.1). The app scores every row whatever CATEGORY-BAND says, so a single-band entry that also logged other bands shows, and claims, more than the sponsor will compute. All-band entrants are unaffected."
     },
     {

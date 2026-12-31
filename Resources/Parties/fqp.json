@@ -345,7 +345,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "Maritime-mobile ITU regions are credited as DXCC countries, not as their own multiplier class.",
+      "summary": "Maritime mobile ITU regions are counted as countries.",
       "detail": "MARITIME MOBILE ITU REGIONS CANNOT BE COUNTED. The rules give maritime-mobile stations their own exchange ('send ITU Region (1, 2 or 3)') and make R1, R2 and R3 multipliers for Florida entrants, and the schema has no class for them: MultClass covers county, state, province and dx. THEY ARE CREDITED AS DX INSTEAD, WHICH IS THE WRONG CLASS AND THE RIGHT COUNT. That used to happen by accident - dxStyle is 'prefix', and the old shape guess accepted R1, R2 and R3 as PLAUSIBLE DXCC prefixes because they were short and matched nothing else, the same shape as the Mississippi grid-square finding. The ARRL DXCC table now rejects any token the list does not carry, which would have stopped a Florida entrant logging a maritime-mobile contact at all, so the three tokens are DECLARED in dxTokenAliases rather than guessed: identical score, same wrong class, now written down. The exchange logs and the QSO scores; only the multiplier class is wrong, and since both classes count once per mode the total usually lands right by accident."
     },
     {

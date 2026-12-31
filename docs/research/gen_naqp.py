@@ -378,8 +378,7 @@ def party(pid, pname, cabrillo, mode, schedule, note_text):
         "caveats": [
             {
                 "kind": "scoreAffecting",
-                "summary": "A Dominican Republic (HI) contact is credited as Hawaii - "
-                           "work both on one band and the score is one multiplier low.",
+                "summary": "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few.",
                 "detail": CAVEAT_HI,
             },
             {
@@ -539,8 +538,7 @@ naqprtty["operatingTime"] = {
 naqprtty["caveats"][1:1] = [
     {
         "kind": "scoreAffecting",
-        "summary": "A station logged twice on one band with two different locations counts as "
-                   "two contacts - correct the first row instead.",
+        "summary": "If you log a station again to fix its location, both contacts count. Edit the first one instead.",
         "detail": CAVEAT_TWICE,
     },
     {

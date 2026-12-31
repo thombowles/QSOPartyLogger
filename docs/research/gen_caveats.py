@@ -42,7 +42,7 @@ KINDS = {
     "alqp": [],
     "arqp": [
         (0, "provenance", "The sponsor prints no contest hours; the window comes from the Challenge calendar."),
-        (1, "scoreAffecting", "The 500-point live-streaming bonus is not applied."),
+        (1, "scoreAffecting", "The 500-point live-streaming bonus isn't included."),
     ],
     "azqp": [
         (0, "ruleInference", "Arizona counting itself as a multiplier is inferred."),
@@ -55,9 +55,9 @@ KINDS = {
     "cqp": [],
     "deqp": [
         (0, "provenance", "The sponsor prints no contest hours; the window is the one the New England QSO Party’s page gives for Delaware."),
-        (1, "scoreAffecting", "A Delaware-to-Delaware contact is paid ten times the sponsor’s rate."),
-        (2, "scoreAffecting", "Contacts on 6 m and up are paid at the HF rate."),
-        (3, "scoreAffecting", "The 50-point electronic-submission bonus is not applied."),
+        (1, "scoreAffecting", "Delaware-to-Delaware contacts score ten times too high."),
+        (2, "scoreAffecting", "Contacts on 6 m and up score at the HF rate."),
+        (3, "scoreAffecting", "The 50-point electronic-submission bonus isn't included."),
         (4, "cosmetic", "FT8/FT4 use a Field Day exchange grammar that is not modelled."),
     ],
     "fobb": [
@@ -67,7 +67,7 @@ KINDS = {
         (None, "provenance", "Rules read from ars-qrp.com (fetched 2026-08-10); the page is edited in place, so re-check before each running — and ignore its stale HTML title."),
     ],
     "fqp": [
-        (0, "scoreAffecting", "Maritime-mobile ITU regions are credited as DXCC countries, not as their own multiplier class."),
+        (0, "scoreAffecting", "Maritime mobile ITU regions are counted as countries."),
         (1, "ruleInference", "The out-of-state restriction is implied by the rules rather than stated."),
     ],
     "gaqp": [
@@ -79,8 +79,8 @@ KINDS = {
         (0, "ruleInference", "Whether stations outside Iowa may work only Iowa stations is inferred; no rule says either way."),
     ],
     "idqp": [
-        (0, "scoreAffecting", "QRP QSOs are worth 5 points to the sponsor and are paid the normal rate here."),
-        (1, "scoreAffecting", "The dormant-county bonus is not applied."),
+        (0, "scoreAffecting", "QRP contacts score at the normal rate, not 5 points."),
+        (1, "scoreAffecting", "The dormant-county bonus isn't included."),
         (2, "ruleInference", "The sponsor prints Saturday’s start as “xxxxZ”; 1600Z is 12 hours before the printed end. Its local times read an hour later."),
     ],
     # ILQP's FT4/FT8 bar is enforced since 2026-12-02 (excludedModes), which
@@ -88,11 +88,11 @@ KINDS = {
     # The same day the 2026 edition was adopted, which closed the open question
     # about the edition; the two inferences left are the NHQP pair.
     "ilqp": [
-        (0, "scoreAffecting", "Dupes across CW and digital are not flagged."),
+        (0, "scoreAffecting", "A station worked on both CW and digital on one band should count once. The app counts both."),
         (1, "ruleInference", "Whether Illinois counts itself, and whether outside stations may work only Illinois, are both inferred."),
     ],
     "in7qpne": [
-        (0, "scoreAffecting", "The score here is indicative only — the four sponsors score differently. Logging and export are correct."),
+        (0, "scoreAffecting", "This score is only a guide, because the four parties score differently. Your log and exports are correct."),
         (1, "cosmetic", "Bands and modes are the union of four contests, so a QSO one member would ignore can still be logged."),
     ],
     "inqp": [],
@@ -103,12 +103,12 @@ KINDS = {
         (0, "cosmetic", "The FT4/8 category is a separate entry with its own log and scoring, and is out of scope."),
     ],
     "kyqp": [
-        (0, "scoreAffecting", "The 100-point log-submission bonus is not applied."),
+        (0, "scoreAffecting", "The 100-point log-submission bonus isn't included."),
         (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
         (2, "provenance", "The 2027 rules are a draft, and the sponsor may start an hour or two later than shown."),
     ],
     "laqp": [
-        (0, "scoreAffecting", "CW and digital are one mode for the sponsor and two here, which moves the score."),
+        (0, "scoreAffecting", "A station worked on both CW and digital on one band should count once. The app counts both."),
     ],
     "mdc": [],
     "meqp": [
@@ -123,18 +123,18 @@ KINDS = {
     # notes and caveats from the same constants — these entries must match it
     # exactly, so running either generator leaves the files identical.
     "naqpcw": [
-        (0, "scoreAffecting", "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low."),
+        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
         (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     "naqpssb": [
-        (0, "scoreAffecting", "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low."),
+        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
         (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     "naqprtty": [
-        (0, "scoreAffecting", "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low."),
-        (1, "scoreAffecting", "A station logged twice on one band with two different locations counts as two contacts - correct the first row instead."),
+        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
+        (1, "scoreAffecting", "If you log a station again to fix its location, both contacts count. Edit the first one instead."),
         (2, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
         (3, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (4, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
@@ -144,15 +144,15 @@ KINDS = {
     # landed, which also renumbered the open questions: the shipped set now
     # covers Missouri Expedition, which rule 3 does not name.
     "moqp": [
-        (0, "scoreAffecting", "The 40 and 80 m daytime bonus is not applied."),
-        (1, "scoreAffecting", "The 100-point electronic-submission bonus is not applied."),
+        (0, "scoreAffecting", "The 40 and 80 m daytime bonus isn't included."),
+        (1, "scoreAffecting", "The 100-point electronic-submission bonus isn't included."),
         (2, "ruleInference", "An expedition is credited for the counties it activates, which rule 3 names only mobiles and portables for."),
     ],
     "msqp": [
-        (0, "scoreAffecting", "Grid-square multipliers are not counted, and this is the biggest gap here."),
-        (1, "scoreAffecting", "The FT4/8 exchange is a grid square, not a location."),
-        (2, "scoreAffecting", "RTTY and FT4/8 are separate modes to the sponsor and one mode here."),
-        (3, "scoreAffecting", "Portable and mobile stations score differently, which is not modelled."),
+        (0, "scoreAffecting", "Grid-square multipliers aren't included. Add them yourself."),
+        (1, "scoreAffecting", "FT8 and FT4 contacts send a grid square, which can't be logged here. Score them separately."),
+        (2, "scoreAffecting", "RTTY and FT8/FT4 should count as separate modes. The app counts them as one."),
+        (3, "scoreAffecting", "Mississippi portables and mobiles should be scored county by county. The app gives one score."),
         (4, "ruleInference", "County lines are unmentioned in the rules; a two-county entry is refused on the reading that silence is not permission."),
     ],
     # NCQP carried three scoreAffecting caveats and now carries none. The
@@ -176,8 +176,8 @@ KINDS = {
         (0, "provenance", "The rules’ UTC figures and their local-time glosses are an hour apart; the sponsor’s UTC ships."),
         (1, "ruleInference", "Whether the bonus stations pay once or per QSO is ambiguous; the conservative reading ships."),
         (2, "cosmetic", "The FT8/FT4 competition is a separate contest with its own scoring, and is out of scope."),
-        (3, "scoreAffecting", "Satellite QSOs are worth 4 points here and score as whichever mode they are logged under."),
-        (4, "scoreAffecting", "The rare-grid bonus is not applied."),
+        (3, "scoreAffecting", "Satellite contacts are worth 4 points but score at their mode's normal rate."),
+        (4, "scoreAffecting", "The rare-grid bonus isn't included."),
     ],
     "newenglandqp": [
         (0, "ruleInference", "The sponsor counts 14 Canadian areas but names none of them; NF and LB ship as the split."),
@@ -207,8 +207,8 @@ KINDS = {
         (1, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
     ],
     "oqp": [
-        (0, "scoreAffecting", "The five 10-point club stations are not modelled."),
-        (1, "scoreAffecting", "The activation bonus can be over-credited, bounded at 300 points per multiplier area."),
+        (0, "scoreAffecting", "The five 10-point club stations score as ordinary contacts."),
+        (1, "scoreAffecting", "The activation bonus may be too high if you worked one station several times."),
         (2, "ruleInference", "Whether 60 m is legal is ambiguous; eight bands ship without it."),
     ],
     # Item 1 was provenance until 2026-12-02, when the banked 2026 rules named a
@@ -216,10 +216,10 @@ KINDS = {
     # left out moves the total, as with vaqp's, so it is scoreAffecting now.
     "paqp": [
         (0, "cosmetic", "630 m, 2200 m and anything above 23 cm are legal here but cannot be logged."),
-        (1, "scoreAffecting", "The 2027 bonus station (200 points a QSO) has not been named yet, so none is counted."),
+        (1, "scoreAffecting", "The 2027 bonus station hasn't been announced, so its 200 points a contact aren't included."),
     ],
     "qcqp": [
-        (0, "scoreAffecting", "The mobile activation bonus can be over-credited when one station is worked on three bands."),
+        (0, "scoreAffecting", "The mobile activation bonus may be too high if you worked one station several times."),
         (1, "ruleInference", "Whether 60 m is legal is ambiguous; seven bands ship without it."),
     ],
     # The activation multiplier landed 2026-08-04, which removed the party's
@@ -231,8 +231,8 @@ KINDS = {
     ],
     # Digital joined with the 2027 rules, and its grids came with it.
     "sdqp": [
-        (0, "scoreAffecting", "Grid multipliers for digital contacts are not counted. Add them by hand."),
-        (1, "scoreAffecting", "The FT8/FT4 exchange is a grid, which this party cannot log; enter the county or state instead."),
+        (0, "scoreAffecting", "Grid multipliers for digital contacts aren't included. Add them yourself."),
+        (1, "scoreAffecting", "For FT8 and FT4, log the county or state. Grids aren't accepted."),
         (2, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
     ],
     # 7QP's WSJT bar is enforced since 2026-12-02 (excludedModes), which closed
@@ -250,7 +250,7 @@ KINDS = {
     ],
     # Written by gen_cwt.py too, from the same constants.
     "cwt": [
-        (0, "scoreAffecting", "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead."),
+        (0, "scoreAffecting", "If you log a station again to fix its exchange, both contacts count. Edit the first one instead."),
         (1, "cosmetic", "Only the standing Wednesday and Thursday sessions are known. The Academy class and the SO2R and Remote boxes are 3830 form choices."),
         (2, "cosmetic", "A bare Russian prefix (UA, R9) is refused - the DXCC list prints Russia's by call area. Type UA3, UA9 or DX; nothing counts the element."),
     ],
@@ -262,7 +262,7 @@ KINDS = {
     # Written by gen_sst.py too, from the same constants - these entries
     # must match it exactly, so running either leaves the file identical.
     "sst": [
-        (0, "scoreAffecting", "Log Alaska and Hawaii the same way every time - mixing AK or HI with DX on one band counts the same place twice."),
+        (0, "scoreAffecting", "Log Alaska and Hawaii the same way every time. Mixing AK or HI with DX counts one place twice."),
         (1, "cosmetic", "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently."),
         (2, "cosmetic", "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep."),
     ],
@@ -271,7 +271,7 @@ KINDS = {
     "wrt": [
         (0, "ruleInference", "The rules page names no dupe rule; read as once per band, as the CWT it follows, the NAQP it suggests and the sponsor's own N1MM module all count."),
         (1, "ruleInference", "A VE station's 'State' is read as its province - Canada has no states, and the call history file shows the provinces sent."),
-        (2, "scoreAffecting", "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead."),
+        (2, "scoreAffecting", "If you log a station again to fix its exchange, both contacts count. Edit the first one instead."),
         (3, "cosmetic", "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W)."),
         (4, "cosmetic", "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element."),
     ],
@@ -280,15 +280,15 @@ KINDS = {
     # The third item — in-state rovers short the county they work ten stations
     # from — left 2026-08-04, when `activatedCountyMultiplier` landed.
     "vaqp": [
-        (0, "scoreAffecting", "Contacts with Virginia mobiles, expeditions and rovers are worth 3 points and are paid 1 or 2 here."),
+        (0, "scoreAffecting", "Virginia mobiles, expeditions and rovers are worth 3 points but score 1 or 2 here."),
     ],
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
     # so the score is no longer a floor. Both W1AW/1 items left on 2026-12-30,
     # with the bonus itself: the 2027 rules have none.
     "vtqp": [
-        (0, "scoreAffecting", "RTTY and FT8 are one mode here and two for the sponsor."),
+        (0, "scoreAffecting", "RTTY and FT8 should count as separate modes. The app counts them as one."),
         (1, "cosmetic", "30, 17 and 12 m ship as fully valid although the sponsor allows them for FT8/FT4 only."),
-        (2, "scoreAffecting", "Club-station and grid-square multipliers are missing; add them by hand. A county worked only on FT8/FT4 is counted here and should not be."),
+        (2, "scoreAffecting", "Add club-station and grid multipliers yourself. Subtract counties worked only on FT8 or FT4."),
         (3, "ruleInference", "Whether Vermont counts itself, and whether 60 m is legal, are both inferred."),
     ],
     # The colliding-prefix caveat left 2026-08-01, when the DXCC entity table
@@ -298,8 +298,8 @@ KINDS = {
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
     # so the score is no longer a floor. Only the two bonus rules remain.
     "wiqp": [
-        (0, "scoreAffecting", "The 500-point county bonus is credited for your home county too; subtract it."),
-        (1, "scoreAffecting", "The W9FK bonus is credited above 50 MHz, where the sponsor pays nothing; subtract it."),
+        (0, "scoreAffecting", "The 500-point county bonus includes your home county. Subtract it."),
+        (1, "scoreAffecting", "The W9FK bonus is added above 50 MHz, where it doesn't count. Subtract it."),
         # Item 2 is the OPEN QUESTIONS recap of items 0 and 1. Its one extra
         # sentence, that 33 cm and 23 cm could not be logged, went 2026-12-02
         # when the two bands joined this party's list.

@@ -249,12 +249,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A Dominican Republic (HI) contact is credited as Hawaii - work both on one band and the score is one multiplier low.",
+      "summary": "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few.",
       "detail": "A DOMINICAN REPUBLIC CONTACT IS CREDITED AS HAWAII, AND THE SCORE IS A FLOOR WHEN BOTH ARE WORKED ON ONE BAND. The sponsor's own multiplier checklist prints HI twice - among the states (Hawaii, a state by rule 3) and among the other-NA countries (Dominican Republic, ARRL DXCC list). One token cannot be two multipliers in this app; the state table wins, so a received HI always credits Hawaii, the Dominican Republic is omitted from the country list, and working both KH6 and an HI3 on the same band earns two multipliers from the sponsor but one here - at most one multiplier per band low, only when both are worked. The sponsor's log checker resolves the token by callsign; this app cannot."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A station logged twice on one band with two different locations counts as two contacts - correct the first row instead.",
+      "summary": "If you log a station again to fix its location, both contacts count. Edit the first one instead.",
       "detail": "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT LOCATIONS COUNTS AS TWO CONTACTS. Rule 12 is 'Stations may be worked once per band', but this app's dupe check reads the received location as part of the contact - it has to, for a county mobile in a QSO party. So W1AW logged on 20 m as CT and again on 20 m as MA is two points here and one for the sponsor, and the second location can add a multiplier. If the first copy was wrong, correct that row instead of logging the station again."
     },
     {

@@ -250,12 +250,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "QRP QSOs are worth 5 points to the sponsor and are paid the normal rate here.",
+      "summary": "QRP contacts score at the normal rate, not 5 points.",
       "detail": "QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S SCORE IS UNDERSTATED BY BETWEEN 2.5 AND 5 TIMES PER QSO. TO CORRECT BY HAND: score every QSO at 5 points instead of 1 or 2. Everyone at low or high power is exact. Note the rule is also ambiguous as written - 'ALL QRP QSO's' could mean QSOs made BY a QRP station or QSOs WITH one, and only the former scores consistently, since a worked station's power is not part of the exchange."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The dormant-county bonus is not applied.",
+      "summary": "The dormant-county bonus isn't included.",
       "detail": "THE DORMANT-COUNTY BONUS IS NOT APPLIED. An Idaho expedition, rover or home station activating a county that was dormant in previous years earns 500, 1000 or 1500 bonus points - the amount depending which county - for more than 10 contacts from it. This app's activation bonus carries a single points value, and the tier list is published separately and changes every year, so nothing ships. IDAHO ROVERS AND EXPEDITIONS ONLY; every out-of-state entrant is unaffected. Cabrillo CONTEST value ID-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo but print no header token. Counties are 44 with uniform 3-letter codes, and THE B CLUSTER IS THE WORST IN THIS APP: ten counties begin with B and BON IS NOT A CODE AT ALL, because Bonner (BNR) and Bonneville (BNV) would both claim it. Watch also BAN Bannock, BEA Bear Lake, BEN Benewah, BIN Bingham, BLA Blaine, BOI Boise, BOU Boundary and BUT Butte; the four Ca counties CAM Camas, CAN Canyon, CAR Caribou and CAS Cassia; CLA Clark against CLE Clearwater; and the four L counties LAT Latah, LEM Lemhi, LEW Lewis and LIN Lincoln. IDA is Idaho COUNTY, distinct from the ID state token, which is never sent."
     },
     {

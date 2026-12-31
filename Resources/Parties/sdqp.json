@@ -340,12 +340,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "Grid multipliers for digital contacts are not counted. Add them by hand.",
+      "summary": "Grid multipliers for digital contacts aren't included. Add them yourself.",
       "detail": "GRID MULTIPLIERS ARE NOT COUNTED. 'Digital contacts multiply qso points by grids', and this app has no grid multiplier for a QSO party. The rules do not say which grids count, nor how they join the counties in one total, so add them by hand."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The FT8/FT4 exchange is a grid, which this party cannot log; enter the county or state instead.",
+      "summary": "For FT8 and FT4, log the county or state. Grids aren't accepted.",
       "detail": "THE FT8/FT4 EXCHANGE IS A GRID. 'Digital exchanges are standard FT exchanges', a report and a grid square, and this app takes one kind of exchange in a party: a county, state, province or country. A grid is refused rather than credited, so a digital contact is logged with the station's county or state, which the operator has to look up."
     },
     {

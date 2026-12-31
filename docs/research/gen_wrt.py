@@ -252,8 +252,7 @@ CAVEATS = [
     },
     {
         "kind": "scoreAffecting",
-        "summary": "A station logged twice on one band with two different exchanges counts as "
-                   "two contacts - correct the first row instead.",
+        "summary": "If you log a station again to fix its exchange, both contacts count. Edit the first one instead.",
         "detail": KL_DUPE,
     },
     {

@@ -513,12 +513,12 @@
     },
     {
       "kind": "scoreAffecting",
-      "summary": "Satellite QSOs are worth 4 points here and score as whichever mode they are logged under.",
+      "summary": "Satellite contacts are worth 4 points but score at their mode's normal rate.",
       "detail": "SATELLITE QSOs CANNOT BE SCORED: ModeClass has phone, CW and digital, and satellite is a fourth thing here worth 4 points, so a satellite QSO scores whichever mode it is logged under. First user of that gap."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The rare-grid bonus is not applied.",
+      "summary": "The rare-grid bonus isn't included.",
       "detail": "THE RARE GRID BONUS IS NOT MODELLED: it pays on activating one of three named grid squares (DN91CE, DN91DE, DN91EE) and the app has no notion of the operator's grid; the rule's own worked example is internally muddled too. The Cabrillo CONTEST header is the one thing not from the sponsor - the rules demand Cabrillo without naming it - so NE-QSO-PARTY comes from WA7BNM under Article 1's exception. SPONSOR MISSPELLING SHIPPED AS PRINTED: CUMI is 'Cumming' where Nebraska's county is Cuming, one m. The county list is the sponsor's own PDF, which the rules describe candidly - 'It is the same list used in 2016' - so its 2022 file date is intent, not staleness."
     }
   ],

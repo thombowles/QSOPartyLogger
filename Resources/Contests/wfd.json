@@ -223,12 +223,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A contact logged on 12, 17, 30 or 60 m is scored here; the sponsor bars those bands.",
+      "summary": "Contacts on 12, 17, 30 or 60 m are scored here but don't count.",
       "detail": "A CONTACT ON 12, 17, 30 OR 60 M IS SCORED IF IT IS LOGGED. 'All Amateur bands may be used except 12, 17, 30, and 60 meters.' Nothing in the score voids a row on a band the contest does not run - that has never been checked for any contest in this app - so such a contact earns its one or two points here and nothing from the sponsor. Do not log Winter Field Day contacts on those four bands."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A contact logged as DMR, C4FM or MCW is filed under Digital; the sponsor files voice under Phone and MCW under CW.",
+      "summary": "DMR, C4FM and MCW count as Digital here. DMR and C4FM should be Phone, and MCW should be CW.",
       "detail": "A DMR, C4FM OR MCW CONTACT IS FILED UNDER DIGITAL. 'CW includes CW and MCW. Phone includes SSB, AM, FM, DMR, C4FM, and all other amateur radio voice modes. If the result is voice, it’s Phone.' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word under Digital. A contact whose mode is logged as DMR or C4FM therefore earns two points in the Digital group where the sponsor gives one in the Phone group, and an MCW contact counts apart from a CW contact with the same station on the same band. Log a digital-voice contact under a Phone mode and an MCW contact as CW."
     },
     {

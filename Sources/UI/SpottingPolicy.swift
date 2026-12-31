@@ -83,8 +83,7 @@ enum SpottingPolicy {
 
     /// Under the Assisted picker, where the choice is actually made — the
     /// consequence stated before it bites.
-    static let setupCaution = "NON-ASSISTED switches spotting off: no cluster, "
-        + "no hub spots, and an open connection is dropped."
+    static let setupCaution = "NON-ASSISTED turns spotting off and disconnects the cluster."
 
     // MARK: The record prevention cannot reach
 

@@ -77,7 +77,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A station logged twice on one band with two different exchanges counts as two contacts - correct the first row instead.",
+      "summary": "If you log a station again to fix its exchange, both contacts count. Edit the first one instead.",
       "detail": "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT EXCHANGES COUNTS AS TWO CONTACTS. The sponsor counts a station 'once per band only'. This app's dupe check reads the received exchange as part of the contact - it has to, for a county mobile in a QSO party - so K1RV logged on 20 m as 2381 and logged again on 20 m as MA is two points here and one for the sponsor. The multiplier is not affected: a callsign counts once. If the first copy was wrong, correct that row instead of logging the station again."
     },
     {

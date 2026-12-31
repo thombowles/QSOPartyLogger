@@ -2201,7 +2201,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The score here is indicative only — the four sponsors score differently. Logging and export are correct.",
+      "summary": "This score is only a guide, because the four parties score differently. Your log and exports are correct.",
       "detail": "THIS ENTRY CANNOT GIVE YOU A SCORE. The four sponsors score differently - the 7th Call Area pays 2, 3 and 4 points by mode and counts multipliers once; Indiana pays a flat 2 and counts per mode; New England pays 1 and 2 and counts once; Delaware pays 10, 20 and 20 to out-of-state entrants and counts per band - so no single set of numbers is right for all four at once. N1MM has the same problem and says so. The score shown here is INDICATIVE ONLY; submit the same Cabrillo file to all four sponsors and use the 4QP parsing tool at stateqsoparty.com to split it and get each contest's real claimed score. What this entry does do correctly is LOG and EXPORT: its county list is the union of all four, built from the bundled definitions so it cannot drift from them, and every county carries its own state so one log spans sixteen."
     },
     {

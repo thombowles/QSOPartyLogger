@@ -396,14 +396,12 @@ notes = " ".join([
 caveats = [
     {
         "kind": "scoreAffecting",
-        "summary": "A stateside KG4 call (KG4W) is scored as Guantanamo Bay: 5 points and an entity for a W/VE "
-                   "entrant where ARRL gives 2 points, and no credit for a DX entrant.",
+        "summary": "US calls like KG4W are scored as Guantanamo Bay.",
         "detail": LIMIT_1,
     },
     {
         "kind": "scoreAffecting",
-        "summary": "No field for a maritime or aeronautical mobile's ITU region; one signing a W/VE call earns "
-                   "no credit and is left out of the Cabrillo file.",
+        "summary": "Maritime and aeronautical mobiles with US or Canadian calls score nothing and aren't exported.",
         "detail": LIMIT_2,
     },
     {

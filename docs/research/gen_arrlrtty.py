@@ -397,7 +397,7 @@ NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3,
 # `detail` is the prose above, the same string object - never retyped.
 CAVEATS = [
     {"kind": "scoreAffecting",
-     "summary": "A DX contact logged without its serial number still scores; the sponsor removes it",
+     "summary": "DX contacts logged without a serial number are scored here but won't count.",
      "detail": LIMIT_3},
     {"kind": "ruleInference",
      "summary": "No Limited Antennas overlay line is written - claim the overlay on ARRL's upload form",

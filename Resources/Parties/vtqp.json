@@ -140,7 +140,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "RTTY and FT8 are one mode here and two for the sponsor.",
+      "summary": "RTTY and FT8 should count as separate modes. The app counts them as one.",
       "detail": "RTTY AND FT8 ARE ONE MODE HERE AND TWO FOR THE SPONSOR. The page says 'RTTY is considered a legacy mode and is not part of this digital group', and the two families do not even share a multiplier kind: RTTY counts states and countries, WSJT-X counts grid squares. Since multipliers count once per mode, a Vermont entrant working one state on both RTTY and FT8 earns two multipliers from the sponsor and one here."
     },
     {
@@ -150,7 +150,7 @@
     },
     {
       "kind": "scoreAffecting",
-      "summary": "Club-station and grid-square multipliers are missing; add them by hand. A county worked only on FT8/FT4 is counted here and should not be.",
+      "summary": "Add club-station and grid multipliers yourself. Subtract counties worked only on FT8 or FT4.",
       "detail": "TWO MULTIPLIER KINDS ARE MISSING, AND AN FT8 COUNTY IS COUNTED THAT SHOULD NOT BE. Approved Vermont CLUB STATIONS count as multipliers on each mode and the 2027 approved club is W1NVT; a multiplier keyed on a callsign has no class in this app. And on WSJT-X modes, Vermont entrants count grid squares worked divided by 3 rounded down, while entrants outside Vermont count Vermont grid squares worked to a maximum of 5 (FN34, FN33, FN32, FN44, FN35). Add both by hand on the summary sheet if you work them. 'An FT8 or FT4 contact cannot count for county multiplier credit', so subtract any county that only FT8 or FT4 contacts gave you. Cabrillo CONTEST value VT-QSO-PARTY per the WA7BNM registry, entry 236 - the rules require Cabrillo but print no header token. Digital contacts are submitted separately as ADIF, not Cabrillo. Logs go to https://www.b4h.net/vtqp/vtqpsubmitlog.php by 2027-02-21 7PM EST; the page says 2359Z that day, the earlier of the two. Counties are 14 with uniform 3-letter codes, the smallest county list of any bundled party. The sponsor names its own worst trap and the generator asserts it: 'Take care to not mix up WiNdHam (WNH) and WiNdSor (WNS)!!' - neither is the naive WIN. GRA is Grand Isle, not 'Grand Island', which appears only in an operating-schedule note."
     },
     {

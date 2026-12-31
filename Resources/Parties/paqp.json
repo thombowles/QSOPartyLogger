@@ -457,7 +457,7 @@
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The 2027 bonus station (200 points a QSO) has not been named yet, so none is counted.",
+      "summary": "The 2027 bonus station hasn't been announced, so its 200 points a contact aren't included.",
       "detail": "(why this is partial): (1) THE 2027 BONUS STATION IS NOT NAMED YET, SO NONE SHIPS. Valid QSOs with it are worth 200 points each - confirmed by the sponsor's own published arithmetic, the 2025 station N3XF reporting '1796 QSO's which results in 359,200 bonus points', exactly 200 per QSO. It changes every year and is named late: 2026's, callsign K3ZMC in Montgomery County, was named on 2026-08-17, and shipping it for 2027 would credit points nobody will award. Until 2027's is added here, or as a user file (Article 21), a log is short 200 points for each QSO with it. (2) No rule states whether a non-PA station may work only PA stations. Rule 1.b frames the party as 'Non-Pennsylvania Amateurs try to contact as many Pennsylvania Amateurs as possible' and out-of-state multipliers are PA counties only, but neither is a prohibition. Shipped with the restriction ON, as for NJQP, IAQP and NHQP, so a stray non-PA contact is visibly flagged NO CREDIT rather than silently scoring. Confirm both with the sponsor (info@paqso.org) before submitting a log."
     }
   ],

@@ -250,10 +250,10 @@ NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3,
 # `detail` is the prose above, the same string object - never retyped.
 CAVEATS = [
     {"kind": "scoreAffecting",
-     "summary": "A contact logged without its serial number still scores; the sponsor removes it",
+     "summary": "Contacts logged without a serial number are scored here but won't count.",
      "detail": LIMIT_1},
     {"kind": "scoreAffecting",
-     "summary": "Single-band entries: the score shown counts every band; the sponsor counts only yours",
+     "summary": "For a single-band entry, the score still counts every band.",
      "detail": LIMIT_2},
     {"kind": "ruleInference",
      "summary": "Countries are read from callsigns through cty.dat; the rules do not define one",

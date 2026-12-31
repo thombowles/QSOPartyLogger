@@ -224,12 +224,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A stateside KG4 call (KG4W) is scored as Guantanamo Bay: 5 points and an entity for a W/VE entrant where ARRL gives 2 points, and no credit for a DX entrant.",
+      "summary": "US calls like KG4W are scored as Guantanamo Bay.",
       "detail": "KNOWN LIMITATION 1: A station is W/VE or DX by its callsign alone, so a stateside KG4 call is scored as Guantanamo Bay. KG4 with a one- or three-letter suffix is an ordinary United States call - K1EO's 2025 log has KG4W sending VA, which the sponsor scored as a W/VE contact - but the country table gives every KG4 call to Guantanamo Bay: a W/VE entrant gets 5 points and a KG4 entity for it where the sponsor gives 2 points, and a DX entrant gets no credit for it at all. The section it sent is still logged, exported and counted. The model takes one test per side; this contest needs 'sent a section, or signs from one of these entities'."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "No field for a maritime or aeronautical mobile's ITU region; one signing a W/VE call earns no credit and is left out of the Cabrillo file.",
+      "summary": "Maritime and aeronautical mobiles with US or Canadian calls score nothing and aren't exported.",
       "detail": "KNOWN LIMITATION 2: A maritime or aeronautical mobile's ITU region cannot be logged. Rule 4.3: 'Maritime mobile (and aeronautical mobile stations if outside W/VE) also send their ITU region (1-3)'. There is no field for it. A /MM or /AM signing a DX call logs with an empty exchange and scores as the sponsor scores it (5 points, no multiplier: 'count for contact credit only'), but its Cabrillo line lacks the region; one signing a W/VE call is asked for a section it did not send, so it earns no credit and is left out of the Cabrillo file."
     },
     {

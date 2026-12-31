@@ -256,7 +256,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("does not declare"), message)
+        XCTAssertTrue(message.contains("different contest"), message)
         assertCacheIntact()
         XCTAssertTrue(published.isEmpty, "a rejected file must not reach prefill")
     }
@@ -285,7 +285,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("changed shape"), message)
+        XCTAssertTrue(message.contains("may need an update"), message)
         assertCacheIntact()
     }
 
@@ -518,7 +518,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("no longer links a roster"), message)
+        XCTAssertTrue(message.contains("find the roster"), message)
         XCTAssertNotNil(store.loadCached(partyID: "rp"),
                         "the cached roster stays in service")
     }
@@ -536,7 +536,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("refused its CSV export"), message)
+        XCTAssertTrue(message.contains("refused"), message)
         XCTAssertNil(store.loadCached(partyID: "rp"))
     }
 
@@ -580,7 +580,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("changed shape"), message)
+        XCTAssertTrue(message.contains("may need an update"), message)
     }
 
     // MARK: The stable-report kind (ARS Flight of the Bumblebees)
@@ -654,7 +654,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("answered 503"), message)
+        XCTAssertTrue(message.contains("503"), message)
         XCTAssertNotNil(store.loadCached(partyID: "rr"),
                         "the cached roster stays in service")
     }
@@ -668,7 +668,7 @@ final class CallHistoryClientTests: XCTestCase {
         guard case .failed(let message) = client.status else {
             return XCTFail("expected a failure, got \(client.status)")
         }
-        XCTAssertTrue(message.contains("changed shape"), message)
+        XCTAssertTrue(message.contains("may need an update"), message)
         XCTAssertNil(store.loadCached(partyID: "rr"), "nothing was installed")
     }
 

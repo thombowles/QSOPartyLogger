@@ -556,7 +556,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The 100-point log-submission bonus is not applied.",
+      "summary": "The 100-point log-submission bonus isn't included.",
       "detail": "THE 100-POINT LOG-SUBMISSION BONUS IS NOT MODELLED: it pays for uploading a Cabrillo file, not for anything on the air, and no BonusRule shape describes that; Delaware has the same gap with its 50-point version."
     },
     {

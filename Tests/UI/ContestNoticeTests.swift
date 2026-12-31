@@ -64,6 +64,25 @@ final class ContestNoticeTests: XCTestCase {
         }
     }
 
+    /// "Make sure anything noted here is concise and user-facing." Every line
+    /// Setup can show, tooltips included: short, a whole sentence, and in the
+    /// operator's words rather than the maintainer's.
+    func testEveryLineIsShortAndInTheOperatorsWords() {
+        let caveats = PartyCatalog.loadBundled().map { ($0.id, $0.blockingCaveats) }
+            + ContestCatalog.standalone().map { ($0.id, $0.caveats.filter(\.kind.badges)) }
+        for (id, lines) in caveats {
+            XCTAssertLessThanOrEqual(lines.count, 5, id)
+            for line in lines.map(\.summary) {
+                XCTAssertLessThanOrEqual(line.count, 110, "\(id): \(line)")
+                XCTAssertTrue(line.hasSuffix("."), "\(id): \(line)")
+                for word in ["model", "entrant", "credited", "schema", "field", "\u{2014}", " - "] {
+                    XCTAssertFalse(line.localizedCaseInsensitiveContains(word) && !line.contains("Field Day"),
+                                   "\(id): '\(word)' in: \(line)")
+                }
+            }
+        }
+    }
+
     private static func contest(caveats: [PartyDefinition.Caveat]) -> ContestDefinition {
         ContestDefinition(
             id: "t-notice", name: "Test Contest", family: .dx, caveats: caveats,

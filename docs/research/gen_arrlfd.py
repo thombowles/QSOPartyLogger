@@ -510,11 +510,11 @@ assert [(kind, first) for kind, _, first, _ in MARKED] == [
 # kind and summary are judgement and authored; detail is the item's own body.
 CAVEAT_KINDS = [
     ("provenance", "These are ARRL's 2026 rules on the 2027 date; the 2027 rules are not published yet."),
-    ("exportBlocking", "The Cabrillo file is only the list of stations worked. The entry is the summary filled in on ARRL's web app."),
-    ("scoreAffecting", "Bonus points are added as claimed; the app does not check that your class is eligible, and counts youth to five for Class B too."),
-    ("scoreAffecting", "The GOTA station's contacts are not in this log; their QSO points are missing from the total."),
-    ("scoreAffecting", "A contact logged on 60, 30, 17 or 12 m is scored here; ARRL bars those bands."),
-    ("scoreAffecting", "A contact logged as DMR or C4FM is filed under Digital; ARRL counts voice as Phone."),
+    ("exportBlocking", "Enter Field Day on ARRL's web app. The Cabrillo file is only a list of the stations you worked."),
+    ("scoreAffecting", "Bonus points count as you claim them. Check your class's eligibility and limits."),
+    ("scoreAffecting", "GOTA station contacts aren't included."),
+    ("scoreAffecting", "Contacts on 60, 30, 17 and 12 m are scored here but don't count for Field Day."),
+    ("scoreAffecting", "DMR and C4FM contacts count as Digital here and as Phone for ARRL."),
     ("ruleInference", "The class is a number and one letter A to F; the battery classes are read as listings, not letters."),
     ("ruleInference", "The 24-consecutive-hours limit applies only to a log whose time category is 24-HOURS."),
     ("cosmetic", "There is no satellite band and no band above 23 cm."),

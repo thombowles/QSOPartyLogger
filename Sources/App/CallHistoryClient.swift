@@ -98,10 +98,9 @@ final class CallHistoryClient {
             case .ready(_, let revision, let records):
                 return ("\(revision) — \(records) stations", false)
             case .notListed(let prefix):
-                let absent = "No \(prefix) file is on the N1MM listing at the moment "
-                    + "— files come and go between seasons."
+                let absent = "No \(prefix) call history is posted right now."
                 if let meta {
-                    return (absent + " Using the cached \(meta.sourceFileName), "
+                    return (absent + " Using \(meta.sourceFileName), "
                             + "updated \(meta.listedDate).", false)
                 }
                 return (absent + " It downloads once one is posted.", false)
@@ -245,8 +244,7 @@ final class CallHistoryClient {
     ) async {
         guard let pageURLString = source.pageURL,
               let pageURL = URL(string: Self.secured(pageURLString)) else {
-            fail(id: id, "This party's roster source names no page URL — "
-                 + "the definition is incomplete.")
+            fail(id: id, "This contest has no roster page to download from.")
             return
         }
         setStatus(.checking, for: id)
@@ -258,8 +256,8 @@ final class CallHistoryClient {
             guard pageResponse.statusCode == 200,
                   let pageHTML = String(data: pageData, encoding: .utf8) else {
                 throw RefreshProblem(message:
-                    "The sponsor page answered \(pageResponse.statusCode). "
-                    + "The cached roster, if any, stays in use.")
+                    "The sponsor's page is unavailable (error \(pageResponse.statusCode)). "
+                    + "Any list already downloaded stays in use.")
             }
             guard let sheetURLString =
                     SkeeterRosterParser.rosterSheetURL(inPageHTML: pageHTML),
@@ -268,9 +266,8 @@ final class CallHistoryClient {
                 // redesigned page is not something to guess at — same stance
                 // as the listing parser.
                 throw RefreshProblem(message:
-                    "The sponsor page no longer links a roster this app can "
-                    + "find — not guessing at one. The cached roster, if any, "
-                    + "stays in use.")
+                    "Couldn't find the roster on the sponsor's page. "
+                    + "Any list already downloaded stays in use.")
             }
 
             setStatus(.downloading, for: id)
@@ -281,15 +278,14 @@ final class CallHistoryClient {
                 // Google answers a permissions problem with an HTML page,
                 // status 200 — the same lookalike trap the N1MM site has.
                 throw RefreshProblem(message:
-                    "The roster sheet refused its CSV export. "
-                    + "The cached roster, if any, stays in use.")
+                    "The roster download was refused. "
+                    + "Any list already downloaded stays in use.")
             }
             guard let converted = SkeeterRosterParser.n1mmText(
                 fromCSV: csv, token: source.token ?? source.filePrefix) else {
                 throw RefreshProblem(message:
-                    "The roster sheet has changed shape — not reading it "
-                    + "until the app is updated. The cached roster, if any, "
-                    + "stays in use.")
+                    "Couldn't read the roster. The app may need an update. "
+                    + "Any list already downloaded stays in use.")
             }
 
             let data = Data(converted.utf8)
@@ -297,7 +293,8 @@ final class CallHistoryClient {
                   parsed.recordCount > 0,
                   source.isDeclared(inCommentTokens: parsed.tokens) else {
                 throw RefreshProblem(message:
-                    "The converted roster came back empty — not installing it.")
+                    "The roster was empty. "
+                    + "Any list already downloaded stays in use.")
             }
 
             let revision = "roster " + Self.dayStamp(now)
@@ -340,8 +337,7 @@ final class CallHistoryClient {
     ) async {
         guard let pageURLString = source.pageURL,
               let pageURL = URL(string: Self.secured(pageURLString)) else {
-            fail(id: id, "This party's roster source names no page URL — "
-                 + "the definition is incomplete.")
+            fail(id: id, "This contest has no roster page to download from.")
             return
         }
         setStatus(.checking, for: id)
@@ -353,17 +349,16 @@ final class CallHistoryClient {
             guard pageResponse.statusCode == 200,
                   let pageHTML = String(data: pageData, encoding: .utf8) else {
                 throw RefreshProblem(message:
-                    "The roster page answered \(pageResponse.statusCode). "
-                    + "The cached roster, if any, stays in use.")
+                    "The roster page is unavailable (error \(pageResponse.statusCode)). "
+                    + "Any list already downloaded stays in use.")
             }
             guard let converted = FOBBRosterParser.n1mmText(
                 fromHTML: pageHTML, token: source.token ?? source.filePrefix) else {
                 // Positional reads of somebody else's markup, so a redesign
                 // is not something to guess at — the listing parser's stance.
                 throw RefreshProblem(message:
-                    "The roster page has changed shape — not reading it "
-                    + "until the app is updated. The cached roster, if any, "
-                    + "stays in use.")
+                    "Couldn't read the roster. The app may need an update. "
+                    + "Any list already downloaded stays in use.")
             }
 
             let data = Data(converted.utf8)
@@ -371,7 +366,8 @@ final class CallHistoryClient {
                   parsed.recordCount > 0,
                   source.isDeclared(inCommentTokens: parsed.tokens) else {
                 throw RefreshProblem(message:
-                    "The converted roster came back empty — not installing it.")
+                    "The roster was empty. "
+                    + "Any list already downloaded stays in use.")
             }
 
             let revision = "roster " + Self.dayStamp(now)
@@ -443,14 +439,14 @@ final class CallHistoryClient {
         guard response.statusCode == 200,
               let html = String(data: data, encoding: .utf8) else {
             throw RefreshProblem(message:
-                "The call history listing answered \(response.statusCode).")
+                "The call history site is unavailable (error \(response.statusCode)).")
         }
         guard let listings = CallHistoryPageParser.parseListing(html: html) else {
             // Columns are read by position, so a changed layout is not
             // something to guess at — same stance as the hub table.
             throw RefreshProblem(message:
-                "The call history listing has changed shape — not reading it "
-                + "until the app is updated. The cached file, if any, stays in use.")
+                "Couldn't read the call history site. The app may need an update. "
+                + "Any list already downloaded stays in use.")
         }
         // Nil when the listing has no file under this prefix — the ordinary
         // state between seasons, which the caller reports as such.
@@ -462,7 +458,7 @@ final class CallHistoryClient {
         source: CallHistorySource
     ) async throws -> (data: Data, file: CallHistoryFile.Parsed) {
         guard let pageURL = URL(string: listing.pageURL) else {
-            throw RefreshProblem(message: "Bad file page URL for \(listing.filename).")
+            throw RefreshProblem(message: "Couldn't open the page for \(listing.filename).")
         }
         let (pageData, pageResponse) = try await fetcher.get(pageURL)
         guard pageResponse.statusCode == 200,
@@ -470,11 +466,10 @@ final class CallHistoryClient {
               let form = CallHistoryPageParser.parseFilePage(html: pageHTML)
         else {
             throw RefreshProblem(message:
-                "The page for \(listing.filename) has changed shape — not "
-                + "reading it until the app is updated.")
+                "Couldn't read the page for \(listing.filename). The app may need an update.")
         }
         guard let action = URL(string: form.action) else {
-            throw RefreshProblem(message: "Bad download URL for \(listing.filename).")
+            throw RefreshProblem(message: "Couldn't find the download for \(listing.filename).")
         }
 
         let (bytes, downloadResponse) = try await fetcher.post(
@@ -488,19 +483,20 @@ final class CallHistoryClient {
             // would silently install as an empty file.
             throw RefreshProblem(message:
                 "The site refused the download of \(listing.filename). "
-                + "The cached file, if any, stays in use.")
+                + "Any list already downloaded stays in use.")
         }
         guard let parsed = CallHistoryFile.parse(data: bytes),
               parsed.recordCount > 0 else {
             throw RefreshProblem(message:
-                "\(listing.filename) came back unreadable or empty — not installing it.")
+                "\(listing.filename) was empty or damaged. "
+                + "Any list already downloaded stays in use.")
         }
         guard source.isDeclared(inCommentTokens: parsed.tokens) else {
             // The files say who they serve; one that does not name this
             // party is a lookalike, not an update.
             throw RefreshProblem(message:
-                "\(listing.filename) does not declare \(source.token ?? "?") "
-                + "— not installing it over the cached file.")
+                "\(listing.filename) is for a different contest. "
+                + "Any list already downloaded stays in use.")
         }
         return (bytes, parsed)
     }

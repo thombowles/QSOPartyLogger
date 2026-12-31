@@ -497,7 +497,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "Dupes across CW and digital are not flagged.",
+      "summary": "A station worked on both CW and digital on one band should count once. The app counts both.",
       "detail": "DUPES ACROSS CW AND DIGITAL ARE NOT FLAGGED. The sponsor's mode split is TWO-WAY: 'Stations may be worked once per band and mode (phone and CW/digital)'. This app keys dupes on three mode classes, so working one station on CW and again on RTTY on the same band shows as two valid QSOs when ILQP counts the second as a duplicate. Multipliers are unaffected - they count once regardless - and the sponsor's stated penalty is loss of the QSO with no further deduction, but the extra QSO points will not survive adjudication."
     },
     {

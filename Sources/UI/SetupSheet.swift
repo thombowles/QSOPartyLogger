@@ -142,8 +142,8 @@ struct SetupSheet: View {
                         }
                     }
                     if let party, !party.combines.isEmpty {
-                        Text("One log for all four. Use this only if you are outside "
-                             + "all four regions — otherwise choose your own party below it.")
+                        Text("One log for all four parties. If you are inside one of "
+                             + "them, choose that party instead.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -169,24 +169,23 @@ struct SetupSheet: View {
                                        source: standaloneContest.sources.callHistory)
                     }
                     if standaloneContest?.parks != nil {
-                        Text("Pick your park(s) below to activate; leave them "
-                             + "empty to hunt. A contact counts only with one "
-                             + "of the contest's parks at one end of it.")
+                        Text("Pick your parks below to activate, or leave them empty "
+                             + "to hunt. One end of each contact must be in a "
+                             + "contest park.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if standaloneContest?.potaProgram == true {
-                        Text("Always on — no schedule. Pick your park(s) below "
-                             + "to activate; leave them empty to hunt. Dupes "
-                             + "reset each UTC day and at each new park.")
+                        Text("Pick your parks below to activate, or leave them empty "
+                             + "to hunt. Dupes reset each UTC day and at each "
+                             + "new park.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if isEventLog {
-                        Text("No schedule and no score. The callsign is the "
-                             + "event's; the operator is you. ⌘E writes the "
-                             + "ADIF the event's coordinator needs.")
+                        Text("Enter the event's callsign, and yourself as operator. "
+                             + "⌘E exports the ADIF for the event's coordinator.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -279,8 +278,7 @@ struct SetupSheet: View {
                 // stamped as it is logged, so a mid-contest park change (or
                 // a rove) affects later rows only.
                 Section("POTA Activation") {
-                    Text("Operating from a park? Pick it and every contact is stamped "
-                         + "for the POTA upload. Leave empty otherwise.")
+                    Text("Operating from a park? Pick it to log your contacts for POTA.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -309,7 +307,7 @@ struct SetupSheet: View {
                                     .focused($focused, equals: .exchangeName)
                                     .frame(width: 120)
                             }
-                            Text("Sent in every exchange; the rules require one name for the whole contest.")
+                            Text("Sent in every exchange. Use the same name all contest.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -324,7 +322,7 @@ struct SetupSheet: View {
                                     .focused($focused, equals: .exchangeMember)
                                     .frame(width: 120)
                             }
-                            Text("Your \(member.term) — or your output power "
+                            Text("Your \(member.term), or your output power "
                                  + "(5W, 500MW) if you don't have one.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -392,7 +390,7 @@ struct SetupSheet: View {
                         joinTeam()
                     }
                     .keyboardShortcut("n", modifiers: [.command, .option])
-                    .help("Another Mac is already set up for this entry: take its setup and keep one log with it (⌥⌘N)")
+                    .help("Copy the setup from another Mac and share one log with it (⌥⌘N)")
                 }
                 Spacer()
                 Button("Cancel") { closeSheet() }
@@ -986,8 +984,7 @@ struct SetupSheet: View {
         // CWT: "First Name and CWops member number. Non-members will send
         // First Name, and State, Province, or DX Country prefix."
         if party.locationAcceptsMemberNumber {
-            return "Your member number — or, if you are not a member, your state, "
-                + "province or DX country prefix."
+            return "Your member number. Not a member? Your state, province or DX country prefix."
         }
         // A no-home-region party may enumerate nothing at all (Skeeter Hunt:
         // its multipliers are the standard tables) — no code list to hint at.
@@ -1001,7 +998,7 @@ struct SetupSheet: View {
         let cap = min(ExchangeParser.maxCounties, party.maxSimultaneousCounties)
         let term = party.countyTerm
         return cap == 1
-            ? "\(term.sentenceCased) (this party does not permit \(term)-line operation):"
+            ? "\(term.sentenceCased) (no \(term) lines in this party):"
             : "\(party.countyTermPlural.sentenceCased) (1–\(cap); more than one = \(term) line):"
     }
 

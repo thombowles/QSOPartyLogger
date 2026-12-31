@@ -8,12 +8,12 @@
   "caveats": [
     {
       "kind": "exportBlocking",
-      "summary": "Outside the US, Canada and Mexico this log cannot be entered: the serial number sent does not count up",
+      "summary": "Stations outside the US, Canada and Mexico can't submit this log: its sent serial numbers don't count up.",
       "detail": "KNOWN LIMITATION 2: A station outside the United States, Canada and Mexico cannot enter with this file: it sends a serial number that counts up with each contact, and the one exchange field holds a fixed value. Contacts WITH such stations are logged and scored in full."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "ITU regions are not counted: a maritime mobile earns points and no multiplier",
+      "summary": "Maritime mobile ITU regions aren't counted as multipliers.",
       "detail": "KNOWN LIMITATION 3: ITU regions are not counted. A maritime mobile sends its ITU Region (1, 2 or 3) and each region is a multiplier on each mode ('5.2.4 ITU regions'); here a /MM contact earns its points and no multiplier, because the region's digit cannot be told from a serial number, so a log with maritime mobiles in it scores up to 3 multipliers a mode low. A /MM or /AM call earns no DXCC entity, which is the rule ('contacts with aeronautical mobile and maritime mobile stations outside the US and Canada count for contact credit only.')."
     },
     {

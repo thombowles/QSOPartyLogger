@@ -454,7 +454,7 @@ ITEMS = [
      "though no sponsor sentence names it: the country file gives every KG4 callsign to Guantanamo, and leaving it out "
      "would drop every stateside KG4 contact."),
     ("KNOWN LIMITATION", "scoreAffecting",
-     "A DX or wrong-mode contact logged during a break does not end the break here; the sponsor's 24-hour cutoff may fall earlier.",
+     "If you logged a DX or wrong-mode contact during a break, your 24 hours may end sooner than shown.",
      "A LOGGED CONTACT THAT EARNS NO CREDIT DOES NOT INTERRUPT A BREAK, SO THE 24-HOUR CUTOFF CAN FALL LATER HERE THAN IN "
      "THE SPONSOR'S CHECK. The sponsor: 'Off Time: A period during which no contacts are logged.' This app measures "
      "operating time over the contacts that count, so a DX station or a wrong-mode contact logged in the middle of an "

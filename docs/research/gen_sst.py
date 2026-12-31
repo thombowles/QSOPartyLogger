@@ -287,8 +287,7 @@ party = {
     "caveats": [
         {
             "kind": "scoreAffecting",
-            "summary": "Log Alaska and Hawaii the same way every time - mixing AK or HI "
-                       "with DX on one band counts the same place twice.",
+            "summary": "Log Alaska and Hawaii the same way every time. Mixing AK or HI with DX counts one place twice.",
             "detail": CAVEAT_AK_HI,
         },
         {

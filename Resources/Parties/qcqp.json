@@ -155,7 +155,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The mobile activation bonus can be over-credited when one station is worked on three bands.",
+      "summary": "The mobile activation bonus may be too high if you worked one station several times.",
       "detail": "the mobile bonus requires 'three contacts with three different stations' and activatedCountyCount counts three QSOs, which three bands' worth of one station satisfies; SECOND USER of that gap after Ontario, one day apart on the calendar, which meets the two-user bar and makes it worth building. Overpayment is bounded at 300 points per region. The Cabrillo CONTEST header is the one thing not from the sponsor - neither edition names one - so QC-QSO-PARTY comes from WA7BNM under Article 1's exception, which sits comfortably here because the sponsor cites WA7BNM itself for upcoming dates."
     },
     {

@@ -269,27 +269,27 @@
   "caveats": [
     {
       "kind": "exportBlocking",
-      "summary": "The Cabrillo file is only the list of stations worked. The entry is the summary filled in on ARRL's web app.",
+      "summary": "Enter Field Day on ARRL's web app. The Cabrillo file is only a list of the stations you worked.",
       "detail": "THE CABRILLO FILE IS NOT AN ENTRY - THE SUMMARY IS FILLED IN ON ARRL'S WEB APP. 'Cabrillo format log files are NOT required for Field Day entries, but they will be accepted in lieu of the dupe sheets (but do not constitute an entry unless the web app or a corresponding summary sheet with complete mailed entry) is also submitted.' 'Any submission without a completed summary (either paper or electronic) will be classified as a checklog.' The file this app writes is the list of stations worked that ARRL takes in place of a dupe sheet. The entry itself - the number of transmitters, the class, the participants, the power multiplier, the contacts by band and mode, each bonus and its proof - is typed into field-day.arrl.org/fdentry.php or onto the paper summary sheet."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "Bonus points are added as claimed; the app does not check that your class is eligible, and counts youth to five for Class B too.",
+      "summary": "Bonus points count as you claim them. Check your class's eligibility and limits.",
       "detail": "THE BONUS POINTS ARE WHAT YOU CLAIM - THE APP PROVES NONE AND DOES NOT KNOW YOUR CLASS. Each bonus is open to some classes only, and the app adds whatever is ticked: a Class D station that ticks 'Public Location' is given 100 points ARRL will not give. Youth participation is counted to five participants (100 points) for every class, where a Class B station's limit is two (40 points). ARRL's web app works out the satellite, GOTA and web-submission bonuses itself."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The GOTA station's contacts are not in this log; their QSO points are missing from the total.",
+      "summary": "GOTA station contacts aren't included.",
       "detail": "THE GOTA STATION'S CONTACTS ARE NOT IN THIS LOG. 'This station must use a different callsign from the primary Field Day station.' 'QSOs made by this station may be claimed for credit by its primary Field Day operation.' 'The QSOs made at the GOTA station will also count toward the total QSO points, but those QSOs will be scored the same as all other QSOs made by the primary Field Day operation.' A log here has one callsign, so the GOTA station's contacts are logged somewhere else: their QSO points are missing from this total and must be added on the summary sheet. The five bonus points each are claimed as a count."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A contact logged on 60, 30, 17 or 12 m is scored here; ARRL bars those bands.",
+      "summary": "Contacts on 60, 30, 17 and 12 m are scored here but don't count for Field Day.",
       "detail": "A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED. '[No Field Day activity is permitted on the 60-, 30-, 17- or 12- Meter HF Bands.]' Nothing in the score voids a row on a band the contest does not run - that has never been checked for any contest in this app - so such a contact earns its one or two points here and nothing from ARRL. Do not log Field Day contacts on those four bands."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A contact logged as DMR or C4FM is filed under Digital; ARRL counts voice as Phone.",
+      "summary": "DMR and C4FM contacts count as Digital here and as Phone for ARRL.",
       "detail": "A DIGITAL-VOICE CONTACT IS FILED UNDER DIGITAL. 'All voice contacts are equivalent.' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word under Digital, so a contact whose mode is logged as DMR or C4FM earns two points in the Digital group where ARRL gives one in the Phone group. Log a digital-voice contact under a Phone mode."
     },
     {

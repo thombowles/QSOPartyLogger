@@ -164,7 +164,9 @@ still `verified: partial`, and correctly raises no warning.
 Contest Setup shows an `exportBlocking` summary in orange, and one line, "Score is
 an estimate", for however many `scoreAffecting` ones, their summaries in its
 tooltip. The other kinds and `notes` are recorded here and never drawn. Record
-everything; show only what changes what an operator does.
+everything; show only what changes what an operator does. Those
+summaries are read by operators: one short plain sentence or two, 110 characters at
+most, saying what to do where there is something to do (`ContestNoticeTests`).
 
 Caveats are never read by `ScoreEngine`; `summary` is authored, `detail` is copied
 from the notes rather than retyped (Article 2).

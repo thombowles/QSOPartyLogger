@@ -384,12 +384,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The 500-point county bonus is credited for your home county too; subtract it.",
+      "summary": "The 500-point county bonus includes your home county. Subtract it.",
       "detail": "the 500-point county bonus is credited for EVERY county with 12 or more QSOs, including your home county, while the sponsor pays it only 'for each county that you operate from OUTSIDE your home county'. A Wisconsin mobile or portable who also makes 12+ QSOs from home is over-credited 500; subtract it. IN-STATE MOBILES AND PORTABLES ONLY."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The W9FK bonus is credited above 50 MHz, where the sponsor pays nothing; subtract it.",
+      "summary": "The W9FK bonus is added above 50 MHz, where it doesn't count. Subtract it.",
       "detail": "the W9FK bonus is credited on every band and mode, while the sponsor pays it only BELOW 50 MHz. Working W9FK on 6 m, 2 m, 1.25 m, 70 cm, 33 cm or 23 cm over-credits 100 points per slot; subtract those. Cabrillo CONTEST value WI-QSO-PARTY, printed by the sponsor in its own Cabrillo guide, so this does not rest on the WA7BNM registry. Counties are 72 with uniform 3-letter codes and several dense clusters: THREE Mar- counties of which only Marathon is MAR (Marinette is MRN, Marquette MRQ); THREE Gr- counties (Grant GRA, Green GRE, Green Lake GRL - the last two one letter apart); and SIX W- counties (Walworth WAL, Washington WAS, Washburn WSB, Waukesha WAU, Waupaca WAP, Waushara WSR), where neither Washburn nor Waushara takes the naive form. Multi-word names are printed without punctuation: Fond du Lac FON, La Crosse LAC, St Croix STC (no period, as in Minnesota's St Louis)."
     }
   ],

@@ -84,7 +84,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "Log Alaska and Hawaii the same way every time - mixing AK or HI with DX on one band counts the same place twice.",
+      "summary": "Log Alaska and Hawaii the same way every time. Mixing AK or HI with DX counts one place twice.",
       "detail": "LOG ALASKA AND HAWAII THE SAME WAY EVERY TIME - MIXING AK OR HI WITH DX ON ONE BAND COUNTS THE SAME PLACE TWICE. The rules class them as DX ('KH6 Hawaii and KL7 Alaska are DX'), counted as DXCC countries; on the air those stations send their state, and the N1MM call history file for this contest records AK for 20 calls and HI for 24, DX for none. This app accepts what was sent: AK or HI lands with the states, DX lands with the countries (named from the callsign). The score is the sum of the two columns, so the total is the sponsor's either way - one multiplier per band - unless one Alaskan is logged AK and another DX on the same band, which is two multipliers here and one for the sponsor."
     },
     {

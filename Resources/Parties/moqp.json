@@ -561,12 +561,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The 40 and 80 m daytime bonus is not applied.",
+      "summary": "The 40 and 80 m daytime bonus isn't included.",
       "detail": "THE 40 AND 80 METRE DAYTIME BONUS IS NOT APPLIED. 'Any valid contacts made between the hours of 1400 UTC Saturday to 2000 UTC Saturday and 1400 UTC Sunday to 2000 UTC Sunday on the 40 and 80 meter bands will count as an additional point each. Up to 250-point bonus.' That is a per-QSO bonus conditioned on BAND and on a TIME WINDOW narrower than the contest, with a CAP - three things this app's bonus rules cannot express - and it adds to QSO POINTS rather than to the total, so it is multiplied by your multipliers as well. EVERY ENTRANT IS AFFECTED, since 40 and 80 m in daylight are where most of this contest happens. TO CORRECT BY HAND: count your 40 m and 80 m QSOs made in those two six-hour windows, cap the total at 250, and add it to your QSO points BEFORE multiplying."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The 100-point electronic-submission bonus is not applied.",
+      "summary": "The 100-point electronic-submission bonus isn't included.",
       "detail": "the flat 100-point bonus for submitting a Cabrillo log electronically is not applied either, because it is not about contacts at all. Add 100 to your claimed score. A ROVING MISSOURI ENTRY COUNTS EACH COUNTY IT MAKES 50 CONTACTS FROM. Rule 3: 'Any mobile or portable category entry that makes 50 or more valid contacts from a county or county lines will be given the multiplier for that county or counties.' The app now counts it. FIFTY IS THE HIGHEST THRESHOLD OF ANY PARTY WITH THIS RULE - five times TnQP's and VaQP's ten - and it counts CONTACTS, not distinct stations the way VaQP's does. A county that was also WORKED counts once, not twice: 'Missouri counties (115 maximum)' is exactly the entity list, so 116 is not available. Out-of-state entrants are unaffected. Cabrillo CONTEST value MO-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo, and even pay 100 points for it, but never print the header token. THE ENTITY LIST IS 115, NOT 114: Missouri's counties PLUS the independent City of St. Louis. THE TRAP THIS PARTY TURNS ON IS STL versus SLC - St. Louis CITY is STL and St. Louis COUNTY is SLC, two adjacent and differently governed entities whose codes share all three letters in a different order. Watch also the five C-l codes (Callaway CAL, Clay CLA, Clark CLK, Clinton CLN, Caldwell CWL), the four B counties where the two that contract are Barton BTN and Butler BTR rather than the guessable ones, and the eight-code S block (Saline SAL, Schuyler SCH, St. Clair SCL, Scott SCO, Scotland SCT, St. Charles STC, St. Francois STF, St. Genevieve STG). The sponsor prints 'St. Genevieve' where the county is officially Ste. Genevieve; it ships as printed."
     },
     {

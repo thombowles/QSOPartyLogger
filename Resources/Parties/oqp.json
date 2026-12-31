@@ -291,12 +291,12 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "The five 10-point club stations are not modelled.",
+      "summary": "The five 10-point club stations score as ordinary contacts.",
       "detail": "THE FIVE 10-POINT CLUB STATIONS ARE NOT MODELLED. The sponsor pays 10 QSO POINTS for working VA3CCO, VE3CCO, VE3ODX, VA3RAC and VE3RHQ, and QSO points sit INSIDE the multiplication. The nearest schema shape, a workStation bonus, is added AFTER multiplication - so an entrant with 60 multipliers would be credited 8 points where the sponsor credits 480. A wrong number that looks deliberate is harder to notice than a missing one, so nothing ships for these five and their QSOs score the ordinary 2 points. Second user of the points-table gap North Carolina opened: NCQP wants points by county, Ontario wants points by callsign, and both want pointsTable to consult more than the mode. BOTH DX FORMS THE SPONSOR NAMES NOW WORK, which they did not before 2026-08-01. The rules ask for 'province, state, or DXCC country or abbreviation' and add that when an Ontario station logs it 'the abbreviation \"DX\" is also acceptable' - two forms, and the schema used to force a choice between them. dxStyle 'token' would have accepted DX while collapsing every entity into one multiplier per band; 'prefix' counted entities individually but rejected the literal DX, and prefix shipped because it got the scoring right. The DXCC entity table (Resources/DXCC, ARRL DXCC List January 2026 edition) closed the gap from both ends: prefixes are checked against the real list rather than guessed at by shape, dxCountsEntities names each entity as its own multiplier, and acceptsDXToken admits the sponsor's secondary form alongside. A contact logged as the literal DX still counts as one multiplier per band, since that token carries no country - so log the prefix where you have it."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The activation bonus can be over-credited, bounded at 300 points per multiplier area.",
+      "summary": "The activation bonus may be too high if you worked one station several times.",
       "detail": "the activation bonus requires 'three contacts with three different stations' and activatedCountyCount counts three QSOs, which three bands' worth of one station would satisfy; the overpayment is bounded at 300 points per multiplier area. The Cabrillo CONTEST header is the one thing not from the sponsor - the rules ask for Cabrillo and link a converter without ever naming the header - so ON-QSO-PARTY comes from WA7BNM's Cabrillo Names table under Article 1's exception. SPONSOR TYPOS SHIPPED AS PRINTED: a log deadline reading 'for 2025 that will be May 18, 2026', and 'seperate' in the Fixed Station County Line paragraph."
     },
     {

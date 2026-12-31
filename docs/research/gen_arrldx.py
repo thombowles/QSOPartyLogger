@@ -354,7 +354,7 @@ MARKED = "".join(f" KNOWN LIMITATION {i}: {body}" for i, body in enumerate(KNOWN
 
 CAVEATS = [
     {"kind": "scoreAffecting",
-     "summary": "Single-band entrants: the score counts every band in the log, not only the band of entry.",
+     "summary": "For a single-band entry, the score still counts every band.",
      "detail": KL_SINGLE_BAND},
     {"kind": "ruleInference",
      "summary": "A received power is a whole number (alone or with W, K or KW), K or KW - log QRP, 1TT "

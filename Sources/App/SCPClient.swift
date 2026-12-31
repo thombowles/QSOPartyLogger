@@ -182,14 +182,14 @@ final class SCPClient {
         var errorDescription: String? {
             switch self {
             case .noReleaseHeader:
-                "supercheckpartial.com sent no Last-Modified, so freshness "
-                + "cannot be judged. The cached file, if any, stays in use."
+                "Couldn't check supercheckpartial.com for a newer list. "
+                + "Any list already downloaded stays in use."
             case .refused:
-                "The server answered with a page instead of the file — not "
-                + "installing it. The cached file, if any, stays in use."
+                "supercheckpartial.com refused the download. "
+                + "Any list already downloaded stays in use."
             case .unusable:
-                "MASTER.SCP came back unreadable or truncated — not "
-                + "installing it. The cached file, if any, stays in use."
+                "The downloaded list was damaged. "
+                + "Any list already downloaded stays in use."
             }
         }
     }

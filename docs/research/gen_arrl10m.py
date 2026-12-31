@@ -329,10 +329,10 @@ NOTES = " ".join([HEAD, MODELLED, INFERENCE, "OPEN QUESTIONS:", OPEN_1,
 # above, the same string object - never retyped.
 CAVEATS = [
     {"kind": "exportBlocking",
-     "summary": "Outside the US, Canada and Mexico this log cannot be entered: the serial number sent does not count up",
+     "summary": "Stations outside the US, Canada and Mexico can't submit this log: its sent serial numbers don't count up.",
      "detail": LIMIT_2},
     {"kind": "scoreAffecting",
-     "summary": "ITU regions are not counted: a maritime mobile earns points and no multiplier",
+     "summary": "Maritime mobile ITU regions aren't counted as multipliers.",
      "detail": LIMIT_3},
     {"kind": "ruleInference",
      "summary": "A DXCC entity is where cty.dat puts the callsign, which for a few calls is not where the prefix "

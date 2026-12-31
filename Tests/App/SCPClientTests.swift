@@ -221,7 +221,7 @@ final class SCPClientTests: XCTestCase {
         let message = client.lastError ?? ""
         XCTAssertFalse(message.contains("Couldn't reach"),
                        "the server was reached — got: \(message)")
-        XCTAssertTrue(message.contains("page instead of the file"), message)
+        XCTAssertTrue(message.contains("refused the download"), message)
     }
 
     /// With a cache, a missing Last-Modified means freshness cannot be

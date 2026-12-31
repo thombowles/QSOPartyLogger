@@ -96,17 +96,17 @@
     },
     {
       "kind": "scoreAffecting",
-      "summary": "A Delaware-to-Delaware contact is paid ten times the sponsor’s rate.",
+      "summary": "Delaware-to-Delaware contacts score ten times too high.",
       "detail": "QSO POINTS DEPEND ON WHICH SIDE YOU ARE ON, and the schema keys points on what you RECEIVE. 'Stations inside DE earn 1 point per phone QSO, 2 for digital and 2 per CW. Stations outside DE earn 10 per phone, 20 per digital and 20 per CW' - exactly ten times as much. homeStationPoints fires whenever the received location is a Delaware county, which is right for every out-of-state entrant (all their valid QSOs are with Delaware) and right for a Delaware station working outside, but WRONG for a DELAWARE STATION WORKING ANOTHER DELAWARE STATION, which scores 10/20/20 where the sponsor pays 1/2/2. That is the smallest wrong case available: those contacts earn no multiplier either way, by the sponsor's own rule, and they are a minority of a Delaware log. The fix is to give pointsTable the entrant's role as well as the received location."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "Contacts on 6 m and up are paid at the HF rate.",
+      "summary": "Contacts on 6 m and up score at the HF rate.",
       "detail": "VHF AND UP SCORE DIFFERENTLY: 'DEQP also allows contacts on any band and mode 6 meters and up to include repeater contacts within Delaware. 1 point per voice contact, 2 points per digital contact to include CW.' Points are keyed by mode, never by band, so a 6 m contact scores the HF value. Second user of a points-table gap after North Carolina's points-by-county and Ontario's points-by-call."
     },
     {
       "kind": "scoreAffecting",
-      "summary": "The 50-point electronic-submission bonus is not applied.",
+      "summary": "The 50-point electronic-submission bonus isn't included.",
       "detail": "the 50-point electronic-submission bonus is not modelled: it pays for how the log is SENT, not for anything on the air, and no BonusRule shape describes that."
     },
     {

@@ -8,7 +8,7 @@
   "caveats": [
     {
       "kind": "scoreAffecting",
-      "summary": "A DX contact logged without its serial number still scores; the sponsor removes it",
+      "summary": "DX contacts logged without a serial number are scored here but won't count.",
       "detail": "KNOWN LIMITATION 3: A contact with a DX station whose serial number was not logged still scores. 'Call signs and exchange information must be sent, received, acknowledged, and logged correctly for a complete contact.' and 'Contacts with an incorrectly received exchange are removed with no additional scoring penalty.' The app never requires a received serial number, in any contest, so a DX row with the number left empty earns its point and its multiplier here, and the claimed score can run higher than the sponsor's. Copy the number on every DX contact; a W/VE row without its state or province earns nothing, as it should."
     },
     {

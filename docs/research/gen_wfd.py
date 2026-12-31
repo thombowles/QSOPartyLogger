@@ -398,8 +398,8 @@ assert [(kind, first) for kind, _, first, _ in MARKED] == [
 # kind and summary are judgement and authored; detail is the item's own body.
 CAVEAT_KINDS = [
     ("ruleInference", "The Cabrillo file carries ordinary header lines (CATEGORY, SOAPBOX) the sponsor's example does not show; the ADIF is the alternative."),
-    ("scoreAffecting", "A contact logged on 12, 17, 30 or 60 m is scored here; the sponsor bars those bands."),
-    ("scoreAffecting", "A contact logged as DMR, C4FM or MCW is filed under Digital; the sponsor files voice under Phone and MCW under CW."),
+    ("scoreAffecting", "Contacts on 12, 17, 30 or 60 m are scored here but don't count."),
+    ("scoreAffecting", "DMR, C4FM and MCW count as Digital here. DMR and C4FM should be Phone, and MCW should be CW."),
     ("cosmetic", "Objectives are claimed by hand; the app checks none. Operating 100% on alternative power earns the station-equipment objective too - claim both."),
     ("ruleInference", "Sections are ARRL's 85, where Yukon is in TER; the sponsor's resources page mentions a new RAC section YT."),
     ("cosmetic", "Contacts on 2200 m, 630 m or above 23 cm cannot be logged - the app has no such bands."),
