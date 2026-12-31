@@ -35,10 +35,10 @@ final class ARRLSweepstakesSSBTests: XCTestCase {
         XCTAssertTrue(c.bonuses.isEmpty, "no bonus points")
         XCTAssertNil(c.scoreFactors, "no final-score multiplier")
         let notes = try XCTUnwrap(c.notes)
-        for needle in ["Version 2.2", "fetched 2026-12-07", "verified: partial", "OPEN QUESTION 1:", "KNOWN LIMITATION 6:"] {
+        for needle in ["Version 2.2", "fetched 2026-12-07", "verified: partial", "OPEN QUESTION 1:", "KNOWN LIMITATION 5:"] {
             XCTAssertTrue(notes.contains(needle), needle)
         }
-        XCTAssertEqual(c.caveats.count, 6)
+        XCTAssertEqual(c.caveats.count, 5)
         for caveat in c.caveats {
             XCTAssertTrue(notes.contains(try XCTUnwrap(caveat.detail)), caveat.summary)
         }
@@ -347,7 +347,7 @@ final class ARRLSweepstakesSSBTests: XCTestCase {
         // A lower-sideband contact is the same PH.
         let lsb = f.qso("K8MM", section: "MI", from: SweepstakesFixture.templateDay, band: .m80, freqKHz: 3850, rawMode: "LSB")
         XCTAssertTrue(CabrilloExporter.qsoLine(lsb, myCall: "W1AW", contest: f.contest, side: "wve").hasPrefix("QSO:  3850 PH "))
-        // KNOWN LIMITATION 6: an FM row is written FM, where the sponsor's key says PH.
+        // KNOWN LIMITATION 5: an FM row is written FM, where the sponsor's key says PH.
         let fm = f.qso("K8MM", section: "MI", from: SweepstakesFixture.templateDay, band: .m10, freqKHz: 29600, rawMode: "FM")
         XCTAssertTrue(CabrilloExporter.qsoLine(fm, myCall: "W1AW", contest: f.contest, side: "wve").hasPrefix("QSO: 29600 FM "))
     }

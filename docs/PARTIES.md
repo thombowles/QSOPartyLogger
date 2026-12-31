@@ -973,7 +973,7 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   the sponsor's template does. **Known limitations, each a caveat in the
   app:** the 2027 dates are from ARRL's calendar alone; which callsigns are
   W/VE is inferred (US, Canada, Alaska, Hawaii and the KP/KH possessions);
-  a contact that earns nothing does not interrupt an off time; the Limited
+  the Limited
   Antennas overlay has no Cabrillo word. `verified: partial`.
   **What a station sends is offered**: the check and section from an
   earlier Sweepstakes CW log, a section copied in another contest, or the

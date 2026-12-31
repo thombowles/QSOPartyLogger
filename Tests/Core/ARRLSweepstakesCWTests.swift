@@ -154,14 +154,14 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         let c = try fixture.contest
         let notes = try XCTUnwrap(c.notes)
         for needle in ["Version 2.2", "fetched 2026-12-07", "verified: partial",
-                       "OPEN QUESTION 1:", "OPEN QUESTION 2:", "KNOWN LIMITATION 3:", "OPEN QUESTION 4:",
-                       "KNOWN LIMITATION 5:", "KNOWN LIMITATION 6:"] {
+                       "OPEN QUESTION 1:", "OPEN QUESTION 2:", "OPEN QUESTION 3:",
+                       "KNOWN LIMITATION 4:", "KNOWN LIMITATION 5:"] {
             XCTAssertTrue(notes.contains(needle), needle)
         }
         XCTAssertEqual(notes.components(separatedBy: "OPEN QUESTION ").count - 1, 3)
-        XCTAssertEqual(notes.components(separatedBy: "KNOWN LIMITATION ").count - 1, 3)
+        XCTAssertEqual(notes.components(separatedBy: "KNOWN LIMITATION ").count - 1, 2)
         XCTAssertEqual(c.caveats.map(\.kind),
-                       [.provenance, .ruleInference, .scoreAffecting, .ruleInference, .cosmetic, .cosmetic])
+                       [.provenance, .ruleInference, .ruleInference, .cosmetic, .cosmetic])
         // The call is a declared piece of the exchange: no item tells the
         // operator to put it in the message by hand.
         XCTAssertFalse(notes.contains("PUT YOUR CALL SIGN"))
@@ -313,7 +313,7 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         XCTAssertEqual(categories.allowedStations, ["FIXED", "SCHOOL"])
         XCTAssertEqual(categories.allowedTransmitters, ["ONE"], "'Only one transmitted signal is permitted at any time'")
         XCTAssertEqual(categories.allowedBands, ["ALL"])
-        XCTAssertEqual(categories.allowedOverlays, [], "KNOWN LIMITATION 5: no Cabrillo word is printed for Limited Antennas")
+        XCTAssertEqual(categories.allowedOverlays, [], "KNOWN LIMITATION 4: no Cabrillo word is printed for Limited Antennas")
     }
 
     // MARK: Points and multipliers
@@ -362,15 +362,16 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         let dx = [f.qso("DL1AA", section: "CT", minutes: 0),       // typed with a section it cannot have sent
                   f.qso("XE1AA", section: "STX", minutes: 1),
                   f.qso("CY9C", section: "NS", minutes: 2),        // 'with the exception of … St. Paul Island
-                  f.qso("CY0S", section: "NS", minutes: 3)]        //  and Sable Island'
+                  f.qso("CY0S", section: "NS", minutes: 3),        //  and Sable Island'
+                  f.qso("KG4AA", section: "VA", minutes: 3)]       // Guantanamo Bay is in no list the sponsor prints
         let home = [f.qso("K1ABC", section: "EMA", minutes: 4), f.qso("VE3XYZ", section: "GH", minutes: 5),
                     f.qso("KL7AA", section: "AK", minutes: 6), f.qso("KH6AA", section: "PAC", minutes: 7),
                     f.qso("KP4AA", section: "PR", minutes: 8), f.qso("KP2AA", section: "VI", minutes: 9),
                     f.qso("KH2AA", section: "PAC", minutes: 10),
-                    // KG4 with three letters is a stateside call.
+                    // KG4 with one letter or three is a stateside call.
                     f.qso("KG4ABC", section: "VA", minutes: 11)]
         let s = f.score(dx + home)
-        XCTAssertEqual(s.outOfScopeCount, 4)
+        XCTAssertEqual(s.outOfScopeCount, 5)
         XCTAssertEqual(s.outOfScopeRowIDs, Set(dx.map(\.id)))
         XCTAssertEqual(s.validQSOs, 8)
         XCTAssertEqual(s.qsoPoints, 16)
@@ -386,7 +387,7 @@ final class ARRLSweepstakesCWTests: XCTestCase {
         let wve = try XCTUnwrap(f.contest.side(id: "wve"))
         XCTAssertEqual(wve.predicate, wve.workedPredicate)
         XCTAssertEqual(wve.workedPredicate.kind, .dxccIn)
-        XCTAssertEqual(wve.workedPredicate.codes?.count, 19)
+        XCTAssertEqual(wve.workedPredicate.codes?.count, 18)
         XCTAssertEqual(Set(wve.workedPredicate.codes ?? []).intersection([211, 252]), [], "Sable and St. Paul")
     }
 

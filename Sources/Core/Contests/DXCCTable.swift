@@ -35,10 +35,9 @@ import Foundation
 ///   be attributed from this document. Those entities keep their own
 ///   unambiguous prefixes (`FG`, `FM`, `FR`, `FS`, `FT/T`), which is what
 ///   stations sign.
-/// - **Prefix matching is coarser than DXCC's own rules in places.** Every
-///   `KG4` call resolves to Guantanamo Bay, though the entity is really only
-///   the two-letter-suffix calls. The ARRL list states no such rule, so
-///   encoding one would be inventing a fact.
+/// - **`KG4` is Guantanamo Bay with two letters after it, and the United
+///   States with one or three.** The list does not say so; the FCC does
+///   (`isStatesideKG4`).
 struct DXCCTable: Sendable {
 
     struct Entity: Codable, Equatable, Sendable, Identifiable {

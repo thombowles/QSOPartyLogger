@@ -33,9 +33,8 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
    must be the same 85 abbreviations.
 
 4. W/VE IS A LIST OF DXCC ENTITY CODES, read from the ARRL DXCC list by prefix
-   column. Which entities belong is an inference (the notes' item 2), and one
-   code - Guantanamo Bay - is there because of how the app's country file
-   resolves KG4 callsigns, not because a sponsor sentence names it.
+   column. Which entities belong is an inference (the notes' item 2), and
+   Guantanamo Bay is not one: the app tells KG4AA from a stateside KG4ABC.
 
 5. THE PRECEDENCE TABLE IS IN SCHEMA ORDER, NOT THE SPONSOR'S. School Club
    leads because its Cabrillo header is otherwise a Multioperator High Power
@@ -366,16 +365,12 @@ assert sorted(CARIBBEAN) == [43, 182, 202, 285], CARIBBEAN
 assert sorted(PACIFIC) == [9, 20, 103, 110, 123, 138, 166, 174, 197, 297, 515], PACIFIC
 SPONSOR_CODES = set(NAMED) | set(CARIBBEAN) | set(PACIFIC)
 assert len(SPONSOR_CODES) == 18
-# Not a sponsor sentence: see the notes' item 2 and arrlss_rules.md section 3.
-GUANTANAMO = only(by_prefix(r"KG4"))
-assert GUANTANAMO == 105
 EXCLUDED = by_prefix(r"CY[09]")
 assert sorted(EXCLUDED) == [211, 252]
-WVE_CODES = sorted(SPONSOR_CODES | {GUANTANAMO})
-assert len(WVE_CODES) == 19 and not set(WVE_CODES) & set(EXCLUDED)
+WVE_CODES = sorted(SPONSOR_CODES)
+assert len(WVE_CODES) == 18 and not set(WVE_CODES) & set(EXCLUDED)
 
-# Every code must exist in the country file the engine matches callsigns with,
-# and that file must still give the bare KG4 prefix to Guantanamo.
+# Every code must exist in the country file the engine matches callsigns with.
 CTY_CODES = {}
 for line in read(ROOT, "Resources", "CTY", "cty.csv").split("\n"):
     fields = line.split(",")
@@ -383,7 +378,6 @@ for line in read(ROOT, "Resources", "CTY", "cty.csv").split("\n"):
         CTY_CODES[int(fields[2])] = fields[9]
 for code in WVE_CODES + EXCLUDED:
     assert code in CTY_CODES, f"cty.csv has no record for DXCC entity {code}"
-assert "KG4" in CTY_CODES[GUANTANAMO].split(), "cty.csv no longer lists the bare KG4 prefix under Guantanamo: re-read item 2"
 
 # ----------------------------------------------------------------- CQ label
 
@@ -440,28 +434,18 @@ ITEMS = [
      "Multipliers for 2026.' The 85-section list of May 12, 2023 is what ships. Re-read the rules, the Sweepstakes page and "
      "the section list before the 2027 contests."),
     ("OPEN QUESTION", "ruleInference",
-     "Which callsigns count as W/VE is inferred: US, Canada, Alaska, Hawaii and the KP1-KP5 / KH0-KH9 possessions (and KG4).",
+     "Which callsigns count as W/VE is inferred: US, Canada, Alaska, Hawaii and the KP1-KP5 / KH0-KH9 possessions.",
      "WHICH CALLSIGNS COUNT AS W/VE IS AN INFERENCE - THE SWEEPSTAKES RULES PRINT NO LIST. Counted: the United States, "
      "Canada, Alaska, Hawaii and the US possessions signing KP1-KP5 and KH0-KH9. Not counted: everything else, St. Paul "
-     "Island (CY9) and Sable Island (CY0) included. The rules say 'Stations in the United States and Canada (including "
+     "Island (CY9), Sable Island (CY0) and Guantanamo Bay (KG4AA to KG4ZZ) included. The rules say 'Stations in the United States and Canada (including "
      "territories and possessions)'; their glossary defines W/VE stations without Alaska, Hawaii or the possessions and then "
      "adds '(Exception - See the Special Rules for Sweepstakes and the 160 Meter Contest regarding US possessions and "
      "territories.)', and the Sweepstakes Special Rules say nothing on the subject. The section list has AK, PAC, PR and VI, "
      "and the same sponsor's 160 Meter rules do enumerate - 'Alaska (KL7 - AK) and Hawaii (KH6 - PAC), the Caribbean US "
      "possessions (KP1-KP5 - PR or VI), and all of the Pacific Ocean territories (KH0-KH9 - PAC) participate as W/VE "
      "stations' - which is the reading used here. A station is placed by its callsign in the app's country file, so a "
-     "station signing a callsign that does not show where it is can be misplaced. Guantanamo Bay (KG4) is counted too, "
-     "though no sponsor sentence names it: the country file gives every KG4 callsign to Guantanamo, and leaving it out "
-     "would drop every stateside KG4 contact."),
-    ("KNOWN LIMITATION", "scoreAffecting",
-     "If you logged a DX or wrong-mode contact during a break, your 24 hours may end sooner than shown.",
-     "A LOGGED CONTACT THAT EARNS NO CREDIT DOES NOT INTERRUPT A BREAK, SO THE 24-HOUR CUTOFF CAN FALL LATER HERE THAN IN "
-     "THE SPONSOR'S CHECK. The sponsor: 'Off Time: A period during which no contacts are logged.' This app measures "
-     "operating time over the contacts that count, so a DX station or a wrong-mode contact logged in the middle of an "
-     "otherwise empty half hour leaves that half hour credited as off time, and the OFFTIME line is written across it - "
-     "while the contact itself is in the Cabrillo file for the sponsor to see. If you log such a contact during a break, "
-     "the operated time shown here is short by that break, and contacts scored near the end may lie past the sponsor's 24 "
-     "hours."),
+     "station signing a callsign that does not show where it is can be misplaced. KG4 with "
+     "one letter or three is a stateside call and counts."),
     ("OPEN QUESTION", "ruleInference",
      "Operated time is counted from each operating stretch's first contact to its last; the sponsor prints no rule for it.",
      "HOW THE 24 HOURS ARE ADDED UP IS THIS APP'S READING: THE MINUTES FROM THE FIRST CONTACT OF EACH STRETCH OF OPERATING "

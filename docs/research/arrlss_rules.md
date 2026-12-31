@@ -159,14 +159,10 @@ by prefix column and asserts 18 of them — 291, 001, 006, 110; KP: 182, 285, 20
 043; KH: 166, 020, 103, 123, 174, 197, 138, 009, 515, 297 — and that 211 and 252
 are not among them.
 
-One code is added that no sponsor sentence names: **105, Guantanamo Bay**. The
-app's country file resolves every `KG4` callsign to Guantanamo (its record lists
-the bare prefix), and the ARRL list prints no suffix-length rule to tell a
-Guantanamo `KG4AA` from a stateside `KG4ABC`. Leaving 105 out would silently
-drop every continental `KG4` contact and its section; leaving it in can only
-credit a genuine Guantanamo station that somebody logged with a section. The
-first failure is common and the second all but impossible, so 105 ships, named
-in the same caveat.
+Guantanamo Bay (105) was added until 2026-12-31, because the app gave it every
+`KG4` callsign. It now has KG4AA-KG4ZZ alone (FCC DA 04-95,
+`fcc_kg4_callsign_block.txt`), a stateside `KG4ABC` is the United States, and
+Guantanamo, which no sponsor sentence names, is out.
 
 ## 4. QSO points by mode
 
@@ -364,16 +360,14 @@ Rules, Special Rules 3 and the Entry Categories table (v1.6):
    (`MessageSets.defaults(for:sideID:)`). A School Club entry is recognised by
    `CATEGORY-STATION: SCHOOL`.
 6. **Check is two digits, as typed** — `05` stays `05`; it is not a number.
-7. **24 of 30 hours.** The engine measures time over the rows that count
-   (in mode, in scope, complete), so a logged no-credit contact inside a break
-   does not break it, where the glossary counts any logged contact
-   (`ScoreEngine+Contest.swift:72`, KNOWN LIMITATION 3). It counts the minutes
+7. **24 of 30 hours.** Any logged contact breaks an off time, as the glossary
+   says, whether or not it earns credit (since 2026-12-31). The app counts the minutes
    from each session's first contact to its last (`OperatingTime.swift:50`); the
    sponsor prints no arithmetic for the on time, only for the off time (OPEN
-   QUESTION 4). Rows past 24 hours stay in the file (rule 1.2).
+   QUESTION 3). Rows past 24 hours stay in the file (rule 1.2).
 8. **Mode column.** The sponsor's key says CW or PH. An FM phone contact on 10 m
    is written `FM` by `CabrilloExporter.cabrilloMode`; cosmetic, KNOWN
-   LIMITATION 6.
+   LIMITATION 5.
 9. **The schedule is not enforced.** A row timestamped outside the window scores
    like any other, as everywhere in the app.
 10. **Twins.** Everything above is identical for the two files; only id, name,
@@ -382,17 +376,16 @@ Rules, Special Rules 3 and the Entry Categories table (v1.6):
 
 ## Open questions and known limitations (as shipped in `notes`)
 
-`verified: partial` — two items are unconfirmed (1, 2) and four are things the
-app cannot do or had to choose (3–6). The numbered text lives in
+`verified: partial` — two items are unconfirmed (1, 2) and three are things the
+app cannot do or had to choose (3–5). The numbered text lives in
 `gen_arrlss.py` and is copied into each file's `notes` and `caveats`.
 
 1. provenance — 2027 dates printed on the calendar only; no 2027 multiplier
    note yet.
-2. ruleInference — who is W/VE (and Guantanamo's code).
-3. scoreAffecting — a logged no-credit contact does not interrupt off time.
-4. ruleInference — how the 24 hours of on time are counted.
-5. cosmetic — the Limited Antennas Overlay cannot be claimed in the file.
-6. cosmetic — FM rows are written `FM`, not `PH`.
+2. ruleInference — who is W/VE.
+3. ruleInference — how the 24 hours of on time are counted.
+4. cosmetic — the Limited Antennas Overlay cannot be claimed in the file.
+5. cosmetic — FM rows are written `FM`, not `PH`.
 
 ## Call history and station memory (hints, not rules)
 
