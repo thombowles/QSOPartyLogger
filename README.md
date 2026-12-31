@@ -112,7 +112,7 @@ separate runnings of that length.
 | Kansas QSO Party | Aug 29 | 18 h | 105 counties |
 | Tennessee QSO Party | Sep 5, 2027 | 10 h | 95 counties |
 | Colorado QSO Party | Sep 11, 2027 | 14 h | 64 counties |
-| New Jersey QSO Party | Sep 12 | 12 h | 21 counties |
+| New Jersey QSO Party | Sep 18, 2027 | 12 h | 21 counties |
 | Iowa QSO Party | Sep 19 | 12 h | 99 counties |
 | Texas QSO Party | Sep 19 | 18 h | 254 counties |
 | New Hampshire QSO Party | Sep 19 | 22 h | 10 counties |

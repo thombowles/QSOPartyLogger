@@ -190,3 +190,14 @@ Foreign stations: a single `DX` multiplier.
    date.
 6. Not modeled: the 1000-foot circle, the Rookie overlay, the call-suffix
    convention for NJ stations changing county, and club aggregate scoring.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`njqp_page_2027.txt`](njqp_page_2027.txt)), under "2027 Event Details":
+"Date: Saturday September 18, 2027 (3rd Saturday) / Start Time: 10:00 AM NJ Local Time
+(1400 UTC) / End Time: 10:00 PM NJ Local Time (0200 UTC on Sunday)". It was the second
+Saturday in 2026.
+
+- **Window: 2027-09-18 14:00Z to 2027-09-19 02:00Z.**
+- The rules are still 2026's, unchanged: "Please check for updated 2027 rules to be
+  posted early 2027." Read them again in February.

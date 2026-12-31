@@ -587,10 +587,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   asserts the rules' in-state ceiling of 128 mults per mode, which is what
   establishes that Colorado counts as a state multiplier earned via a county.
 - NJQP: rules from the Burlington County Radio Club's official 2026 page
-  (version `2026rev0.5`, captured 2026-07-23, re-read live 2026-07-24).
-  **The sponsor's date contradicts the State QSO Party Challenge calendar** —
-  the sponsor says Sep 12, the calendar said Sep 19, and WA7BNM agreed with the
-  sponsor; Article 19 gives the sponsor authority. The multiplier tables exist
+  (version `2026rev0.5`, read 2026-07-23, unchanged on 2026-12-30). The 2027 date,
+  the third Saturday of September rather than the second, is from the party's home
+  page ([`njqp_page_2027.txt`](research/njqp_page_2027.txt)), which promises
+  "updated 2027 rules to be posted early 2027". The multiplier tables exist
   only as images, committed as `docs/research/njqp_mults_*.png` and transcribed
   to [`njqp_counties.tsv`](research/njqp_counties.tsv).
 - IAQP: rules from w0yl.com/IAQP (captured 2026-07-23, re-checked live

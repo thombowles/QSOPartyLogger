@@ -479,7 +479,7 @@ Entries are in contest-date order.
   mults **per mode**, no 160 m, county lines and junctions, 500-point bonus per county
   activated with 15+ QSOs. The date is the second
   Saturday in September since 2026, so older calendars may disagree.
-- **New Jersey QSO Party** (Sep 12, 2026) — 21 counties (`CMDN` Camden, `WRRN`
+- **New Jersey QSO Party** (Sep 18, 2027) — 21 counties (`CMDN` Camden, `WRRN`
   Warren — not truncations), mults counted **once**, phone 1 / CW 2 / digital 2,
   power as a **final-score multiplier** (High 1× / Low 2× / QRP 4×). All 13
   provinces count but Newfoundland is **`NF`**, not `NL`. Both of the sponsor's

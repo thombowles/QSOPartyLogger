@@ -274,15 +274,15 @@ final class NewJerseyQSOPartyTests: XCTestCase {
         )
     }
 
-    // MARK: Schedule — the date that contradicts the Challenge calendar
+    // MARK: Schedule — the sponsor's own page
 
-    func testScheduleUsesTheSponsorsSeptember12NotTheCalendarsSeptember19() throws {
+    func testScheduleIsTheSponsorsThirdSaturdayOfSeptember() throws {
         let windows = try XCTUnwrap(njqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-09-12T14:00:00Z"),
-                       "sponsor says Saturday September 12, 10:00 AM EDT")
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-09-13T02:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-09-18T14:00:00Z"),
+                       "sponsor says Saturday September 18, 2027, 10:00 AM")
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-09-19T02:00:00Z"),
                        "10:00 PM EDT Saturday is 0200Z Sunday")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
     }

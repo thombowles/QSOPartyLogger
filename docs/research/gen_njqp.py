@@ -7,14 +7,16 @@ Source (committed alongside this script, so the run is reproducible):
   https://sites.google.com/view/k2td-bcrc/nj-qp/nj-mults
   (committed as njqp_mults_counties_provinces.png and njqp_mults_states.png).
 
-See njqp_rules.md for the full rules research — in particular that the sponsor's
-date (Sep 12) contradicts the State QSO Party Challenge calendar (Sep 19), and
-that Newfoundland is abbreviated NF here rather than the standard NL.
+  njqp_page_2027.txt — https://sites.google.com/view/k2td-bcrc/nj-qp, fetched
+  2026-12-30, which prints the 2027 date and hours.
+
+See njqp_rules.md for the full rules research — in particular that Newfoundland is abbreviated NF here rather than the standard NL.
 
 Usage:  python3 gen_njqp.py        (run from docs/research/)
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,6 +60,18 @@ STATES_LESS_NJ_NO_DC = 49
 ceiling = len(counties) + STATES_LESS_NJ_NO_DC + len(PROVINCES) + 1
 assert ceiling == 84, f"rules say 84 in-state contact mults, computed {ceiling}"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules are still 2026's, unchanged that day. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "njqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Date: Saturday September 18, 2027 (3rd Saturday)' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+assert 'Start Time: 10:00 AM NJ Local Time (1400 UTC)' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+assert 'End Time:10:00 PM NJ Local Time (0200 UTC on Sunday)' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+assert 'NOTE: Please check for updated 2027 rules to be posted early 2027.' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 njqp = {
     "schemaVersion": 1,
     "id": "njqp",
@@ -100,17 +114,16 @@ njqp = {
     "outStateWorksHomeStationsOnly": True,
     # "High power = 1x, Low power = 2x, QRP = 4x"; no station-category factor.
     "scoreMultipliers": {"power": {"HIGH": 1, "LOW": 2, "QRP": 4}},
-    # "Saturday September 12, 2026 ... Sat 10:00 AM EDT (1400 UTC) ... Sat
-    # 10:00 PM EDT (0200 UTC)" — 22:00 EDT Sat is 0200Z Sunday.
-    "schedule": [{"start": "2026-09-12T14:00:00Z", "end": "2026-09-13T02:00:00Z"}],
+    # "Saturday September 18, 2027 (3rd Saturday)", 1400 UTC to 0200 UTC on Sunday.
+    "schedule": [{"start": "2027-09-18T14:00:00Z", "end": "2027-09-19T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Burlington County Radio Club's official 2026 "
         "page (sites.google.com/view/k2td-bcrc/nj-qp/2026-rules, footer version 2026rev0.5, "
-        "captured 2026-07-23 and re-read live 2026-07-24). DATE NOTE: the sponsor says "
-        "Saturday September 12, 2026 (1400Z-0200Z), which CONTRADICTS the State QSO Party "
-        "Challenge calendar's Sep 19-20; WA7BNM agrees with the sponsor. Article 19 gives "
-        "the sponsor authority, so Sep 12 ships. Counties generated from njqp_counties.tsv, "
+        "read 2026-07-23 and unchanged on 2026-12-30). THE 2027 DATE is the party's home page's: "
+        "'Saturday September 18, 2027 (3rd Saturday)', 1400 to 0200 UTC, a week later in the month "
+        "than 2026's. It adds 'Please check for updated 2027 rules to be posted early 2027'. "
+        "Counties generated from njqp_counties.tsv, "
         "transcribed from the sponsor's multiplier tables — which exist only as images "
         "(committed as njqp_mults_*.png) — never hand-typed; note CMDN is Camden and WRRN "
         "is Warren, neither being a first-four-letters truncation. Multipliers count ONCE "
