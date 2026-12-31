@@ -294,25 +294,40 @@ final class MississippiQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.outOfScopeCount, 1)
     }
 
-    // MARK: Schedule — the cleanest of the run
+    // MARK: Schedule
 
-    /// The rules print **both instants and the duration**, all three agreeing,
-    /// and the sponsor's separate activity page states "April 4, 2026, 9:00 am –
-    /// 9:00 pm CDT" — which is exactly this window. Nothing is derived.
-    func testScheduleIsStatedThreeWaysAndAgrees() throws {
+    /// The section's calendar says "Apr 3, 9:00 am - 9:00 pm, 2027 Mississippi
+    /// QSO Party", which is the rules' 1400Z to 0200Z.
+    func testScheduleIsTheSectionCalendarsTwelveHours() throws {
         let windows = try XCTUnwrap(msqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-04T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-05T02:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-03T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-04T02:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600,
-                       "the rules state 'Duration: 12 Hours' as well as both instants")
+                       "the rules state 'Duration: 12 Hours'")
 
-        // The activity page's local hours, against a real zone.
+        // The calendar's local hours, against a real zone.
         var central = Calendar(identifier: .gregorian)
         central.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
         XCTAssertEqual(central.component(.hour, from: windows[0].start), 9, "9 am CDT")
         XCTAssertEqual(central.component(.hour, from: windows[0].end), 21, "9 pm CDT")
+    }
+
+    /// Mississippi and Louisiana share 3 April and overlap for their whole
+    /// twelve hours, and Missouri starts with them.
+    func testItOverlapsLouisianaCompletely() throws {
+        let mine = try XCTUnwrap(msqp.schedule).first
+        XCTAssertEqual(try XCTUnwrap(PartyCatalog.party(id: "laqp")?.schedule).first, mine)
+        XCTAssertEqual(try XCTUnwrap(PartyCatalog.party(id: "moqp")?.schedule).first?.start,
+                       mine?.start)
+    }
+
+    /// Each caveat's detail is the paragraph its summary names. The county-line
+    /// one used to show the tail of the item before it.
+    func testTheCountyLineCaveatShowsTheCountyLineText() throws {
+        let caveat = try XCTUnwrap(msqp.caveats.first { $0.summary.contains("County lines") })
+        XCTAssertTrue(try XCTUnwrap(caveat.detail).contains("COUNTY LINES ARE NOT MENTIONED ANYWHERE"))
     }
 
     func testNotesRecordAllFourLimitations() throws {

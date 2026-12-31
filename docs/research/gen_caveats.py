@@ -156,7 +156,7 @@ KINDS = {
         (1, "scoreAffecting", "The FT4/8 exchange is a grid square, not a location."),
         (2, "scoreAffecting", "RTTY and FT4/8 are separate modes to the sponsor and one mode here."),
         (3, "scoreAffecting", "Portable and mobile stations score differently, which is not modelled."),
-        (5, "ruleInference", "County lines are unmentioned in the rules; a two-county entry is refused on the reading that silence is not permission."),
+        (4, "ruleInference", "County lines are unmentioned in the rules; a two-county entry is refused on the reading that silence is not permission."),
     ],
     # NCQP carried three scoreAffecting caveats and now carries none. The
     # "Rarest of NC" 10× points and the 500-point sweep shipped 2026-07-28

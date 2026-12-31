@@ -7,6 +7,8 @@ Sources (committed alongside this script, so the run is reproducible):
   msqp_counties.txt   — the sponsor's "County Check List", 82 counties in three
                         columns of "Abbrv  County Name"
   msqp_page.txt       — msqp.eqth.net, which confirms the date independently
+  msqp_page_2027.txt  — arrlmiss.org's MSQP page, fetched 2026-12-30, whose events
+                        list has the 2027 date and hours
   msqp_rules.md       — full rules research; all fetched 2026-07-26
 
 Sponsor: Vicksburg Amateur Radio Club; manager Malcolm W5XX, published via the
@@ -142,6 +144,13 @@ assert "20m RTTY, 20m FT4/8" in rules, \
 assert "county line" not in rules.lower(), \
     "the rules now mention county lines - re-read them and revisit maxSimultaneousCounties"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# A calendar entry of the ARRL Mississippi Section, which publishes the contest.
+# 9 am to 9 pm CDT is the 2026 rules' 1400Z to 0200Z. The rules are still 2026's. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "msqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Apr 3 9:00 am - 9:00 pm 2027 Mississippi QSO Party' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 msqp = {
     "schemaVersion": 1,
     "id": "msqp",
@@ -198,9 +207,9 @@ msqp = {
     "exchangeIncludesRST": True,
     # Inferred, not stated - see notes and msqp_rules.md section 12.
     "outStateWorksHomeStationsOnly": True,
-    # "Starts: 1400z / 4 April 2026 - Ends: 0200z / 5 April 2026 - Duration: 12
-    # Hours", corroborated by the activity page's "9:00 am - 9:00 pm CDT".
-    "schedule": [{"start": "2026-04-04T14:00:00Z", "end": "2026-04-05T02:00:00Z"}],
+    # "Apr 3 9:00 am - 9:00 pm 2027 Mississippi QSO Party", in local time: 1400Z to
+    # 0200Z, the hours the 2026 rules print.
+    "schedule": [{"start": "2027-04-03T14:00:00Z", "end": "2027-04-04T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/msqp-table.php",
@@ -209,15 +218,12 @@ msqp = {
     "notes": (
         "verified: partial - rules from the Vicksburg Amateur Radio Club's official '2026 MS QSO "
         "PARTY RULES' PDF and the sponsor's County Check List, both read verbatim 2026-07-26, "
-        "with msqp.eqth.net confirming the date. Contest manager Malcolm W5XX; logs by e-mail by "
-        "30 April. Note arrlmiss.org 404s a plain fetch of its own PDFs - they need a browser "
+        "and still the current ones on 2026-12-30. Contest manager Malcolm W5XX; logs by e-mail, "
+        "by 30 April in 2026. Note arrlmiss.org 404s a plain fetch of its own PDFs - they need a browser "
         "User-Agent and a Referer of the MSQP page. "
-        "THE DATES ARE THE CLEANEST OF THIS RUN: the rules print both instants AND the duration - "
-        "'Starts: 1400z / 4 April 2026, Ends: 0200z / 5 April 2026, Duration: 12 Hours' - all "
-        "three agree, and the sponsor's activity page independently says 'April 4, 2026, 9:00 am "
-        "to 9:00 pm CDT', which is exactly that window. Nothing here is derived. (A web search "
-        "confidently placed this party on Sunday 5 April ending 0159Z; it is wrong on the day, "
-        "the date and the end instant.) "
+        "THE 2027 DATE IS FROM THE ARRL MISSISSIPPI SECTION'S CALENDAR: 'Apr 3, 9:00 am - 9:00 pm, "
+        "2027 Mississippi QSO Party', which is 1400Z to 0200Z, the same twelve hours the 2026 "
+        "rules print. "
         "SSB 1 point, CW 2, RTTY 2, FT4/8 2. Multipliers are earned ONCE regardless of band or "
         "mode, stated in the heading. Mississippi stations count the 82 counties, the REMAINING 49 "
         "states - Mississippi itself is excluded - the 13 provinces and DX entities individually; "
@@ -263,7 +269,7 @@ msqp = {
         "the shorter-looking code on the longer name. JEF Jefferson and JDV Jefferson Davis are "
         "the same pair Louisiana has, with different codes. DES is DeSoto as one word, where "
         "Louisiana prints De Soto as two. "
-        "OPEN QUESTIONS (why this is partial): (1) The four KNOWN LIMITATIONS above, all "
+        "OPEN QUESTIONS (why this is partial): (1) The four gaps above, all "
         "consequences of FT4/8 being a first-class mode here; limitation 1 changes the score for "
         "every entrant who works any FT4/8. (2) COUNTY LINES ARE NOT MENTIONED ANYWHERE in the "
         "rules - neither permitted nor forbidden - so a two-county entry is rejected here on the "

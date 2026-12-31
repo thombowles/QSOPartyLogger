@@ -86,7 +86,7 @@ separate runnings of that length.
 | Wisconsin QSO Party | Mar 14, 2027 | 7 h | 72 counties |
 | Virginia QSO Party | Mar 20, 2027 | 26 h | 133 counties + cities |
 | Louisiana QSO Party | Apr 3, 2027 | 12 h | 64 parishes |
-| Mississippi QSO Party | Apr 4 | 12 h | 82 counties |
+| Mississippi QSO Party | Apr 3, 2027 | 12 h | 82 counties |
 | Missouri QSO Party | Apr 3, 2027 | 20 h | 115 counties |
 | New Mexico QSO Party | Apr 11 | 12 h | 33 counties |
 | Georgia QSO Party | Apr 11 | 20 h | 159 counties |

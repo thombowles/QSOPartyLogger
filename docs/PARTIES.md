@@ -185,7 +185,7 @@ Entries are in contest-date order.
   parish activated. `verified: partial`: CW/digital are one
   mode for the sponsor and two here, which **over-counts multipliers** because
   they are scoped per band and mode.
-- **Mississippi QSO Party** (Apr 4, 2026) — 12 hours, overlapping Louisiana
+- **Mississippi QSO Party** (Apr 3, 2027) — 12 hours, overlapping Louisiana
   exactly. **The first bundled party that builds FT4/FT8 in on purpose**, where
   four others bar it — and every one of its limitations flows from that: the
   sponsor counts **MS grid squares** as multipliers (up to 9 for an out-of-state

@@ -260,3 +260,12 @@ possible"*) and W/VE multipliers are MS counties only, but no sentence forbids
 credit for a non-MS contact. Shipped **on**, as for the six other parties that
 only imply it, so a stray contact is visibly flagged NO CREDIT rather than
 silently scored. Recorded as an open question.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The events list on `https://arrlmiss.org/mississippi-qso-party/`
+([`msqp_page_2027.txt`](msqp_page_2027.txt)): "Apr 3 9:00 am - 9:00 pm 2027
+Mississippi QSO Party". That is 1400Z to 0200Z, the 2026 rules' hours.
+
+- **Window: 2027-04-03 14:00Z to 2027-04-04 02:00Z.**
+- The rules PDF it links is still the 2026 one. Read it again in March.

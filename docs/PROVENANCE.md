@@ -1078,8 +1078,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   Apr 4, 2027". [`gen_laqp.py`](research/gen_laqp.py) asserts rule 2 still shows
   2025, so a new edition is noticed.
 - MSQP: rules from the Vicksburg ARC's official "2026 MS QSO PARTY RULES" PDF and
-  the sponsor's County Check List, read verbatim 2026-07-26, with msqp.eqth.net
-  corroborating the date. **The first bundled party that treats FT4/FT8 as a
+  the sponsor's County Check List, read verbatim 2026-07-26, and still
+  the current ones on 2026-12-30. The 2027 date is from the ARRL Mississippi
+  Section's calendar ([`msqp_page_2027.txt`](research/msqp_page_2027.txt)): "Apr 3,
+  9:00 am - 9:00 pm, 2027 Mississippi QSO Party". **The first bundled party that treats FT4/FT8 as a
   first-class mode**, which is where all four of its limitations come from — most
   sharply that a grid square is not merely uncounted but **silently accepted as a
   phantom DX multiplier**, since DX stations here send a country prefix and
