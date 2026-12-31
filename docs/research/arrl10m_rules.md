@@ -417,3 +417,10 @@ may *offer* for a station, grey, into the one field after the report.
   as an offer whatever its source, and a state is offered only for a call on
   a side that sends one (`testAStateIsOfferedAndASerialNumberNeverIs`).
 
+## Re-verified 2026-12-30: the 2027 date
+
+The calendar banked in `arrl10m_rules_2026.txt` prints six years, and its 2027 column
+says "Dec 11-12", the second full weekend. ARRL's contest page still links the 2026
+rules, Version 2.0, which say what the definition says.
+
+- **Window: 2027-12-11 00:00Z to 2027-12-13 00:00Z**, the second instant exclusive.

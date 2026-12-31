@@ -778,7 +778,7 @@ replay the sponsor's examples. The entry row, Contest Setup, the log table and
 the exports are drawn from the contest's own exchange (README, *ARRL contests,
 CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has announced.
 
-- **ARRL 10-Meter Contest** (Dec 12–13, 2026; 0000Z Saturday – 2359Z Sunday)
+- **ARRL 10-Meter Contest** (Dec 11–12, 2027; 0000Z Saturday – 2359Z Sunday)
   — 10 m only, phone and CW, built from ARRL's rules Version 2.0. Everyone
   works everyone. The exchange is a report and **one more thing, which
   depends on who sends it**: W/VE (Alaska and Hawaii with them) send a state

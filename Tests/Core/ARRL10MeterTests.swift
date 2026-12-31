@@ -18,8 +18,8 @@ final class ARRL10MeterTests: XCTestCase {
 
     func utc(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
 
-    /// 0000 UTC Saturday 12 December 2026 — the start of the 2026 running.
-    var start: Date { utc("2026-12-12T00:00:00Z") }
+    /// 0000 UTC Saturday 11 December 2027 — the start of the 2027 running.
+    var start: Date { utc("2027-12-11T00:00:00Z") }
 
     func contest() throws -> ContestDefinition {
         try XCTUnwrap(ContestCatalog.loadBundled(bundle: .main).first { $0.id == "arrl10m" },
@@ -522,31 +522,31 @@ final class ARRL10MeterTests: XCTestCase {
         XCTAssertEqual(g.offMinutes, 30)
         XCTAssertEqual(g.operatedMinutes, 30)
         XCTAssertTrue(CabrilloExporter.export(log: gapLog, contest: c, score: g)
-            .contains("OFFTIME: 2026-12-12 0001 2026-12-12 0030\n"))
+            .contains("OFFTIME: 2027-12-11 0001 2027-12-11 0030\n"))
     }
 
     // MARK: Schedule
 
     /// "Second full weekend in December. Begins 0000 UTC Saturday and runs
-    /// through 2359 UTC Sunday." — the portal: "2026: 0000Z, Dec 12 - 2359Z, Dec 13".
+    /// through 2359 UTC Sunday." — ARRL's contest calendar: "Dec 11-12" for 2027.
     func testScheduleIsTheSecondFullWeekendOfDecemberInUTC() throws {
         let c = try contest()
         let windows = try XCTUnwrap(c.schedule)
         XCTAssertEqual(windows.count, 1)
         let window = windows[0]
-        XCTAssertEqual(window.start, utc("2026-12-12T00:00:00Z"))
-        XCTAssertEqual(window.end, utc("2026-12-14T00:00:00Z"), "2359 UTC Sunday is the whole of that minute")
+        XCTAssertEqual(window.start, utc("2027-12-11T00:00:00Z"))
+        XCTAssertEqual(window.end, utc("2027-12-13T00:00:00Z"), "2359 UTC Sunday is the whole of that minute")
         XCTAssertEqual(window.end.timeIntervalSince(window.start), 48 * 3600)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         XCTAssertEqual(calendar.component(.weekday, from: window.start), 7, "Saturday")
-        XCTAssertEqual(calendar.component(.day, from: window.start), 12)
+        XCTAssertEqual(calendar.component(.day, from: window.start), 11)
 
         func inside(_ text: String) -> Bool { window.start <= utc(text) && utc(text) < window.end }
-        XCTAssertFalse(inside("2026-12-11T23:59:59Z"))
-        XCTAssertTrue(inside("2026-12-12T00:00:00Z"))
-        XCTAssertTrue(inside("2026-12-13T23:59:59Z"))
-        XCTAssertFalse(inside("2026-12-14T00:00:00Z"))
+        XCTAssertFalse(inside("2027-12-10T23:59:59Z"))
+        XCTAssertTrue(inside("2027-12-11T00:00:00Z"))
+        XCTAssertTrue(inside("2027-12-12T23:59:59Z"))
+        XCTAssertFalse(inside("2027-12-13T00:00:00Z"))
     }
 
     // MARK: Cabrillo

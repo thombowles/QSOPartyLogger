@@ -296,8 +296,7 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   [`arrl10m_multipliers_2026.txt`](research/arrl10m_multipliers_2026.txt)),
   **generated** by [`gen_arrl10m.py`](research/gen_arrl10m.py) with hard
   counts: 51 states with DC, 14 provinces and territories, 32 Mexican
-  states. Dates: the rules' formula, the contest portal and ARRL's calendar
-  agree. Cabrillo name `ARRL-10` and the `LOCATION:` rule from WWROF's
+  states. The 2027 date is the rules' formula and ARRL's calendar, which agree. Cabrillo name `ARRL-10` and the `LOCATION:` rule from WWROF's
   Cabrillo header specification, which the rules designate
   ([`cabrillo_v3_header_spec.txt`](research/cabrillo_v3_header_spec.txt)),
   and from a log the sponsor publishes. That US, Canadian, Mexican, Alaskan
