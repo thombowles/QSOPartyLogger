@@ -1058,19 +1058,17 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   unchanged. A QSO that is "not accepted" is not a contest QSO, so the
   Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`, the same day; the
   ADIF keeps it).
-- VAQP: rules from the Sterling Park Amateur Radio Club's official 2026 PDF and
-  the sponsor's entity list, read verbatim 2026-07-26. **Its entity list is 95
+- VAQP: rules from the Sterling Park Amateur Radio Club's official 2027 PDF
+  ([`vaqp_rules_2027.txt`](research/vaqp_rules_2027.txt)), read verbatim
+  2026-12-30, and its entity list. The 2027 rules drop the 50-point bonus
+  stations; everything else is as in 2026. **Its entity list is 95
   counties and 38 independent cities**, and four names — Fairfax, Franklin,
   Richmond, Roanoke — belong to both a county and a city, so this is the first
   bundled party whose county *names* are not unique.
   [`gen_vaqp.py`](research/gen_vaqp.py) reads the sponsor's asterisk to tell
   them apart and renders cities as `Name (City)`; it explicitly pins that the
   "code ends in X" convention is **not** a city test, since `FFX` is Fairfax
-  County. *A retrieval note worth keeping:* the rules PDF is **two-column**, so
-  `pdftotext` interleaves the columns once whitespace is normalised — quoted
-  assertions have to be fragments that sit inside one column line, and several
-  had to be split after failing. **Bands re-read 2026-12-02** (same PDF,
-  `last-modified` 2026-03-04, text unchanged): "160 meters and up, except no
+  County. **Bands re-read 2026-12-02** (2026 PDF): "160 meters and up, except no
   WARC band QSO's permitted" is open at the top, so 33 cm and 23 cm joined the
   list once the app had them (12 bands).
 - LAQP: rules from the Louisiana Contest Club's own pages, read verbatim

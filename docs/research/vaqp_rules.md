@@ -298,3 +298,19 @@ Everything else maps cleanly:
 **`outStateWorksHomeStationsOnly` opens the VALID CONTACTS section** — *"Virginia
 stations work all stations. Out-of-State stations work Virginia stations only."*
 The fourteenth party to state it rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+Source: `https://www.qsl.net/sterling/VA_QSO_Party/2027_VQP/2027_VAQP_Rules.pdf`,
+banked as [`vaqp_rules_2027.txt`](vaqp_rules_2027.txt). It is one column now.
+
+> Saturday, 20 March 2027, 1400 UTC - Sunday, 21 March, 0400 UTC and Sunday, 21
+> March, 1200 UTC - 2400 UTC.
+
+- **Windows: 2027-03-20 14:00Z to 2027-03-21 04:00Z, and 2027-03-21 12:00Z to
+  2027-03-22 00:00Z.**
+- **The bonus stations are gone.** The 2026 sentence "A QSO with each different VA
+  QSO Party Bonus Station gives a one-time bonus of 50 points" is not in the 2027
+  rules. The app never had them, so no score changes.
+- Everything else reads the same, the 3 points for a Virginia mobile, expedition
+  or rover included. That one is still missing here.

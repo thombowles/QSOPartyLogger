@@ -2,12 +2,12 @@
 """Generate vaqp.json from the Sterling Park Amateur Radio Club's own documents.
 
 Sources (committed alongside this script, so the run is reproducible):
-  vaqp_rules_2026.txt — pdftotext -layout of the sponsor's "2026 Virginia QSO
-                        Party Rules". THE AUTHORITY.
+  vaqp_rules_2027.txt — pdftotext -layout of the sponsor's "2027 Virginia QSO
+                        Party Rules", fetched 2026-12-30. THE AUTHORITY.
   vaqp_counties.txt   — the sponsor's entity list, "95 Counties and 38
                         Independent Cities with 3 Character Abbreviations -
                         Cities marked with an '*'"
-  vaqp_rules.md       — full rules research; all fetched 2026-07-26
+  vaqp_rules.md       — full rules research; the rest fetched 2026-07-26
 
 THIS IS THE FIRST PARTY WHOSE ENTITY LIST IS NOT JUST COUNTIES, and the first
 where NAMES ARE NOT UNIQUE: Fairfax, Franklin, Richmond and Roanoke each exist
@@ -25,8 +25,9 @@ WHAT DELIBERATELY DOES NOT SHIP - see vaqp_rules.md section 13:
   * 3 points per contact with a Virginia Mobile, Expedition or Rover. The worked
     station's category is not in the exchange, only in its callsign suffix by
     convention, and PointsTable is keyed by mode.
-  * the 50-point bonus stations, which the rules do not name - they are published
-    on the web site near the event, as with PAQP's 2026 station.
+
+The 2026 rules also had 50-point bonus stations, named only on the web site. The
+2027 rules have none.
 
 Usage:  python3 gen_vaqp.py        (run from docs/research/)
 """
@@ -37,7 +38,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "vaqp.json")
-RULES = os.path.join(HERE, "vaqp_rules_2026.txt")
+RULES = os.path.join(HERE, "vaqp_rules_2027.txt")
 ENTITIES = os.path.join(HERE, "vaqp_counties.txt")
 
 
@@ -90,7 +91,7 @@ assert len(cities) == 38, f"expected 38 independent cities, got {len(cities)}"
 assert {len(a) for a in entities} == {3}, "VA codes are uniformly 3 characters"
 assert "95 Counties and 38 Independent Cities" in re.sub(r"\s+", " ", entities_txt)
 assert "95 Virginia Counties and 38 Virginia Independent Cities" in rules, \
-    "the 2026 rules' own counts no longer match the entity list"
+    "the 2027 rules' own counts no longer match the entity list"
 
 # THE FOUR SHARED NAMES. This is the party's defining feature: names are NOT
 # unique, only codes are. Assert both members of each pair.
@@ -140,75 +141,56 @@ BANDS = ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m", "1.25m", "70cm",
          "33cm", "23cm"]
 assert "160 meters and up, except no WARC band QSO's permitted" in rules, \
     "the band sentence changed - re-derive from the suggested frequencies"
-# NOTE the rules PDF is TWO-COLUMN, so pdftotext interleaves the columns and a
-# quotation may be split by unrelated text from the other column. Assert the
-# fragments that do not cross a column break.
-assert "VHF - 50.130, 144.200 (CW & SSB), 146.580 and" in rules
-assert "223.50 MHz." in rules
+assert "VHF - 50.130, 144.200 (CW & SSB), 146.580 and 223.50 MHz." in rules
 assert "UHF - 446.00 MHz" in rules
 for excluded in ["60m", "30m", "17m", "12m"]:
     assert excluded not in BANDS, f"{excluded} is a WARC band or unlisted"
 
 # --- The rule sentences this file encodes. ---
-#
-# NOTE THE RULES PDF IS TWO-COLUMN, and pdftotext -layout interleaves the columns
-# once whitespace is normalised - "Saturday, 21 March 2026 ... 1200 UTC - Band
-# Categories 2400 UTC." So every quotation below is a fragment short enough to
-# sit inside a single column line. Longer quotations belong in vaqp_rules.md,
-# which cites them from the laid-out text.
 for quote in [
-    # Dates - each half separately, because a column break falls between them
-    "Saturday, 21 March 2026, 1400 UTC - Sunday, 22 March, 0400 UTC and Sunday, 22 March,",
-    "Saturday 10 AM - 12 Midnight and",
-    "Sunday 8 AM - 8 PM Virginia local time",
+    # Dates
+    "Saturday, 20 March 2027, 1400 UTC - Sunday, 21 March, 0400 UTC and Sunday, 21 March, "
+    "1200 UTC - 2400 UTC.",
+    "Saturday 10 AM - 12 Midnight and Sunday 8 AM - 8 PM Virginia local time",
     # Exchange: a QSO NUMBER and no report
     "Exchange QSO number and QTH",
     "sequential QSO",
     # Points, including the 3-point rule that does NOT ship
     "QSO's count 1 point per Phone, 2 points per CW, 2 points per digital mode",
-    "points per contact made with a Virginia Mobile,",
+    "3 points per contact made with a Virginia Mobile, Expedition, or Rover",
     # Multipliers
     "Multipliers are only counted once",
     "U. S. States (except",
     "extra DX multiplier for U.S. (including Alaska and Hawaii), Virginia, and Canada",
     "Outside of Virginia station multipliers are the total number of Virginia Counties (95)",
     "may claim it as a multiplier,",
-    # The self-activation rule, in three pieces: who, how many, and of what.
-    # The unit is what makes this party different from the other four, so a
-    # revision that changed "stations" to "QSOs" must fail here rather than
-    # over-credit every roving log by silently reusing TnQP's reading.
-    #
-    # Quoted line by line: the PDF sets this page in TWO COLUMNS, so the
-    # right-hand column's text is interleaved into the middle of the sentence
-    # once whitespace is collapsed. A quote spanning a line break here would
-    # never match, however faithfully it copies the sponsor.
-    "Mobile, Rover, and Expedition stations that contact 10",
-    "(ten) or more different stations while operating from a",
-    "county or independent city may claim it as a multiplier,",
-    "if not otherwise worked",
+    # The self-activation rule. The unit is what makes this party different from
+    # the other four, so a revision that changed "stations" to "QSOs" must fail
+    # here rather than over-credit every roving log.
+    "Mobile, Rover, and Expedition stations that contact 10 (ten) or more different stations "
+    "while operating from a county or independent city may claim it as a multiplier, if not "
+    "otherwise worked",
     # Bonuses
     "bonus of 100 additional points for each Virginia",
-    "one-time bonus of 50 points. Bonus",
-    "stations are listed on the VaQP Web Site",
     # County lines: ONE multiplier, not two
-    "Stations on County or Independent City",
-    "lines count as one QSO and one County/Independent",
+    "Stations on County or Independent City lines count as one QSO and one County/Independent "
+    "City multiplier",
     # Dupes and credit
     "stations once per band/mode",
-    "Virginia stations work all stations. Out-of-State",
-    "stations work Virginia stations only",
+    "Virginia stations work all stations. Out-of-State stations work Virginia stations only",
     "No cross-mode or repeater QSO's",
     # Scoring
     "Final score is the number of QSO Points multiplied by",
 ]:
-    assert quote in rules, f"the 2026 rules no longer contain: {quote!r}"
+    assert quote in rules, f"the 2027 rules no longer contain: {quote!r}"
 
-assert "2026 Virginia QSO Party Rules" in rules, \
-    "this is not the 2026 edition - re-verify every rule before shipping it"
+assert "Bonus Station" not in rules, "the bonus stations are back - see KNOWN LIMITATION 2 of 2026"
+assert "2027 Virginia QSO Party Rules" in rules, \
+    "this is not the 2027 edition - re-verify every rule before shipping it"
 
-# The two rules that deliberately do not ship.
-assert "points per contact made with a Virginia Mobile," in rules and "Expedition, or Rover." in rules, \
-    "the 3-point mobile rule changed - revisit KNOWN LIMITATION 1"
+# The rule that deliberately does not ship.
+assert "3 points per contact made with a Virginia Mobile, Expedition, or Rover." in rules, \
+    "the 3-point mobile rule changed - revisit the KNOWN LIMITATION"
 assert "must use appropriate suffix in call sign" in rules, \
     "the callsign-suffix convention is gone - it is the only hint a fix could use"
 assert "Satellite contacts allowed" in rules
@@ -227,7 +209,7 @@ vaqp = {
     "validBands": BANDS,
     # "1 point per Phone, 2 points per CW, 2 points per digital mode". The
     # 3-point rule for VA mobiles/expeditions/rovers cannot be expressed; see
-    # notes, KNOWN LIMITATION 1.
+    # notes, KNOWN LIMITATION.
     "points": {"phone": 1, "cw": 2, "digital": 2},
     # "Work fixed stations once per band/mode."
     "dupeScope": "bandMode",
@@ -280,7 +262,7 @@ vaqp = {
     # "Virginia Mobile, Rover, and Expedition stations receive a bonus of 100
     # additional points for each Virginia County/Independent City from which they
     # log a valid QSO" - "a valid QSO" is a threshold of one.
-    # The 50-point bonus stations are NOT named in the rules; none ships.
+    # The 2026 rules' 50-point bonus stations are gone.
     "bonuses": [
         {"type": "activatedCountyCount", "minQSOs": 1, "points": 100},
     ],
@@ -298,10 +280,10 @@ vaqp = {
     # "Out-of-State stations work Virginia stations only."
     "outStateWorksHomeStationsOnly": True,
     # Two windows, 14 h + 12 h = 26 h. Round instants; all four local anchors
-    # land under EDT (US daylight time began 8 March 2026).
+    # land under EDT (US daylight time begins 14 March 2027).
     "schedule": [
-        {"start": "2026-03-21T14:00:00Z", "end": "2026-03-22T04:00:00Z"},
-        {"start": "2026-03-22T12:00:00Z", "end": "2026-03-23T00:00:00Z"},
+        {"start": "2027-03-20T14:00:00Z", "end": "2027-03-21T04:00:00Z"},
+        {"start": "2027-03-21T12:00:00Z", "end": "2027-03-22T00:00:00Z"},
     ],
     "counties": [{"abbr": a, "name": rendered[a]}
                  for a in sorted(entities, key=lambda a: rendered[a])],
@@ -310,9 +292,9 @@ vaqp = {
         "postURL": "http://qsopartyhub.com/vaqp-spots.php",
     },
     "notes": (
-        "verified: partial - rules from the Sterling Park Amateur Radio Club's official '2026 "
-        "Virginia QSO Party Rules' PDF and the sponsor's own entity list, both read verbatim "
-        "2026-07-26. Contact vqp@verizon.net; logs by 15 April. "
+        "verified: partial - rules from the Sterling Park Amateur Radio Club's official '2027 "
+        "Virginia QSO Party Rules' PDF and the sponsor's own entity list, the rules read "
+        "verbatim 2026-12-30. Contact vqp@verizon.net; logs by 15 April. "
         "THIS IS THE FIRST BUNDLED PARTY WHOSE ENTITIES ARE NOT ALL COUNTIES: 95 counties AND 38 "
         "INDEPENDENT CITIES, 133 in all, which is Virginia's unique arrangement. FOUR NAMES APPEAR "
         "TWICE, once as a county and once as a city - Fairfax (FFX county, FXX city), Franklin "
@@ -321,8 +303,8 @@ vaqp = {
         "own asterisk as readable text and stops you picking FRA when you meant FRX. Most city "
         "codes end in X, but that is the sponsor's convention rather than a rule and it is NOT "
         "safe to rely on: FFX is Fairfax COUNTY. "
-        "Twenty-six hours in two windows: 1400Z Saturday 21 March to 0400Z Sunday, then 1200Z to "
-        "2400Z Sunday 22 March 2026 - the longest total of any bundled party except Vermont's 48. "
+        "Twenty-six hours in two windows: 1400Z Saturday 20 March to 0400Z Sunday, then 1200Z to "
+        "2400Z Sunday 21 March 2027 - the longest total of any bundled party except Vermont's 48. "
         "Round instants, and all four local anchors land exactly under EDT. "
         "THE EXCHANGE IS A QSO NUMBER AND A LOCATION, WITH NO SIGNAL REPORT - the third party to "
         "send a serial after CQP and PAQP, and no report appears anywhere in the rules. Virginia "
@@ -343,7 +325,7 @@ vaqp = {
         "pay per county as in Iowa and Oklahoma - so a two-entity entry is rejected here and the "
         "operator picks which one to claim. Virginia mobiles, rovers and expeditions earn 100 "
         "points for each county or city they log a valid QSO from, which is modelled. "
-        "KNOWN LIMITATION 1 - CONTACTS WITH VIRGINIA MOBILES, EXPEDITIONS AND ROVERS ARE WORTH 3 "
+        "KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES, EXPEDITIONS AND ROVERS ARE WORTH 3 "
         "POINTS AND THIS APP PAYS 1 OR 2. The rule is 'QSO's count 1 point per Phone, 2 points per "
         "CW, 2 points per digital mode, and 3 POINTS PER CONTACT MADE WITH A VIRGINIA MOBILE, "
         "EXPEDITION, OR ROVER' - and the worked station's category is NOT part of the exchange. "
@@ -352,11 +334,7 @@ vaqp = {
         "and not a rule. In a party with 133 entities most of the multipliers come from mobiles, "
         "so THIS UNDER-CREDITS ALMOST EVERY SERIOUS ENTRANT. TO CORRECT BY HAND: add 2 points for "
         "each phone QSO and 1 for each CW or digital QSO made with a /M, /R or expedition station. "
-        "KNOWN LIMITATION 2 - THE BONUS STATIONS ARE NOT SHIPPED. 'A QSO with each different VA "
-        "QSO Party Bonus Station gives a one-time bonus of 50 points. Bonus stations are listed on "
-        "the VaQP Web Site' - and the rules do not name them, so none can be encoded. Check the "
-        "VaQP site before the contest and add 50 points per distinct bonus station worked. This is "
-        "the same call PAQP's unannounced 2026 station got. "
+        "THE 50-POINT BONUS STATIONS ARE GONE: the 2026 rules had them, the 2027 rules do not. "
         "VIRGINIA MOBILES, ROVERS AND EXPEDITIONS COUNT EACH COUNTY OR CITY THEY WORK TEN "
         "STATIONS FROM. 'Mobile, Rover, and Expedition stations that contact 10 (ten) or more "
         "different stations while operating from a county or independent city may claim it as a "
@@ -371,9 +349,9 @@ vaqp = {
         "concept of them, though a satellite QSO still lands on a band it knows. "
         "Cabrillo CONTEST value VA-QSO-PARTY per the WA7BNM registry - the rules print no header "
         "token and give no Cabrillo example. "
-        "OPEN QUESTIONS (why this is partial): (1) and (2) above change the score for ordinary "
-        "entrants - the 3-point mobile rule especially. Both are missing app features rather than "
-        "rules in doubt. Confirm the bonus-station list at the VaQP web site before submitting."
+        "OPEN QUESTIONS (why this is partial): the 3-point "
+        "mobile rule above changes the score for ordinary entrants. It is a missing app feature "
+        "rather than a rule in doubt."
     ),
 }
 
@@ -388,4 +366,4 @@ print(f"  exchange: QSO NUMBER + location, NO signal report")
 print(f"  multipliers once overall; Virginia itself explicitly excluded")
 print(f"  county lines pay ONE multiplier - neither forbidden nor per-county")
 print(f"  bands: {len(BANDS)}; schedule: 2 windows, 14 h + 12 h = 26 h")
-print(f"  NOT shipped: 3-point mobile contacts, the unnamed 50-point bonus stations")
+print(f"  NOT shipped: 3-point mobile contacts")

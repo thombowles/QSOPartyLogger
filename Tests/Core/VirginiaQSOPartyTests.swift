@@ -2,8 +2,7 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// Virginia QSO Party — Sterling Park Amateur Radio Club. Built from the
-/// sponsor's official 2026 rules PDF and its entity list, read verbatim
-/// 2026-07-26. See docs/research/vaqp_rules.md.
+/// sponsor's official 2027 rules PDF, read verbatim 2026-12-30, and its entity list. See docs/research/vaqp_rules.md.
 ///
 /// **The first bundled party whose entities are not all counties** — 95 counties
 /// *and* 38 independent cities — and the first where **names are not unique**:
@@ -28,7 +27,7 @@ final class VirginiaQSOPartyTests: XCTestCase {
     ) -> QSO {
         seq += 60
         return QSO(
-            timestampUTC: Date(timeIntervalSince1970: 1_774_101_600 + seq),  // 2026-03-21 14:00Z
+            timestampUTC: Date(timeIntervalSince1970: 1_805_551_200 + seq),  // 2027-03-20 14:00Z
             call: call, band: band, modeClass: mode,
             rawMode: mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY",
             rstSent: "", rstRcvd: "",
@@ -152,7 +151,7 @@ final class VirginiaQSOPartyTests: XCTestCase {
         XCTAssertNil(vaqp.homeStationPoints)
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** "…and 3 points per contact made with a
+    /// **KNOWN LIMITATION, pinned.** "…and 3 points per contact made with a
     /// Virginia Mobile, Expedition, or Rover." The worked station's category is
     /// not in the exchange — only in its callsign suffix, by convention — so this
     /// app pays the by-mode rate. In a party with 133 entities most multipliers
@@ -164,7 +163,7 @@ final class VirginiaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.qsoPoints, 1, "current behaviour — the sponsor pays 3")
 
         let notes = try XCTUnwrap(vaqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
+        XCTAssertTrue(notes.contains("KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES"))
         XCTAssertTrue(notes.contains("TO CORRECT BY HAND"))
     }
 
@@ -363,14 +362,12 @@ final class VirginiaQSOPartyTests: XCTestCase {
         )
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** "A QSO with each different VA QSO Party
-    /// Bonus Station gives a one-time bonus of 50 points. **Bonus stations are
-    /// listed on the VaQP Web Site**" — the rules name none, so none can ship.
-    /// The same call PAQP's unannounced 2026 station got.
-    func testKnownGapBonusStationsAreNotNamedInTheRules() throws {
+    /// The 2026 rules paid 50 points for bonus stations they did not name. The
+    /// 2027 rules have no such clause.
+    func testThereAreNoBonusStations() throws {
         XCTAssertFalse(vaqp.bonuses.contains { if case .workStation = $0 { return true }
                                                else { return false } })
-        XCTAssertTrue(try XCTUnwrap(vaqp.notes).contains("KNOWN LIMITATION 2"))
+        XCTAssertTrue(try XCTUnwrap(vaqp.notes).contains("THE 50-POINT BONUS STATIONS ARE GONE"))
     }
 
     // MARK: Dupes, exchange, credit
@@ -417,11 +414,11 @@ final class VirginiaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(vaqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-03-21T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-03-22T04:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-03-22T12:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-03-23T00:00:00Z"),
-                       "'2400 UTC' on the 22nd is midnight ending that day")
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-03-20T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-03-21T04:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-03-21T12:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-03-22T00:00:00Z"),
+                       "'2400 UTC' on the 21st is midnight ending that day")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 14 * 3600)
         XCTAssertEqual(windows[1].end.timeIntervalSince(windows[1].start), 12 * 3600)
 
@@ -434,17 +431,14 @@ final class VirginiaQSOPartyTests: XCTestCase {
         XCTAssertEqual(eastern.component(.hour, from: windows[1].end), 20)
     }
 
-    func testNotesRecordBothRemainingLimitations() throws {
+    func testNotesRecordTheRemainingLimitation() throws {
         let notes = try XCTUnwrap(vaqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        // Two, not three: the self-activation multiplier landed 2026-08-04.
-        for n in 1...2 {
-            XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n)")
-        }
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 3"))
+        XCTAssertTrue(notes.contains("KNOWN LIMITATION - CONTACTS WITH VIRGINIA MOBILES"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION 2"))
         XCTAssertTrue(notes.contains("TEN DIFFERENT STATIONS, NOT TEN QSOS"),
                       "the unit is the trap this party sets for the next maintainer")
         XCTAssertTrue(notes.contains("FOUR NAMES APPEAR TWICE"))
-        XCTAssertTrue(try XCTUnwrap(vaqp.openQuestions).contains("VaQP web site"))
+        XCTAssertTrue(try XCTUnwrap(vaqp.openQuestions).contains("3-point mobile rule"))
     }
 }

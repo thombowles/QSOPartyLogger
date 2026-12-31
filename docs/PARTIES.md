@@ -161,7 +161,7 @@ Entries are in contest-date order.
   so they are not offered, a row in either scores nothing, and the Cabrillo file
   leaves it out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified:
   partial`, for two bonus rules that over-credit a narrow case.
-- **Virginia QSO Party** (Mar 21–22, 2026) — 26 hours, and **the first bundled
+- **Virginia QSO Party** (Mar 20–21, 2027) — 26 hours, and **the first bundled
   party whose entities are not all counties**: 95 counties *and* 38 independent
   cities, 133 in all. **Four names appear twice** — Fairfax, Franklin, Richmond
   and Roanoke each exist as both a county and a city — so names are not unique
@@ -175,8 +175,8 @@ Entries are in contest-date order.
   the only party here whose threshold counts stations rather than QSOs, so one
   chaser worked on ten bands pays nothing — and that is on top of the separate
   100-point bonus, which needs only one QSO. `verified: partial`: contacts with
-  Virginia mobiles are worth 3 points and this app pays 1 or 2, and the 50-point
-  bonus stations are published only on the sponsor's web site.
+  Virginia mobiles are worth 3 points and this app pays 1 or 2. The 2026
+  rules' 50-point bonus stations are gone from the 2027 rules.
 - **Louisiana QSO Party** (Apr 4, 2026) — **the first bundled party whose home
   entities are parishes**, all 64 of them, with mixed 3/4-character codes. Nine
   are `St.` parishes and no two follow the same pattern — watch `SMT` St. Martin

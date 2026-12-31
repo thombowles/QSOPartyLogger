@@ -284,7 +284,6 @@ KINDS = {
     # from — left 2026-08-04, when `activatedCountyMultiplier` landed.
     "vaqp": [
         (0, "scoreAffecting", "Contacts with Virginia mobiles, expeditions and rovers are worth 3 points and are paid 1 or 2 here."),
-        (1, "scoreAffecting", "The bonus stations are not shipped; confirm the list before submitting."),
     ],
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
     # so the score is no longer a floor. Both W1AW/1 items left on 2026-12-30,
