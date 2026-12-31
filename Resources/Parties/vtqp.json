@@ -28,21 +28,67 @@
     "digital": 2
   },
   "dupeScope": "bandMode",
+  "modeGroups": [
+    {
+      "id": "rtty",
+      "label": "RTTY",
+      "rawModes": [
+        "RTTY"
+      ]
+    }
+  ],
+  "gridExchange": {
+    "rawModes": [
+      "FT8",
+      "FT4"
+    ],
+    "homeGrids": [
+      "FN34",
+      "FN33",
+      "FN32",
+      "FN44",
+      "FN35"
+    ]
+  },
+  "multiplierStations": [
+    "W1NVT"
+  ],
+  "bandRawModes": {
+    "30m": [
+      "FT8",
+      "FT4"
+    ],
+    "17m": [
+      "FT8",
+      "FT4"
+    ],
+    "12m": [
+      "FT8",
+      "FT4"
+    ]
+  },
   "multipliers": {
     "inState": {
       "classes": [
         "county",
         "state",
         "province",
-        "dx"
+        "dx",
+        "grid",
+        "club"
       ],
+      "gridShare": {
+        "per": 3
+      },
       "dxCountsEntities": true,
       "homeStateCountsViaCounty": false,
       "countScope": "perMode"
     },
     "outState": {
       "classes": [
-        "county"
+        "county",
+        "grid",
+        "club"
       ],
       "homeStateCountsViaCounty": false,
       "countScope": "perMode"
@@ -136,27 +182,12 @@
     "tableURL": "http://qsopartyhub.com/vtqp-table.php",
     "postURL": "http://qsopartyhub.com/vtqp-spots.php"
   },
-  "notes": "verified: partial - rules from the sponsor's OFFICIAL 2027 document, https://www.ranv.org/vtqso.doc ('VERMONT QSO PARTY RULES', footer 30-OCT-2026), read 2026-12-30, plus the RANV summary page https://www.ranv.org/vtqso.html (page-dated October 30, 2026) for the county NAMES and the approved club. The page says outright that it is a summary and that the .doc carries the specific rules, so the .doc is the authority throughout. Sponsor: Radio Amateurs of Northern Vermont; Contest Manager W1SJ, w1sj@arrl.net. 48 hours in one window, 0000Z Sat 6 Feb to 2400Z Sun 7 Feb 2027, the longest window of any bundled party. The .doc misprints the end as February 8, a Monday in 2027; its own 'This is a 48 hour period' and '7:00 PM EST on Sunday', and the page's '2400 UTC Sunday February 7', settle it. NEW FOR 2027: the W1AW/1 bonus is gone, a single operator transmitting on two frequencies at once is a multi-operator entry, and FT8 and FT4 contacts earn no county multiplier. Phone 1 point, CW 3 - the highest CW value of any bundled party - RTTY 2 and digital 2. Multipliers count ONCE PER MODE on both sides. Vermont stations count US states, Canadian provinces, DXCC countries, the 14 VT counties and approved VT club stations; everyone else counts VT counties and VT club stations only. The province list is the standard 13 with the standard NL spelling, read and confirmed rather than assumed. 'DC is counted as MD', so DC logs and credits Maryland. Alaska and Hawaii are W/VE here and send AK/HI - they are explicitly NOT DXCC multipliers. County lines pay '2 QSO's and 2 multipliers'; enter them as ADD/CHI and the app writes the two separate log lines the sponsor asks for. Stations outside Vermont work Vermont stations only, stated outright in rule 1 and repeated on the page. No band list is published - 30, 17 and 12 m are prohibited EXCEPT for FT8/FT4 on named frequencies, VHF and UHF are allowed, and any other licensed frequency is permitted. THE POWER MULTIPLIER IS APPLIED IN FULL, INCLUDING ITS HALF. Rule 7(D)(1): QRP (5W or less) x2, LOW POWER (over 5W to 150W) x1.5, high power x1, and rule 7(D) gives the formula as 'Final Score = Total Points X Total Multipliers X Power Multiplier'. The x1.5 shipped once the score factor became an exact fraction on 2026-07-28; before that this party shipped no power multiplier at all rather than a wrong whole number. THE SPONSOR STATES NO ROUNDING RULE FOR A FRACTIONAL FINAL SCORE - its only rounding instruction anywhere is rule 7(B)(f), on a fractional multiplier count, 'dividing by 3, and rounding down' - so this app rounds DOWN, once, on the whole points x multipliers product, which is the sponsor's own idiom and the direction that cannot overstate a claimed score. Rule 4: 'Logs not showing power output category will be listed as high power.' KNOWN LIMITATION 1 - RTTY AND FT8 ARE ONE MODE HERE AND TWO FOR THE SPONSOR. The page says 'RTTY is considered a legacy mode and is not part of this digital group', and the two families do not even share a multiplier kind: RTTY counts states and countries, WSJT-X counts grid squares. Since multipliers count once per mode, a Vermont entrant working one state on both RTTY and FT8 earns two multipliers from the sponsor and one here. KNOWN LIMITATION 2 - 30, 17 and 12 m are shipped as fully valid bands although the sponsor allows them for FT8/FT4 only, on 10.136/10.140, 18.110/18.104 and 24.915/24.919 MHz USB. Including them lets a legal digital QSO be logged; the cost is that a phone or CW QSO there is not flagged. KNOWN LIMITATION 3 - TWO MULTIPLIER KINDS ARE MISSING, AND AN FT8 COUNTY IS COUNTED THAT SHOULD NOT BE. Approved Vermont CLUB STATIONS count as multipliers on each mode and the 2027 approved club is W1NVT; a multiplier keyed on a callsign has no class in this app. And on WSJT-X modes, Vermont entrants count grid squares worked divided by 3 rounded down, while entrants outside Vermont count Vermont grid squares worked to a maximum of 5 (FN34, FN33, FN32, FN44, FN35). Add both by hand on the summary sheet if you work them. 'An FT8 or FT4 contact cannot count for county multiplier credit', so subtract any county that only FT8 or FT4 contacts gave you. Cabrillo CONTEST value VT-QSO-PARTY per the WA7BNM registry, entry 236 - the rules require Cabrillo but print no header token. Digital contacts are submitted separately as ADIF, not Cabrillo. Logs go to https://www.b4h.net/vtqp/vtqpsubmitlog.php by 2027-02-21 7PM EST; the page says 2359Z that day, the earlier of the two. Counties are 14 with uniform 3-letter codes, the smallest county list of any bundled party. The sponsor names its own worst trap and the generator asserts it: 'Take care to not mix up WiNdHam (WNH) and WiNdSor (WNS)!!' - neither is the naive WIN. GRA is Grand Isle, not 'Grand Island', which appears only in an operating-schedule note. OPEN QUESTIONS (why this is partial): (1) Whether Vermont itself counts as a state multiplier for Vermont entrants is not stated, and there is no stated multiplier total to settle it by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP, SDQP and ILQP. (2) Whether 60 m is legal here. The rules prohibit only 30, 17 and 12 m and otherwise permit 'any frequency allowed by their license', which would admit 60 m, but the sponsor never lists it, suggests no frequency for it, and US 60 m is five fixed channels. Excluded rather than silently included. The three numbered limitations above are rules this app cannot express, not rules in doubt. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net before submitting a log.",
+  "notes": "verified: partial - rules from the sponsor's OFFICIAL 2027 document, https://www.ranv.org/vtqso.doc ('VERMONT QSO PARTY RULES', footer 30-OCT-2026), read 2026-12-30, plus the RANV summary page https://www.ranv.org/vtqso.html (page-dated October 30, 2026) for the county NAMES and the approved club. The page says outright that it is a summary and that the .doc carries the specific rules, so the .doc is the authority throughout. Sponsor: Radio Amateurs of Northern Vermont; Contest Manager W1SJ, w1sj@arrl.net. 48 hours in one window, 0000Z Sat 6 Feb to 2400Z Sun 7 Feb 2027, the longest window of any bundled party. The .doc misprints the end as February 8, a Monday in 2027; its own 'This is a 48 hour period' and '7:00 PM EST on Sunday', and the page's '2400 UTC Sunday February 7', settle it. NEW FOR 2027: the W1AW/1 bonus is gone, a single operator transmitting on two frequencies at once is a multi-operator entry, and FT8 and FT4 contacts earn no county multiplier. Phone 1 point, CW 3 - the highest CW value of any bundled party - RTTY 2 and digital 2. Multipliers count ONCE PER MODE on both sides. Vermont stations count US states, Canadian provinces, DXCC countries, the 14 VT counties and approved VT club stations; everyone else counts VT counties and VT club stations only. The province list is the standard 13 with the standard NL spelling, read and confirmed rather than assumed. 'DC is counted as MD', so DC logs and credits Maryland. Alaska and Hawaii are W/VE here and send AK/HI - they are explicitly NOT DXCC multipliers. County lines pay '2 QSO's and 2 multipliers'; enter them as ADD/CHI and the app writes the two separate log lines the sponsor asks for. Stations outside Vermont work Vermont stations only, stated outright in rule 1 and repeated on the page. No band list is published - 30, 17 and 12 m are prohibited EXCEPT for FT8/FT4 on named frequencies, VHF and UHF are allowed, and any other licensed frequency is permitted. THE POWER MULTIPLIER IS APPLIED IN FULL, INCLUDING ITS HALF. Rule 7(D)(1): QRP (5W or less) x2, LOW POWER (over 5W to 150W) x1.5, high power x1, and rule 7(D) gives the formula as 'Final Score = Total Points X Total Multipliers X Power Multiplier'. The x1.5 shipped once the score factor became an exact fraction on 2026-07-28; before that this party shipped no power multiplier at all rather than a wrong whole number. THE SPONSOR STATES NO ROUNDING RULE FOR A FRACTIONAL FINAL SCORE - its only rounding instruction anywhere is rule 7(B)(f), on a fractional multiplier count, 'dividing by 3, and rounding down' - so this app rounds DOWN, once, on the whole points x multipliers product, which is the sponsor's own idiom and the direction that cannot overstate a claimed score. Rule 4: 'Logs not showing power output category will be listed as high power.' RTTY IS A MODE APART FROM FT8 (modeGroups, 2026-12-31): 'RTTY is considered a legacy mode and is not part of this digital group', and 'All digital modes (WSJTx) count as a single mode'. FT8 AND FT4 COUNT GRID SQUARES, NOT COUNTIES OR STATES (gridExchange): Vermont entrants count the squares worked divided by 3 and rounded down, entrants outside Vermont count the five Vermont squares, FN34, FN33, FN32, FN44 and FN35, and 'An FT8 or FT4 contact cannot count for county multiplier credit'. A station whose square is one of the five is taken to be in Vermont. THE APPROVED CLUB STATION IS A MULTIPLIER once per mode on both sides, W1NVT for 2027. 30, 17 AND 12 M TAKE FT8 AND FT4 ONLY (bandRawModes); the app does not hold a contact to the named frequencies. Cabrillo CONTEST value VT-QSO-PARTY per the WA7BNM registry, entry 236 - the rules require Cabrillo but print no header token. Digital contacts are submitted separately as ADIF, not Cabrillo. Logs go to https://www.b4h.net/vtqp/vtqpsubmitlog.php by 2027-02-21 7PM EST; the page says 2359Z that day, the earlier of the two. Counties are 14 with uniform 3-letter codes, the smallest county list of any bundled party. The sponsor names its own worst trap and the generator asserts it: 'Take care to not mix up WiNdHam (WNH) and WiNdSor (WNS)!!' - neither is the naive WIN. GRA is Grand Isle, not 'Grand Island', which appears only in an operating-schedule note. OPEN QUESTIONS (why this is partial): (1) Whether Vermont itself counts as a state multiplier for Vermont entrants is not stated, and there is no stated multiplier total to settle it by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP, SDQP and ILQP. (2) Whether 60 m is legal here. The rules prohibit only 30, 17 and 12 m and otherwise permit 'any frequency allowed by their license', which would admit 60 m, but the sponsor never lists it, suggests no frequency for it, and US 60 m is five fixed channels. Excluded rather than silently included. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net before submitting a log.",
   "caveats": [
-    {
-      "kind": "scoreAffecting",
-      "summary": "RTTY and FT8 should count as separate modes. The app counts them as one.",
-      "detail": "RTTY AND FT8 ARE ONE MODE HERE AND TWO FOR THE SPONSOR. The page says 'RTTY is considered a legacy mode and is not part of this digital group', and the two families do not even share a multiplier kind: RTTY counts states and countries, WSJT-X counts grid squares. Since multipliers count once per mode, a Vermont entrant working one state on both RTTY and FT8 earns two multipliers from the sponsor and one here."
-    },
-    {
-      "kind": "cosmetic",
-      "summary": "30, 17 and 12 m ship as fully valid although the sponsor allows them for FT8/FT4 only.",
-      "detail": "30, 17 and 12 m are shipped as fully valid bands although the sponsor allows them for FT8/FT4 only, on 10.136/10.140, 18.110/18.104 and 24.915/24.919 MHz USB. Including them lets a legal digital QSO be logged; the cost is that a phone or CW QSO there is not flagged."
-    },
-    {
-      "kind": "scoreAffecting",
-      "summary": "Add club-station and grid multipliers yourself. Subtract counties worked only on FT8 or FT4.",
-      "detail": "TWO MULTIPLIER KINDS ARE MISSING, AND AN FT8 COUNTY IS COUNTED THAT SHOULD NOT BE. Approved Vermont CLUB STATIONS count as multipliers on each mode and the 2027 approved club is W1NVT; a multiplier keyed on a callsign has no class in this app. And on WSJT-X modes, Vermont entrants count grid squares worked divided by 3 rounded down, while entrants outside Vermont count Vermont grid squares worked to a maximum of 5 (FN34, FN33, FN32, FN44, FN35). Add both by hand on the summary sheet if you work them. 'An FT8 or FT4 contact cannot count for county multiplier credit', so subtract any county that only FT8 or FT4 contacts gave you. Cabrillo CONTEST value VT-QSO-PARTY per the WA7BNM registry, entry 236 - the rules require Cabrillo but print no header token. Digital contacts are submitted separately as ADIF, not Cabrillo. Logs go to https://www.b4h.net/vtqp/vtqpsubmitlog.php by 2027-02-21 7PM EST; the page says 2359Z that day, the earlier of the two. Counties are 14 with uniform 3-letter codes, the smallest county list of any bundled party. The sponsor names its own worst trap and the generator asserts it: 'Take care to not mix up WiNdHam (WNH) and WiNdSor (WNS)!!' - neither is the naive WIN. GRA is Grand Isle, not 'Grand Island', which appears only in an operating-schedule note."
-    },
     {
       "kind": "ruleInference",
       "summary": "Whether Vermont counts itself, and whether 60 m is legal, are both inferred.",
-      "detail": "(why this is partial): (1) Whether Vermont itself counts as a state multiplier for Vermont entrants is not stated, and there is no stated multiplier total to settle it by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP, SDQP and ILQP. (2) Whether 60 m is legal here. The rules prohibit only 30, 17 and 12 m and otherwise permit 'any frequency allowed by their license', which would admit 60 m, but the sponsor never lists it, suggests no frequency for it, and US 60 m is five fixed channels. Excluded rather than silently included. The three numbered limitations above are rules this app cannot express, not rules in doubt. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net before submitting a log."
+      "detail": "(why this is partial): (1) Whether Vermont itself counts as a state multiplier for Vermont entrants is not stated, and there is no stated multiplier total to settle it by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP, SDQP and ILQP. (2) Whether 60 m is legal here. The rules prohibit only 30, 17 and 12 m and otherwise permit 'any frequency allowed by their license', which would admit 60 m, but the sponsor never lists it, suggests no frequency for it, and US 60 m is five fixed channels. Excluded rather than silently included. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net before submitting a log."
     }
   ]
 }

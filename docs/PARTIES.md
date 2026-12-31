@@ -50,12 +50,15 @@ Entries are in contest-date order.
   sponsor's own 2027 rules document (RANV, footer `30-OCT-2026`) with the summary
   page cross-checking the county names. Mults **once per mode** on both sides,
   DC→MD, county lines paying "2 QSO's and 2 multipliers". The 2026-only W1AW/1
-  bonus is gone, and an FT8 or FT4 contact no longer earns its county. The sponsor names its own worst trap and
+  bonus is gone. **FT8 and FT4 count grid squares, not counties**: a third of
+  them, rounded down, for a Vermont station, and the five Vermont squares for
+  everyone else (`gridExchange`). RTTY is a mode apart from FT8, the club station
+  `W1NVT` is a multiplier once per mode, and 30, 17 and 12 m take FT8 and FT4
+  only (all since 2026-12-31). The sponsor names its own worst trap and
   it became the spot check: `WNH` Windham vs `WNS` Windsor, neither of them
   `WIN`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is the
   first fraction in the catalogue and **is applied in full**, rounded down once
-  on the points × multipliers product. `verified: partial`, with three
-  limitations recorded.
+  on the points × multipliers product. `verified: partial`.
 - **Minnesota QSO Party** (Feb 6, 2027) — ten hours, one Saturday. 87 counties,
   and the sponsor prints them **twice** — alphabetically by county and again by
   designator — so [`gen_mnqp.py`](research/gen_mnqp.py) requires its two

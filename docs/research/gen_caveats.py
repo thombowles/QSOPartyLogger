@@ -269,10 +269,7 @@ KINDS = {
     # so the score is no longer a floor. Both W1AW/1 items left on 2026-12-30,
     # with the bonus itself: the 2027 rules have none.
     "vtqp": [
-        (0, "scoreAffecting", "RTTY and FT8 should count as separate modes. The app counts them as one."),
-        (1, "cosmetic", "30, 17 and 12 m ship as fully valid although the sponsor allows them for FT8/FT4 only."),
-        (2, "scoreAffecting", "Add club-station and grid multipliers yourself. Subtract counties worked only on FT8 or FT4."),
-        (3, "ruleInference", "Whether Vermont counts itself, and whether 60 m is legal, are both inferred."),
+        (0, "ruleInference", "Whether Vermont counts itself, and whether 60 m is legal, are both inferred."),
     ],
     # The colliding-prefix caveat left 2026-08-01, when the DXCC entity table
     # landed: a prefix that equals a state or province code is decided by the

@@ -12,13 +12,17 @@ final class ContestNoticeTests: XCTestCase {
     }
 
     /// Vermont was the operator's example: six bullets, two headings and a page
-    /// of provenance, now one line.
-    func testVermontDrawsOneQuietLine() throws {
-        let vtqp = try party("vtqp")
-        let rows = ContestNotice(party: vtqp).rows
+    /// of provenance. Its rules are all scored now, so it says nothing.
+    func testVermontDrawsNothing() throws {
+        XCTAssertTrue(ContestNotice(party: try party("vtqp")).rows.isEmpty)
+    }
+
+    func testAScoreGapDrawsOneQuietLine() throws {
+        let paqp = try party("paqp")
+        let rows = ContestNotice(party: paqp).rows
         XCTAssertEqual(rows.map(\.text), [ContestNotice.estimate])
         XCTAssertEqual(rows.map(\.isWarning), [false])
-        XCTAssertEqual(rows.first?.help, vtqp.blockingCaveats.map(\.summary).joined(separator: "\n"),
+        XCTAssertEqual(rows.first?.help, paqp.blockingCaveats.map(\.summary).joined(separator: "\n"),
                        "what is not scored is still one hover away")
     }
 

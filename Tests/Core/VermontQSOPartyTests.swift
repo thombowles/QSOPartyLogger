@@ -173,7 +173,7 @@ final class VermontQSOPartyTests: XCTestCase {
                         .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertTrue(vtqp.validBands.contains(warc),
-                          "\(warc.rawValue) is allowed for FT8/FT4 — KNOWN LIMITATION 2")
+                          "\(warc.rawValue) is allowed for FT8/FT4")
         }
         for vhf in [Band.m6, .m2, .cm125, .cm70, .cm33, .cm23] {
             XCTAssertTrue(vtqp.validBands.contains(vhf), "'VHF and UHF frequencies are allowed'")
@@ -214,7 +214,7 @@ final class VermontQSOPartyTests: XCTestCase {
     /// `perBand`), and a second *mode* must (it would not under `once`).
     func testOutOfStateCountsCountiesOncePerMode() {
         XCTAssertEqual(vtqp.multipliers.outState.countScope, .perMode)
-        XCTAssertEqual(Set(vtqp.multipliers.outState.classes), [.county])
+        XCTAssertEqual(Set(vtqp.multipliers.outState.classes), [.county, .grid, .club])
 
         let secondBand = ScoreEngine.score(log: outLog([
             qso(call: "W1A", band: .m40, mode: .cw, their: "CHI"),
@@ -232,7 +232,7 @@ final class VermontQSOPartyTests: XCTestCase {
 
     func testInStateCountsEverythingOncePerMode() {
         XCTAssertEqual(vtqp.multipliers.inState.countScope, .perMode)
-        XCTAssertEqual(Set(vtqp.multipliers.inState.classes), [.county, .state, .province, .dx])
+        XCTAssertEqual(Set(vtqp.multipliers.inState.classes), [.county, .state, .province, .dx, .grid, .club])
 
         let s = ScoreEngine.score(log: inLog([
             qso(call: "W1A", my: "CHI", their: "WNH"),
@@ -322,14 +322,64 @@ final class VermontQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.total, 3)
     }
 
-    /// KNOWN LIMITATION 3, pinned. "An FT8 or FT4 contact cannot count for county
-    /// multiplier credit": the sponsor counts grid squares there instead.
-    func testKnownGapAnFT8CountyIsStillCounted() throws {
-        var ft8 = qso(call: "W1M", band: .m20, mode: .digital, their: "RUT")
-        ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: outLog([ft8]), party: vtqp)
-        XCTAssertEqual(s.multiplierCount, 1, "current behaviour — the sponsor would count none")
-        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("subtract any county that only FT8 or FT4"))
+    // MARK: FT8 and FT4 — grid squares, not counties
+
+    private func ft8(_ call: String, _ grid: String, band: Band = .m20, my: String = "TX", county: String = "") -> QSO {
+        var row = qso(call: call, band: band, mode: .digital, my: my, their: county)
+        row.rawMode = "FT8"
+        row.rcvd[ExchangeElementID.grid] = grid
+        return row
+    }
+
+    /// Rule 7(B)(f): "Participants outside of Vermont may count the total number
+    /// of Vermont grid squares worked, which is a maximum of 5: (FN34, FN33,
+    /// FN32, FN44, FN35). An FT8 or FT4 contact cannot count for county
+    /// multiplier credit."
+    func testOutsideVermontEachVermontGridCountsOnceAndNoCountyDoes() {
+        let grids = ["FN34", "FN33", "FN32", "FN44", "FN35"]
+        let rows = grids.enumerated().map { ft8("W1A\($0)", $1, county: "RUT") }
+            + [ft8("W1B", "FN34", band: .m40), ft8("K1C", "FN42")]
+        let s = ScoreEngine.score(log: outLog(rows), party: vtqp)
+        XCTAssertEqual(s.workedValues(.grid), Set(grids))
+        XCTAssertEqual(s.workedValues(.county), [])
+        XCTAssertEqual(s.multiplierCount, 5)
+        XCTAssertEqual(s.outOfScopeCount, 1, "FN42 is not Vermont")
+    }
+
+    /// "Participants in Vermont may count these QSOs for multiplier credit by
+    /// totaling up the number of grid squares worked, dividing by 3, and
+    /// rounding down. This number is then added to any other non-grid-square
+    /// multipliers worked on other digital modes."
+    func testInsideVermontGridsAreDividedByThreeAndRoundedDown() {
+        let grids = (0..<8).map { ft8("K\($0)A", "EM1\($0)", my: "CHI") }
+        var rtty = qso(call: "K5B", mode: .digital, my: "CHI", their: "TX")
+        rtty.rawMode = "RTTY"
+        let s = ScoreEngine.score(log: inLog(grids + [rtty]), party: vtqp)
+        XCTAssertEqual(s.multiplierCount, 2 + 1)
+        XCTAssertEqual(s.workedValues(.state), ["TX"], "the RTTY contact's")
+    }
+
+    /// Rule 7(B)(e), and the page's "Club multiplier for 2027: W1NVT": the club
+    /// is a multiplier once per mode, beside the county it sends.
+    func testTheApprovedClubIsAMultiplierOncePerMode() {
+        let rows = [qso(call: "W1NVT", band: .m40, mode: .cw, their: "CHI"), qso(call: "W1NVT", band: .m20, mode: .cw, their: "CHI"),
+                    qso(call: "W1NVT", band: .m20, mode: .phone, their: "CHI")]
+        let s = ScoreEngine.score(log: outLog(rows), party: vtqp)
+        XCTAssertEqual(s.multiplierKeys.filter { $0.multClass == .club }.count, 2)
+        XCTAssertEqual(s.multiplierCount, 4, "the club and the county, on CW and on phone")
+        let inside = ScoreEngine.score(log: inLog([qso(call: "W1NVT", my: "CHI", their: "WNS")]), party: vtqp)
+        XCTAssertEqual(inside.multiplierCount, 2)
+    }
+
+    /// "Use of 30, 17 and 12 meters are prohibited except when operating
+    /// FT8/FT4."
+    func testThirtySeventeenAndTwelveAreForFT8AndFT4Only() {
+        for band in [Band.m30, .m17, .m12] {
+            let s = ScoreEngine.score(log: outLog([
+                ft8("W1A", "FN34", band: band), qso(call: "W1B", band: band, mode: .cw, their: "CHI"),
+            ]), party: vtqp)
+            XCTAssertEqual([s.validQSOs, s.outOfScopeCount], [1, 1], band.rawValue)
+        }
     }
 
     // MARK: County lines — two counties, two QSOs, two multipliers
@@ -402,18 +452,19 @@ final class VermontQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 2)
     }
 
-    /// KNOWN LIMITATION 1, pinned. "RTTY is considered a legacy mode and is not
-    /// part of this digital group" — the sponsor has four modes where this app
-    /// has three mode classes, and since multipliers count once per mode, a
-    /// Vermont entrant loses one per state worked on both RTTY and FT8.
-    func testKnownGapRTTYAndFT8ShareOneModeClass() throws {
-        var rtty = qso(call: "K5B", band: .m20, mode: .digital, my: "CHI", their: "TX")
+    /// "RTTY is considered a legacy mode and is not part of this digital group",
+    /// and "All digital modes (WSJTx) count as a single mode": a station is
+    /// worked on RTTY and again on FT8, and FT4 after FT8 is a dupe.
+    func testRTTYIsAModeApartFromFT8() {
+        var rtty = qso(call: "W1M", band: .m20, mode: .digital, their: "RUT")
         rtty.rawMode = "RTTY"
-        var ft8 = qso(call: "K5B", band: .m40, mode: .digital, my: "CHI", their: "TX")
-        ft8.rawMode = "FT8"
-        let s = ScoreEngine.score(log: inLog([rtty, ft8]), party: vtqp)
-        XCTAssertEqual(s.multiplierCount, 1, "current behaviour — the sponsor would count two")
-        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("KNOWN LIMITATION 1"))
+        var ft4 = ft8("W1M", "FN33")
+        ft4.rawMode = "FT4"
+        let s = ScoreEngine.score(log: outLog([rtty, ft8("W1M", "FN33"), ft4]), party: vtqp)
+        XCTAssertEqual(s.validQSOs, 2)
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.qsoPoints, 4)
+        XCTAssertEqual(s.multiplierCount, 2, "Rutland on RTTY, and FN33")
     }
 
     // MARK: Exchange parsing and the scope of credit
@@ -473,10 +524,8 @@ final class VermontQSOPartyTests: XCTestCase {
     func testNotesRecordEveryLimitationAndBothOpenQuestions() throws {
         let notes = try XCTUnwrap(vtqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        for n in 1...3 {
-            XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n) must be stated")
-        }
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 4"), "the two W1AW/1 items left with the bonus")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the last three closed 2026-12-31")
+        XCTAssertEqual(vtqp.caveats.map(\.kind), [.ruleInference])
         let questions = try XCTUnwrap(vtqp.openQuestions)
         XCTAssertTrue(questions.contains("state multiplier for Vermont entrants"))
         XCTAssertTrue(questions.contains("60 m"))

@@ -550,3 +550,10 @@ and page ([`vtqp_page_2027.txt`](vtqp_page_2027.txt), dated October 30 2026).
 - FT8 and FT4 logs go up separately, as ADIF. Logs are due February 21, 2027.
   The upload address is `b4h.net/vtqp/vtqpsubmitlog.php`.
 - Points, exchange, dupes, bands, counties and the power multiplier are unchanged.
+
+**Closed 2026-12-31:** the RTTY and WSJT-X split (`modeGroups`), grid squares
+(`gridExchange`, `gridShare`), the club station (`multiplierStations`) and the
+three bands that take FT8 and FT4 only (`bandRawModes`). Section 14 keeps them
+as they were written. One reading: a station whose FT8 square is one of the
+sponsor's five is taken to be in Vermont, though FN32, FN34, FN35 and FN44 reach
+into its neighbors, since the square is all an FT8 contact says.
