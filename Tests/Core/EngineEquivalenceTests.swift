@@ -298,6 +298,9 @@ final class EngineEquivalenceTests: XCTestCase {
                         case .designatedCountySweep(let counties, _, _):
                             XCTAssertEqual(ScoreEngine.designatedCountiesWorked(counties, log: log, party: p),
                                            ScoreEngine.designatedCountiesWorked(counties, log: log, contest: contest), p.id)
+                        case .stationSweep(let calls, _):
+                            XCTAssertEqual(ScoreEngine.stationsWorked(calls, log: log, party: p),
+                                           ScoreEngine.stationsWorked(calls, log: log, contest: contest), p.id)
                         case .callAreaSum(let target, _):
                             XCTAssertEqual(ScoreEngine.callAreaSumAchieved(target: target, log: log, party: p),
                                            ScoreEngine.callAreaSumAchieved(target: target, log: log, contest: contest), p.id)

@@ -769,10 +769,11 @@ question under Article 3, not an invitation to infer.
 | The county slot holds something else — districts, regions, DXCC entities | `countyTerm` / `countyTermPlural` (lowercase; UI capitalizes) |
 | Bonus station | `bonuses: [{"type": "workStation", …}]` with the right `scope` |
 | Per-N-counties mobile bonus | `mobileCountyCount` |
-| Bonus for counties *I* activate | `activatedCountyCount` |
+| Bonus for counties *I* activate | `activatedCountyCount`, with `categories` where the sponsor names fewer than all that move or set up in the field |
 | **Multiplier** for counties *I* activate | `multipliers.inState.activatedCountyMultiplier` — every field required; no two sponsors agree on any of them |
 | Named counties pay N× QSO points | `countyPointFactor` (scales the points table, so it lands *inside* the multiplication) |
 | "Work five of these ten for 500" | `bonuses: [{"type": "designatedCountySweep", …}]` — a named set, unlike `sweepTiers` |
+| "Work all six bonus stations for 200 more" | `bonuses: [{"type": "stationSweep", "calls": […], "points": 200}]`, beside each station's own `workStation` |
 | Tiered county sweep | `sweepTiers` (ascending; highest reached pays, non-stacking) |
 | Power / station-category score multiplier | `scoreMultipliers` |
 | Operating windows | `schedule` (UTC) |

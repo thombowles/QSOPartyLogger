@@ -462,12 +462,13 @@ extension ScoreEngine {
                     countiesByCall[row.call.uppercased(), default: []].insert(row.theirLoc.uppercased())
                 }
                 for (_, worked) in countiesByCall { total += (worked.count / per) * points }
-            case .activatedCountyCount(let minQSOs, let points):
+            case .activatedCountyCount(let minQSOs, let points, let categories):
                 // My own activation bonus: mobile/rover/portable earning per
                 // county operated from with ≥ minQSOs valid QSOs made from it.
                 // Only a county-valued sent location qualifies, so an entrant
                 // sending a state earns nothing here.
-                guard isRovingCategory(log.station.categoryStation) else { break }
+                let category = log.station.categoryStation
+                guard categories?.contains(category) ?? isRovingCategory(category) else { break }
                 for (county, rows) in Dictionary(grouping: valid, by: { $0.myLoc.uppercased() })
                 where isCounty(county) && rows.count >= minQSOs {
                     total += points
@@ -480,6 +481,8 @@ extension ScoreEngine {
                 // 'Rarest of NC' counties, 500 additional bonus points" — once,
                 // at the threshold or past it.
                 if designatedCounties(designated, workedIn: valid).count >= need { total += points }
+            case .stationSweep(let calls, let points):
+                if stations(calls, workedIn: valid).count == Set(calls).count { total += points }
             case .callAreaSum(let target, let points):
                 // Skeeter Hunt Blackjack: each DISTINCT worked callsign
                 // contributes its call-area digit once, 0 counts as 10, and
@@ -678,6 +681,12 @@ extension ScoreEngine {
     /// progress readout is the same set the score pays on.
     static func designatedCountiesWorked(_ designated: [String], log: ContestLog, contest: ContestDefinition) -> Set<String> {
         designatedCounties(designated, workedIn: classify(log: log, contest: contest).scoredRows)
+    }
+
+    /// Which of a listed set of stations this log has credit for — the
+    /// predicate behind `.stationSweep`, exposed for the sidebar's progress.
+    static func stationsWorked(_ calls: [String], log: ContestLog, contest: ContestDefinition) -> Set<String> {
+        stations(calls, workedIn: classify(log: log, contest: contest).scoredRows)
     }
 
     /// Whether the call-area blackjack target is met by this log's valid rows

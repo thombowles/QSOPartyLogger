@@ -208,6 +208,12 @@ enum ScoreEngine {
         designatedCountiesWorked(designated, log: log, contest: PartyLowering.lowered(party))
     }
 
+    /// Which of a listed set of stations this log has credit for — the
+    /// predicate behind `.stationSweep`, for the sidebar's progress.
+    static func stationsWorked(_ calls: [String], log: ContestLog, party: PartyDefinition) -> Set<String> {
+        stationsWorked(calls, log: log, contest: PartyLowering.lowered(party))
+    }
+
     /// Whether the call-area blackjack target is met by this log's valid rows
     /// — the predicate behind `.callAreaSum`, exposed so the sidebar's badge
     /// is the same computation the score pays on.
@@ -261,6 +267,11 @@ enum ScoreEngine {
     static func designatedCounties(_ designated: [String], workedIn rows: [QSO]) -> Set<String> {
         Set(rows.map { $0.theirLoc.uppercased() })
             .intersection(designated.map { $0.uppercased() })
+    }
+
+    /// The listed stations among the rows' calls.
+    static func stations(_ calls: [String], workedIn rows: [QSO]) -> Set<String> {
+        Set(rows.map { $0.call.uppercased() }).intersection(calls.map { $0.uppercased() })
     }
 
     static func isRovingCategory(_ category: StationProfile.CategoryStation) -> Bool {

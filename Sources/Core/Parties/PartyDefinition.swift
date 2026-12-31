@@ -1150,7 +1150,11 @@ enum BonusRule: Codable, Equatable, Sendable {
     case mobileCountyCount(per: Int, points: Int)
     /// TnQP/COQP-style: +points per county I activate (as an in-state
     /// mobile/rover/portable) with at least `minQSOs` valid QSOs made from it.
-    case activatedCountyCount(minQSOs: Int, points: Int)
+    ///
+    /// `categories` narrows it to the ones a sponsor names ("Mobiles and
+    /// Portables only" — NCQP 2027, whose expeditions stay put). Nil is every
+    /// category that moves or sets up in the field.
+    case activatedCountyCount(minQSOs: Int, points: Int, categories: [StationProfile.CategoryStation]? = nil)
     /// MDC-style tiered sweep of county-class entities: highest reached tier
     /// pays (non-stacking). Tiers must be sorted ascending by count.
     case sweepTiers([SweepTier])
@@ -1165,6 +1169,11 @@ enum BonusRule: Codable, Equatable, Sendable {
     /// stays right for an entrant whose side does not count counties as
     /// multipliers.
     case designatedCountySweep(counties: [String], need: Int, points: Int)
+    /// NCQP 2027's spelling bee: "200 extra bonus points will be awarded for
+    /// working a sweep of all six" special-call stations. Pays once, when every
+    /// listed call is in the log; what each station pays by itself is its own
+    /// `workStation`.
+    case stationSweep(calls: [String], points: Int)
     /// Skeeter Hunt Blackjack: "Work enough call sign numbers to add up to
     /// exactly 21 and you can earn a one time 1,000 Bonus Points!" Each
     /// distinct worked callsign contributes its call-area digit **once** ("You
@@ -1193,7 +1202,7 @@ enum BonusRule: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, call, points, per, scope, minQSOs, tiers, counties, need, target
+        case type, call, calls, points, per, scope, minQSOs, categories, tiers, counties, need, target
     }
 
     init(from decoder: Decoder) throws {
@@ -1214,7 +1223,8 @@ enum BonusRule: Codable, Equatable, Sendable {
         case "activatedCountyCount":
             self = .activatedCountyCount(
                 minQSOs: try c.decode(Int.self, forKey: .minQSOs),
-                points: try c.decode(Int.self, forKey: .points)
+                points: try c.decode(Int.self, forKey: .points),
+                categories: try c.decodeIfPresent([StationProfile.CategoryStation].self, forKey: .categories)
             )
         case "sweepTiers":
             self = .sweepTiers(try c.decode([SweepTier].self, forKey: .tiers))
@@ -1222,6 +1232,11 @@ enum BonusRule: Codable, Equatable, Sendable {
             self = .designatedCountySweep(
                 counties: try c.decode([String].self, forKey: .counties),
                 need: try c.decode(Int.self, forKey: .need),
+                points: try c.decode(Int.self, forKey: .points)
+            )
+        case "stationSweep":
+            self = .stationSweep(
+                calls: try c.decode([String].self, forKey: .calls),
                 points: try c.decode(Int.self, forKey: .points)
             )
         case "callAreaSum":
@@ -1249,9 +1264,10 @@ enum BonusRule: Codable, Equatable, Sendable {
             try c.encode("mobileCountyCount", forKey: .type)
             try c.encode(per, forKey: .per)
             try c.encode(points, forKey: .points)
-        case .activatedCountyCount(let minQSOs, let points):
+        case .activatedCountyCount(let minQSOs, let points, let categories):
             try c.encode("activatedCountyCount", forKey: .type)
             try c.encode(minQSOs, forKey: .minQSOs)
+            try c.encodeIfPresent(categories, forKey: .categories)
             try c.encode(points, forKey: .points)
         case .sweepTiers(let tiers):
             try c.encode("sweepTiers", forKey: .type)
@@ -1260,6 +1276,10 @@ enum BonusRule: Codable, Equatable, Sendable {
             try c.encode("designatedCountySweep", forKey: .type)
             try c.encode(counties, forKey: .counties)
             try c.encode(need, forKey: .need)
+            try c.encode(points, forKey: .points)
+        case .stationSweep(let calls, let points):
+            try c.encode("stationSweep", forKey: .type)
+            try c.encode(calls, forKey: .calls)
             try c.encode(points, forKey: .points)
         case .callAreaSum(let target, let points):
             try c.encode("callAreaSum", forKey: .type)

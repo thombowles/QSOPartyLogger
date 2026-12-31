@@ -393,7 +393,7 @@ struct ScoreSidebar: View {
                             systemImage: score.bonusPoints > 0 ? "car.fill" : "car"
                         )
                         .foregroundStyle(score.bonusPoints > 0 ? .green : .secondary)
-                    case .activatedCountyCount(let minQSOs, let points):
+                    case .activatedCountyCount(let minQSOs, let points, _):
                         Label(
                             "+\(points) per county activated (\(minQSOs)+ QSOs)",
                             systemImage: "flag.checkered"
@@ -419,6 +419,13 @@ struct ScoreSidebar: View {
                             systemImage: worked >= need ? "checkmark.seal.fill" : "seal"
                         )
                         .foregroundStyle(worked >= need ? .green : .secondary)
+                    case .stationSweep(let calls, let points):
+                        let worked = ScoreEngine.stationsWorked(calls, log: log, party: party).count
+                        Label(
+                            "+\(points) for all \(calls.count) stations (\(worked)/\(calls.count))",
+                            systemImage: worked == calls.count ? "checkmark.seal.fill" : "seal"
+                        )
+                        .foregroundStyle(worked == calls.count ? .green : .secondary)
                     case .callAreaSum(let target, let points):
                         // The engine's own predicate again — the badge flips
                         // exactly when the score pays. The sponsor requires
