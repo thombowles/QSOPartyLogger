@@ -369,7 +369,8 @@ Entries are in contest-date order.
   2027 rules are a draft**, and the sponsor "considering" a start an hour or two
   later than the 9 AM EDT it prints is an open question the app shows. Its
   bonus station uses the **`perBandMode` scope this run added for South
-  Carolina** — second user, fitting without adjustment. Codes are truncations
+  Carolina** — second user, fitting without adjustment — and the 100 points for
+  submitting the Cabrillo log are added to the final score. Codes are truncations
   only where the letters were free: five `Gr` counties share two letters.
   `verified: partial`.
 - **Alabama QSO Party** (Jul 25–26, 2026) — verified against the official 2026

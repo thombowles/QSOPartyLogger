@@ -99,9 +99,8 @@ KINDS = {
         (0, "cosmetic", "The FT4/8 category is a separate entry with its own log and scoring, and is out of scope."),
     ],
     "kyqp": [
-        (0, "scoreAffecting", "The 100-point log-submission bonus isn't included."),
-        (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
-        (2, "provenance", "The 2027 rules are a draft, and the sponsor may start an hour or two later than shown."),
+        (0, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
+        (1, "provenance", "The 2027 rules are a draft, and the sponsor may start an hour or two later than shown."),
     ],
     "laqp": [],
     "mdc": [],

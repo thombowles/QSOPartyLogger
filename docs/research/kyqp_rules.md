@@ -94,7 +94,8 @@ So a 2027 session must re-read the call rather than assume `K4KCG`.
 
 ## 7. Engine shapes to watch
 
-1. **The 100-point log-submission bonus is not modelled.** *"An additional 100
+1. **The 100-point log-submission bonus was not modelled until 2026-12-31**
+   (`submission`). *"An additional 100
    points is added to your final score as a bonus for submitting your Cabrillo
    log file online."* It pays for uploading a file, not for anything on the air.
    **Delaware has the identical gap** with its 50-point version — two users now.

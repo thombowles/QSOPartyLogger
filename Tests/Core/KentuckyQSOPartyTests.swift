@@ -92,8 +92,9 @@ final class KentuckyQSOPartyTests: XCTestCase {
         XCTAssertEqual(m.factor(power: .high, station: .fixed), 1)
 
         let rows = [qso(call: "W4A", their: "ADA"), qso(call: "W4B", their: "ALL")]
-        XCTAssertEqual(ScoreEngine.score(log: outLog(rows, power: .qrp), party: kyqp).total,
-                       ScoreEngine.score(log: outLog(rows), party: kyqp).total * 3)
+        XCTAssertEqual(ScoreEngine.score(log: outLog(rows, power: .qrp), party: kyqp).total - 100,
+                       (ScoreEngine.score(log: outLog(rows), party: kyqp).total - 100) * 3,
+                       "the submission bonus is added after the factor")
     }
 
     // MARK: Multipliers
@@ -143,7 +144,7 @@ final class KentuckyQSOPartyTests: XCTestCase {
     /// South Carolina. Second user, and it fits without adjustment.
     func testTheBonusStationUsesThePerBandModeScope() throws {
         XCTAssertEqual(kyqp.bonuses,
-                       [.workStation(call: "K4KCG", points: 100, scope: .perBandMode)])
+                       [.workStation(call: "K4KCG", points: 100, scope: .perBandMode), .submission(points: 100)])
         let s = ScoreEngine.score(log: outLog([
             qso(call: "K4KCG", band: .m20, mode: .cw, their: "ADA"),
             qso(call: "K4KCG", band: .m20, mode: .phone, their: "ADA"),
@@ -151,7 +152,7 @@ final class KentuckyQSOPartyTests: XCTestCase {
             qso(call: "K4KCG", band: .m40, mode: .cw, their: "ADA"),
         ]), party: kyqp)
         XCTAssertEqual(s.validQSOs, 3, "the fourth is a dupe")
-        XCTAssertEqual(s.bonusPoints, 300, "100 for each distinct band/mode pair")
+        XCTAssertEqual(s.bonusPoints, 300 + 100, "100 for each distinct band/mode pair, and the log's own 100")
 
         let scqp = try XCTUnwrap(PartyCatalog.party(id: "scqp"))
         XCTAssertTrue(scqp.bonuses.contains { bonus in
@@ -160,15 +161,18 @@ final class KentuckyQSOPartyTests: XCTestCase {
         }, "South Carolina is where that scope came from")
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** The 100-point log-submission bonus pays
-    /// for uploading a Cabrillo file, not for anything on the air — the same gap
-    /// Delaware has with its 50-point version.
-    func testKnownGapTheSubmissionBonusIsNotModelled() throws {
-        XCTAssertEqual(kyqp.bonuses.count, 1, "only the one that happens on the air")
-        XCTAssertTrue(try XCTUnwrap(kyqp.notes).contains("KNOWN LIMITATION 1"))
+    /// "An additional 100 points is added to your **final score** as a bonus
+    /// for submitting your Cabrillo log file online": after the multipliers,
+    /// and only for a log with something in it.
+    func testSubmittingTheLogAddsAHundredToTheFinalScore() {
+        XCTAssertTrue(kyqp.bonuses.contains(.submission(points: 100)))
+        var log = outLog([qso(call: "W4A", mode: .cw, their: "ADA")])
+        log.station.categoryPower = .low
+        XCTAssertEqual(ScoreEngine.score(log: log, party: kyqp).total, 2 * 1 * 2 + 100)
+        XCTAssertEqual(ScoreEngine.score(log: outLog([]), party: kyqp).total, 0)
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** County-line permission is per *category*
+    /// **KNOWN LIMITATION 1, pinned.** County-line permission is per *category*
     /// here — fixed stations must pick one county, mobiles may send several —
     /// and `maxSimultaneousCounties` is one number for the whole party. The
     /// permissive default ships, because refusing a legal mobile exchange would
@@ -178,7 +182,7 @@ final class KentuckyQSOPartyTests: XCTestCase {
         XCTAssertEqual(
             try ExchangeParser.parse("ADA/ALL", party: kyqp, role: .inState).get().locations,
             ["ADA", "ALL"])
-        XCTAssertTrue(try XCTUnwrap(kyqp.notes).contains("KNOWN LIMITATION 2"))
+        XCTAssertTrue(try XCTUnwrap(kyqp.notes).contains("KNOWN LIMITATION 1"))
     }
 
     // MARK: Credit and schedule

@@ -99,7 +99,7 @@ assert "Each Kentucky station is a multiplier based on their county." in flat
 assert ("Total score = QSO Points x QSO Multipliers x Power Multiplier + Bonus Station "
         "points.") in flat
 
-# The bonus station, and the submission bonus that cannot be modelled.
+# The bonus station, and the submission bonus.
 assert "K4KCG may be worked once per BAND and MODE for 100 bonus points per QSO" in flat
 assert ("An additional 100 points is added to your final score as a bonus for submitting "
         "your Cabrillo log file online.") in flat
@@ -133,10 +133,9 @@ NOTES = (
     "CAROLINA EARLIER IN THIS RUN: 'K4KCG may be worked once per BAND and MODE for 100 bonus "
     "points per QSO' - second user of that scope, and it fits exactly. NOTE THE SPONSOR'S "
     "OWN WARNING: 'Bonus stations may change each year', and the 2027 draft still "
-    "names K4KCG. KNOWN LIMITATION 1 - THE 100-POINT LOG-SUBMISSION BONUS "
-    "IS NOT MODELLED: it pays for uploading a Cabrillo file, not for anything on the air, "
-    "and no BonusRule shape describes that; Delaware has the same gap with its 50-point "
-    "version. KNOWN LIMITATION 2 - COUNTY-LINE PERMISSION IS PER CATEGORY AND THE SCHEMA IS "
+    "names K4KCG. THE 100-POINT LOG-SUBMISSION BONUS is added to the final score, since this "
+    "app writes the Cabrillo file it is for. KNOWN LIMITATION 1 - COUNTY-LINE PERMISSION IS "
+    "PER CATEGORY AND THE SCHEMA IS "
     "PER PARTY. 'KY Fixed stations on a county line must choose a KY county... No multiple "
     "county exchanges', while KY Mobile and Expedition stations may send several. "
     "maxSimultaneousCounties is one number for the whole party, so the schema default of 4 "
@@ -171,6 +170,9 @@ party = {
     },
     "bonuses": [
         {"type": "workStation", "call": "K4KCG", "points": 100, "scope": "perBandMode"},
+        # "An additional 100 points is added to your final score as a bonus for
+        # submitting your Cabrillo log file online."
+        {"type": "submission", "points": 100},
     ],
     "dxStyle": "token",
     "allowedModes": ["phone", "cw"],
@@ -198,5 +200,5 @@ print("  codes are not truncations where taken: HAR/HRL, MON/MOT, GRE/GRP/GRT/GR
 print("  7 bands, no 160; NO DIGITAL; points phone 1, CW 2")
 print("  POWER MULTIPLIER SHIPS: QRP x3, LOW x2, HIGH x1")
 print("  bonus K4KCG 100/QSO at perBandMode - the scope added for South Carolina")
-print("  NOT shipped: the 100-pt log-submission bonus; per-category county lines")
+print("  NOT shipped: per-category county lines")
 print(f"  wrote {os.path.normpath(OUT)}")
