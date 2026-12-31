@@ -355,11 +355,9 @@ whatever the worked callsign resolves to (§14.2).
    codes, so they stay multipliers and stay outside the `[291, 1]` exclusion.
    (This was a known limitation in the first cut of these files, when
    `arrlPlusWAE` was the only cty-backed list; `arrlViaCTY` closed it.)
-3. **Single-band entries.** HCAT.3.5 counts only the band of entry; the
-   engine never reads `CATEGORY-BAND`, so a single-band log that also holds
-   other bands over-claims. **KNOWN LIMITATION 1.** Smallest additive fix: an
-   optional contest flag (default false) under which rows off the entry band
-   are logged and exported but not scored.
+3. **Single-band entries.** HCAT.3.5 counts only the band of entry:
+   `bandCredit.entryBandOnly` (since 2026-12-31). Rows on other bands are
+   logged and exported (HCAT.3.1) and earn nothing.
 4. **`LOCATION:` for a W/VE entrant.** The specification wants the ARRL/RAC
    section; the exchange carries a state or province, and Texas alone is
    three sections. `cabrillo.location` is `section`, which reads a sent
@@ -367,10 +365,10 @@ whatever the worked callsign resolves to (§14.2).
    and falls back to `DX`. This contest sends no section, so Contest Setup
    asks a W/VE entrant for one beside the state or province sent
    (`ContestSetup.headerSectionID`) and the exporter writes it. A log never
-   given one still says `DX` — **KNOWN LIMITATION 2**, now a cosmetic caveat.
+   given one still says `DX` — **KNOWN LIMITATION 1**, now a cosmetic caveat.
 5. **Transmitter column and band changes.** ELOG.5 wants the transmitter on
    every M2 QSO line; the exporter writes `0`. Band-change limits (6.1) are
-   not counted. **KNOWN LIMITATION 3**; single-operator entries are
+   not counted. **KNOWN LIMITATION 2**; single-operator entries are
    unaffected.
 6. **Power as received.** The `power` kind accepts a whole number, alone or
    followed by `W`, `K` or `KW`, and a bare `K` or `KW`. `QRP`, `1.5K`, a cut

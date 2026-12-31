@@ -887,9 +887,10 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   excluded); **a DX entrant's are states and provinces per band**. Contest
   Setup puts your callsign on its side and asks for your state or province
   and, for the Cabrillo header, your ARRL/RAC section — or, on the DX side,
-  the power you send. Default messages: `{RST} {EXCH}` (`5NN TX`). **Known
-  limitations, each a caveat in the app:** a single-band entry is scored on
-  every band in the log; a received power is a whole number or `K`/`KW`;
+  the power you send. Default messages: `{RST} {EXCH}` (`5NN TX`). **A
+  single-band entry scores its own band alone**, with every contact still in
+  the file. **Known
+  limitations, each a caveat in the app:** a received power is a whole number or `K`/`KW`;
   the Limited Antennas overlay is claimed on ARRL's upload form; a /MM or
   /AM station with a W/VE call is treated as W/VE; the multi-operator
   transmitter column is always 0; a W/VE log whose Setup was never given a

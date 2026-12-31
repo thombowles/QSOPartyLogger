@@ -135,7 +135,7 @@ final class ARRLDXSSBTests: XCTestCase {
 
     // MARK: Known limitations and open questions
 
-    func testKnownGapASingleBandEntryScoresEveryBand() { h.assertKnownGapASingleBandEntryScoresEveryBand() }
+    func testASingleBandEntryScoresItsBandAlone() { h.assertASingleBandEntryScoresItsBandAlone() }
     func testKnownGapTheTransmitterColumnIsAlwaysZero() { h.assertKnownGapTheTransmitterColumnIsAlwaysZero() }
     func testOpenQuestionAWVEPrefixedMobileIsAWVEStation() { h.assertOpenQuestionAWVEPrefixedMobileIsAWVEStation() }
 

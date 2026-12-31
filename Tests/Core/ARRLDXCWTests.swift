@@ -636,16 +636,18 @@ final class ARRLDXHarness {
 
     // MARK: Known limitations, pinned
 
-    /// KNOWN LIMITATION 1: "Only contacts from the band of entry are counted
-    /// towards the final score." (HCAT.3.5) — the engine scores every band
-    /// whatever CATEGORY-BAND says.
-    func assertKnownGapASingleBandEntryScoresEveryBand(file: StaticString = #filePath, line: UInt = #line) {
+    /// "Only contacts from the band of entry are counted towards the final
+    /// score." (HCAT.3.5) The others stay in the file: "If contacts are made on
+    /// other bands, they must be included in the log." (HCAT.3.1)
+    func assertASingleBandEntryScoresItsBandAlone(file: StaticString = #filePath, line: UInt = #line) {
         let rows = [gotPower("DL1AA", .m20), gotPower("DL1AA", .m40), gotPower("JA3YBK", .m40)]
-        let all = score(wveLog(rows))
-        let single = score(wveLog(rows) { $0.station.categoryBand = "20M" })
-        XCTAssertEqual(single, all, "the band of entry changes nothing", file: file, line: line)
-        XCTAssertEqual(single.qsoPoints, 9, "the sponsor counts 3", file: file, line: line)
-        XCTAssertEqual(single.multiplierKeys.count, 3, "the sponsor counts 1", file: file, line: line)
+        let log = wveLog(rows) { $0.station.categoryBand = "20M" }
+        let single = score(log)
+        XCTAssertEqual(score(wveLog(rows)).qsoPoints, 9, file: file, line: line)
+        XCTAssertEqual(single.qsoPoints, 3, file: file, line: line)
+        XCTAssertEqual(single.multiplierKeys.count, 1, file: file, line: line)
+        let text = CabrilloExporter.export(log: log, contest: contest, score: single)
+        XCTAssertEqual(text.components(separatedBy: "\nQSO: ").count - 1, 3, file: file, line: line)
     }
 
     // MARK: Cabrillo
@@ -655,7 +657,7 @@ final class ARRLDXHarness {
     /// section abbreviation. For foreign stations LOCATION must be ‘DX’."
     /// The exchange carries a state or province, so Contest Setup asks a
     /// W/VE entrant for the section and stores it as the header's; a log
-    /// never given one says DX (KNOWN LIMITATION 2).
+    /// never given one says DX (KNOWN LIMITATION 1).
     func assertCabrilloHeader(contestName: String, categoryMode: String,
                               file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(contest.cabrillo.contest, contestName, file: file, line: line)
@@ -686,7 +688,7 @@ final class ARRLDXHarness {
         XCTAssertFalse(askedText.contains(" STX "), "the section is the header's, never a QSO column", file: file, line: line)
         let without = wveLog(rows)
         XCTAssertEqual(CabrilloExporter.location(log: without, contest: contest), "DX",
-                       "KNOWN LIMITATION 2: a log whose Setup was never given a section", file: file, line: line)
+                       "KNOWN LIMITATION 1: a log whose Setup was never given a section", file: file, line: line)
         let text = CabrilloExporter.export(log: without, contest: contest, score: score(without))
         XCTAssertTrue(text.contains("LOCATION: DX\n"), text, file: file, line: line)
         XCTAssertTrue(text.contains("CALLSIGN: KE5CW\n"), text, file: file, line: line)
@@ -701,7 +703,7 @@ final class ARRLDXHarness {
         return Self.fields(CabrilloExporter.qsoLine(row, myCall: entrant, contest: contest, side: side))
     }
 
-    /// KNOWN LIMITATION 3, pinned: "Multioperator, Two Transmitter (M2)
+    /// KNOWN LIMITATION 2, pinned: "Multioperator, Two Transmitter (M2)
     /// category logs must indicate which transmitter makes each contact in
     /// the log." (ELOG.5) — the column is 0 whatever the category.
     func assertKnownGapTheTransmitterColumnIsAlwaysZero(file: StaticString = #filePath, line: UInt = #line) {
@@ -729,14 +731,13 @@ final class ARRLDXHarness {
             XCTAssertTrue(notes.contains(needle), "notes should carry \(needle)", file: file, line: line)
         }
         func count(_ needle: String) -> Int { notes.components(separatedBy: needle).count - 1 }
-        XCTAssertEqual(count("KNOWN LIMITATION"), 3, file: file, line: line)
+        XCTAssertEqual(count("KNOWN LIMITATION"), 2, file: file, line: line)
         XCTAssertEqual(count("OPEN QUESTION"), 3, file: file, line: line)
-        for marker in (1...3).map({ "KNOWN LIMITATION \($0): " }) + (1...3).map({ "OPEN QUESTION \($0): " }) {
+        for marker in (1...2).map({ "KNOWN LIMITATION \($0): " }) + (1...3).map({ "OPEN QUESTION \($0): " }) {
             XCTAssertEqual(count(marker), 1, marker, file: file, line: line)
         }
         XCTAssertEqual(contest.caveats.map(\.kind),
-                       [.scoreAffecting,
-                        .ruleInference, .ruleInference, .ruleInference, .cosmetic, .cosmetic], file: file, line: line)
+                       [.ruleInference, .ruleInference, .ruleInference, .cosmetic, .cosmetic], file: file, line: line)
         XCTAssertTrue(notes.contains("are credited as the DXCC entity they belong to"),
                       "the notes say how cty's six non-DXCC records count", file: file, line: line)
         for caveat in contest.caveats {
@@ -835,7 +836,7 @@ final class ARRLDXCWTests: XCTestCase {
 
     // MARK: Known limitations and open questions
 
-    func testKnownGapASingleBandEntryScoresEveryBand() { h.assertKnownGapASingleBandEntryScoresEveryBand() }
+    func testASingleBandEntryScoresItsBandAlone() { h.assertASingleBandEntryScoresItsBandAlone() }
     func testKnownGapTheTransmitterColumnIsAlwaysZero() { h.assertKnownGapTheTransmitterColumnIsAlwaysZero() }
     func testOpenQuestionAWVEPrefixedMobileIsAWVEStation() { h.assertOpenQuestionAWVEPrefixedMobileIsAWVEStation() }
 

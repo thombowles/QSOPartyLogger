@@ -302,12 +302,6 @@ def token_set(set_id, term, plural, rows):
 #    `detail` of each caveat is one of these bodies, copied (Article 3).
 # ---------------------------------------------------------------------------
 
-KL_SINGLE_BAND = (
-    "A SINGLE-BAND ENTRANT'S SCORE COUNTS EVERY BAND IN THE LOG. '" + Q_SINGLE_BAND + "' (HCAT.3.5), and "
-    "'" + Q_SINGLE_BAND_LOG + "' (HCAT.3.1). The app scores every row whatever CATEGORY-BAND says, so a "
-    "single-band entry that also logged other bands shows, and claims, more than the sponsor will "
-    "compute. All-band entrants are unaffected."
-)
 KL_LOCATION = (
     "A W/VE ENTRANT'S CABRILLO LOCATION LINE IS THE SECTION CONTEST SETUP IS GIVEN. The Cabrillo "
     "specification the rules designate says '" + Q_LOCATION + "' The exchange carries a state or "
@@ -347,15 +341,12 @@ OQ_MOBILE = (
     "station sends or how it is credited."
 )
 
-KNOWN_LIMITATIONS = [KL_SINGLE_BAND, KL_LOCATION, KL_MULTI_OP]
+KNOWN_LIMITATIONS = [KL_LOCATION, KL_MULTI_OP]
 OPEN_QUESTIONS = [OQ_POWER, OQ_OVERLAY, OQ_MOBILE]
 MARKED = "".join(f" KNOWN LIMITATION {i}: {body}" for i, body in enumerate(KNOWN_LIMITATIONS, 1)) \
     + "".join(f" OPEN QUESTION {i}: {body}" for i, body in enumerate(OPEN_QUESTIONS, 1))
 
 CAVEATS = [
-    {"kind": "scoreAffecting",
-     "summary": "For a single-band entry, the score still counts every band.",
-     "detail": KL_SINGLE_BAND},
     {"kind": "ruleInference",
      "summary": "A received power is a whole number (alone or with W, K or KW), K or KW - log QRP, 1TT "
                 "or 1.5K as the number.",
@@ -431,7 +422,7 @@ def notes(mode, w):
         "from one template by docs/research/gen_arrldx.py and differ in mode, name, dates and Cabrillo "
         "contest name only; research in docs/research/arrldx_rules.md. "
         "verified: partial - every rule below is in the sponsor's own words and current; partial for the "
-        "three things the sponsor's text does not settle and the three this app cannot yet do, each marked "
+        "three things the sponsor's text does not settle and the two this app cannot yet do, each marked "
         "at the end. "
         f"WINDOW: '{mode['formula']}', '{Q_PERIOD}' The sponsor prints '{w['printed']}' and the calendar "
         f"'{w['cell']}', which is the weekend the formula gives (Article 19): 0000 UTC {w['saturday'].day} "
@@ -457,6 +448,7 @@ def notes(mode, w):
         "an invalid-mode row, not a zero-point one. "
         f"MOBILES: '{Q_MOBILES}' - a /MM or /AM call pays its three points and no "
         "multiplier. "
+        f"SINGLE BAND: '{Q_SINGLE_BAND}' '{Q_SINGLE_BAND_LOG}' "
         f"NO bonus stations and NO final-score multiplier: '{Q_FINAL}' "
         f"CABRILLO: CONTEST is {mode['cabrillo']}, from the CONTEST list of the specification the rules "
         f"designate ('{Q_CABRILLO}'), whose own example line is this contest's: '{Q_TEMPLATE}'. "
@@ -512,6 +504,8 @@ def build(mode):
         ],
         "points": [{"points": 3}],
         "dupe": {"scope": "band"},
+        # HCAT.3.5: "Only contacts from the band of entry are counted".
+        "bandCredit": {"entryBandOnly": True},
         "pairing": {"wve": ["dx"], "dx": ["wve"]},
         "categories": {
             "operator": ["SINGLE-OP", "MULTI-OP", "CHECKLOG"],
@@ -538,7 +532,7 @@ def check(contest, mode, w):
     assert "verified: partial" in text
     # Case-insensitively too: the app's readers find the first marker that way,
     # so the prose above the marked items must never spell one out.
-    assert text.count("KNOWN LIMITATION") == text.upper().count("KNOWN LIMITATION") == len(KNOWN_LIMITATIONS) == 3
+    assert text.count("KNOWN LIMITATION") == text.upper().count("KNOWN LIMITATION") == len(KNOWN_LIMITATIONS) == 2
     assert text.count("OPEN QUESTION") == text.upper().count("OPEN QUESTION") == len(OPEN_QUESTIONS) == 3
     assert f"fetched {REFETCHED}" in text and f"fetched {BANKED}" in text
     for caveat in contest["caveats"]:
