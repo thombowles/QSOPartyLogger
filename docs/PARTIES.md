@@ -925,10 +925,10 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   **Open questions, each a caveat in the app:** the rules read are the 2026
   edition, the 2027 text not being out on 2026-12-22; the rules do not define
   a country, so the app uses `cty.dat`'s; and QRP is written though the
-  sponsor's Cabrillo page lists only HIGH and LOW. **Known limitations:** a
+  sponsor's Cabrillo page lists only HIGH and LOW. A single-band entry scores
+  its own band alone. **Known limitations:** a
   contact logged without its serial number still scores, where the sponsor
-  removes it; **a single-band entry's score counts every band**, where the
-  sponsor counts only the band in the header; the categories that number each
+  removes it; the categories that number each
   band separately (Multi-Two, Multi-Unlimited, Distributed) are not offered,
   and Multi-One's band changes are not counted; the Classic overlay's own
   24-hour score is not shown; `LOCATION:` is `DX` until Setup has a section.

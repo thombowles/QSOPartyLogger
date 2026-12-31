@@ -71,7 +71,7 @@ line (`599 1 … 599 001`), so the file writes them plain.
 
 The per-band sequences are not supported (`serialSequence: perBand` is a
 schema word nothing reads), so those categories are not offered — **KNOWN
-LIMITATION 3**.
+LIMITATION 2**.
 
 The engine never requires a received number in any contest: a row with it left
 empty scores, where "Contacts with an incorrectly received exchange are
@@ -146,18 +146,17 @@ Not applicable — no station gives a location.
 | `CATEGORY-POWER` | `HIGH`, `LOW`, `QRP` | VI.A.1–3. `[3]` omits QRP — **OPEN QUESTION 3** |
 | `CATEGORY-BAND` | `ALL`, `80M` … `10M` | `[3]` |
 | `CATEGORY-MODE` | `RTTY`, pinned | `[3]` |
-| `CATEGORY-TRANSMITTER` | `ONE` | the others number per band — **KNOWN LIMITATION 3** |
+| `CATEGORY-TRANSMITTER` | `ONE` | the others number per band — **KNOWN LIMITATION 2** |
 | `CATEGORY-STATION` | `FIXED` | `[3]`; `DISTRIBUTED` is a per-band category |
 | `CATEGORY-OVERLAY` | `TB-WIRES`, `ROOKIE`, `CLASSIC`, `YOUTH` | VI.B |
 
 **Single band.** "Only contacts made on the band specified in the Cabrillo
-header will be considered for scoring purposes." The engine reads no band
-category, so a single-band entry's claimed score counts every band — **KNOWN
-LIMITATION 2**, `scoreAffecting`.
+header will be considered for scoring purposes." `bandCredit.entryBandOnly` (since
+2026-12-31); rows on other bands stay in the file.
 
 **Classic.** "If the log shows more than 24 hours of operation, only the first
 24 hours will be counted for the overlay score." That is a second score beside
-the entry's own; the app shows the entry's — **KNOWN LIMITATION 4**. Rookie and
+the entry's own; the app shows the entry's — **KNOWN LIMITATION 3**. Rookie and
 Youth want a date in `SOAPBOX:`, which the app leaves blank.
 
 ## 12. Cabrillo `CONTEST:` header
@@ -175,7 +174,7 @@ QSO: 7044 RY 2009-02-14 0003 NP3U 599 2 HB9DHG 599 002 0
 `LOCATION:` — "U.S. stations must indicate the station location in the
 CABRILLO header (e.g., LOCATION: OH)"; `[3]`: "ARRL/RAC section for US/VE,
 otherwise DX". Contest Setup asks for it, since the exchange does not carry it
-— **KNOWN LIMITATION 5**.
+— **KNOWN LIMITATION 4**.
 
 ## 13. Token lists (in place of a county list)
 

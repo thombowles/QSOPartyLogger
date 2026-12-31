@@ -65,7 +65,7 @@ final class CQWPXRTTYTests: XCTestCase {
         XCTAssertTrue(notes.hasPrefix("verified: partial"))
         XCTAssertTrue(notes.contains("fetched 2026-12-22"))
         XCTAssertEqual(c.caveats.map(\.kind),
-                       [.scoreAffecting, .scoreAffecting, .ruleInference, .ruleInference, .provenance,
+                       [.scoreAffecting, .ruleInference, .ruleInference, .provenance,
                         .cosmetic, .cosmetic, .cosmetic])
         for caveat in c.caveats {
             XCTAssertTrue(notes.contains(try XCTUnwrap(caveat.detail)), "not the notes' own prose: \(caveat.summary)")
@@ -199,12 +199,13 @@ final class CQWPXRTTYTests: XCTestCase {
         XCTAssertEqual(s.bonusPoints, 0)
     }
 
-    /// KNOWN LIMITATION 2, pinned: "Only contacts made on the band specified
+    /// "Only contacts made on the band specified
     /// in the Cabrillo header will be considered for scoring purposes."
-    func testASingleBandEntryStillCountsEveryBandKnownLimitation2() throws {
+    func testASingleBandEntryScoresItsBandAlone() throws {
         let rows = [row("DL1AA", band: .m20), row("W1AW", band: .m40)]
         let s = try score(rows) { $0.station.categoryBand = "20M" }
-        XCTAssertEqual(s.validQSOs, 2, "the sponsor would count one")
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.multiplierCount, 1)
         let file = CabrilloExporter.export(log: log(rows: rows) { $0.station.categoryBand = "20M" },
                                            contest: try contest(), score: s)
         XCTAssertTrue(file.contains("\nCATEGORY-BAND: 20M\n"))

@@ -192,7 +192,8 @@ MODELLED = (
     f"invalid-mode row. Exchange, from everyone: '{S_EXCHANGE}' A station counts once per band ('{S_DUPES}'). "
     f"Points: '{S_DIFFERENT}' '{S_CONTINENT}' '{S_COUNTRY}' Multipliers are prefixes, once for the log ('{S_ONCE}'), "
     f"read from the worked callsign ('{S_PREFIX}' '{S_PORTABLE}' '{S_NO_NUMBER}' '{S_SUFFIXES}'). Score = QSO points "
-    f"x prefixes. '{S_SINGLE_TIME}' Contacts past 30 hours stay in the log and earn nothing. '{S_MULTI_TIME}' Logs "
+    f"x prefixes. '{S_SINGLE_TIME}' Contacts past 30 hours stay in the log and earn nothing. '{S_MULTI_TIME}' "
+    f"'{S_SINGLE_BAND}' Logs "
     f"are due within 48 hours of the end ('{S_DEADLINE}')."
 )
 
@@ -219,32 +220,26 @@ LIMIT_1 = (
     "sponsor's. Copy the number on every contact."
 )
 LIMIT_2 = (
-    "KNOWN LIMITATION 2: A single-band entry's score counts every band. "
-    f"'{S_SINGLE_BAND}' With a single band chosen in Contest Setup the Cabrillo header names it and the log keeps "
-    "every contact, as the rules ask, but the score shown, and the CLAIMED-SCORE: line, include contacts on the "
-    "other bands. An all-band entry is not affected."
-)
-LIMIT_3 = (
-    "KNOWN LIMITATION 3: One transmitter only. "
+    "KNOWN LIMITATION 2: One transmitter only. "
     f"'{S_PER_BAND}' The app runs one number sequence for the whole log, so Contest Setup offers the single-operator "
     f"categories and Multi-One ('{S_MULTI_ONE}') and not the others. Multi-One's limit is not counted: '{S_CHANGES}'"
 )
-LIMIT_4 = (
-    "KNOWN LIMITATION 4: The Classic overlay's own score is not shown. "
+LIMIT_3 = (
+    "KNOWN LIMITATION 3: The Classic overlay's own score is not shown. "
     f"'{S_CLASSIC}' The app writes the CATEGORY-OVERLAY: line and scores the 30-hour entry; the sponsor works out "
     "the overlay score. Nor does it check the overlay's other terms: no alerting assistance, one radio. Rookie and "
     "Youth entrants put a date in SOAPBOX:, which the app leaves blank: add it to the file."
 )
 sponsor("The date the operator was first licensed must be indicated in the SOAPBOX field.")
 sponsor("Indicate the birth date in the SOAPBOX field.")
-LIMIT_5 = (
-    "KNOWN LIMITATION 5: The Cabrillo LOCATION: line is the ARRL/RAC section entered in Contest Setup, which is not "
+LIMIT_4 = (
+    "KNOWN LIMITATION 4: The Cabrillo LOCATION: line is the ARRL/RAC section entered in Contest Setup, which is not "
     f"part of the exchange. '{S_LOCATION}' The Cabrillo page: '{S_SECTION}'. A log whose Setup was never given a "
     "section says DX."
 )
 
 NOTES = " ".join([HEAD, MODELLED, "OPEN QUESTIONS:", OPEN_1, OPEN_2, OPEN_3,
-                  "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2, LIMIT_3, LIMIT_4, LIMIT_5])
+                  "KNOWN LIMITATIONS:", LIMIT_1, LIMIT_2, LIMIT_3, LIMIT_4])
 
 # Typed caveats (Article 3), most severe first. `summary` is authored;
 # `detail` is the prose above, the same string object - never retyped.
@@ -252,9 +247,6 @@ CAVEATS = [
     {"kind": "scoreAffecting",
      "summary": "Contacts logged without a serial number are scored here but won't count.",
      "detail": LIMIT_1},
-    {"kind": "scoreAffecting",
-     "summary": "For a single-band entry, the score still counts every band.",
-     "detail": LIMIT_2},
     {"kind": "ruleInference",
      "summary": "Countries are read from callsigns through cty.dat; the rules do not define one",
      "detail": OPEN_2},
@@ -266,20 +258,20 @@ CAVEATS = [
      "detail": OPEN_1},
     {"kind": "cosmetic",
      "summary": "Multi-Two, Multi-Unlimited and Distributed are not offered; Multi-One band changes are not counted",
-     "detail": LIMIT_3},
+     "detail": LIMIT_2},
     {"kind": "cosmetic",
      "summary": "The Classic overlay's separate 24-hour score is not shown",
-     "detail": LIMIT_4},
+     "detail": LIMIT_3},
     {"kind": "cosmetic",
      "summary": "Cabrillo LOCATION: is the ARRL/RAC section you give Contest Setup; with none given it says DX",
-     "detail": LIMIT_5},
+     "detail": LIMIT_4},
 ]
 for c in CAVEATS:
     assert c["detail"] in NOTES
     assert len(c["summary"]) < 160
 assert len({c["detail"] for c in CAVEATS}) == len(CAVEATS)
-assert NOTES.count("OPEN QUESTION") == 4 and NOTES.count("KNOWN LIMITATION") == 6   # each heading and its items
-assert NOTES.endswith(LIMIT_5), "something follows the last marked item"
+assert NOTES.count("OPEN QUESTION") == 4 and NOTES.count("KNOWN LIMITATION") == 5   # each heading and its items
+assert NOTES.endswith(LIMIT_4), "something follows the last marked item"
 ORDER = ["exportBlocking", "scoreAffecting", "ruleInference", "provenance", "cosmetic"]
 assert [c["kind"] for c in CAVEATS] == sorted((c["kind"] for c in CAVEATS), key=ORDER.index)
 
@@ -321,6 +313,8 @@ contest = {
         {"points": 1},
     ],
     "dupe": {"scope": "band", "locationSensitive": False},
+    # "Only contacts made on the band specified in the Cabrillo header".
+    "bandCredit": {"entryBandOnly": True},
     "operatingTime": {"maxMinutes": 30 * 60, "minOffMinutes": 60, "appliesTo": {"operator": "SINGLE-OP"}},
     "categories": {
         "operator": ["SINGLE-OP", "MULTI-OP", "CHECKLOG"],
