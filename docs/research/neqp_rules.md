@@ -132,10 +132,11 @@ Recorded as caveats on the party, so an operator sees them in the setup sheet:
   final-score formula. The schema describes one contest per party. Its two
   modes are barred from the main contest by name (§2), so they cannot leak
   into this log's score.
-- **Satellite QSOs cannot be scored.** `ModeClass` has phone, CW and digital;
+- **Satellite QSOs cannot be scored** *(closed 2026-12-31: counted in Contest
+  Setup, `declaredBonuses`)*. `ModeClass` has phone, CW and digital;
   satellite is a fourth thing here worth 4 points, so a satellite QSO scores as
   whichever mode it is logged under.
-- **The rare-grid bonus is not modelled.** It pays on activating one of
+- **The rare-grid bonus is not modelled** *(closed 2026-12-31, `operatingGrid`)*. It pays on activating one of
   DN91CE / DN91DE / DN91EE, and the app has no notion of the operator's grid.
   The rule's own worked example is internally muddled too.
 

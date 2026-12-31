@@ -164,8 +164,6 @@ KINDS = {
         (0, "provenance", "The rules’ UTC figures and their local-time glosses are an hour apart; the sponsor’s UTC ships."),
         (1, "ruleInference", "Whether the bonus stations pay once or per QSO is ambiguous; the conservative reading ships."),
         (2, "cosmetic", "The FT8/FT4 competition is a separate contest with its own scoring, and is out of scope."),
-        (3, "scoreAffecting", "Satellite contacts are worth 4 points but score at their mode's normal rate."),
-        (4, "scoreAffecting", "The rare-grid bonus isn't included."),
     ],
     "newenglandqp": [
         (0, "ruleInference", "The sponsor counts 14 Canadian areas but names none of them; NF and LB ship as the split."),

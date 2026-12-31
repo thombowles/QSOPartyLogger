@@ -220,7 +220,7 @@ final class NebraskaQSOPartyTests: XCTestCase {
     /// stations, parsed from the sponsor's own table rather than typed. The
     /// slashed zero is typography, not part of the callsign.
     func testSevenSectionAppointeesEachPayABonus() {
-        XCTAssertEqual(neqp.bonuses.count, 7)
+        XCTAssertEqual(neqp.bonuses.count, 8, "seven stations and the rare grids")
         XCTAssertEqual(neqp.bonuses.first, .workStation(call: "KA0BOJ", points: 100, scope: .once))
         for call in ["K0SMM", "K0RPT", "K0NEB", "NF0N", "N0FER", "KE0XQ"] {
             XCTAssertTrue(neqp.bonuses.contains(.workStation(call: call, points: 50, scope: .once)),
@@ -296,25 +296,37 @@ final class NebraskaQSOPartyTests: XCTestCase {
         XCTAssertFalse(detail.contains("KEEP FT8/FT4 OUT OF THIS LOG"))
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** Satellite is a fourth mode worth 4 points,
-    /// and `ModeClass` has three cases — so a satellite QSO scores whichever mode
-    /// it is logged under. First user of that gap.
-    func testKnownGapSatelliteQSOsCannotScoreFourPoints() throws {
-        var sat = qso(call: "W0SAT", mode: .phone, their: "DGLS")
-        sat.rawMode = "SSB SAT"
-        XCTAssertEqual(ScoreEngine.score(log: outLog([sat]), party: neqp).qsoPoints, 2,
-                       "the sponsor pays 4; the app can only see phone")
-        XCTAssertTrue(try XCTUnwrap(neqp.notes).contains("KNOWN LIMITATION 2"))
+    /// "Satellite is worth 4 points." A row cannot say it went by satellite, so
+    /// Contest Setup asks how many did in each mode and adds the difference:
+    /// QSO points, which the multipliers and the power factor multiply.
+    func testSatelliteContactsMakeUpToFourPoints() {
+        var log = outLog([
+            qso(call: "W0SA", mode: .phone, their: "DGLS"),
+            qso(call: "W0SB", mode: .cw, their: "DGLS"),
+            qso(call: "W0SC", mode: .digital, their: "DGLS"),
+        ])
+        XCTAssertEqual(ScoreEngine.score(log: log, party: neqp).qsoPoints, 2 + 3 + 1)
+        log.declaredBonuses = ["satellitePhone": 1, "satelliteCW": 1, "satelliteDigital": 1]
+        let s = ScoreEngine.score(log: log, party: neqp)
+        XCTAssertEqual(s.qsoPoints, 4 * 3)
+        XCTAssertEqual(s.bonusPoints, 0)
     }
 
-    /// **KNOWN LIMITATION 3, pinned.** The rare-grid bonus pays on *activating*
-    /// DN91CE/DN91DE/DN91EE, and the app has no notion of the operator's grid.
-    func testKnownGapTheRareGridBonusIsNotModelled() throws {
-        XCTAssertFalse(neqp.bonuses.contains { bonus in
-            if case .activatedCountyCount = bonus { return true }
-            return false
-        }, "nothing is invented for a grid-square rule")
-        XCTAssertTrue(try XCTUnwrap(neqp.notes).contains("KNOWN LIMITATION 3"))
+    /// "For the following grid squares (DN91CE, DN91DE, DN91EE) if you activate
+    /// in them you will receive a bonus of 5 points per QSO", which the
+    /// sponsor's own example works as the QSO points times five: a phone and a
+    /// CW contact are 5 points, and the bonus is 25.
+    func testOperatingFromARareGridPaysTheSponsorsWorkedExample() {
+        var log = inLog([qso(call: "W5A", mode: .phone, my: "DGLS", their: "TX"),
+                         qso(call: "W5B", mode: .cw, my: "DGLS", their: "TX")])
+        for (grid, bonus) in [("DN91CE", 25), ("dn91ee", 25), ("DN91", 0), ("EN21AA", 0)] {
+            log.station.gridLocator = grid
+            XCTAssertEqual(ScoreEngine.score(log: log, party: neqp).bonusPoints, bonus, grid)
+        }
+    }
+
+    func testNothingThatChangesTheScoreIsStillOpen() {
+        XCTAssertEqual(neqp.caveats.map(\.kind), [.ruleInference, .provenance, .cosmetic])
     }
 
     // MARK: Credit, county lines, exchange

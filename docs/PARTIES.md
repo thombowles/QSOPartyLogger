@@ -288,9 +288,11 @@ Entries are in contest-date order.
   `.com` at a URL still reading `rules-for-2022`, and render client-side. 93
   counties, seven bonus stations (the ARRL section appointees, KA0BOJ at 100 and
   six at 50), and a power multiplier that fits — QRP ×5, low ×2, high ×1. **The
-  only bundled party where digital pays less than phone.** Three things are
-  deliberately not modelled: the FT8/FT4 *second contest* with its own
-  grid-square multipliers, satellite QSOs, and the rare-grid bonus. Inside the
+  only bundled party where digital pays less than phone.** Satellite contacts pay
+  4 points, counted in Contest Setup since no row can say it was one, and
+  operating from a rare grid (`DN91CE`, `DN91DE`, `DN91EE`) pays five times the
+  QSO points (both since 2026-12-31). The FT8/FT4 *second contest* with its own
+  grid-square multipliers is deliberately not modelled. Inside the
   main contest, "Digital (RTTY, PSK, and other digital modes, but not FT8/FT4)"
   is enforced since 2026-12-02 (`excludedModes`): neither is offered, a row in
   either scores nothing, and the regular Cabrillo file leaves it out

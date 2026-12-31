@@ -137,6 +137,20 @@ assert "There will be 100 bonus points for any QSO with Nebraska SM" in flat, \
     "the bonus sentence moved -- and 'any QSO with' is why scope is 'once' " \
     "rather than perQSO (OPEN QUESTION 2)"
 
+# Satellite: "Satellite is worth 4 points", over what the mode already pays.
+assert "CW is worth 3 points and Satellite is worth 4 points" in flat
+SATELLITE = [
+    {"id": "satellite" + name.replace(" ", ""), "label": f"Extra for satellite {word} contacts", "points": 0,
+     "perCount": {"label": "contacts", "max": 10000}, "qsoPoints": 4 - POINTS[mode]}
+    for name, word, mode in [("Phone", "phone", "phone"), ("CW", "CW", "cw"), ("Digital", "digital", "digital")]
+]
+assert [s["qsoPoints"] for s in SATELLITE] == [2, 1, 3]
+
+# The rare grids: "a bonus of 5 points per QSO", worked as QSO points times 5.
+assert "RARE GRID BONUS For the following grid squares (DN91CE, DN91DE, DN91EE)" in flat
+assert "5 points times the rare grid multiplier of 5 for a bonus of 25 points" in flat
+bonuses.append({"type": "operatingGrid", "grids": ["DN91CE", "DN91DE", "DN91EE"], "factor": 5})
+
 # ------------------------------------------------------------------ schedule
 # "start Saturday, April 25th, 1400 UTC ... and end Sunday April 27th at 0200
 # UTC". The weekday label is wrong -- the 27th is a Monday -- but the UTC date
@@ -186,6 +200,7 @@ party = {
                      "homeStateCountsViaCounty": False, "countScope": "once"},
     },
     "bonuses": bonuses,
+    "declaredBonuses": SATELLITE,
     "dxStyle": "prefix",
     "allowedModes": ["phone", "cw", "digital"],
     "excludedModes": EXCLUDED_MODES,
