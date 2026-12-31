@@ -130,7 +130,7 @@ struct ContestScoreboard: Equatable, Sendable {
         }
         let (factors, declared) = lines(log: log, factors: contest.scoreFactors,
                                         entryClass: ScoreEngine.entryClass(contest: contest, log: log))
-        let bonuses = earnedLines(contest: contest, score: score) + declared
+        let bonuses = earnedLines(contest: contest.applying(log.bonusStations), score: score) + declared
         return ContestScoreboard(
             contestID: contest.id, modeClasses: contest.modeClasses,
             multiplierCount: score.multiplierCount, classes: classes,

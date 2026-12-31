@@ -57,6 +57,7 @@ final class ContestSetupDocumentTests: XCTestCase {
             sentExchange: setup.ownsExchange ? setup.storedSentExchange() : nil,
             selectedObjectives: setup.storedObjectives,
             declaredBonuses: setup.storedBonuses,
+            bonusStations: setup.storedBonusStations,
             undoManager: undoManager)
     }
 
@@ -179,6 +180,63 @@ final class ContestSetupDocumentTests: XCTestCase {
         XCTAssertEqual(doc.log.sentExchange, ["class": ["1H"], "section": ["NTX"]])
         XCTAssertEqual(doc.log.selectedObjectives, ["away"])
         XCTAssertEqual(doc.log.declaredBonuses, ["emergency": 2])
+    }
+
+    // MARK: Bonus stations
+
+    /// The list goes into the log, comes back on undo, and does not follow
+    /// the log to another contest.
+    @MainActor
+    func testTheEditedBonusStationsAreTheLogs() throws {
+        let doc = document()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        func setup(_ id: String) throws -> ContestSetup {
+            ContestSetup(contest: try XCTUnwrap(ContestCatalog.contest(id: id)), standalone: false, log: doc.log, station: station())
+        }
+        func save(_ s: ContestSetup, _ id: String) {
+            undo.beginUndoGrouping()
+            self.save(s, station: station(), partyID: id, into: doc, undoManager: undo)
+            undo.endUndoGrouping()
+        }
+        save(try setup("ksqp"), "ksqp")
+        XCTAssertNil(doc.log.bonusStations, "nothing edited, so the contest's list as it stands")
+
+        var edited = try setup("ksqp")
+        edited.setBonusStation(edited.addBonusStation(), call: "w0bh")
+        save(edited, "ksqp")
+        XCTAssertEqual(doc.log.bonusStations?.map(\.call), ["KS0KS", "W0BH"])
+        undo.undo()
+        XCTAssertNil(doc.log.bonusStations)
+        undo.redo()
+        XCTAssertEqual(doc.log.bonusStations?.map(\.call), ["KS0KS", "W0BH"])
+
+        save(try setup("azqp"), "azqp")
+        XCTAssertNil(doc.log.bonusStations, "Kansas's list is not Arizona's")
+        undo.undo()
+        XCTAssertEqual(doc.log.bonusStations?.map(\.call), ["KS0KS", "W0BH"])
+    }
+
+    /// A caller with nothing to say about the list leaves it alone, unless
+    /// the contest changes under it.
+    @MainActor
+    func testASetupThatSaysNothingLeavesTheListAlone() throws {
+        let doc = document()
+        doc.log.bonusStations = [.init(call: "W0BH", points: 150, scope: .once)]
+        doc.updateStation(station(), location: .outOfState(location: "TX"), partyID: doc.log.partyID, undoManager: nil)
+        XCTAssertEqual(doc.log.bonusStations?.count, 1)
+        doc.updateStation(station(), location: .outOfState(location: "TX"), partyID: "azqp", undoManager: nil)
+        XCTAssertNil(doc.log.bonusStations)
+    }
+
+    @MainActor
+    func testJoiningATeamTakesItsBonusStations() throws {
+        var theirs = ContestLog(partyID: "ksqp")
+        theirs.station.callsign = "W5XYZ"
+        theirs.bonusStations = [.init(call: "W0BH", points: 150, scope: .once)]
+        let doc = document()
+        doc.adopt(TeamSetup(theirs), undoManager: nil)
+        XCTAssertEqual(doc.log.bonusStations, theirs.bonusStations)
     }
 
     // MARK: The Cabrillo header's section

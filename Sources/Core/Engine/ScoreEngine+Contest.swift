@@ -114,6 +114,7 @@ extension ScoreEngine {
     // MARK: Score
 
     static func score(log: ContestLog, contest: ContestDefinition) -> ScoreBreakdown {
+        let contest = contest.applying(log.bonusStations)
         var result = fold(log: log, contest: contest)
         guard contest.scoresEachLocation.contains(log.station.categoryStation),
               contest.resolvedSideID(log.sideID) == contest.sides.first?.id else { return result }

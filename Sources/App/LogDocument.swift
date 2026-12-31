@@ -326,6 +326,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
             entryClassID: setup.entryClassID, myPotaRefs: setup.myPotaRefs, eventName: setup.eventName,
             sideID: setup.sideID, sentExchange: setup.sentExchange,
             selectedObjectives: setup.selectedObjectives, declaredBonuses: setup.declaredBonuses,
+            bonusStations: .some(setup.bonusStations),
             undoManager: undoManager)
     }
 
@@ -548,6 +549,9 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         sentExchange: [String: [String]]? = nil,
         selectedObjectives: [String]? = nil,
         declaredBonuses: [String: Int]? = nil,
+        // Two layers: `.some(nil)` is "the contest's own list", and leaving
+        // it out leaves the log's as it is.
+        bonusStations: [BonusStation]?? = .none,
         undoManager: UndoManager?
     ) {
         let (oldStation, oldLoc, oldParty) = (log.station, log.myLocation, log.partyID)
@@ -555,6 +559,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         let oldSentExchange = log.sentExchange
         let oldObjectives = log.selectedObjectives
         let oldBonuses = log.declaredBonuses
+        let oldBonusStations = log.bonusStations
         let oldEventName = log.eventName
         let oldSendsToLogbook = log.sendsToLogbook
         let oldW1AWStates = log.w1awStatesElsewhere
@@ -593,6 +598,12 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
         }
         if let declaredBonuses {
             log.declaredBonuses = declaredBonuses.filter { $0.value > 0 }
+        }
+        // One contest's stations are never another's.
+        if let bonusStations {
+            log.bonusStations = bonusStations
+        } else if partyID != oldParty {
+            log.bonusStations = nil
         }
         // Already grammar-checked by whatever offered them: the picker only
         // ever adds references `PotaRef` accepted.
@@ -678,6 +689,7 @@ final class LogDocument: ReferenceFileDocument, @unchecked Sendable {
                     w1awStatesElsewhere: oldW1AWStates,
                     sideID: oldSideID, sentExchange: oldSentExchange,
                     selectedObjectives: oldObjectives, declaredBonuses: oldBonuses,
+                    bonusStations: .some(oldBonusStations),
                     undoManager: undoManager
                 )
                 // Restore the macros and the mode exactly afterwards, whatever

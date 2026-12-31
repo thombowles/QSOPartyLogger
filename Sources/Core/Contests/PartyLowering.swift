@@ -30,7 +30,7 @@ enum PartyLowering {
             // No bundled party combines `outStateWorksHomeStationsOnly` with
             // `hasHomeRegion: false`; a single-side contest has no pairing.
             pairing: p.outStateWorksHomeStationsOnly && p.hasHomeRegion ? [outsideID: [insideID]] : nil,
-            sideRules: sideRules(for: p, sideIDs: sideIDs), bonuses: p.bonuses,
+            sideRules: sideRules(for: p, sideIDs: sideIDs), bonuses: p.bonuses, bonusStationRule: p.bonusStationRule,
             scoreFactors: scoreFactors(for: p), operatingTime: p.operatingTime,
             bandCredit: p.bandRawModes.isEmpty ? .all : BandCredit(rawModes: p.bandRawModes),
             gridExchange: p.gridExchange, scoresEachLocation: p.hasHomeRegion ? p.scoresEachCounty : [],

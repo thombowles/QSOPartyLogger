@@ -196,6 +196,15 @@ power multiplier and bonus claims, and Winter Field Day's objectives, are
 set there too and reach the score. Until Setup has everything you send, the
 row says what is missing and nothing logs.
 
+**Bonus stations are a list you can change.** Where a contest pays extra for
+working a station, Contest Setup has a *Bonus Stations* section, already filled
+in with the calls and points the sponsor published. Change a call or its points,
+add one with **⌥⌘B**, or clear a call to take it off; *Use the Sponsor's List*
+puts it back. A new row starts with the points that contest's stations pay, and
+the line under the list says how they count. The score, the sidebar and the
+Advisor follow your list from then on. It belongs to that log alone, and a log
+whose list you never touched keeps the sponsor's.
+
 **Messages.** `{EXCH}` keys everything you set once in Setup, in send order,
 with your own call where the exchange carries it — `A KE5CW 71 NTX` in
 Sweepstakes, `3A NTX` on Field Day — and the default F-key messages are
@@ -269,6 +278,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌃O`, or `OPON` in the call field | Sign on as the operator — who is at the key, apart from the callsign on the air ([below](#who-is-operating)) |
 | `⇧⌘O` | The logs folder: see, change or open it, or move this log into it ([below](#files-and-export)) |
 | `⌥⌘N` | The Multi-Op Network pane: keep one log with the other stations ([below](#a-multi-op-network)). In a new log's Contest Setup, *Join a Multi-Op Network…* |
+| `⌥⌘B` | In Contest Setup: add a bonus station, where the contest has them |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
 | `⌃⌘S` | Show / hide the score sidebar — hidden, the window shrinks to about 560 points wide and the station strip shows the total |
 | `⌃Tab` / `⌃⇧Tab` | Next / previous contest tab — every open log is a tab of one window (also in the Window menu, with *Move Tab to New Window* and *Merge All Windows*) |
@@ -3219,6 +3229,12 @@ The one line reads "Score is an estimate. The sponsor's final score may differ."
 The other kinds, and `notes`, are for whoever maintains the file and are not
 shown in the app.
 
+`bonusStationRule` is for a sponsor who pays for a bonus station and has not named
+this year's yet: `"bonusStationRule": {"points": 200, "scope": "perQSO"}` gives
+Contest Setup an empty list to type it into. Once it is named, put a
+`workStation` in `bonuses` and leave this out. The scopes are `workStation`'s:
+`once`, `perMode`, `perBandMode`, `perHFBandMode` and `perQSO`.
+
 `excludedModes` names raw modes the sponsor bars *in so many words* while
 admitting their class — `"excludedModes": ["FT8", "FT4"]` where the rules say
 "no FT8 or FT4". Rows in them score nothing and the pickers do not offer them.
@@ -3284,7 +3300,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5880 unit tests**, none of which need hardware, a network or a microphone —
+**5903 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

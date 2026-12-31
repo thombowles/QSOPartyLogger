@@ -383,12 +383,13 @@ struct ScoreSidebar: View {
 
     @ViewBuilder
     private func bonusSection(_ party: PartyDefinition) -> some View {
-        if !party.bonuses.isEmpty {
+        let bonuses = BonusStation.bonuses(party.bonuses, with: log.bonusStations)
+        if !bonuses.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("BONUS")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
-                ForEach(Array(party.bonuses.enumerated()), id: \.offset) { _, bonus in
+                ForEach(Array(bonuses.enumerated()), id: \.offset) { _, bonus in
                     switch bonus {
                     case .workStation(let call, let points, let scope):
                         let worked = log.qsos.contains { $0.call.uppercased() == call.uppercased() }

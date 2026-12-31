@@ -50,7 +50,8 @@ extension Advisor.Input {
             gridLocator: grid.isEmpty ? nil : grid,
             spaceWeather: spaceWeather,
             spots: party.map { $0.validBands.flatMap(spotsOnBand) } ?? [],
-            bonusWorked: bonusWorked(counted, party: party),
+            bonusStations: log.bonusStations,
+            bonusWorked: bonusWorked(counted, party: party, stations: log.bonusStations),
             followsBandPlan: followsBandPlan,
             mutedKinds: mutedKinds
         )
@@ -75,10 +76,10 @@ extension Advisor.Input {
     /// worked in. Only those calls: the advisor has no business carrying an
     /// index of the whole log.
     static func bonusWorked(
-        _ qsos: [QSO], party: PartyDefinition?
+        _ qsos: [QSO], party: PartyDefinition?, stations: [BonusStation]? = nil
     ) -> [String: Set<Advisor.BonusSlot>] {
         guard let party else { return [:] }
-        let calls = Set(party.bonuses.compactMap { bonus -> String? in
+        let calls = Set(BonusStation.bonuses(party.bonuses, with: stations).compactMap { bonus -> String? in
             guard case .workStation(let call, _, _) = bonus else { return nil }
             return call.uppercased()
         })

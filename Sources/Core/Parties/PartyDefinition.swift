@@ -19,6 +19,12 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     let dupeScope: DupeScope
     let multipliers: MultRules
     let bonuses: [BonusRule]
+    /// What a bonus station is worth while the sponsor has not named this
+    /// year's (PAQP): Contest Setup then offers an empty list to type it in.
+    /// Absent, as in every file written before this field existed
+    /// (constitution Article 4), Setup offers a list only where `bonuses` or
+    /// `pointRules` name a station.
+    let bonusStationRule: BonusStationRule?
     let oneByOne: OneByOneConfig?
     /// Operating windows for the current year (UTC), from the official calendar.
     let schedule: [ScheduleWindow]?
@@ -1169,7 +1175,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case statesCountedAsDXRaw = "statesCountedAsDX"
         case bandRawModesRaw = "bandRawModes"
         case scoresEachCountyRaw = "scoresEachCounty"
-        case hubSpots, callHistory, operatingTime
+        case hubSpots, callHistory, operatingTime, bonusStationRule
         case weeklySessionsRaw = "weeklySessions"
         case cqLabelRaw = "cqLabel"
         case entryClassesRaw = "entryClasses"

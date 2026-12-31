@@ -68,6 +68,8 @@ struct SetupSheet: View {
         case callsign, stateToken, countySearch, exchangeName, exchangeMember
         /// One of a standalone contest's sent elements, by element id.
         case sent(String)
+        /// A bonus station's call, by its row.
+        case bonusStation(Int)
     }
 
     private var parties: [PartyDefinition] {
@@ -271,6 +273,7 @@ struct SetupSheet: View {
                 if !isEventLog {
                     categorySection
                     scoreFactorSections
+                    bonusStationSection
                 }
 
                 // Universal and party-agnostic: POTA rides any contest. The
@@ -618,6 +621,72 @@ struct SetupSheet: View {
                 get: { setup.bonusCount(bonus.id) > 0 },
                 set: { setup.setBonus(bonus.id, count: $0 ? 1 : 0) }
             ))
+        }
+    }
+
+    // MARK: Bonus stations
+
+    /// The stations the contest pays extra for, filled in with the sponsor's
+    /// and open to change: some are named only weeks before, and some change
+    /// after this app shipped. Drawn only where the contest pays for one.
+    @ViewBuilder
+    private var bonusStationSection: some View {
+        if setup.takesBonusStations {
+            Section("Bonus Stations") {
+                ForEach(setup.bonusStations) { row in
+                    bonusStationRow(row)
+                }
+                Text(setup.bonusStationNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Add Station") {
+                        focused = .bonusStation(setup.addBonusStation())
+                    }
+                    .keyboardShortcut("b", modifiers: [.command, .option])
+                    .help("Add a bonus station (⌥⌘B)")
+                    if setup.canRestoreBonusStations {
+                        Button("Use the Sponsor’s List") { setup.restoreBonusStations() }
+                            .help("Put back the stations the sponsor named")
+                    }
+                }
+            }
+        }
+    }
+
+    private func bonusStationRow(_ row: ContestSetup.StationRow) -> some View {
+        HStack(spacing: 8) {
+            uppercasingTextField("Callsign", text: Binding(
+                get: { row.call },
+                set: { setup.setBonusStation(row.id, call: $0) }
+            ), prompt: Text("Callsign"))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+                .focused($focused, equals: .bonusStation(row.id))
+                .frame(width: 140)
+                .help("Clear the callsign to take the station off the list")
+            Spacer()
+            TextField("Points", text: Binding(
+                get: { ContestSetup.countText(row.points) },
+                set: { setup.setBonusStation(row.id, points: ContestSetup.count(fromText: $0)) }
+            ), prompt: Text(String(setup.bonusStationPoints)))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+                .multilineTextAlignment(.trailing)
+                .frame(width: 70)
+            Text("points")
+                .foregroundStyle(.secondary)
+            Button {
+                setup.removeBonusStation(row.id)
+            } label: {
+                Image(systemName: "minus.circle")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(row.call.isEmpty ? "this station" : row.call)")
+            .help("Remove this station")
         }
     }
 
@@ -1151,6 +1220,7 @@ struct SetupSheet: View {
             sentExchange: setup.ownsExchange ? setup.storedSentExchange() : nil,
             selectedObjectives: setup.storedObjectives,
             declaredBonuses: setup.storedBonuses,
+            bonusStations: .some(setup.storedBonusStations),
             undoManager: undoManager
         )
         closeSheet()

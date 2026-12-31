@@ -51,6 +51,10 @@ struct ContestLog: Codable, Equatable, Sendable {
     /// Field Day checklist bonuses claimed, id → count (1 for a plain bonus,
     /// the transmitter count for a per-count one). Empty everywhere else.
     var declaredBonuses: [String: Int] = [:]
+    /// This log's own bonus stations, where Contest Setup's list was edited.
+    /// Nil, the usual, is the contest's list as its file stands, so a log
+    /// nobody edited follows an update; empty is none at all.
+    var bonusStations: [BonusStation]?
     /// POTA park reference(s) this contest is being operated from — the
     /// *current* Contest Setup value, normalized park references. Stamped
     /// into each row's `myPotaRefs` at logging, so a mid-contest park change
@@ -215,7 +219,7 @@ struct ContestLog: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, partyID, station, sideID, sentExchange, qsos, messages, operatingMode, setupCompleted
-        case entryClassID, selectedObjectives, declaredBonuses, usedSpots, myPotaRefs, scoreSnapshot
+        case entryClassID, selectedObjectives, declaredBonuses, bonusStations, usedSpots, myPotaRefs, scoreSnapshot
         case eventName, sendsToLogbook, w1awStatesElsewhere, team, operatorOnDuty
         case operatorMessages
     }
@@ -260,6 +264,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         entryClassID = try c.decodeIfPresent(String.self, forKey: .entryClassID) ?? ""
         selectedObjectives = try c.decodeIfPresent([String].self, forKey: .selectedObjectives) ?? []
         declaredBonuses = try c.decodeIfPresent([String: Int].self, forKey: .declaredBonuses) ?? [:]
+        bonusStations = try c.decodeIfPresent([BonusStation].self, forKey: .bonusStations)
         // Documents written before the fact was recorded used no spots.
         usedSpots = try c.decodeIfPresent(Bool.self, forKey: .usedSpots) ?? false
         myPotaRefs = try c.decodeIfPresent([String].self, forKey: .myPotaRefs) ?? []
@@ -288,6 +293,7 @@ struct ContestLog: Codable, Equatable, Sendable {
         try c.encode(entryClassID, forKey: .entryClassID)
         if !selectedObjectives.isEmpty { try c.encode(selectedObjectives, forKey: .selectedObjectives) }
         if !declaredBonuses.isEmpty { try c.encode(declaredBonuses, forKey: .declaredBonuses) }
+        try c.encodeIfPresent(bonusStations, forKey: .bonusStations)
         try c.encode(usedSpots, forKey: .usedSpots)
         try c.encode(myPotaRefs, forKey: .myPotaRefs)
         try c.encodeIfPresent(scoreSnapshot, forKey: .scoreSnapshot)

@@ -73,6 +73,8 @@ enum CombinedLogSplit {
     ) -> ContestLog {
         var scoped = log
         scoped.partyID = member.id
+        // A list typed for the combined event is not any one sponsor's.
+        scoped.bonusStations = nil
         if case .inState(let mine) = log.myLocation, !isInside(log, counties: counties),
            let state = mine.first.flatMap({ combined.county(for: $0)?.state }) {
             scoped.myLocation = .outOfState(location: state)

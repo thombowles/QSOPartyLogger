@@ -160,6 +160,8 @@ enum Advisor {
         /// NON-ASSISTED entry, a cluster that is not connected, or a genuinely
         /// empty board — the advisor cannot tell those apart and does not try.
         var spots: [Spot] = []
+        /// The log's own bonus stations; nil is the party's.
+        var bonusStations: [BonusStation]?
         /// Which band/mode slots each `workStation` bonus call has been worked
         /// in, keyed by upper-cased callsign.
         var bonusWorked: [String: Set<BonusSlot>] = [:]
@@ -739,7 +741,7 @@ enum Advisor {
     private static func bonusStanding(
         _ input: Input, party: PartyDefinition, now: Date
     ) -> [Advisory] {
-        party.bonuses.compactMap { bonus -> Advisory? in
+        BonusStation.bonuses(party.bonuses, with: input.bonusStations).compactMap { bonus -> Advisory? in
             guard case .workStation(let call, let points, let scope) = bonus else { return nil }
             let key = call.uppercased()
             let worked = input.bonusWorked[key] ?? []

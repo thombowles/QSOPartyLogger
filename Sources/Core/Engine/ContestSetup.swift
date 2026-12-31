@@ -45,6 +45,9 @@ struct ContestSetup: Equatable, Sendable {
     var entryClassID: String
     private var objectives: Set<String>
     private var bonuses: [String: Int]
+    /// The bonus stations as their rows stand: the log's own list, or the
+    /// contest's until it is edited.
+    private(set) var bonusStations: [StationRow] = []
 
     // MARK: Building
 
@@ -113,6 +116,9 @@ struct ContestSetup: Equatable, Sendable {
             if count > 0 { counts[bonus.id] = count }
         }
         bonuses = counts
+        if takesBonusStations {
+            bonusStations = Self.rows((sameContest ? log.bonusStations : nil) ?? namedBonusStations)
+        }
 
         // The `DX` a catch-all side stores for the header is that side's
         // answer, not something the operator typed: it must not be waiting
@@ -586,6 +592,99 @@ struct ContestSetup: Equatable, Sendable {
     var modeNote: String? {
         guard let modes = categories.mode, !modes.isEmpty else { return nil }
         return "Mode category (\(modes.joined(separator: ", "))) follows the contacts you log."
+    }
+
+    // MARK: Bonus stations
+
+    /// One station as its row holds it while it is being typed.
+    struct StationRow: Identifiable, Equatable, Sendable {
+        let id: Int
+        var call: String
+        /// 0 while the field is empty: the contest's usual points then.
+        var points: Int
+        let scope: BonusRule.WorkStationScope?
+    }
+
+    /// The stations the contest's own rules name.
+    private var namedBonusStations: [BonusStation] {
+        contest.map { BonusStation.published(bonuses: $0.bonuses, points: $0.points) } ?? []
+    }
+
+    /// Whether this contest pays for working a station: it names one, or it
+    /// has said what one is worth and not which.
+    var takesBonusStations: Bool { !namedBonusStations.isEmpty || contest?.bonusStationRule != nil }
+
+    /// What a new row pays, and how often: as the last station the contest
+    /// names does.
+    private var usualBonus: BonusStationRule? {
+        namedBonusStations.last.map { BonusStationRule(points: $0.points, scope: $0.scope) } ?? contest?.bonusStationRule
+    }
+
+    /// What an empty points field stands for.
+    var bonusStationPoints: Int { usualBonus?.points ?? 0 }
+
+    private static func rows(_ stations: [BonusStation], from id: Int = 0) -> [StationRow] {
+        stations.enumerated().map { StationRow(id: id + $0, call: $1.call.uppercased(), points: $1.points, scope: $1.scope) }
+    }
+
+    private var nextStationID: Int { (bonusStations.map(\.id).max() ?? -1) + 1 }
+
+    /// Adds an empty row, for its call to be typed in; returns its id.
+    mutating func addBonusStation() -> Int {
+        let id = nextStationID
+        bonusStations.append(StationRow(id: id, call: "", points: bonusStationPoints, scope: usualBonus?.scope))
+        return id
+    }
+
+    mutating func removeBonusStation(_ id: Int) { bonusStations.removeAll { $0.id == id } }
+
+    mutating func setBonusStation(_ id: Int, call: String) {
+        guard let at = bonusStations.firstIndex(where: { $0.id == id }) else { return }
+        bonusStations[at].call = call.uppercased()
+    }
+
+    mutating func setBonusStation(_ id: Int, points: Int) {
+        guard let at = bonusStations.firstIndex(where: { $0.id == id }) else { return }
+        bonusStations[at].points = max(points, 0)
+    }
+
+    mutating func restoreBonusStations() { bonusStations = Self.rows(namedBonusStations, from: nextStationID) }
+
+    /// Whether there is a sponsor's list to go back to, and this is not it.
+    var canRestoreBonusStations: Bool { !namedBonusStations.isEmpty && storedBonusStations != nil }
+
+    /// `ContestLog.bonusStations` as Save stores it: nil while the list is
+    /// the contest's own. A row with no call is left out, so clearing the
+    /// call takes a station off; one listed twice counts once.
+    var storedBonusStations: [BonusStation]? {
+        guard takesBonusStations else { return nil }
+        var seen: Set<String> = []
+        let list = bonusStations.compactMap { row -> BonusStation? in
+            let call = row.call.filter { !$0.isWhitespace }
+            guard !call.isEmpty, seen.insert(call).inserted else { return nil }
+            return BonusStation(call: call, points: row.points > 0 ? row.points : bonusStationPoints, scope: row.scope)
+        }
+        return list == namedBonusStations ? nil : list
+    }
+
+    /// The line under the list: how the points count.
+    var bonusStationNote: String {
+        guard let usual = usualBonus else { return "" }
+        if namedBonusStations.isEmpty, bonusStations.isEmpty {
+            return "Not named yet. Add the station when the sponsor announces it."
+        }
+        let how = switch usual.scope {
+        case .once: "Added once for each station."
+        case .perMode: "Added once for each mode you work the station on."
+        case .perBandMode: "Added once for each band and mode you work the station on."
+        case .perHFBandMode: "Added once for each band and mode you work the station on, below 50 MHz."
+        case .perQSO: "Added for every contact with the station."
+        case nil: "Points for each contact, in place of the usual."
+        }
+        for case .stationSweep(_, let points) in BonusStation.bonuses(contest?.bonuses ?? [], with: storedBonusStations) {
+            return how + " Working them all adds \(points) more."
+        }
+        return how
     }
 
     // MARK: Entry class, objectives, declared bonuses

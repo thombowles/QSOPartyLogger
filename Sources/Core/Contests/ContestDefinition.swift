@@ -44,12 +44,16 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     let sides: [Side]
     let exchange: [ExchangeElement]
     let multipliers: [MultiplierClass]
-    let points: [PointRule]
+    var points: [PointRule]
     let dupe: DupeRule
     /// Side id → the worked sides that count; nil = everyone.
     let pairing: [String: [String]]?
     let sideRules: [String: SideRules]
-    let bonuses: [BonusRule]
+    var bonuses: [BonusRule]
+    /// What a bonus station is worth here while the sponsor has not named
+    /// one, for Contest Setup to take it by. Nil where one is named, or none
+    /// is paid for.
+    let bonusStationRule: BonusStationRule?
     let scoreFactors: ScoreFactors?
     let operatingTime: OperatingTimeRule?
     let bandCredit: BandCredit
@@ -98,7 +102,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
          bands: [Band], modeClasses: [ModeClass], allowedRawModes: [String]? = nil, excludedRawModes: [String] = [], tokenSets: [TokenSet] = [],
          sides: [Side], exchange: [ExchangeElement], multipliers: [MultiplierClass], points: [PointRule],
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
-         bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil, bandCredit: BandCredit = .all,
+         bonuses: [BonusRule] = [], bonusStationRule: BonusStationRule? = nil, scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil, bandCredit: BandCredit = .all,
          gridExchange: GridExchange? = nil, scoresEachLocation: [StationProfile.CategoryStation] = [],
          categories: Categories = .all, cabrillo: CabrilloSpec, sources: ContestSources = .none,
          potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false,
@@ -126,6 +130,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.pairing = pairing
         self.sideRules = sideRules
         self.bonuses = bonuses
+        self.bonusStationRule = bonusStationRule
         self.scoreFactors = scoreFactors
         self.operatingTime = operatingTime
         self.bandCredit = bandCredit
@@ -144,7 +149,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, weeklySessions, bands, modeClasses, allowedRawModes, excludedRawModes
-        case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
+        case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, bonusStationRule, scoreFactors
         case operatingTime, bandCredit, gridExchange, scoresEachLocation, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
         case eventStation, entryRow, parks
@@ -175,6 +180,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             pairing: try c.decodeIfPresent([String: [String]].self, forKey: .pairing),
             sideRules: try c.decodeIfPresent([String: SideRules].self, forKey: .sideRules) ?? [:],
             bonuses: try c.decodeIfPresent([BonusRule].self, forKey: .bonuses) ?? [],
+            bonusStationRule: try c.decodeIfPresent(BonusStationRule.self, forKey: .bonusStationRule),
             scoreFactors: try c.decodeIfPresent(ScoreFactors.self, forKey: .scoreFactors),
             operatingTime: try c.decodeIfPresent(OperatingTimeRule.self, forKey: .operatingTime),
             bandCredit: try c.decodeIfPresent(BandCredit.self, forKey: .bandCredit) ?? .all,

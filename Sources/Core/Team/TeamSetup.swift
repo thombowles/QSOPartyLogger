@@ -14,6 +14,8 @@ struct TeamSetup: Codable, Equatable, Sendable {
     var entryClassID: String
     var selectedObjectives: [String]
     var declaredBonuses: [String: Int]
+    /// Nil from a Mac whose list is the contest's own, or that has none yet.
+    var bonusStations: [BonusStation]?
     var myPotaRefs: [String]
     var eventName: String
 
@@ -32,6 +34,7 @@ struct TeamSetup: Codable, Equatable, Sendable {
         entryClassID = log.entryClassID
         selectedObjectives = log.selectedObjectives
         declaredBonuses = log.declaredBonuses
+        bonusStations = log.bonusStations
         myPotaRefs = log.myPotaRefs
         eventName = log.eventName
     }
