@@ -1013,22 +1013,19 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   day against the live documents: the rules PDF (Last-Modified 2026-03-14)
   extracts to the banked text unchanged, and the summary frame (Last-Modified
   2026-08-13) still says both sentences.
-- IDQP: rules from the Idaho QSO Party's own pages, read verbatim 2026-07-26.
-  **The dates are reconstructed rather than copied**, because the sponsor's date
-  block contains four errors in eleven lines: it calls 13 March 2026 a Saturday
-  (it is a Friday), prints a literal `xxxxZ` placeholder for the Saturday start,
-  dates the Saturday end `14/March/2025`, and labels 1400Z on the 14th as the
-  *Sunday* start. [`gen_idqp.py`](research/gen_idqp.py) derives the four
-  instants from the formula, the printed "12 Hours" per day and the local anchors
-  under EDT — and **asserts the sponsor's errors are still present**, so a
-  corrected page is noticed rather than silently absorbed. *Retrieval note:* the
+- IDQP: rules from the Idaho QSO Party's own pages, the rules page re-read
+  2026-12-30 with its March 2027 dates
+  ([`idqp_rules_2027.txt`](research/idqp_rules_2027.txt)). **The Saturday start is
+  worked out rather than printed**: the date block has a literal `xxxxZ` there,
+  and [`gen_idqp.py`](research/gen_idqp.py) takes the twelve hours the page states
+  back from its printed 03:59Z end. The other three instants are printed. It
+  asserts the placeholder is still present, so a corrected page is noticed. *Retrieval note:* the
   county page 403s a plain fetch and needs both a browser User-Agent and a
   Referer. **FT8 and FT4 are barred by name** (`excludedModes`, 2026-12-02)
   under rule 5D, "any digital mode that requires operator input, FT-8 is
   incompatible with our exchange, so No FT-8 type modes", which the generator
   asserts whole, and the Cabrillo file leaves such a row out
-  (`cabrilloOmitsExcludedModes`, the same day). Re-read that day against the
-  live rules page (Last-Modified 2026-03-25), still the 2026 text.
+  (`cabrilloOmitsExcludedModes`, the same day).
 - WIQP: rules from the West Allis Radio Amateur Club's 2026 page, with the
   sponsor's official Multiplier List and its Cabrillo guide, read verbatim
   2026-07-26. **The Cabrillo guide was not optional reading:** the rules say

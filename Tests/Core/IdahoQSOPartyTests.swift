@@ -30,7 +30,7 @@ final class IdahoQSOPartyTests: XCTestCase {
     ) -> QSO {
         seq += 60
         return QSO(
-            timestampUTC: Date(timeIntervalSince1970: 1_773_504_000 + seq),  // 2026-03-14 16:00Z
+            timestampUTC: Date(timeIntervalSince1970: 1_804_953_600 + seq),  // 2027-03-13 16:00Z
             call: call, band: band, modeClass: mode,
             rawMode: mode == .phone ? "SSB" : mode == .cw ? "CW" : "RTTY",
             rstSent: "", rstRcvd: "",
@@ -324,50 +324,47 @@ final class IdahoQSOPartyTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(idqp.openQuestions).contains("no sentence forbids"))
     }
 
-    // MARK: Schedule — reconstructed, and the reconstruction is the test
+    // MARK: Schedule — three instants printed, one worked out
 
-    /// The sponsor's date block carries four errors: it calls 13 March a
-    /// Saturday, prints a literal `xxxxZ` placeholder, dates the Saturday end
-    /// `14/March/2025`, and labels 1400Z on the 14th as the *Sunday* start.
-    ///
-    /// These four instants come from the three things that do agree — the
-    /// formula ("second full weekend of March"), the printed "12 Hours" per day,
-    /// and the local anchors **under EDT**, daylight time having begun 8 March.
-    func testScheduleIsReconstructedFromFormulaDurationAndEDTAnchors() throws {
+    /// The rules page prints 03:59Z and 1400Z on 14 March 2027 and 01:59Z on the
+    /// 15th, and a literal `xxxxZ` for the Saturday start. "ON THE AIR 12 Hours"
+    /// under each day puts that at 1600Z.
+    func testScheduleIsThePrintedTimesAndTwelveHoursADay() throws {
         let windows = try XCTUnwrap(idqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
 
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-03-14T16:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-03-15T04:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-03-15T14:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-03-16T02:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-03-13T16:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-03-14T04:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-03-14T14:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-03-15T02:00:00Z"))
         for w in windows {
             XCTAssertEqual(w.end.timeIntervalSince(w.start), 12 * 3600, "'ON THE AIR 12 Hours'")
         }
 
-        // The second full weekend of March 2026 is the 14th–15th.
+        // The second full weekend of March 2027 is the 13th–14th.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday the 14th")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 14)
-        XCTAssertEqual(utc.component(.weekday, from: windows[1].start), 1, "Sunday the 15th")
-        XCTAssertEqual(utc.component(.day, from: windows[1].start), 15)
+        XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday the 13th")
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 13)
+        XCTAssertEqual(utc.component(.weekday, from: windows[1].start), 1, "Sunday the 14th")
+        XCTAssertEqual(utc.component(.day, from: windows[1].start), 14)
 
-        // The local anchors, against a real zone rather than a fixed offset —
-        // which is what makes the EDT-vs-EST trap detectable.
+        // US daylight time starts that Sunday. Its local times agree with the Z
+        // times; Saturday's printed "12 noon" would be 1700Z, which is open
+        // question 1.
         var eastern = Calendar(identifier: .gregorian)
         eastern.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
-        XCTAssertEqual(eastern.component(.hour, from: windows[0].start), 12, "12 noon Saturday")
+        XCTAssertEqual(eastern.component(.hour, from: windows[0].start), 11, "the page says 12 noon, still on standard time")
         XCTAssertEqual(eastern.component(.hour, from: windows[1].start), 10, "10 am Sunday")
         XCTAssertEqual(eastern.component(.hour, from: windows[1].end), 22,
                        "the printed 9:59 pm, rounded up to the stated 12 hours")
     }
 
-    func testNotesRecordTheReconstructionAndEveryOpenQuestion() throws {
+    func testNotesRecordTheSaturdayStartAndEveryOpenQuestion() throws {
         let notes = try XCTUnwrap(idqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("THE DATES ARE RECONSTRUCTED, NOT COPIED"))
+        XCTAssertTrue(notes.contains("THE SATURDAY START IS WORKED OUT, NOT PRINTED"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"))
         XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))

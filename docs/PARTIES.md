@@ -131,12 +131,11 @@ Entries are in contest-date order.
   ADIF keeps it). **`verified: partial`** on whether Oklahoma itself counts via a
   county — and note that `qsl.net/okdxa/OKQP.htm`, still the top search result,
   is the **2003** rules and wrong four ways.
-- **Idaho QSO Party** (Mar 14–15, 2026) — "The SPUD RUN", 24 hours in two
-  windows. **Its dates are reconstructed, not copied:** the sponsor's date block
-  carries four errors in eleven lines, including a literal `xxxxZ` placeholder
-  where the Saturday start should be. The windows come from the three things that
-  do agree — the formula, the printed "12 Hours" per day, and the local anchors
-  read under **EDT** (daylight time began the weekend before). No signal report
+- **Idaho QSO Party** (Mar 13–14, 2027) — "The SPUD RUN", 24 hours in two
+  windows. **The Saturday start is worked out, not printed:** the sponsor's date
+  block still has a literal `xxxxZ` there. Its printed 03:59Z end and "12 Hours"
+  a day give 1600Z; its Saturday local times, read on standard time, would be an
+  hour later, which is an open question. No signal report
   in the exchange; multipliers once **per mode**; Idaho itself counts through a
   county. 44 counties, and the `B` cluster is the worst in the app — ten counties
   begin with B and **`BON` is not a code at all**, since Bonner (`BNR`) and

@@ -306,3 +306,21 @@ multiplier; but no sentence forbids credit for a non-Idaho contact outright, the
 way MNQP's and NCQP's do. Shipped on, as for the six other parties that only
 imply it, so a stray non-Idaho contact is visibly flagged NO CREDIT rather than
 silently scored. Recorded as an open question.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+The live page ([`idqp_rules_2027.txt`](idqp_rules_2027.txt)) differs from the 2026
+text only in the years of its date block, which the sponsor has corrected:
+
+> The IDQP starts Saturday, March 13 / xxxxZ (13/March/2027 GMT) / EsT 12 noon …
+> ON THE AIR 12 Hours / END TIME FOR SATURDAY is 03:59Z (14/March/2027, GMT) /
+> EsT 11:59pm midnight … START TIME FOR SUNDAY 1400Z (14/March/2027, GMT) / EDT 10
+> AM … END TIME FOR SUNDAY is 01:59Z (15/March/2027, GMT)
+
+- **Windows: 2027-03-13 16:00Z to 2027-03-14 04:00Z, and 2027-03-14 14:00Z to
+  2027-03-15 02:00Z.** The Saturday start is twelve hours before the printed end.
+- **A new trap in 2027:** daylight time begins on Sunday March 14, so Saturday's
+  local times are on standard time and read 1700Z to 0459Z. The page's Z time and
+  its local times disagree by an hour. The Z time ships; open question 1.
+- Scoring unchanged, both missing features (the QRP 5 points and the
+  dormant-county bonus) still in the rules.

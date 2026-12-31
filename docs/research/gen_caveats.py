@@ -83,7 +83,7 @@ KINDS = {
     "idqp": [
         (0, "scoreAffecting", "QRP QSOs are worth 5 points to the sponsor and are paid the normal rate here."),
         (1, "scoreAffecting", "The dormant-county bonus is not applied."),
-        (2, "ruleInference", "The sponsor’s own date block contradicts itself; three derivations agree on the shipped window."),
+        (2, "ruleInference", "The sponsor prints Saturday’s start as “xxxxZ”; 1600Z is 12 hours before the printed end. Its local times read an hour later."),
     ],
     # ILQP's FT4/FT8 bar is enforced since 2026-12-02 (excludedModes), which
     # closed its second scoreAffecting caveat; the open questions moved up to 1.

@@ -2,28 +2,26 @@
 """Generate idqp.json from the Idaho QSO Party's own documents.
 
 Sources (committed alongside this script, so the run is reproducible):
-  idqp_rules_2026.txt — text of https://idahoqsoparty.org/rules.htm. THE AUTHORITY
-                        for every rule EXCEPT the dates; see below.
+  idqp_rules_2027.txt — text of https://idahoqsoparty.org/rules.htm, fetched
+                        2026-12-30, dated for March 2027. THE AUTHORITY.
   idqp_counties.txt   — text of https://idahoqsoparty.org/MAPcountylist.htm,
                         "MAP & LIST of the 44 Idaho Counties"
-  idqp_rules.md       — full rules research; all fetched 2026-07-26
+  idqp_rules.md       — full rules research; the rest fetched 2026-07-26
 
 Sponsor: Idaho QSO Party Contest Committee ("The SPUD RUN"), idahoqso@gmail.com.
 
 RETRIEVAL NOTE: the county page 403s a plain fetch. It needs a browser
 User-Agent AND a Referer of https://idahoqsoparty.org/ .
 
-THE RULES' DATE BLOCK IS THE WORST IN THE REPO AND IS NOT READ LITERALLY HERE.
-In eleven lines it calls 13 March 2026 a Saturday (it is a Friday), prints a
-literal "xxxxZ" placeholder where the Saturday start time should be, dates the
-Saturday end "14/March/2025" (wrong year), and labels 1400Z on "14/March/2026"
-as the SUNDAY start (the 14th is a Saturday).
+THE SATURDAY START IS NOT PRINTED. The date block still has a literal "xxxxZ"
+where it should be. The other three instants are printed and right for 2027:
+03:59Z on the 14th, 1400Z on the 14th, 01:59Z on the 15th. "ON THE AIR 12 Hours"
+under each day gives 1600Z.
 
-The schedule below is reconstructed from the three things that DO agree, and each
-is asserted: the formula ("always the second full weekend of March"), the stated
-12-hour durations, and the local-time anchors read under EDT - which the sponsor
-itself flags with "LOOK OUT! check your computer time, Daylight time kicked in",
-DST having begun 8 March 2026. See idqp_rules.md section 2.
+WATCH THE CLOCK CHANGE. US daylight time starts Sunday 14 March 2027, the second
+day of the contest, so on Saturday the printed "EsT 12 noon" is 1700Z and
+"11:59pm" is 0459Z, an hour later than the printed 03:59Z. The Z time is shipped
+because it is the one the log is kept in; an open question in the notes.
 
 WHAT DELIBERATELY DOES NOT SHIP, both verified and both unrepresentable:
   * "ALL QRP QSO's count 5 points" - PointsTable is keyed by mode alone and knows
@@ -40,7 +38,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "idqp.json")
-RULES = os.path.join(HERE, "idqp_rules_2026.txt")
+RULES = os.path.join(HERE, "idqp_rules_2027.txt")
 COUNTIES = os.path.join(HERE, "idqp_counties.txt")
 
 
@@ -152,19 +150,17 @@ EXCLUDED_MODES = ["FT8", "FT4"]
 assert "these include any digital mode that requires operator input, FT-8 is incompatible " \
     "with our exchange, so No FT-8 type modes" in rules, "the digital-mode sentence changed"
 
-# The date block's own errors. Asserted so that a corrected page is NOTICED
-# rather than silently absorbed - if any of these disappears, re-read section 2
-# and check whether the reconstruction still holds.
-for wrong in [
-    "starts Saturday, March 13",   # the 13th is a Friday
-    "xxxxZ",                       # literal placeholder for the Saturday start
-    "14/March/2025",               # wrong year on the Saturday end
+# The date block. The Saturday start is a literal placeholder; if it is ever
+# filled in, use it.
+for printed in [
+    "The IDQP starts Saturday, March 13",
+    "xxxxZ (13/March/2027 GMT) EsT 12 noon (Saturday morning, local time, USA)",
+    "END TIME FOR SATURDAY is 03:59Z (14/March/2027, GMT) EsT 11:59pm midnight",
+    "START TIME FOR SUNDAY 1400Z (14/March/2027, GMT) EDT 10 AM",
+    "END TIME FOR SUNDAY is 01:59Z (15/March/2027, GMT) EDT 9:59 PM",
 ]:
-    assert wrong in rules, (
-        f"the rules no longer contain the erroneous {wrong!r} - the sponsor may have "
-        "fixed the date block, so RE-READ IT and re-derive the schedule"
-    )
-# ...and the anchors the reconstruction actually rests on.
+    assert printed in rules, f"the date block changed: {printed!r} - RE-READ IT and re-derive the schedule"
+# ...and the length that gives the missing start.
 for anchor in ["03:59Z", "1400Z", "01:59Z", "12 Hours"]:
     assert anchor in rules, f"the date block no longer prints {anchor!r}"
 
@@ -231,13 +227,11 @@ idqp = {
     "exchangeIncludesRST": False,
     # Inferred rather than stated - see notes and idqp_rules.md section 13.
     "outStateWorksHomeStationsOnly": True,
-    # RECONSTRUCTED - the sponsor's printed date block contains four errors. The
-    # formula ("second full weekend of March" -> 14-15 March 2026), the stated
-    # "12 Hours" per day, and the local anchors under EDT (DST began 8 March)
-    # all agree on these four instants, as does the Challenge calendar.
+    # Three of the four instants are printed. The Saturday start is "xxxxZ", and
+    # comes from "ON THE AIR 12 Hours" before the printed 03:59Z.
     "schedule": [
-        {"start": "2026-03-14T16:00:00Z", "end": "2026-03-15T04:00:00Z"},
-        {"start": "2026-03-15T14:00:00Z", "end": "2026-03-16T02:00:00Z"},
+        {"start": "2027-03-13T16:00:00Z", "end": "2027-03-14T04:00:00Z"},
+        {"start": "2027-03-14T14:00:00Z", "end": "2027-03-15T02:00:00Z"},
     ],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
@@ -246,25 +240,16 @@ idqp = {
     },
     "notes": (
         "verified: partial - rules from the Idaho QSO Party's own pages, "
-        "https://idahoqsoparty.org/rules.htm and its 'MAP & LIST of the 44 Idaho Counties', both "
-        "read verbatim 2026-07-26. Sponsor contact idahoqso@gmail.com; logs to "
+        "https://idahoqsoparty.org/rules.htm and its 'MAP & LIST of the 44 Idaho Counties', the "
+        "rules read 2026-12-30 with their March 2027 dates. The scoring is the 2026 party's, "
+        "unchanged. Sponsor contact idahoqso@gmail.com; logs to "
         "https://idqp.contesting.com/idqpsubmitlog.php, Cabrillo required. Known as THE SPUD RUN. "
         "Idaho is also one of the seven states of the 7th Call Area QSO Party, so this county list "
         "is reusable when 7QP is built. "
-        "THE DATES ARE RECONSTRUCTED, NOT COPIED, AND THAT IS THE MAIN THING TO KNOW ABOUT THIS "
-        "PARTY. The sponsor's date block contains four errors in eleven lines: it calls 13 March "
-        "2026 a Saturday (it is a Friday), prints a literal 'xxxxZ' PLACEHOLDER where the Saturday "
-        "start time should be, dates the Saturday end '14/March/2025' with the wrong year, and "
-        "labels 1400Z on '14/March/2026' as the SUNDAY start when the 14th is a Saturday. The "
-        "windows shipped here - 1600Z to 0400Z Saturday 14 March and 1400Z to 0200Z Sunday 15 "
-        "March 2026, twelve hours each - are derived from the three things that do agree: the "
-        "formula 'always the second full weekend of March', the 'ON THE AIR 12 Hours' printed "
-        "under each day, and the local-time anchors read under EDT. That last point is the one the "
-        "sponsor itself flags - 'LOOK OUT! check your computer time, Daylight time kicked in' - "
-        "because US daylight time began 8 March 2026, the weekend before; under EST every anchor "
-        "would be an hour out. The State QSO Party Challenge calendar independently prints the "
-        "same four instants. The generator asserts the sponsor's errors are still present, so that "
-        "a corrected page is noticed rather than silently absorbed. "
+        "THE SATURDAY START IS WORKED OUT, NOT PRINTED. The sponsor's date block has a literal "
+        "'xxxxZ' where it should be. The other three times are printed: Saturday ends at 03:59Z on "
+        "14 March 2027, Sunday runs from 1400Z to 01:59Z. 'ON THE AIR 12 Hours' under each day "
+        "puts the Saturday start at 1600Z. "
         "THE EXCHANGE CARRIES NO SIGNAL REPORT - 'the RST is no longer part of the contest ... you "
         "are not scored on RST reports' - the fourth party after MDC, MNQP and NCQP to drop it. "
         "Idaho stations send a county code and nothing else; W/VE stations send a state or "
@@ -304,9 +289,10 @@ idqp = {
         "four Ca counties CAM Camas, CAN Canyon, CAR Caribou and CAS Cassia; CLA Clark against CLE "
         "Clearwater; and the four L counties LAT Latah, LEM Lemhi, LEW Lewis and LIN Lincoln. IDA "
         "is Idaho COUNTY, distinct from the ID state token, which is never sent. "
-        "OPEN QUESTIONS (why this is partial): (1) THE DATES, per the reconstruction above. Three "
-        "independent derivations and an outside calendar agree, but the sponsor's own block "
-        "contradicts itself, so one email to idahoqso@gmail.com would settle it. (2) Whether "
+        "OPEN QUESTIONS (why this is partial): (1) THE SATURDAY START. US "
+        "daylight time begins on Sunday 14 March 2027, so the page's Saturday local times, noon to "
+        "11:59 pm Eastern, are 1700Z to 0459Z, an hour later than its own printed 03:59Z. The Z "
+        "time is used here. One email to idahoqso@gmail.com would settle it. (2) Whether "
         "stations outside Idaho may work only Idaho stations. The objective and the multiplier "
         "rules both point that way but no sentence forbids other contacts outright, unlike MNQP "
         "and NCQP; the restriction ships ON, as for six other parties, so a stray non-Idaho "
@@ -329,6 +315,6 @@ print(f"  B cluster: 10 counties, and BON is not a code (Bonner BNR, Bonneville 
 print(f"  points: phone 1, CW/digital 2; multipliers ONCE PER MODE both sides")
 print(f"  exchange carries NO signal report; DX sends a prefix, uncapped")
 print(f"  bands: {len(BANDS)} - 160 m through 10 m, stated twice")
-print(f"  schedule: RECONSTRUCTED from formula + 12 h durations + EDT anchors")
-print(f"    2 windows, 12 h + 12 h = 24 h (the printed block has FOUR date errors)")
+print(f"  schedule: three printed instants; the Saturday start is 12 h before its printed end")
+print(f"    2 windows, 12 h + 12 h = 24 h 13-15 March 2027")
 print(f"  NOT shipped: QRP 5-point rule, tiered dormant-county bonus")
