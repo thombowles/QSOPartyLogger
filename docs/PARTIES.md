@@ -161,8 +161,9 @@ Entries are in contest-date order.
   the same table Vermont prints, and **is applied in full**. "FT8/FT4 QSO's are
   not accepted": since 2026-12-02 the app bars both by name (`excludedModes`),
   so they are not offered, a row in either scores nothing, and the Cabrillo file
-  leaves it out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified:
-  partial`, for two bonus rules that over-credit a narrow case.
+  leaves it out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). The 500 per
+  activated county leaves out the home county set in Settings, and `W9FK` pays
+  below 50 MHz only (both since 2026-12-31). `verified: partial`.
 - **Virginia QSO Party** (Mar 20–21, 2027) — 26 hours, and **the first bundled
   party whose entities are not all counties**: 95 counties *and* 38 independent
   cities, 133 in all. **Four names appear twice** — Fairfax, Franklin, Richmond

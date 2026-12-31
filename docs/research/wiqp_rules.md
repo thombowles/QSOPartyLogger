@@ -302,7 +302,8 @@ Traps worth spot-checking — Wisconsin's clusters are dense:
    `categoryFactorExact` beside it, since it is persisted to the iCloud archive
    and this was a stored-history migration as well as a schema change. Both VTQP
    and WIQP gained the field, each in its own commit (Article 9).
-2. **`activatedCountyCount` cannot exclude the home county.** §7. WIQP pays 500
+2. **`activatedCountyCount` cannot exclude the home county.** *(Closed 2026-12-31,
+   `excludesHomeCounty`.)* §7. WIQP pays 500
    "for each county that you operate from **outside your home county**"; the
    engine counts every county with ≥12 QSOs. Over-credits a Wisconsin
    mobile/portable who also works 12+ from home. Sketch: an optional

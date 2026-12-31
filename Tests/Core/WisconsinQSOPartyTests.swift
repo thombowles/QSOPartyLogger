@@ -209,7 +209,7 @@ final class WisconsinQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.workedValues(.state), ["MD"], "one multiplier, not two")
     }
 
-    // MARK: The two bonuses, and where each over-credits
+    // MARK: The two bonuses
 
     /// "Add 500 bonus points for each county that you operate from… A minimum of
     /// 12 QSO's per county is required."
@@ -223,25 +223,25 @@ final class WisconsinQSOPartyTests: XCTestCase {
                        "twelve qualifies, eleven does not")
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** The sponsor pays 500 only for counties
-    /// "outside your home county"; the engine counts every county with ≥12 QSOs,
-    /// including home. In-state mobiles and portables only.
-    func testKnownGapTheHomeCountyIsCreditedWhenItShouldNotBe() throws {
+    /// "Add 500 bonus points for each county that you operate from **outside
+    /// your home county**" — the county in the station's own settings.
+    func testTheHomeCountyEarnsNoActivationBonus() {
         func rows(_ county: String, _ n: Int) -> [QSO] {
             (0..<n).map { i in qso(call: "W\(county)\(i)", my: county, their: "TX") }
         }
-        var log = inLog(rows("MIL", 12), station: .mobile)
+        var log = inLog(rows("MIL", 12) + rows("DAN", 12), station: .mobile)
         log.myLocation = .inState(counties: ["MIL"])
-        XCTAssertEqual(ScoreEngine.score(log: log, party: wiqp).bonusPoints, 500,
-                       "current behaviour — the sponsor pays 0 for the home county")
-        XCTAssertTrue(try XCTUnwrap(wiqp.notes).contains("KNOWN LIMITATION 2"))
+        for (home, bonus) in [("Milwaukee", 500), ("MIL", 500), ("Waukesha", 1000), ("", 1000)] {
+            log.station.county = home
+            XCTAssertEqual(ScoreEngine.score(log: log, party: wiqp).bonusPoints, bonus, home)
+        }
     }
 
     /// "Add 100 points for each time you work W9FK on each band and mode below
     /// 50MHz" — the `perBandMode` scope's second user, after SCQP.
     func testW9FKPaysOneHundredPerBandAndMode() {
         XCTAssertEqual(wiqp.bonuses.last,
-                       .workStation(call: "W9FK", points: 100, scope: .perBandMode))
+                       .workStation(call: "W9FK", points: 100, scope: .perHFBandMode))
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W9FK", band: .m40, mode: .cw, their: "MIL"),
             qso(call: "W9FK", band: .m40, mode: .phone, their: "MIL"),
@@ -250,14 +250,14 @@ final class WisconsinQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.bonusPoints, 300, "three band/mode slots")
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** The sponsor caps the W9FK bonus *below
-    /// 50 MHz*; the engine counts 6 m and up too.
-    func testKnownGapTheW9FKBonusIsNotBandLimited() throws {
+    /// "…on each band and mode **below 50Mhz**": 6 m and up pay nothing extra.
+    func testW9FKPaysNothingFromSixMetersUp() {
         let s = ScoreEngine.score(log: outLog([
+            qso(call: "W9FK", band: .m10, mode: .phone, their: "MIL"),
             qso(call: "W9FK", band: .m6, mode: .phone, their: "MIL"),
+            qso(call: "W9FK", band: .m2, mode: .cw, their: "MIL"),
         ]), party: wiqp)
-        XCTAssertEqual(s.bonusPoints, 100, "current behaviour — the sponsor pays 0 above 50 MHz")
-        XCTAssertTrue(try XCTUnwrap(wiqp.notes).contains("KNOWN LIMITATION 2"))
+        XCTAssertEqual(s.bonusPoints, 100)
     }
 
     /// The POWER LEVEL table, verbatim: *"QRP — less than 5 watts — Power Mult =
@@ -470,15 +470,11 @@ final class WisconsinQSOPartyTests: XCTestCase {
                        "KSQP and TQP each have a shorter single session")
     }
 
-    /// Two, since 2026-07-28: the power multiplier was the third and is now
-    /// applied. Both survivors are bonus rules that over-credit a narrow case.
-    func testNotesRecordBothRemainingLimitations() throws {
+    func testNotesRecordWhatWasReadAndNoLimitation() throws {
         let notes = try XCTUnwrap(wiqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        for n in 1...2 {
-            XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n)")
-        }
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 3"), "the power multiplier ships now")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the last two closed 2026-12-31")
+        XCTAssertEqual(wiqp.caveats, [])
         XCTAssertFalse(notes.contains("MULTIPLY THE FINAL SCORE YOURSELF"),
                        "the operator no longer does the power arithmetic by hand")
         XCTAssertTrue(notes.contains("READING THE SPONSOR'S CABRILLO GUIDE CHANGED A FIELD"))

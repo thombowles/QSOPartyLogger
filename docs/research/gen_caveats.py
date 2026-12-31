@@ -282,13 +282,7 @@ KINDS = {
     "warun": [],
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
     # so the score is no longer a floor. Only the two bonus rules remain.
-    "wiqp": [
-        (0, "scoreAffecting", "The 500-point county bonus includes your home county. Subtract it."),
-        (1, "scoreAffecting", "The W9FK bonus is added above 50 MHz, where it doesn't count. Subtract it."),
-        # Item 2 is the OPEN QUESTIONS recap of items 0 and 1. Its one extra
-        # sentence, that 33 cm and 23 cm could not be logged, went 2026-12-02
-        # when the two bands joined this party's list.
-    ],
+    "wiqp": [],
 }
 
 VALID_KINDS = {"exportBlocking", "scoreAffecting", "ruleInference", "provenance", "cosmetic"}

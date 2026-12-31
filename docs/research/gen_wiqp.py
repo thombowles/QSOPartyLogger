@@ -228,11 +228,10 @@ wiqp = {
     "bonuses": [
         # "Add 500 bonus points for each county that you operate from outside
         # your home county. A minimum of 12 QSO's per county is required."
-        # NOTE the engine cannot exclude the home county; see notes.
-        {"type": "activatedCountyCount", "minQSOs": 12, "points": 500},
+        {"type": "activatedCountyCount", "minQSOs": 12, "points": 500, "excludesHomeCounty": True},
         # "Add 100 points for each time you work W9FK on each band and mode below
-        # 50Mhz." NOTE the engine cannot apply the below-50-MHz limit; see notes.
-        {"type": "workStation", "call": "W9FK", "points": 100, "scope": "perBandMode"},
+        # 50Mhz."
+        {"type": "workStation", "call": "W9FK", "points": 100, "scope": "perHFBandMode"},
     ],
     # The rules say "Country", which reads like a prefix - but the sponsor's own
     # Cabrillo example logs DL6QK as "DX". The token is what the robot sees, and
@@ -326,14 +325,11 @@ wiqp = {
         "List or the Cabrillo guide, which contain no rounding language at all - so this app "
         "rounds DOWN, once, on the whole points x multipliers product, the direction that cannot "
         "overstate a claimed score. That is an inference; Vermont at least has its own idiom for "
-        "it, rounding its grid-square multiplier count down. KNOWN LIMITATION 1 - the 500-point "
-        "county bonus is credited for EVERY county with 12 or more QSOs, including your home "
-        "county, while the sponsor pays it only 'for each county that you operate from OUTSIDE "
-        "your home county'. A Wisconsin mobile or portable who also makes 12+ QSOs from home is "
-        "over-credited 500; subtract it. IN-STATE MOBILES AND PORTABLES ONLY. KNOWN LIMITATION 2 "
-        "- the W9FK bonus is credited on every band and mode, while the sponsor pays it only "
-        "BELOW 50 MHz. Working W9FK on 6 m, 2 m, 1.25 m, 70 cm, 33 cm or 23 cm over-credits 100 "
-        "points per slot; subtract those. Cabrillo CONTEST value WI-QSO-PARTY, printed by the sponsor in "
+        "it, rounding its grid-square multiplier count down. THE 500-POINT COUNTY BONUS LEAVES "
+        "OUT YOUR HOME COUNTY, the one in the station's settings: 'for each county that you "
+        "operate from outside your home county'. THE W9FK BONUS IS PAID BELOW 50 MHz ONLY, so "
+        "a contact on 6 m or higher adds nothing extra. Cabrillo CONTEST value WI-QSO-PARTY, "
+        "printed by the sponsor in "
         "its own Cabrillo guide, so this does not rest on the WA7BNM registry. Counties are 72 "
         "with uniform 3-letter codes and several dense clusters: THREE Mar- counties of which "
         "only Marathon is MAR (Marinette is MRN, Marquette MRQ); THREE Gr- counties (Grant GRA, "
@@ -341,9 +337,8 @@ wiqp = {
         "(Walworth WAL, Washington WAS, Washburn WSB, Waukesha WAU, Waupaca WAP, Waushara WSR), "
         "where neither Washburn nor Waushara takes the naive form. Multi-word names are printed "
         "without punctuation: Fond du Lac FON, La Crosse LAC, St Croix STC (no period, as in "
-        "Minnesota's St Louis). OPEN QUESTIONS (why this is partial): (1) and (2) - the two "
-        "bonus rules above, each of which over-credits a narrow case. Neither is a rule in "
-        "doubt; both are missing app features."
+        "Minnesota's St Louis). It stays partial because the bands come from the suggested "
+        "frequencies, since the rules print no list."
     ),
 }
 
