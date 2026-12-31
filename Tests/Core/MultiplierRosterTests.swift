@@ -44,7 +44,7 @@ final class MultiplierRosterTests: XCTestCase {
         XCTAssertTrue(tokens(naqp, .state).contains("DC"))
         XCTAssertTrue(tokens(naqp, .state).contains("TX"), "no home state is excluded")
         XCTAssertEqual(tokens(naqp, .province).count, 13)
-        XCTAssertEqual(tokens(naqp, .county).count, 46)
+        XCTAssertEqual(tokens(naqp, .county).count, 47, "the Dominican Republic among them, told by its callsign")
     }
 
     /// CQP aliases DC to MD — a received DC credits the Maryland multiplier,

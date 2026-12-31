@@ -105,7 +105,9 @@ final class NorthAmericanQSOPartySSBTests: XCTestCase {
         XCTAssertEqual(naqp.outStateWorksHomeStationsOnly, cw.outStateWorksHomeStationsOnly)
         XCTAssertEqual(naqp.caveats.map(\.kind), cw.caveats.map(\.kind))
         XCTAssertNil(naqp.hubSpots)
-        XCTAssertFalse(naqp.isPartiallyVerified)
+        XCTAssertTrue(naqp.isPartiallyVerified)
+        XCTAssertEqual(naqp.operatingTime, cw.operatingTime)
+        XCTAssertEqual(naqp.callsignCounties, cw.callsignCounties)
     }
 
     /// The floor's own spot checks, so this file stands alone if the CW
@@ -118,7 +120,7 @@ final class NorthAmericanQSOPartySSBTests: XCTestCase {
         XCTAssertEqual(naqp.county(for: "KP4")?.name, "Puerto Rico")
         XCTAssertEqual(naqp.county(for: "CY0")?.name, "Sable I.")
         XCTAssertEqual(naqp.county(for: "VP2V")?.name, "British Virgin Is.")
-        XCTAssertNil(naqp.county(for: "HI"), "the Dominican shadow — see the caveat")
+        XCTAssertNil(naqp.county(for: "HI"), "HI alone is Hawaii")
         XCTAssertNil(naqp.county(for: "CO"), "Cuba is CM; CO stays Colorado")
     }
 

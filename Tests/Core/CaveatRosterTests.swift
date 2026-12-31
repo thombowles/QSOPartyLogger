@@ -46,7 +46,7 @@ final class CaveatRosterTests: XCTestCase {
     /// multipliers and a grid exchange this app does not have.
     private static let badges: Set<String> = [
         "in7qpne",
-        "naqpcw", "naqprtty", "naqpssb",
+
         "paqp",
     ]
 
@@ -141,7 +141,7 @@ final class CaveatRosterTests: XCTestCase {
         let verifiedWithCaveats = parties
             .filter { !$0.isPartiallyVerified && !$0.caveats.isEmpty }
             .map(\.id)
-        XCTAssertEqual(verifiedWithCaveats, ["cwt", "mst", "sst", "ksqp", "naqpcw", "naqpssb"])
+        XCTAssertEqual(verifiedWithCaveats, ["cwt", "mst", "sst", "ksqp"])
 
         let warun = parties.first { $0.id == "warun" }
         XCTAssertFalse(warun?.isPartiallyVerified ?? true)

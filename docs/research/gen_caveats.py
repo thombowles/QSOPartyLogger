@@ -113,21 +113,19 @@ KINDS = {
     # notes and caveats from the same constants — these entries must match it
     # exactly, so running either generator leaves the files identical.
     "naqpcw": [
-        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
+        (0, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
         (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     "naqpssb": [
-        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
+        (0, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
         (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
         (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     "naqprtty": [
-        (0, "scoreAffecting", "The Dominican Republic (HI) counts as Hawaii. Working both on one band shows one multiplier too few."),
-        (1, "scoreAffecting", "If you log a station again to fix its location, both contacts count. Edit the first one instead."),
-        (2, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
-        (3, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
-        (4, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
+        (0, "ruleInference", "Single operators: contacts past your 10th operating hour are left out of the score. The rules set the limit but not what happens beyond it."),
+        (1, "cosmetic", "Entrants outside North America: contacts with other non-NA stations are credited here but removed by the sponsor. No effect on NA entrants."),
+        (2, "cosmetic", "Log United Nations HQ as 4U1 - the checklist's '4U1/u' cannot be typed because '/' separates county lines."),
     ],
     # The third scoreAffecting item — in-state rovers short the counties they
     # made 50 contacts from — left 2026-08-04 when `activatedCountyMultiplier`

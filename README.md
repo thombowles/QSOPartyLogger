@@ -73,9 +73,9 @@ separate runnings of that length.
 
 | Party | Dates | Window | Multipliers |
 | --- | --- | --- | --- |
-| North American QSO Party, CW | Jan 9 + Aug 7, 2027 | 12 h each | 46 NA entities |
-| North American QSO Party, SSB | Jan 16 + Aug 21, 2027 | 12 h each | 46 NA entities |
-| North American QSO Party, RTTY | Feb 27 + Jul 17, 2027 | 12 h each | 46 NA entities |
+| North American QSO Party, CW | Jan 9 + Aug 7, 2027 | 12 h each | 47 NA entities |
+| North American QSO Party, SSB | Jan 16 + Aug 21, 2027 | 12 h each | 47 NA entities |
+| North American QSO Party, RTTY | Feb 27 + Jul 17, 2027 | 12 h each | 47 NA entities |
 | Vermont QSO Party | Feb 6, 2027 | 48 h | 14 counties |
 | Minnesota QSO Party | Feb 6, 2027 | 10 h | 87 counties |
 | British Columbia QSO Party | Feb 6, 2027 | 20 h | 43 districts |
@@ -1431,7 +1431,7 @@ count beside it always agree.
 ### Operating time
 
 Where a contest limits how long you may operate (the RTTY Roundup's 24 hours, CQ
-WPX RTTY's 30, NAQP RTTY's 10, Sweepstakes, the 10 Meter Contest and Field Day's
+WPX RTTY's 30, the NAQPs' 10, Sweepstakes, the 10 Meter Contest and Field Day's
 24-hour class), the score card adds the hours you have **used** and have
 **left**, counted from your first contact. The Roundup also shows its **breaks**,
 since only two count.
@@ -1490,7 +1490,7 @@ any single kind, or the Advisor entirely; **⇧⌘A** collapses it.
 
 Every class the party counts is drawn whole — worked *and* still needed — so the
 sidebar answers "what am I missing", not just "what have I done". NAQP shows all
-50 states plus DC, the 13 provinces and the sponsor's 46 NA entities from the
+50 states plus DC, the 13 provinces and the sponsor's 47 NA entities from the
 first contact of the weekend.
 
 Where a party counts a multiplier more than once, each chip carries a strip of
@@ -3283,7 +3283,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5869 unit tests**, none of which need hardware, a network or a microphone —
+**5871 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

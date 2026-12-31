@@ -67,8 +67,8 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         XCTAssertEqual(naqp.county(for: "XF4")?.name, "Revillagigedo")
         XCTAssertEqual(naqp.county(for: "VP2E")?.name, "Anguilla")
 
-        XCTAssertNil(naqp.county(for: "HI"),
-                     "the Dominican Republic is shadowed by Hawaii — the caveat, pinned below")
+        XCTAssertNil(naqp.county(for: "HI"), "HI alone is Hawaii")
+        XCTAssertEqual(naqp.callsignCounties.map(\.name), ["Dominican Republic"], "and the 47th, by its callsign")
         XCTAssertNil(naqp.county(for: "CO"),
                      "the sponsor's Cuba token is CM; CO stays Colorado")
         XCTAssertNil(naqp.county(for: "DL"), "non-NA countries are DX, never tokens")
@@ -90,8 +90,7 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         XCTAssertNil(naqp.scoreMultipliers, "QRP/Low are categories, not factors")
         XCTAssertNil(naqp.hubSpots, "qsopartyhub serves state parties")
         XCTAssertTrue(naqp.combines.isEmpty)
-        XCTAssertFalse(naqp.isPartiallyVerified,
-                       "fully verified from the sponsor's current document")
+        XCTAssertTrue(naqp.isPartiallyVerified, "what happens past the tenth hour is a reading")
         XCTAssertFalse(naqp.outStateWorksHomeStationsOnly, "everyone works everyone")
 
         // No home-state machinery: nothing is excluded (your own state
@@ -218,19 +217,18 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         XCTAssertEqual(s.total, 0, "points with no multiplier score nothing yet")
     }
 
-    /// **The caveat, pinned.** A received HI is credited as the state Hawaii
-    /// — the Dominican Republic cannot be a distinct multiplier here, so
-    /// working both on one band scores one multiplier where the sponsor
-    /// counts two. Deliberate; scoreAffecting caveat in the definition.
-    func testKnownGapHIIsHawaiiNeverTheDominicanRepublic() {
+    /// The sponsor's checklist prints HI twice, for Hawaii and for the
+    /// Dominican Republic. The callsign says which one sent it.
+    func testHIIsHawaiiOrTheDominicanRepublicByTheCallsign() {
         let s = ScoreEngine.score(log: log([
             qso(call: "KH6LC", their: "HI"),
             qso(call: "HI3T", their: "HI"),
+            qso(call: "HI8A", their: "HI"),
         ]), party: naqp)
-        XCTAssertEqual(s.validQSOs, 2, "the second HI row is a different call, not a dupe")
+        XCTAssertEqual(s.validQSOs, 3)
         XCTAssertEqual(s.workedValues(.state), ["HI"])
-        XCTAssertTrue(s.workedValues(.county).isEmpty)
-        XCTAssertEqual(s.multiplierCount, 1, "the sponsor counts 2 — see the caveat")
+        XCTAssertEqual(s.workedValues(.county), ["HI"])
+        XCTAssertEqual(s.multiplierCount, 2)
     }
 
     // MARK: Modes and dupes
@@ -259,6 +257,17 @@ final class NorthAmericanQSOPartyCWTests: XCTestCase {
         ]), party: naqp)
         XCTAssertEqual(s.validQSOs, 2)
         XCTAssertEqual(s.dupeCount, 1)
+    }
+
+    /// "Stations may be worked once per band", whatever location was copied.
+    func testAStationLoggedAgainWithAnotherLocationIsADupe() {
+        let s = ScoreEngine.score(log: log([qso(call: "N2CU", their: "NY"), qso(call: "N2CU", their: "NJ")]), party: naqp)
+        XCTAssertEqual([s.validQSOs, s.dupeCount, s.multiplierCount], [1, 1, 1])
+    }
+
+    /// Rule 5: a single operator "May operate up to 10 out of the 12 hours".
+    func testASingleOperatorHasTenOfTheTwelveHours() {
+        XCTAssertEqual(naqp.operatingTime, OperatingTimeRule(maxMinutes: 600, minOffMinutes: 30, appliesTo: ["operator": "SINGLE-OP"]))
     }
 
     // MARK: The name exchange, end to end

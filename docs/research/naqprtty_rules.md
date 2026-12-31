@@ -86,7 +86,7 @@ March 5 and 0600 UTC July 23.
 
 ## 13. County list
 
-The CW party's 46 entities, from the same run of `gen_naqp.py`.
+The CW party's 47 entities, from the same run of `gen_naqp.py`.
 
 ## 14. Engine shapes to watch
 

@@ -57,8 +57,8 @@ Formula cross-check: 2026-01-10 is the second full weekend of January
 (Jan 1 was a Thursday, so Jan 3 opens the first full weekend), and 2026-08-01
 is a Saturday opening August's first full weekend. Printed dates and formulas
 agree; no Article 19 conflict. Single ops may operate at most 10 of the 12
-hours (30-minute minimum off-times); the app does not track off-time — see
-§14.
+hours (30-minute minimum off-times); the app has counted them
+since 2026-12-31 (`operatingTime`), as in NAQP RTTY.
 
 ## 3. Exchange
 
@@ -136,8 +136,7 @@ Rule 11, quoted in full:
   Texas station logs TX stations and Texas is a multiplier. The party file
   must therefore override nothing into `excludedStateTokens` beyond the
   default (the pseudo-state `NA` never collides with a real token).
-- **Maximum per band:** 51 states + 13 provinces + 46 shipped countries = 110
-  (111 for the sponsor, who can distinguish the Dominican Republic — §13).
+- **Maximum per band:** 51 states + 13 provinces + 47 countries = 111.
 
 ## 7. Bonus stations and bonus points
 
@@ -214,15 +213,12 @@ generated, never hand-typed (Article 2).
 
 Three tokens need a note:
 
-- **HI (Dominican Republic) is omitted from the shipped list — 46 entities
-  ship, not 47.** The sponsor's own checklist prints HI twice: in the state
-  rows ("CA HI") and in the country rows (Dominican Republic, ARRL list line
-  "HI# Dominican Republic NA"). One token cannot be two multipliers in this
-  engine; the state table wins, so a received `HI` is always credited as
-  Hawaii. Working *both* KH6 and an HI3 on one band earns 2 multipliers from
-  the sponsor and 1 here — the score is a floor by at most one per band. The
-  sponsor's checkers resolve the token by callsign; this app cannot
-  (`caveats`: scoreAffecting, the Salmon Run's shadowing precedent).
+- **HI (Dominican Republic) is told from Hawaii by the callsign.** The sponsor's
+  own checklist prints HI twice: in the state rows ("CA HI") and in the country
+  rows (Dominican Republic, ARRL list line "HI# Dominican Republic NA"). 46 names
+  ship by their code and the 47th in `callsignCounties`: a received `HI` from a
+  Dominican callsign is the country, and from any other call Hawaii. Until
+  2026-12-31 every `HI` was Hawaii.
 - **4U1/u ships as `4U1`** (United Nations HQ, ARRL list "4U_UN"). The
   checklist's literal token contains "/", which the exchange field reserves
   for county-line separators, so it cannot be typed. The prefix root `4U1` is
@@ -278,8 +274,7 @@ CY9 → St. Paul I., CY0 → Sable I.
    modelling artifact. Logs written that way still export the right header —
    `entrantToken(party:)` reads the stored county as the location it always
    was, and setup migrates it into the field on open.
-5. **Not modeled, deliberately:** the SO 10-of-12-hour / 30-minute off-time
-   accounting (no bundled party models operating-time caps); M2's 10-minute
+5. **Not modeled, deliberately:** M2's 10-minute
    band timer (rule 5C(vi)) and its QSO invalidation; the rule 12 penalty
    arithmetic for busted calls (sponsor-side log checking); non-NA ↔ non-NA
    invalidity (a non-NA entrant logging another non-NA station would be

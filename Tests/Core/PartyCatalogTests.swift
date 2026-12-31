@@ -90,9 +90,9 @@ final class PartyCatalogTests: XCTestCase {
             // WRT: the page names no dupe rule (read as once per band) and
             // does not say whether a VE station's "State" is its province.
             "wrt",
-            // NAQP RTTY: the rules set a single operator's 10 hours but not
+            // The NAQPs: the rules set a single operator's 10 hours but not
             // what happens to contacts past them.
-            "naqprtty",
+            "naqpcw", "naqprtty", "naqpssb",
         ]
         for party in PartyCatalog.loadBundled() {
             XCTAssertEqual(

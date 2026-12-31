@@ -94,6 +94,8 @@ final class NorthAmericanQSOPartyRTTYTests: XCTestCase {
         XCTAssertEqual(naqp.maxSimultaneousCounties, cw.maxSimultaneousCounties)
         XCTAssertEqual(naqp.points, cw.points)
         XCTAssertEqual(naqp.dupeScope, cw.dupeScope)
+        XCTAssertEqual(naqp.operatingTime, cw.operatingTime)
+        XCTAssertEqual(naqp.callsignCounties, cw.callsignCounties)
         XCTAssertEqual(naqp.exchangeIncludesRST, cw.exchangeIncludesRST)
         XCTAssertEqual(naqp.exchangeIncludesSerial, cw.exchangeIncludesSerial)
         XCTAssertEqual(naqp.exchangeIncludesName, cw.exchangeIncludesName)
@@ -107,7 +109,7 @@ final class NorthAmericanQSOPartyRTTYTests: XCTestCase {
                               ("KP4", "Puerto Rico"), ("CY0", "Sable I."), ("VP2V", "British Virgin Is.")] {
             XCTAssertEqual(naqp.county(for: token)?.name, name)
         }
-        XCTAssertNil(naqp.county(for: "HI"), "HI is Hawaii — see the caveat")
+        XCTAssertNil(naqp.county(for: "HI"), "HI alone is Hawaii")
     }
 
     // MARK: Scoring
@@ -133,10 +135,10 @@ final class NorthAmericanQSOPartyRTTYTests: XCTestCase {
         XCTAssertEqual(s.dupeCount, 1)
     }
 
-    /// KNOWN LIMITATION 2, pinned.
-    func testKnownGapOneStationLoggedWithTwoLocationsCountsTwice() {
+    /// "Stations may be worked once per band", whatever location was copied.
+    func testAStationLoggedAgainWithAnotherLocationIsADupe() {
         let s = score([qso(their: "NY"), qso(their: "NJ")])
-        XCTAssertEqual(s.validQSOs, 2, "once per band would count one")
+        XCTAssertEqual([s.validQSOs, s.dupeCount, s.multiplierCount], [1, 1, 1])
     }
 
     // MARK: Ten of the twelve hours
@@ -198,16 +200,15 @@ final class NorthAmericanQSOPartyRTTYTests: XCTestCase {
         XCTAssertNil(calendar.contest(named: naqp.name))
     }
 
-    func testCaveatsAreTheFiveMarkedItems() {
+    func testCaveatsAreTheThreeMarkedItems() {
         XCTAssertEqual(naqp.caveats.map(\.kind),
-                       [.scoreAffecting, .scoreAffecting, .ruleInference, .cosmetic, .cosmetic])
+                       [.ruleInference, .cosmetic, .cosmetic])
         for caveat in naqp.caveats {
             XCTAssertTrue(naqp.notes?.contains(caveat.detail ?? "missing") ?? false)
         }
         // Each summary has its own item's words. Until 2026-12-30 the notes named the
         // marker in passing, which counted as an item and shifted every detail by one.
-        XCTAssertTrue(naqp.caveats[0].detail?.hasPrefix("A DOMINICAN REPUBLIC CONTACT") ?? false)
-        XCTAssertTrue(naqp.caveats[2].detail?.hasPrefix("CONTACTS PAST A SINGLE OPERATOR'S TENTH HOUR") ?? false)
-        XCTAssertTrue(naqp.caveats[4].detail?.hasPrefix("THE CHECKLIST TOKEN") ?? false)
+        XCTAssertTrue(naqp.caveats[0].detail?.hasPrefix("CONTACTS PAST A SINGLE OPERATOR'S TENTH HOUR") ?? false)
+        XCTAssertTrue(naqp.caveats[2].detail?.hasPrefix("THE CHECKLIST TOKEN") ?? false)
     }
 }
