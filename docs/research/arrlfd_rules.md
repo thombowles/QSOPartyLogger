@@ -182,7 +182,7 @@ No bonus stations. **Bonus points**, rule 7.3:
 > summary sheet and any proof required accompanies the entry or is received via
 > email or normal mail delivery."
 
-Eighteen numbered bonuses; 7.3.13 is two claims, so nineteen in `arrlfd.json`.
+Eighteen numbered bonuses; 7.3.13 is three claims, so twenty in `arrlfd.json`.
 
 | Rule | Bonus (ARRL's heading) | Points | Count / cap | Classes ("Available to …") | id |
 | --- | --- | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Eighteen numbered bonuses; 7.3.13 is two claims, so nineteen in `arrlfd.json`.
 | 7.3.10 | Educational activity bonus | 100 | "One (1) 100-point bonus" | "Classes A & F entries and available clubs or groups operating from a club station in class D and E with 3 or more participants" | `educationalActivity` |
 | 7.3.11 | Site Visitation by an elected governmental official | 100 | — | "all Classes" | `electedOfficialVisit` |
 | 7.3.12 | Site Visitation by a representative of an agency | 100 | — | "all Classes" | `agencyVisit` |
-| 7.3.13.1 | GOTA Bonus — each GOTA contact | 5 | each; "There is no limit to the number of contacts a single GOTA operator can make." | "Class A and F stations operating a GOTA station" | `gotaContacts` |
+| 7.3.13.1 | GOTA Bonus — each GOTA contact | 5 | each; "There is no limit to the number of contacts a single GOTA operator can make." | "Class A and F stations operating a GOTA station" | `gotaContacts` (phone), `gotaContactsCWDigital` |
 | 7.3.13.2 | GOTA Bonus — GOTA Coach | 100 | "a single 100-point bonus" | as above | `gotaCoach` |
 | 7.3.14 | Web submission | 50 | — | "all Classes" | `webSubmission` |
 | 7.3.15 | Field Day Youth Participation | 20 | each, "(up to a maximum of 100 points)"; Class B "(maximum of 40 points.)" | "any Class A, C, D, E, or F group"; Class B per 7.3.15.2 | `youthParticipation` |
@@ -207,7 +207,7 @@ Eighteen numbered bonuses; 7.3.13 is two claims, so nineteen in `arrlfd.json`.
 | 7.3.18 | Field Day Site Responsibilities Bonus | 50 | — | "Class B, C, D, E, or F entries" | `siteResponsibilities` |
 
 Checks the generator makes: eighteen numbered rules in order; fifteen flat
-bonuses summing to 1,400; the four counted ones (100 × 20, 10 × 10, 5 × no
+bonuses summing to 1,400; the counted ones (100 × 20, 10 × 10, 5 × no
 limit, 20 × 5); eighteen checkboxes on the web-app form and eighteen lines on
 the summary sheet.
 
@@ -332,17 +332,19 @@ sections."
 5. **The bonuses are `scoreFactors.declaredBonuses`**, added after the factor.
    A counted bonus is `points × min(count, max)`. The schema's `max` is
    required, so the GOTA contacts carry 100,000 — more than one a second for
-   27 hours. A bonus has no class eligibility and no per-class cap (KNOWN
-   LIMITATION 3).
+   27 hours. `classes`, `maxByClass` and `heldToTransmitters` carry the
+   "Available to" column (since 2026-12-31), and `qsoPoints` the GOTA contacts'
+   own QSO points, which are multiplied where their bonus is not.
 6. **Rule 3.2** is `operatingTime` `{maxMinutes: 1440, minOffMinutes: 1620}`,
    applying only to `CATEGORY-TIME: 24-HOURS`: with a minimum off time as long
    as the whole period no gap is ever credited, so "operated" time is elapsed
    time from the first contact — "24 consecutive hours, commencing when
-   on-the-air operations begin" (OPEN QUESTION 8).
-7. **Bands are not checked by the engine** (KNOWN LIMITATION 5).
-8. **Mode groups** come from `ModeClass.classify`; DMR and C4FM fall under
-   digital (KNOWN LIMITATION 6). No raw mode is excluded — FT8 counts.
-9. **The GOTA station** is a second callsign; a log has one (KNOWN LIMITATION 4).
+   on-the-air operations begin" (OPEN QUESTION 4).
+7. **The barred bands earn nothing** (`bandCredit.contestBandsOnly`).
+8. **Mode groups** come from `ModeClass.classify`; DMR and C4FM are
+   phone. No raw mode is excluded — FT8 counts.
+9. **The GOTA station** is a second callsign; a log has one, so its
+   contacts are claimed as counts.
 10. **Default CQ** `CQ FD`: ARRL prints no CQ call; `FD` is its own
     abbreviation ("FD Form"), not a rule.
 
@@ -360,15 +362,10 @@ Numbered as in `arrlfd.json`'s notes.
 
 1. **OPEN — the 2027 rules are not published.**
 2. **LIMITATION — the Cabrillo file is the dupe sheet, not the entry.**
-3. **LIMITATION — bonuses are added as claimed; class eligibility and the
-   Class B youth cap are not enforced.**
-4. **LIMITATION — GOTA contacts are not in this log.**
-5. **LIMITATION — barred bands are scored if logged.**
-6. **LIMITATION — digital voice is filed under Digital.**
-7. **OPEN — battery classes are read as listings, not letters.**
-8. **OPEN — the 24-hour limit applies only to a log that asks for it; whether
+3. **OPEN — battery classes are read as listings, not letters.**
+4. **OPEN — the 24-hour limit applies only to a log that asks for it; whether
    it reaches home classes D and E is not stated.**
-9. **LIMITATION — no satellite band, nothing above 23 cm.**
+5. **LIMITATION — no satellite band, nothing above 23 cm.**
 
 ## 17. Call history and station memory (hints, not rules)
 

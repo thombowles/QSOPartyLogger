@@ -158,14 +158,18 @@ final class ARRLFieldDayTests: XCTestCase {
         XCTAssertEqual(Set(Band.allCases).subtracting(contest.bands), [.m60, .m30, .m17, .m12])
     }
 
-    /// KNOWN LIMITATION 5: the score does not look at a row's band. Until it
-    /// does, the notes must say that a contact on a barred band is scored.
-    func testABarredBandRowIsVoidedOrAdmitted() throws {
-        let contest = try fieldDay
-        let score = ScoreEngine.score(log: log([try row("K1AAA", .m30, "CW")]), contest: contest)
-        let voided = score.validQSOs == 0 && score.total == 0
-        let admitted = (contest.notes ?? "").contains("A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED")
-        XCTAssertNotEqual(voided, admitted, "void the row, or keep the limitation in the notes — never neither, never both")
+    /// "[No Field Day activity is permitted on the 60-, 30-, 17- or 12- Meter
+    /// HF Bands.]" Such a contact stays in the log and earns nothing.
+    func testABarredBandEarnsNothing() throws {
+        let score = ScoreEngine.score(log: log([try row("K1AAA", .m30, "CW"), try row("K1AAA", .m40, "CW")]), contest: try fieldDay)
+        XCTAssertEqual([score.validQSOs, score.qsoPoints], [1, 2])
+    }
+
+    /// "All voice contacts are equivalent."
+    func testDigitalVoiceIsPhone() throws {
+        let rows = [try row("K1AAA", .m2, "FM"), try row("K1AAA", .m2, "DMR", at: "2027-06-26T18:10:00Z"), try row("K2AAA", .m2, "C4FM")]
+        let score = ScoreEngine.score(log: log(rows), contest: try fieldDay)
+        XCTAssertEqual([score.validQSOs, score.dupeCount, score.qsoPoints], [2, 1, 2])
     }
 
     /// "7.1.1. Phone contacts count one point each. 7.1.2. CW contacts count
@@ -260,20 +264,20 @@ final class ARRLFieldDayTests: XCTestCase {
         XCTAssertEqual(contest.categories.power, ["QRP", "LOW", "HIGH"])
     }
 
-    /// Rule 7.3's eighteen numbered bonuses — nineteen claims, 7.3.13 being
-    /// five points a GOTA contact and 100 for the coach.
+    /// Rule 7.3's eighteen numbered bonuses — twenty claims, 7.3.13 being five
+    /// points a GOTA contact, counted by its mode, and 100 for the coach.
     func testEveryBonusOfRule73() throws {
         let bonuses = try XCTUnwrap(try fieldDay.scoreFactors).declaredBonuses
         XCTAssertEqual(bonuses.map(\.id), [
             "emergencyPower", "mediaPublicity", "publicLocation", "publicInformationTable",
             "messageToSectionManager", "messageHandling", "satelliteQSO", "alternatePower", "w1awBulletin",
-            "educationalActivity", "electedOfficialVisit", "agencyVisit", "gotaContacts", "gotaCoach",
+            "educationalActivity", "electedOfficialVisit", "agencyVisit", "gotaContacts", "gotaContactsCWDigital", "gotaCoach",
             "webSubmission", "youthParticipation", "socialMedia", "safetyOfficer", "siteResponsibilities",
         ])
         XCTAssertEqual(bonuses.map(\.points),
-                       [100, 100, 100, 100, 100, 10, 100, 100, 100, 100, 100, 100, 5, 100, 50, 20, 100, 100, 50])
+                       [100, 100, 100, 100, 100, 10, 100, 100, 100, 100, 100, 100, 5, 5, 100, 50, 20, 100, 100, 50])
         let counted = Dictionary(uniqueKeysWithValues: bonuses.compactMap { b in b.perCount.map { (b.id, $0.max) } })
-        XCTAssertEqual(counted.keys.sorted(), ["emergencyPower", "gotaContacts", "messageHandling", "youthParticipation"])
+        XCTAssertEqual(counted.keys.sorted(), ["emergencyPower", "gotaContacts", "gotaContactsCWDigital", "messageHandling", "youthParticipation"])
         XCTAssertEqual(counted["emergencyPower"], 20, "'up to a total of 20 transmitters (maximum 2,000 points.)'")
         XCTAssertEqual(counted["messageHandling"], 10, "'up to a maximum of 100 points (ten messages)'")
         XCTAssertEqual(counted["youthParticipation"], 5, "'A 20-point bonus (up to a maximum of 100 points)'")
@@ -284,6 +288,23 @@ final class ARRLFieldDayTests: XCTestCase {
         XCTAssertEqual(bonuses.first { $0.id == "w1awBulletin" }?.label, "W1AW Bulletin")
         XCTAssertEqual(bonuses.first { $0.id == "siteResponsibilities" }?.label, "Field Day Site Responsibilities Bonus")
         XCTAssertTrue(try XCTUnwrap(try fieldDay.scoreFactors).objectives.isEmpty)
+    }
+
+    /// "Available to …" — each bonus is held to its classes, and to what a
+    /// class of that size may claim.
+    func testEachBonusIsHeldToItsClasses() throws {
+        let bonuses = try XCTUnwrap(try fieldDay.scoreFactors).declaredBonuses
+        func most(_ cls: String) -> [String: Int] { Dictionary(uniqueKeysWithValues: bonuses.map { ($0.id, $0.most(entryClass: cls)) }) }
+        func refused(_ cls: String) -> Set<String> { Set(most(cls).filter { $0.value == 0 }.keys) }
+        let gota: Set = ["gotaContacts", "gotaContactsCWDigital", "gotaCoach"]
+        XCTAssertEqual(refused("3A"), ["siteResponsibilities"])
+        XCTAssertEqual(refused("1B"), gota.union(["educationalActivity", "safetyOfficer"]))
+        XCTAssertEqual(refused("1C"), gota.union(["publicLocation", "publicInformationTable", "satelliteQSO", "alternatePower", "educationalActivity", "safetyOfficer"]))
+        XCTAssertEqual(refused("1D"), gota.union(["emergencyPower", "publicLocation", "publicInformationTable", "satelliteQSO", "alternatePower", "safetyOfficer"]))
+        XCTAssertEqual(refused("1E"), gota.union(["publicLocation", "publicInformationTable", "satelliteQSO", "safetyOfficer"]))
+        XCTAssertEqual(refused("2F"), ["safetyOfficer"])
+        XCTAssertEqual([most("3A")["emergencyPower"], most("22A")["emergencyPower"]], [3, 20])
+        XCTAssertEqual([most("2A")["youthParticipation"], most("2B")["youthParticipation"]], [5, 2])
     }
 
     /// "The following bonus points will be added to the score, after the
@@ -306,7 +327,9 @@ final class ARRLFieldDayTests: XCTestCase {
         // Per-count caps: "Twenty (20) transmitters maximum are eligible for
         // the purpose of calculating bonus points (2,000 points maximum)" —
         // "(i.e. 22 transmitters = 22A)"; ten messages; five youth.
-        XCTAssertEqual(score("over100W", ["emergencyPower": 22]).bonusPoints, 2000)
+        let big = ScoreEngine.score(log: log(rows) { $0.sentExchange["class"] = ["22A"]; $0.declaredBonuses = ["emergencyPower": 22] },
+                                    contest: contest)
+        XCTAssertEqual(big.bonusPoints, 2000)
         XCTAssertEqual(score("over100W", ["messageHandling": 7]).bonusPoints, 70)
         XCTAssertEqual(score("over100W", ["messageHandling": 12]).bonusPoints, 100)
         XCTAssertEqual(score("over100W", ["youthParticipation": 2]).bonusPoints, 40)
@@ -315,10 +338,11 @@ final class ARRLFieldDayTests: XCTestCase {
         // "Any successfully completed contacts made by an operator at the
         // GOTA station are worth five (5) bonus points … There is no limit …
         // The GOTA station bonus points are not multiplied by the power
-        // multiplier".
-        let gota = score("qrpBattery", ["gotaContacts": 250, "gotaCoach": 1])
+        // multiplier" — but "The QSOs made at the GOTA station will also count
+        // toward the total QSO points … scored the same as all other QSOs".
+        let gota = score("qrpBattery", ["gotaContacts": 150, "gotaContactsCWDigital": 100, "gotaCoach": 1])
         XCTAssertEqual(gota.bonusPoints, 250 * 5 + 100)
-        XCTAssertEqual(gota.total, 5 * 9 + 1350)
+        XCTAssertEqual(gota.total, 5 * (9 + 150 + 2 * 100) + 1350)
 
         // A flat bonus is claimed once however it is counted, and an unknown
         // or zero claim adds nothing.
@@ -336,7 +360,7 @@ final class ARRLFieldDayTests: XCTestCase {
         // contacts, the web submission, three youth.
         XCTAssertEqual(everything.bonusPoints, 300 + 13 * 100 + 100 + 200 + 50 + 60)
         XCTAssertEqual(everything.total, everything.categoryFactor.applied(to: everything.qsoPoints) + everything.bonusPoints)
-        XCTAssertEqual(everything.total, 18 + 2010)
+        XCTAssertEqual(everything.total, 2 * (9 + 40) + 2010, "forty of them GOTA phone contacts")
     }
 
     // MARK: The 24-of-27-hour rule
@@ -448,13 +472,12 @@ final class ARRLFieldDayTests: XCTestCase {
                      "docs/research/arrlfd_rules.md", "docs/research/gen_arrlfd.py",
                      "Class D may work all Field Day stations.",
                      "No changes have been made to the rules in the past year.",
-                     "OPEN QUESTION 1:", "KNOWN LIMITATION 2:", "KNOWN LIMITATION 3:", "KNOWN LIMITATION 4:",
-                     "KNOWN LIMITATION 5:", "KNOWN LIMITATION 6:", "OPEN QUESTION 7:", "OPEN QUESTION 8:",
-                     "KNOWN LIMITATION 9:"] {
+                     "OPEN QUESTION 1:", "KNOWN LIMITATION 2:", "OPEN QUESTION 3:", "OPEN QUESTION 4:",
+                     "KNOWN LIMITATION 5:"] {
             XCTAssertTrue(notes.contains(text), "notes must carry: \(text)")
         }
         XCTAssertEqual(contest.caveats.map(\.kind),
-                       [.exportBlocking, .scoreAffecting, .scoreAffecting, .scoreAffecting, .scoreAffecting,
+                       [.exportBlocking,
                         .ruleInference, .ruleInference, .provenance, .cosmetic])
         XCTAssertTrue(contest.caveats.contains { $0.kind == .provenance && $0.summary.contains("2027 rules are not published") })
         for caveat in contest.caveats {

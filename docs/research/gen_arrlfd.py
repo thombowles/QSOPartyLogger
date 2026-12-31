@@ -26,9 +26,11 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
    because the engine's total is `factor x (points x multipliers) + bonuses`.
 
 3. THE BONUSES ARE A CHECKLIST THE ENTRANT CLAIMS. Rule 7.3's eighteen
-   numbered bonuses become nineteen `declaredBonuses` (7.3.13 is two: five
-   points per GOTA contact, and the coach). They are "added to the score,
-   after the multiplier is applied". Four are counted, three with a cap; the
+   numbered bonuses become twenty `declaredBonuses` (7.3.13 is three: five
+   points per GOTA contact, phone and CW or digital counted apart because those
+   contacts are QSO points too, and the coach). Each carries the classes it is
+   "Available to". They are "added to the score,
+   after the multiplier is applied". Five are counted, three with a cap; the
    GOTA contacts have none ("There is no limit"), and the schema's cap is not
    optional, so it carries one that cannot bind.
 
@@ -328,11 +330,12 @@ BONUS_IDS = [
     ("publicInformationTable", 4, None), ("messageToSectionManager", 5, None), ("messageHandling", 6, "messages"),
     ("satelliteQSO", 7, None), ("alternatePower", 8, None), ("w1awBulletin", 9, None),
     ("educationalActivity", 10, None), ("electedOfficialVisit", 11, None), ("agencyVisit", 12, None),
-    ("gotaContacts", 13, "GOTA contacts"), ("gotaCoach", 13, None), ("webSubmission", 14, None),
+    ("gotaContacts", 13, "GOTA phone contacts"),
+    ("gotaContactsCWDigital", 13, "GOTA CW and digital contacts"), ("gotaCoach", 13, None), ("webSubmission", 14, None),
     ("youthParticipation", 15, "participants age 18 or younger"), ("socialMedia", 16, None),
     ("safetyOfficer", 17, None), ("siteResponsibilities", 18, None),
 ]
-assert len(BONUS_IDS) == 19 and len({b[0] for b in BONUS_IDS}) == 19
+assert len(BONUS_IDS) == 20 and len({b[0] for b in BONUS_IDS}) == 20
 
 # The counted ones, each from its own sentence.
 m = re.search(r"up to a total of (\d+) transmitters \(maximum ([\d,]+) points\.\)", BODIES[1])
@@ -362,10 +365,26 @@ assert (int(m.group(1)), YOUTH_B_CAP) == (20, 2)
 GOTA_NO_LIMIT = 100_000
 assert GOTA_NO_LIMIT > PERIOD_MINUTES * 60
 
+# Q_GOTA_FAQ: those contacts are QSO points too, by rule 7.1. The first keeps
+# the id logs already hold.
+GOTA_QSO_POINTS = {"gotaContacts": ("phone", 1), "gotaContactsCWDigital": ("CW or digital", 2)}
+
+
+def classes(text):
+    """The class letters an "Available to" names; None for all of them."""
+    if text.lower() == "all classes":
+        return None
+    letters = sorted(set(re.findall(r"\b[A-F]\b", text)))
+    assert letters, text
+    return letters
+
+
 BONUSES, ELIGIBLE = [], {}
 for bonus_id, n, count_label in BONUS_IDS:
-    if bonus_id == "gotaContacts":
-        entry = {"id": bonus_id, "label": "GOTA Bonus: each contact made at the GOTA station", "points": GOTA_EACH,
+    if bonus_id in GOTA_QSO_POINTS:
+        mode, each = GOTA_QSO_POINTS[bonus_id]
+        entry = {"id": bonus_id, "label": f"GOTA Bonus: each {mode} contact made at the GOTA station", "points": GOTA_EACH,
+                 "qsoPoints": each,
                  "perCount": {"label": count_label, "max": GOTA_NO_LIMIT}}
         ELIGIBLE[bonus_id] = "Class A and F stations operating a GOTA station"
     elif bonus_id == "gotaCoach":
@@ -373,26 +392,36 @@ for bonus_id, n, count_label in BONUS_IDS:
         ELIGIBLE[bonus_id] = "Class A and F stations operating a GOTA station"
     elif bonus_id == "youthParticipation":
         entry = {"id": bonus_id, "label": title(n), "points": YOUTH_EACH,
-                 "perCount": {"label": count_label, "max": YOUTH_CAP}}
+                 "perCount": {"label": count_label, "max": YOUTH_CAP, "maxByClass": {"B": YOUTH_B_CAP}}}
         ELIGIBLE[bonus_id] = "Class A, C, D, E, or F; Class B to a maximum of 40 points"
     else:
         entry = {"id": bonus_id, "label": title(n), "points": points(BODIES[n].split(":", 1)[1])}
         if count_label:
             entry["perCount"] = {"label": count_label, "max": {1: TRANSMITTER_CAP, 6: MESSAGE_CAP}[n]}
+        if n == 1:
+            entry["perCount"]["heldToTransmitters"] = True      # "3A" is three
         ELIGIBLE[bonus_id] = eligibility(n)
+    if bonus_id != "youthParticipation" and classes(ELIGIBLE[bonus_id]):
+        entry["classes"] = classes(ELIGIBLE[bonus_id])
     BONUSES.append(entry)
 
-assert len(BONUSES) == 19
+assert len(BONUSES) == 20
+assert {b["id"]: "".join(b["classes"]) for b in BONUSES if "classes" in b} == {
+    "emergencyPower": "ABCEF", "publicLocation": "ABF", "publicInformationTable": "ABF", "satelliteQSO": "ABF",
+    "alternatePower": "ABEF", "educationalActivity": "ADEF", "gotaContacts": "AF", "gotaContactsCWDigital": "AF",
+    "gotaCoach": "AF", "safetyOfficer": "A", "siteResponsibilities": "BCDEF"}
 FLAT_BONUSES = [b for b in BONUSES if "perCount" not in b]
 COUNTED = {b["id"]: (b["points"], b["perCount"]["max"]) for b in BONUSES if "perCount" in b}
 assert len(FLAT_BONUSES) == 15 and sum(b["points"] for b in FLAT_BONUSES) == 13 * 100 + 2 * 50 == 1400, FLAT_BONUSES
 assert COUNTED == {"emergencyPower": (100, 20), "messageHandling": (10, 10), "gotaContacts": (5, GOTA_NO_LIMIT),
+                   "gotaContactsCWDigital": (5, GOTA_NO_LIMIT),
                    "youthParticipation": (20, 5)}, COUNTED
 assert [b["label"] for b in BONUSES] == [
     "100% Emergency Power", "Media Publicity", "Public Location", "Public Information Table",
     "Message Origination to Section Manager", "Message Handling", "Satellite QSO", "Alternate Power", "W1AW Bulletin",
     "Educational activity bonus", "Site Visitation by an elected governmental official",
-    "Site Visitation by a representative of an agency", "GOTA Bonus: each contact made at the GOTA station",
+    "Site Visitation by a representative of an agency", "GOTA Bonus: each phone contact made at the GOTA station",
+    "GOTA Bonus: each CW or digital contact made at the GOTA station",
     "GOTA Bonus: GOTA Coach", "Web submission", "Field Day Youth Participation", "Social Media",
     "Safety Officer Bonus", "Field Day Site Responsibilities Bonus"], [b["label"] for b in BONUSES]
 assert ELIGIBLE["safetyOfficer"] == "Class A entries only" and ELIGIBLE["siteResponsibilities"] == "Class B, C, D, E, or F entries"
@@ -406,7 +435,7 @@ assert ("Note: Bonus points for satellite QSO, GOTA QSOs and web submission will
 
 # --- notes ---------------------------------------------------------------------
 def bonus_words(b):
-    worth = f"{b['points']} each, up to {b['perCount']['max']}" if "perCount" in b and b["id"] != "gotaContacts" \
+    worth = f"{b['points']} each, up to {b['perCount']['max']}" if "perCount" in b and b["id"] not in GOTA_QSO_POINTS \
         else f"{b['points']} each, no limit" if "perCount" in b else str(b["points"])
     return f"{b['label']} ({worth}; {ELIGIBLE[b['id']]})"
 
@@ -442,7 +471,11 @@ NOTES = (
     "A log that has not chosen is scored x1. The conditions are the rules' own: "
     f"'{Q_721}' '{Q_722}' '{Q_723}' '{Q_724}' '{Q_725}' '{Q_LIMIT}' "
     f"THE BONUS POINTS are the ones claimed for the log: '{Q_AFTER}' '{Q_PROOF}' Rule 7.3's eighteen, with the "
-    f"classes each is open to: {BONUS_LIST}. '{Q_GOTA_NOT_MULTIPLIED}'. "
+    f"classes each is open to: {BONUS_LIST}. The app holds each claim to the classes it is "
+    "open to and to the transmitters in the class sent; the proof is between you and ARRL. "
+    f"THE GOTA STATION'S CONTACTS are claimed as two counts, phone and CW or digital, because '{Q_GOTA_CALL}' and a log "
+    f"here has one. '{Q_GOTA_CREDIT}' '{Q_GOTA_FAQ}' So each count adds its QSO points before the power multiplier and "
+    f"its five bonus points after it: '{Q_GOTA_NOT_MULTIPLIED}'. "
     f"SUBMISSION is ARRL's web app or a mailed summary sheet, not this file: '{Q_CABRILLO}' "
     "THE CABRILLO NAME ARRL-FD is the WA7BNM registry's (contestcalendar.com/cabnames.php, id 57, fetched "
     "2026-08-17); ARRL publishes no Cabrillo template for Field Day, so the QSO line is this app's own - frequency, "
@@ -461,34 +494,17 @@ NOTES = (
     "place of a dupe sheet. The entry itself - the number of transmitters, the class, the participants, the power "
     "multiplier, the contacts by band and mode, each bonus and its proof - is typed into field-day.arrl.org/fdentry.php "
     "or onto the paper summary sheet. "
-    "KNOWN LIMITATION 3: THE BONUS POINTS ARE WHAT YOU CLAIM - THE APP PROVES NONE AND DOES NOT KNOW YOUR CLASS. "
-    "Each bonus is open to some classes only, and the app adds whatever is ticked: a Class D station that ticks "
-    "'Public Location' is given 100 points ARRL will not give. Youth participation is counted to five participants "
-    "(100 points) for every class, where a Class B station's limit is two (40 points). ARRL's web app works out the "
-    "satellite, GOTA and web-submission bonuses itself. "
-    "KNOWN LIMITATION 4: THE GOTA STATION'S CONTACTS ARE NOT IN THIS LOG. "
-    f"'{Q_GOTA_CALL}' '{Q_GOTA_CREDIT}' '{Q_GOTA_FAQ}' A log here has one callsign, so the GOTA station's contacts are "
-    "logged somewhere else: their QSO points are missing from this total and must be added on the summary sheet. The "
-    "five bonus points each are claimed as a count. "
-    "KNOWN LIMITATION 5: A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED. "
-    f"'{Q_BARRED}' Nothing in the score voids a row on a band the contest does not run - that has never been checked "
-    "for any contest in this app - so such a contact earns its one or two points here and nothing from ARRL. Do not "
-    "log Field Day contacts on those four bands. "
-    "KNOWN LIMITATION 6: A DIGITAL-VOICE CONTACT IS FILED UNDER DIGITAL. "
-    f"'{Q_VOICE}' This app files CW under CW, SSB, USB, LSB, AM and FM under Phone, and every other mode word under "
-    "Digital, so a contact whose mode is logged as DMR or C4FM earns two points in the Digital group where ARRL gives "
-    "one in the Phone group. Log a digital-voice contact under a Phone mode. "
-    "OPEN QUESTION 7: THE CLASS IS A NUMBER AND ONE LETTER, A TO F - A BATTERY STATION IS LOGGED AS A OR B. Rule 4.2 "
+    "OPEN QUESTION 3: THE CLASS IS A NUMBER AND ONE LETTER, A TO F - A BATTERY STATION IS LOGGED AS A OR B. Rule 4.2 "
     f"names 'Class A - Battery' and says '{Q_AB}'; rule 4.4 names 'Class B - Battery'. The exchange rule's example is "
     "'3A CT', ARRL's web app offers the six letters and no battery letter, and its help says a station is "
     f"'classified as Class B-Battery' from its power and power source ('{Q_HELP_BATTERY}'). So the battery classes "
     "are read here as listings, not as letters sent on the air, and a class typed as 1AB or 1BB is refused. "
-    "OPEN QUESTION 8: THE 24-HOUR LIMIT IS APPLIED ONLY TO A LOG THAT ASKS FOR IT. "
+    "OPEN QUESTION 4: THE 24-HOUR LIMIT IS APPLIED ONLY TO A LOG THAT ASKS FOR IT. "
     f"'{Q_27}' '{Q_24}' The app cannot know when a station began setting up, so every log may use all 27 hours "
     "unless its time category is 24-HOURS; then contacts more than 24 hours after the first one are logged and "
     "exported but earn nothing. Whether a home station (Class D or E), which is never set up for Field Day, falls "
     "under the 24-hour sentence is not stated. "
-    "KNOWN LIMITATION 9: SATELLITE CONTACTS AND BANDS THIS APP DOES NOT KNOW. "
+    "KNOWN LIMITATION 5: SATELLITE CONTACTS AND BANDS THIS APP DOES NOT KNOW. "
     f"'{Q_SATELLITE}' This app has no satellite band, so a satellite contact is logged on a band of the pass and is "
     "counted - and checked for dupes - with that band's contacts; and it knows no band above 23 cm, where ARRL "
     "allows 'all bands 50 MHz and above'."
@@ -498,10 +514,6 @@ MARKED = items(NOTES)
 assert [(kind, first) for kind, _, first, _ in MARKED] == [
     ("OPEN QUESTION", "THE 2027 RULES ARE NOT PUBLISHED - THESE ARE THE 2026 RULES ON THE 2027 DATE."),
     ("KNOWN LIMITATION", "THE CABRILLO FILE IS NOT AN ENTRY - THE SUMMARY IS FILLED IN ON ARRL'S WEB APP."),
-    ("KNOWN LIMITATION", "THE BONUS POINTS ARE WHAT YOU CLAIM - THE APP PROVES NONE AND DOES NOT KNOW YOUR CLASS."),
-    ("KNOWN LIMITATION", "THE GOTA STATION'S CONTACTS ARE NOT IN THIS LOG."),
-    ("KNOWN LIMITATION", "A CONTACT ON 60, 30, 17 OR 12 M IS SCORED IF IT IS LOGGED."),
-    ("KNOWN LIMITATION", "A DIGITAL-VOICE CONTACT IS FILED UNDER DIGITAL."),
     ("OPEN QUESTION", "THE CLASS IS A NUMBER AND ONE LETTER, A TO F - A BATTERY STATION IS LOGGED AS A OR B."),
     ("OPEN QUESTION", "THE 24-HOUR LIMIT IS APPLIED ONLY TO A LOG THAT ASKS FOR IT."),
     ("KNOWN LIMITATION", "SATELLITE CONTACTS AND BANDS THIS APP DOES NOT KNOW."),
@@ -511,10 +523,6 @@ assert [(kind, first) for kind, _, first, _ in MARKED] == [
 CAVEAT_KINDS = [
     ("provenance", "These are ARRL's 2026 rules on the 2027 date; the 2027 rules are not published yet."),
     ("exportBlocking", "Enter Field Day on ARRL's web app. The Cabrillo file is only a list of the stations you worked."),
-    ("scoreAffecting", "Bonus points count as you claim them. Check your class's eligibility and limits."),
-    ("scoreAffecting", "GOTA station contacts aren't included."),
-    ("scoreAffecting", "Contacts on 60, 30, 17 and 12 m are scored here but don't count for Field Day."),
-    ("scoreAffecting", "DMR and C4FM contacts count as Digital here and as Phone for ARRL."),
     ("ruleInference", "The class is a number and one letter A to F; the battery classes are read as listings, not letters."),
     ("ruleInference", "The 24-consecutive-hours limit applies only to a log whose time category is 24-HOURS."),
     ("cosmetic", "There is no satellite band and no band above 23 cm."),
@@ -559,6 +567,8 @@ CONTEST = {
         {"points": 2},
     ],
     "dupe": {"scope": "bandMode"},
+    # Q_BARRED
+    "bandCredit": {"contestBandsOnly": True},
     "sideRules": {"all": {"multiplierFloor": 1}},
     "scoreFactors": {"entryClasses": ENTRY_CLASSES, "declaredBonuses": BONUSES},
     "operatingTime": {"maxMinutes": LIMIT_MINUTES, "minOffMinutes": PERIOD_MINUTES, "appliesTo": {"time": "24-HOURS"}},

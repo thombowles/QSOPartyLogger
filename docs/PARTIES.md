@@ -941,13 +941,14 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   mode. **There are no multipliers on the air**: QSO points are multiplied
   by the power multiplier of the entry class you pick in Contest Setup
   (500 W or less, 100 W or less, or 5 W or less on battery), and the bonus points you
-  claim there are added — nineteen bonuses, entered as claimed. The default
+  claim there are added — rule 7.3's bonuses, **each held to the classes it is
+  open to** and to the transmitters in your class. The GOTA station's contacts
+  are two counts there, phone and CW or digital, and add their QSO points as
+  well as their bonus. A contact on 60, 30, 17 or 12 m stays in the log and
+  earns nothing, and DMR and C4FM are Phone. The default
   messages are `CQ FD` and `{EXCH}` (`3A NTX`). **Known limitations, each a
   caveat in the app:** the Cabrillo file is only the list of stations
-  worked — the entry itself is the summary on ARRL's web app; bonus
-  eligibility by class is not checked; the GOTA station's contacts are not
-  in this log; a contact on 60, 30, 17 or 12 m is scored where ARRL bars
-  those bands; DMR and C4FM are filed under Digital; the 24-hour limit for
+  worked — the entry itself is the summary on ARRL's web app; the 24-hour limit for
   stations that set up early applies only when the log's time category is
   `24-HOURS`; there is no satellite band. `verified: partial`.
   **What a station sends is offered** from your own logs: the class and
