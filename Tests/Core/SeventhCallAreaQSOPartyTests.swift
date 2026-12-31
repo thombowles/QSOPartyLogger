@@ -305,15 +305,15 @@ final class SeventhCallAreaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(qp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-05-02T13:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-05-03T07:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-05-01T13:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-05-02T07:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 18 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 2,
-                       "the first Saturday in May 2026")
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 1,
+                       "the first Saturday in May 2027")
 
         var pacific = Calendar(identifier: .gregorian)
         pacific.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))

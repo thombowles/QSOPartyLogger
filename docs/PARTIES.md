@@ -303,7 +303,7 @@ Entries are in contest-date order.
   copies and required to agree; `DAD` is Miami-Dade, a trap the sponsor flags
   itself. **Florida entrants get no county multipliers at all.** The 1×1
   Spelling Bee's 2027 word is not posted yet. `verified: partial`.
-- **7th Call Area QSO Party** (May 2, 2026) — **the first multi-state party**,
+- **7th Call Area QSO Party** (May 1, 2027) — **the first multi-state party**,
   and **eight states, not the seven anyone counts**: Washington is in the 7th
   call area as well as running its own Salmon Run. 259 counties across AZ, ID,
   MT, NV, OR, UT, WA and WY — the largest list in the app — and **one log covers

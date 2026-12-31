@@ -180,3 +180,13 @@ yields a poller that runs forever, never errors and shows nothing. `hubSpots` is
 1. **No maximum for simultaneous counties.** §8. The rules require operation
    within 500 feet of the line and print a two-county example, but cap nothing.
    The default 4 ships, which never refuses a legal exchange.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The rules are unchanged ("2026 Rules", dated 02/09/2026). They print a formula and
+never a date: "1300 UTC Saturday to 0700 UTC Sunday (6 AM to midnight PDT the first
+Saturday in May)". The New England QSO Party shares the weekend and does print it
+([`newenglandqp_page_2027.txt`](newenglandqp_page_2027.txt)): "May 1-2, 2027", with
+"7th Area QSO Party (13Z Saturday through 07Z Sunday)" listed under it.
+
+- **Window: 2027-05-01 13:00Z to 2027-05-02 07:00Z.**

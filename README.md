@@ -97,7 +97,7 @@ separate runnings of that length.
 | Nebraska QSO Party | Apr 25 | 36 h | 93 counties |
 | Florida QSO Party | Apr 24, 2027 | 20 h | 67 counties |
 | **Combined:** Indiana + 7QP + New England + Delaware | May 2 | 35 h | 422 codes, 16 states |
-| 7th Call Area QSO Party | May 2 | 18 h | 259 counties |
+| 7th Call Area QSO Party | May 1, 2027 | 18 h | 259 counties |
 | Indiana QSO Party | May 1, 2027 | 12 h | 92 counties |
 | Delaware QSO Party | May 2 | 31 h | 3 counties |
 | New England QSO Party | May 1, 2027 | 20 h | 68 counties |

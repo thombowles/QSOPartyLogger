@@ -1210,7 +1210,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   that is "not allowed" is not a contest QSO, so 7QP's own Cabrillo file leaves
   it out (`cabrilloOmitsExcludedModes`, the same day; the ADIF keeps it). Re-read
   that day: the rules are unchanged, the footer now reads "Site last updated
-  on: September 10, 2026", and no 2027 edition is posted.
+  on: September 10, 2026", and no 2027 edition is posted, nor on 2026-12-30. The
+  2027 date is the rules' "first Saturday in May", confirmed by the New England
+  QSO Party's page, which prints "May 1-2, 2027" and lists 7QP on that weekend.
 - INQP: rules and county list from the Hoosier DX and Contest Club's own site,
   read verbatim 2026-07-26, still headed 2026 on 2026-12-30; the home page has the
   2027 date, "May 1-2, 2027"

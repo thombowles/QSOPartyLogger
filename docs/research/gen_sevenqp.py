@@ -16,17 +16,26 @@ AZYVP for Yavapai AZ" - so codes are five letters, a 2-letter state followed by
 a 3-letter county, and County.state is not an invention here but a decomposition
 of what the sponsor already prints.
 
-Sources (both banked):
+Sources (all banked):
 
   sevenqp_rules_2026.txt      http://7qp.org/new/Page.asp?content=rules
   sevenqp_counties_2026.tsv   http://7qp.org/new/Page.asp?content=geo
   sevenqp_cabrillo_name.txt   WA7BNM Cabrillo Names (Article 1 exception - header only)
 
-  All fetched 2026-07-26. See sevenqp_rules.md.
+  newenglandqp_page_2027.txt  https://neqp.org/ - the partner contest's page, for
+                              the weekend the two share
+
+  All fetched 2026-07-26, neqp.org 2026-12-30. See sevenqp_rules.md.
+
+THE 2027 DATE. 7QP prints a formula, "the first Saturday in May", and no dates in
+any year. The New England QSO Party shares its weekend and prints it: "May 1-2,
+2027", with "7th Area QSO Party (13Z Saturday through 07Z Sunday)" under "What other
+contests are on during the same weekend?". Both give 1 May 2027.
 
 Run:  python3 docs/research/gen_sevenqp.py
 """
 
+import datetime
 import json
 import os
 import re
@@ -113,6 +122,10 @@ assert len({c["name"] for c in counties}) < len(counties), \
 assert "7th Call Area QSO Party -- 2026 Rules" in flat
 assert ("1300 UTC Saturday to 0700 UTC Sunday (6 AM to midnight PDT the first Saturday "
         "in May)") in flat
+partner = re.sub(r"\s+", " ", read("newenglandqp_page_2027.txt"))
+assert "May 1-2, 2027" in partner
+assert "7th Area QSO Party (13Z Saturday through 07Z Sunday)" in partner
+assert datetime.date(2027, 5, 1).weekday() == 5, "1 May 2027 is the first Saturday in May"
 PDT = -7
 assert (13 + PDT) % 24 == 6, "1300Z is 6 AM PDT, as the rules say"
 assert (7 + PDT) % 24 == 0, "0700Z is midnight PDT, as the rules say"
@@ -150,7 +163,9 @@ NOTES = (
     "site (7qp.org, coordinated by the Central Oregon DX Club), read verbatim 2026-07-26. "
     "The rules are headed '2026 Rules', dated 02/09/2026, on a site whose footer reads "
     "'Site last updated on: June 7, 2026' and which carries the 2026 results, so this is "
-    "current rather than a rollover. THE FIRST MULTI-STATE PARTY IN THIS APP, built on the "
+    "current rather than a rollover; unchanged on 2026-12-30. THE 2027 DATE is their formula, "
+    "'the first Saturday in May', which the New England QSO Party's page confirms: 'May 1-2, "
+    "2027', with this contest listed on the same weekend. THE FIRST MULTI-STATE PARTY IN THIS APP, built on the "
     "County.state / homeStates / inStateLabel schema added in its own commit immediately "
     "before this one: ONE LOG COVERS ALL EIGHT MEMBER STATES. IT IS EIGHT, NOT SEVEN - the "
     "worklist's sketch listed AZ ID MT NV OR UT WY and left Washington out, presumably "
@@ -234,7 +249,7 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-05-02T13:00:00Z", "end": "2026-05-03T07:00:00Z"},
+        {"start": "2027-05-01T13:00:00Z", "end": "2027-05-02T07:00:00Z"},
     ],
     "counties": counties,
     # THE HUB DOES NOT SERVE 7QP. 7qp-table.php 302-redirects to
