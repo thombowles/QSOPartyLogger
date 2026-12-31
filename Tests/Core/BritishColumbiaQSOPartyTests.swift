@@ -2,9 +2,8 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// British Columbia QSO Party — Orca DX and Contest Club. Built from the
-/// sponsor's own 2026 rules page (footer "Updated: Feb. 5, 2026 VA7ST"), its
-/// official multiplier list, its FAQ and its score summary sheet, all read
-/// verbatim 2026-07-26. See docs/research/bcqp_rules.md.
+/// sponsor's own 2027 rules page and FAQ (read 2026-12-30), its official
+/// multiplier list and its score summary sheet. See docs/research/bcqp_rules.md.
 ///
 /// **The first non-US party in this repo.** British Columbia has no counties, so
 /// the county class carries the 43 federal electoral districts. Three of this
@@ -298,9 +297,8 @@ final class BritishColumbiaQSOPartyTests: XCTestCase {
 
     // MARK: No mobile or rover category, so no district lines
 
-    /// "Is there a mobile or rover category? No." — the sponsor removes the
-    /// category rather than forbidding the practice, which comes to the same
-    /// thing: no station may claim two districts at once.
+    /// "Is there a mobile or rover category? Not officially." A BC operator may
+    /// drive around, giving out one district at each stop; never two at once.
     func testDistrictLineOperationIsRejected() throws {
         XCTAssertEqual(bcqp.maxSimultaneousCounties, 1)
         XCTAssertEqual(
@@ -347,27 +345,26 @@ final class BritishColumbiaQSOPartyTests: XCTestCase {
         XCTAssertEqual(windows.count, 2, "two segments with a gap you may not operate in")
         let f = ISO8601DateFormatter()
 
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-02-07T16:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-02-08T04:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-02-06T16:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-02-07T04:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600,
                        "the sponsor states twelve hours")
 
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-02-08T16:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-02-09T00:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-02-07T16:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-02-08T00:00:00Z"))
         XCTAssertEqual(windows[1].end.timeIntervalSince(windows[1].start), 8 * 3600,
                        "…and eight for the second")
 
         let total = windows.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) }
         XCTAssertEqual(total, 20 * 3600, "'Participants may operate all 20 hours of the contest'")
         XCTAssertEqual(windows[1].start.timeIntervalSince(windows[0].end), 12 * 3600,
-                       "a twelve-hour gap — the second segment is NOT 'Feb. 2, 2025' as the "
-                           + "rules' own sentence mistypes it")
+                       "a twelve-hour gap")
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
         XCTAssertEqual(utc.component(.weekday, from: windows[1].start), 1, "Sunday")
-        XCTAssertEqual(utc.component(.day, from: windows[1].start), 8)
+        XCTAssertEqual(utc.component(.day, from: windows[1].start), 7)
     }
 
     func testNotesRecordTheLimitationAndTheOpenQuestion() throws {

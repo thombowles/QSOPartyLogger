@@ -375,3 +375,23 @@ outside British Columbia to work only BC stations in the 43 BC Federal Electoral
 Districts. Stations in BC to work anyone, anywhere."* — and the FAQ repeats it
 (*"Stations outside BC must find VE7/VA7s"*). The tenth party to state it rather
 than imply it.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+Read again: the rules page ([`bcqp_rules_2027.txt`](bcqp_rules_2027.txt)), the
+FAQ, revised December 1, 2026 ([`bcqp_faq_2027.txt`](bcqp_faq_2027.txt)), and the
+district list ([`bcqp_districts.txt`](bcqp_districts.txt), re-fetched).
+
+- **Window: 2027-02-06 16:00Z to 2027-02-07 04:00Z, then 2027-02-07 16:00Z to
+  2027-02-08 00:00Z.** The page: "starts Saturday, Feb. 6, 2027 at 1600z, and runs
+  for 12 hours until 0359z Sunday Feb. 7, 2027. The second segment starts Sunday,
+  Feb. 7, 2027 at 1600z, and runs for eight hours until 2359z". The mistyped "Feb.
+  2, 2025" is gone.
+- Points, multipliers, the VA7ODX bonus and the 43 districts are unchanged. The
+  list is now in force "for the 2026 BCQP and until further notice".
+- New: "No cross-mode contacts", and paper logs only under 25 QSOs. Neither
+  scores.
+- The FAQ's answer on mobiles moved from "No" to "Not officially": a BC operator
+  may drive around, sign /M and give out the district they are in "at each stop".
+  That is a sequential change, which the app already takes; two districts at once
+  stay rejected.

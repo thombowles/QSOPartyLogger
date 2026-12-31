@@ -923,15 +923,15 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   the Wayback Machine because the live site had already moved to 2027. *Retrieval
   note:* w0aa.org 404s its own PDFs unless the request carries a `Referer` of
   `https://www.w0aa.org/mnqp-rules/`.
-- BCQP: rules from the Orca DX and Contest Club's own 2026 page
-  (`orcadxcc.org/bcqp_rules.html`, footer `Updated: Feb. 5, 2026 VA7ST`), with its
-  official multiplier list, its FAQ and its score summary sheet — four current,
-  mutually consistent sponsor documents, read verbatim 2026-07-26. **The sponsor
+- BCQP: rules from the Orca DX and Contest Club's own 2027 page
+  (`orcadxcc.org/bcqp_rules.html`, "February 6-7, 2027"), with its official
+  multiplier list and its FAQ (`Updated: Dec. 1, 2026`), read 2026-12-30, and its
+  score summary sheet, read 2026-07-26. **The sponsor
   prints its own Cabrillo `CONTEST:` value**, so unlike almost every other
   bundled party this one does not rest on the WA7BNM registry. **Reading the FAQ
   was not optional:** three rules appear nowhere else — DX contacts earn points
-  but no multiplier, "There is no power multiple", and there is no mobile or
-  rover category — and the first of those would have handed a BC entrant a
+  but no multiplier, "There is no power multiple", and there is no official
+  mobile or rover category — and the first of those would have handed a BC entrant a
   phantom multiplier on every band and mode. The FAQ's two worked scoring
   examples are asserted arithmetically by
   [`gen_bcqp.py`](research/gen_bcqp.py), which also pins the sponsor's three

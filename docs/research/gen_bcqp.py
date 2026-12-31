@@ -2,18 +2,18 @@
 """Generate bcqp.json from the Orca DX and Contest Club's own documents.
 
 Sources (committed alongside this script, so the run is reproducible):
-  bcqp_rules_2026.txt  — orcadxcc.org/bcqp_rules.html, footer "Updated: Feb. 5,
-                         2026 VA7ST". THE AUTHORITY.
+  bcqp_rules_2027.txt  — orcadxcc.org/bcqp_rules.html, "February 6-7, 2027",
+                         fetched 2026-12-30. THE AUTHORITY.
   bcqp_districts.txt   — orcadxcc.org/bcqp_districts.html, the official multiplier
-                         list: 43 federal electoral districts, footer "Updated:
-                         July 4, 2025 VA7ST"
-  bcqp_faq.txt         — orcadxcc.org/bcqp_faq.html. NOT decoration: it is the ONLY
+                         list: 43 federal electoral districts, fetched 2026-12-30
+  bcqp_faq_2027.txt    — orcadxcc.org/bcqp_faq.html, footer "Updated: Dec. 1, 2026",
+                         fetched 2026-12-30. NOT decoration: it is the ONLY
                          place the sponsor says DX earns no multiplier, that there
-                         is no mobile/rover category, and that there is no power
+                         is no official mobile/rover category, and that there is no power
                          multiplier. It also carries two worked scoring examples.
   bcqp_summary.txt     — the official score summary sheet PDF, a third listing of
                          the multipliers
-  bcqp_rules.md        — full rules research; all fetched 2026-07-26
+  bcqp_rules.md        — full rules research; the rest fetched 2026-07-26
 
 THE FIRST NON-US PARTY IN THIS REPO. British Columbia has no counties, so the
 county class carries FEDERAL ELECTORAL DISTRICTS. That needs no schema change -
@@ -22,8 +22,8 @@ Cabrillo in-state location - but it does need `provinces` overridden; see below.
 
 THE DISTRICT LIST IS NEW. "A redrawing of the electoral map for the October 2025
 election gave BC 43 federal electoral districts", and the sponsor says they "came
-into effect in 2025 and are used for the 2026 BCQP". Any older BCQP district list
-is wrong for 2026 - the sponsor's own Cabrillo sample still shows a retired code
+into effect in 2025 and are used for the 2026 BCQP and until further notice". Any
+older BCQP district list is wrong - the sponsor's own Cabrillo sample still shows a retired code
 (NWB), which is exactly the trap.
 
 Usage:  python3 gen_bcqp.py        (run from docs/research/)
@@ -35,9 +35,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "bcqp.json")
-RULES = os.path.join(HERE, "bcqp_rules_2026.txt")
+RULES = os.path.join(HERE, "bcqp_rules_2027.txt")
 DISTRICTS = os.path.join(HERE, "bcqp_districts.txt")
-FAQ = os.path.join(HERE, "bcqp_faq.txt")
+FAQ = os.path.join(HERE, "bcqp_faq_2027.txt")
 SUMMARY = os.path.join(HERE, "bcqp_summary.txt")
 
 
@@ -56,7 +56,7 @@ districts_txt = read(DISTRICTS)
 
 # --- Districts: the multiplier page lists them one per line as "ABC Name". The
 # US-state table that follows is two-letter, so bound the parse anyway. ---
-block = districts_txt.split("View a printer-friendly PDF of the multipliers")[-1]
+block = districts_txt.split("View a printer-friendly PDF of the multipliers")[-1].replace("\t", " ")
 block = block.split("United States Abbreviations")[0]
 
 districts = {}
@@ -77,8 +77,8 @@ assert "43 BC Federal Electoral Districts" in rules
 assert "43 British Columbia electoral districts" in rules
 assert "gave BC 43 federal electoral districts" in faq
 assert "BC Districts (43 max)" in summary
-assert "came into effect in 2025 and are used for the 2026 BCQP" in districts_txt, \
-    "the sponsor's note pinning this list to 2026 is gone - re-verify the districts"
+assert "came into effect in 2025 and are used for the 2026 BCQP and until further notice" in \
+    districts_txt, "the sponsor's note keeping this list in force is gone - re-verify the districts"
 
 # Spot checks. CKS/KSC are near-anagrams that both end in "Rockies"; the three
 # spellings below are the sponsor's own and ship as printed. See bcqp_rules.md 13.
@@ -101,7 +101,7 @@ for abbr, name in [
     assert districts.get(abbr) == name, f"{abbr} should be {name!r}, got {districts.get(abbr)!r}"
 for absent in ["VAN", "BUR", "NWB", "KAM", "SUR"]:
     assert absent not in districts, \
-        f"{absent} is not a 2026 district code - NWB in particular is the RETIRED code " \
+        f"{absent} is not a current district code - NWB in particular is the RETIRED code " \
         "the sponsor's own Cabrillo sample still shows"
 
 # --- Bands: "160m to 10m, no WARC bands", confirmed by the suggested-frequency
@@ -121,9 +121,10 @@ for quote in [
     "Stations outside British Columbia to work only BC stations",
     "Stations in BC to work anyone, anywhere",
     # Contest period, and the sponsor's own total
-    "starts Saturday, Feb. 7, 2026 at 1600z, and runs for 12 hours until 0359z Sunday Feb. 8, 2026",
-    "runs for eight hours until 2359z Sunday Feb. 8, 2026",
+    "starts Saturday, Feb. 6, 2027 at 1600z, and runs for 12 hours until 0359z Sunday Feb. 7, 2027",
+    "starts Sunday, Feb. 7, 2027 at 1600z, and runs for eight hours until 2359z Sunday Feb. 7, 2027",
     "Participants may operate all 20 hours of the contest",
+    "No cross-mode contacts",
     # Exchange
     "British Columbia stations send: RS(T) and District (three letter abbreviation)",
     "Non-British Columbia stations send: RS(T) and state/province/territory or DX",
@@ -142,7 +143,7 @@ for quote in [
     # Cabrillo: the SPONSOR prints its own CONTEST value, so WA7BNM is not needed
     "CONTEST: BC-QSO-PARTY",
 ]:
-    assert quote in rules, f"the 2026 rules no longer contain: {quote!r}"
+    assert quote in rules, f"the 2027 rules no longer contain: {quote!r}"
 
 # The three rules that exist ONLY in the FAQ. Each would be a scoring error if
 # missed: a phantom DX multiplier, a phantom power multiplier, and a county-line
@@ -150,7 +151,8 @@ for quote in [
 for quote in [
     "DX contacts are worth QSO points but do not provide a multiplier",
     "There is no power multiple",
-    "Is there a mobile or rover category? No",
+    "Is there a mobile or rover category? Not officially",
+    "there is no rule prohibiting an operator in BC from driving around and activating several",
     "Each QSO with VA7ODX will add 20 points to your score AFTER all other calculations",
     "The first Saturday and Sunday of February",
 ]:
@@ -162,8 +164,9 @@ assert (100 * 4) * 33 + (5 * 20) == 13300
 assert "(((25 x 4) + (25 x 2)) x 50) + (6 x 20)" in faq
 assert ((25 * 4) + (25 * 2)) * 50 + (6 * 20) == 7620
 
-assert "Updated: Feb. 5, 2026" in rules, \
-    "the rules page is no longer the 2026 revision - re-verify before shipping"
+assert "February 6-7, 2027" in rules, \
+    "the rules page is no longer the 2027 edition - re-verify before shipping"
+assert "Updated: Dec. 1, 2026" in faq, "the FAQ was revised - read it again"
 
 # --- Provinces: the standard 13 LESS BC. A BC station always sends a district,
 # so the token BC can never be received; leaving the default in place would make
@@ -225,8 +228,8 @@ bcqp = {
     "dxStyle": "token",
     # "Contest modes: Phone and CW"
     "allowedModes": ["phone", "cw"],
-    # No mobile or rover category exists at all (FAQ), so no station may claim
-    # two districts.
+    # No official mobile or rover category (FAQ). A BC operator may still drive
+    # around, giving out one district "at each stop", so never two at once.
     "maxSimultaneousCounties": 1,
     # The sponsor's own word, quoted in bcqp_rules.md: "British Columbia
     # stations send: RS(T) and District (three letter abbreviation)". The 43
@@ -245,8 +248,8 @@ bcqp = {
     # the sponsor states the lengths and then the total, "all 20 hours", which
     # only 1600->0400 and 1600->2400 satisfy.
     "schedule": [
-        {"start": "2026-02-07T16:00:00Z", "end": "2026-02-08T04:00:00Z"},
-        {"start": "2026-02-08T16:00:00Z", "end": "2026-02-09T00:00:00Z"},
+        {"start": "2027-02-06T16:00:00Z", "end": "2027-02-07T04:00:00Z"},
+        {"start": "2027-02-07T16:00:00Z", "end": "2027-02-08T00:00:00Z"},
     ],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(districts.items(), key=lambda kv: kv[1])],
     "hubSpots": {
@@ -254,26 +257,22 @@ bcqp = {
         "postURL": "http://qsopartyhub.com/bcqp-spots.php",
     },
     "notes": (
-        "verified: partial - rules from the Orca DX and Contest Club's own 2026 page, "
-        "http://www.orcadxcc.org/bcqp_rules.html (footer 'Updated: Feb. 5, 2026 VA7ST'), with the "
-        "official multiplier list, the FAQ and the score summary sheet PDF, all read verbatim "
-        "2026-07-26. All four sponsor documents are current and agree; nothing here rests on an "
-        "archive or a stale year. THE FIRST NON-US PARTY IN THIS APP. "
-        "BRITISH COLUMBIA HAS NO COUNTIES, so the county field carries the 43 FEDERAL ELECTORAL "
+        "verified: partial - rules from the Orca DX and Contest Club's own 2027 page, "
+        "http://www.orcadxcc.org/bcqp_rules.html ('February 6-7, 2027'), with the official "
+        "multiplier list and the FAQ (footer 'Updated: Dec. 1, 2026'), all read 2026-12-30, and the "
+        "score summary sheet PDF read 2026-07-26. The scoring is the 2026 party's, unchanged. "
+"BRITISH COLUMBIA HAS NO COUNTIES, so the county field carries the 43 FEDERAL ELECTORAL "
         "DISTRICTS instead - 'not demarcated by signposts and not part of any street addresses', "
         "as the sponsor puts it. THIS DISTRICT LIST IS NEW: a redrawing of the electoral map for "
         "the October 2025 election gave BC 43 districts, and the sponsor says they 'came into "
-        "effect in 2025 and are used for the 2026 BCQP'. Any older BCQP district list is WRONG for "
-        "2026 - the sponsor's own Cabrillo sample on the rules page still shows the retired code "
+        "effect in 2025 and are used for the 2026 BCQP and until further notice'. Any older BCQP "
+        "district list is WRONG - the sponsor's own Cabrillo sample on the rules page still shows the retired code "
         "NWB, and the generator asserts NWB is absent. "
-        "Twenty hours in TWO segments with a gap you may not operate in: 1600Z Saturday 7 February "
+        "Twenty hours in TWO segments with a gap you may not operate in: 1600Z Saturday 6 February "
         "to 0400Z Sunday, then 1600Z Sunday to 2400Z. The page prints the ends as 0359z and 2359z, "
         "but states the lengths as 12 and eight hours and then the total outright - 'Participants "
-        "may operate all 20 hours of the contest' - which only the full hours satisfy. Note a "
-        "stale-date typo in the second segment's sentence, which begins 'Sunday, Feb. 2, 2025'; "
-        "the same sentence ends '2359z Sunday Feb. 8, 2026' and every other statement agrees on "
-        "8 February 2026. "
-        "PHONE 2 POINTS, CW 4 - the highest CW value of any bundled party. Multipliers count ONCE "
+        "may operate all 20 hours of the contest' - which only the full hours satisfy. "
+"PHONE 2 POINTS, CW 4 - the highest CW value of any bundled party. Multipliers count ONCE "
         "PER BAND AND MODE, on both sides, which the sponsor illustrates: 'A mixed mode op can "
         "count DEL on CW 20 and Phone 20 as well as CW 40 and Phone 40'. BC stations count the 43 "
         "districts, Canadian provinces and US states; everyone else counts the 43 districts only, "
@@ -284,10 +283,12 @@ bcqp = {
         "DX CONTACTS EARN POINTS BUT NO MULTIPLIER. That rule appears ONLY in the FAQ, not in the "
         "rules page, and missing it would give a BC entrant a phantom multiplier on every band and "
         "mode. Two more rules live only in the FAQ: 'There is no power multiple', so no final-score "
-        "multiplier ships; and there is NO MOBILE OR ROVER CATEGORY at all, because February "
-        "weather and the size of the northern districts make it impractical - so no station may "
-        "claim two districts and a district-line entry is rejected, as in ALQP and MNQP. "
-        "Self-spotting is prohibited in all classes, though packet and Skimmer are allowed - worth "
+        "multiplier ships; and there is no official MOBILE OR ROVER CATEGORY, though a BC "
+        "operator may drive around and activate several districts, signing /M and giving out the "
+        "one they are in at each stop - so changing district is fine and a two-district entry is "
+        "rejected. New on the 2027 page: 'No cross-mode contacts', and paper logs only under 25 "
+        "QSOs. "
+"Self-spotting is prohibited in all classes, though packet and Skimmer are allowed - worth "
         "knowing, since this app can post spots to the hub. "
         "KNOWN LIMITATION - ADIF EXPORT WRITES 'BC,<district>' IN THE CNTY FIELD. That is ADIF's "
         "State,County shape for a US secondary administrative subdivision, and BC electoral "

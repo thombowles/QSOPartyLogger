@@ -66,7 +66,7 @@ Entries are in contest-date order.
   states its own maximums, **130** inside and **174** outside, and the app
   reproduces both. All DX is worth one multiplier a mode; DC counts as itself, not
   as MD. The exchange is a **first name** plus a location with no signal report.
-- **British Columbia QSO Party** (Feb 7–8, 2026) — **the first non-US party**.
+- **British Columbia QSO Party** (Feb 6–7, 2027) — **the first non-US party**.
   BC has no counties, so the county field carries its **43 federal electoral
   districts**, a list redrawn for the October 2025 election and new for 2026 —
   the sponsor's own Cabrillo sample still shows a retired code, which the
@@ -75,8 +75,8 @@ Entries are in contest-date order.
   per band *and* mode**; DC is lumped into MD, and Alaska and Hawaii are states
   rather than DX. `VA7ODX` pays **20 points per QSO**, added after multiplying.
   **Three of its rules exist only in the sponsor's FAQ** — DX earns points but no
-  multiplier, "There is no power multiple", and there is no mobile/rover category
-  at all — and each would have been a scoring error if only the rules page were
+  multiplier, "There is no power multiple", and there is no official mobile/rover
+  category — and each would have been a scoring error if only the rules page were
   read. `verified: partial` on one question: three sponsor documents list BC
   among the countable provinces, yet no BC station can ever send the token `BC`.
 - **South Carolina QSO Party** (Feb 28 – Mar 1, 2026) — eleven hours, and the
