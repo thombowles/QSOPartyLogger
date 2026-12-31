@@ -259,3 +259,14 @@ agree, so the sponsor's page cross-checks itself.
 Codes are four letters with **one exception**: `BAY` for Bay County, which has
 only three letters to work with — the same shape as Georgia's `LEE` two parties
 earlier.
+
+## Re-verified 2026-12-30: the 2027 edition ships
+
+The live page ([`miqp_page_2027.txt`](miqp_page_2027.txt)) is headed "Next MiQP Sat
+17 Apr 2027" and carries every line of the 2027 rules banked in July.
+
+- **Window: 2027-04-17 16:00Z to 2027-04-18 04:00Z.**
+- The 2027 page is the authority now. §6's one changed sentence (DC named in the
+  multiplier list) is how the app already scored it, so nothing changes.
+- The only reason for `verified: partial` was that the 2026 rules came from an
+  archive. These come from the live page, so the mark goes.

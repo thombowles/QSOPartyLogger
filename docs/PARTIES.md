@@ -249,15 +249,15 @@ Entries are in contest-date order.
   out (`cabrilloOmitsExcludedModes`; the ADIF keeps it). **FT4 is not named**,
   so it stays offered, scores and is written — the open question that keeps it
   `verified: partial`.
-- **Michigan QSO Party** (Apr 18, 2026) — 12 hours, 83 counties, and **the
+- **Michigan QSO Party** (Apr 17, 2027) — 12 hours, 83 counties, and **the
   narrowest band list in the app**: CW and SSB on 80/40/20/15/10 only, no 160,
   no 6, no digital. The sponsor works its own dupe arithmetic out loud — five
   bands × two modes = ten QSOs with one station — and the test log reaches
   exactly ten. Multipliers count **per mode**, Michigan is not a state
   multiplier ("49 American states excluding Michigan"), and **DX is a real
   multiplier** here, unlike the two parties built before it. County lines are
-  forbidden outright, with a 500-foot minimum move. `verified: partial` — only
-  because the 2026 rules came from an archive; there are no open questions.
+  forbidden outright, with a 500-foot minimum move. Every rule is
+  stated by the sponsor.
 - **Ontario QSO Party** (Apr 18–19, 2026) — 17 hours in two legs, sharing
   Michigan's weekend. **50 multiplier areas, and they are not all counties**:
   the sponsor explains that former counties have become single-tier

@@ -115,9 +115,7 @@ KINDS = {
     "meqp": [
         (0, "ruleInference", "Whether Maine counts as its own state multiplier is not stated; shipped as not counting."),
     ],
-    "miqp": [
-        (0, "provenance", "Partial only because the 2026 rules came from an archive rather than a live page."),
-    ],
+    "miqp": [],
     # The exportBlocking entry closed 2026-07-27: name exchanges landed
     # (forced in by the NAQP pair) and MNQP's flag is on, so the name is
     # logged and exported. The notes record the closure per Article 20.

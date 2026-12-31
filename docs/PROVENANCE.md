@@ -1141,10 +1141,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   Re-read that day: the PDF at the same URL (still Last-Modified 2026-03-06)
   extracts to the banked text unchanged, and the section's home page shows no
   2027 rules.
-- MiQP: rules and multiplier list from the Mad River Radio Club's own site, read
-  verbatim 2026-07-26 — **but the live site had already rolled forward to 2027**
-  ("Next MiQP Sat 17 Apr 2027"), so the 2026 edition came from the Wayback
-  Machine and **both editions are banked and diffed by the generator**. Exactly
+- MiQP: the 2027 rules and multiplier list from the Mad River Radio Club's own
+  site, read verbatim 2026-07-26 and unchanged on 2026-12-30
+  ([`miqp_page_2027.txt`](research/miqp_page_2027.txt)), headed "Next MiQP Sat 17
+  Apr 2027". The archived 2026 edition is **banked and diffed by the generator**. Exactly
   one sentence differs: the 2027 rules add "+ 1 District of Columbia" to the
   multiplier list. That reads like a scoring change and is not one — the rules
   defer to the Official List of Mults twice in both editions, and the list

@@ -347,18 +347,6 @@ final class OntarioQSOPartyTests: XCTestCase {
                           "…and onto Sunday")
     }
 
-    /// Ontario shares the third full weekend of April with Michigan, whose rules
-    /// phrase the formula identically.
-    func testItSharesItsWeekendWithMichigan() throws {
-        let miqp = try XCTUnwrap(PartyCatalog.party(id: "miqp"))
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let mine = try XCTUnwrap(oqp.schedule?.first?.start)
-        let theirs = try XCTUnwrap(miqp.schedule?.first?.start)
-        XCTAssertTrue(utc.isDate(mine, inSameDayAs: theirs), "both open on 18 April")
-        XCTAssertEqual(utc.component(.day, from: mine), 18)
-    }
-
     /// **The hub calls it ONQP, not OQP.** `oqp-table.php` 404s. The party id
     /// follows the sponsor, which calls itself OQP throughout; the URL follows
     /// the hub — California already proved the prefix is not derivable from the

@@ -3,11 +3,10 @@
 
 Per CONSTITUTION.md Article 2: the county list is parsed, never typed.
 
-THE LIVE SITE HAD ALREADY ROLLED FORWARD TO 2027 when this was built - its
-header reads "Next MiQP Sat 17 Apr 2027" - so the 2026 edition comes from the
-Wayback Machine and BOTH EDITIONS ARE BANKED AND DIFFED HERE. Exactly one
-sentence differs, and this script asserts both halves of it so the difference
-can never be absorbed silently:
+THE 2027 EDITION, LIVE ON THE SPONSOR'S SITE ("Next MiQP Sat 17 Apr 2027"). The
+2026 edition, from the Wayback Machine, is banked and diffed against it. Exactly
+one sentence differs, and this script asserts both halves of it so the
+difference can never be absorbed silently:
 
   2026-03-14: "...49 American states (excluding Michigan), and 13 Canadian..."
   live 2027 : "...49 American states (excluding Michigan) + 1 District of
@@ -20,14 +19,17 @@ wording. The mult lists are diffed here too, which is what proves it.
 
 Sources (all banked):
 
-  miqp_rules_2026.txt        web.archive.org/web/20260314141558/miqp.org/index.php/rules/
-  miqp_rules_live_2027.txt   https://miqp.org/index.php/rules/          (for the diff)
+  miqp_rules_2026.txt        web.archive.org/web/20260314141558/miqp.org/index.php/rules/ (for the diff)
+  miqp_rules_live_2027.txt   https://miqp.org/index.php/rules/
   miqp_mults_2026.tsv        web.archive.org/web/20260414033926/.../official-list-of-mults/
   miqp_mults_live_2027.tsv   https://miqp.org/index.php/official-list-of-mults/
   miqp_cabrillo_2026.txt     https://miqp.org/index.php/cabrillo-information/
   miqp_cabrillo_name.txt     WA7BNM Cabrillo Names (Article 1 exception - header only)
 
-  All fetched 2026-07-26. See miqp_rules.md.
+  miqp_page_2027.txt         the live rules page again, 2026-12-30: same rules, and
+                             the header with the 2027 date
+
+  The rest fetched 2026-07-26. See miqp_rules.md.
 
 THE SPONSOR'S MULT PAGE CROSS-CHECKS ITSELF. It prints the 83 counties twice -
 once inside the 147-entry Michigan-station table (49 states + DC + 13 provinces
@@ -84,11 +86,11 @@ def tsv(name):
 
 
 # --------------------------------------------------------------- the two rules
-rules = read("miqp_rules_2026.txt")          # THE AUTHORITY
-live = read("miqp_rules_live_2027.txt")      # for the diff only
+rules_2026 = read("miqp_rules_2026.txt")     # for the diff only
+rules = read("miqp_rules_live_2027.txt")     # THE AUTHORITY
 
-a = [l.strip() for l in rules.splitlines() if l.strip()]
-b = [l.strip() for l in live.splitlines() if l.strip()]
+a = [l.strip() for l in rules_2026.splitlines() if l.strip()]
+b = [l.strip() for l in rules.splitlines() if l.strip()]
 changed = [(x, y) for x, y in zip(a, b) if x != y]
 
 assert len(a) == len(b), (
@@ -182,7 +184,7 @@ assert "occurs annually on the Saturday of the third full weekend in April" in f
 assert ("The contest period runs from 1200 EDT (noon in Detroit, MI) to 2400 EDT "
         "(midnight in Detroit, MI) (16Z Saturday until 04Z Sunday UTC)") in flat
 assert "All stations may operate the full twelve hours." in flat
-assert "2026" not in flat, "the 2026 rules never name their own year"
+assert "2027" not in flat, "the rules never name their own year"
 
 # Bands and modes, with the sponsor's own worked example of the dupe rule.
 assert "CW and SSB on 80, 40, 20, 15 and 10 meters." in flat
@@ -231,23 +233,24 @@ assert "Michigan stations must list county abbreviation and NOT MI or MICH" in c
 name = read("miqp_cabrillo_name.txt")
 assert "Michigan QSO Party" in name and "MI-QSO-PARTY" in name
 
+# The page as it stood on 2026-12-30 still carries every one of those lines.
+now_live = re.sub(r"[\s•◦▪]+", "", read("miqp_page_2027.txt"))
+for line in b:
+    if line in ("Proudly powered by WordPress", "-->"):
+        continue
+    assert re.sub(r"\s+", "", line) in now_live, f"the live rules changed: {line!r}"
+
 NOTES = (
-    "verified: partial - rules and multiplier list from the Mad River Radio Club's own "
-    "site, read verbatim 2026-07-26. THE LIVE SITE HAD ALREADY ROLLED FORWARD TO 2027 by "
-    "then ('Next MiQP Sat 17 Apr 2027'), so the 2026 edition comes from the Wayback "
-    "Machine - rules archived 2026-03-14, five weeks before the contest, and the "
-    "multiplier list archived 2026-04-14, four days before it. BOTH EDITIONS ARE BANKED "
-    "AND DIFFED by the generator, which is how the one real change was found rather than "
-    "absorbed. EXACTLY ONE SENTENCE DIFFERS: the 2027 rules add '+ 1 District of Columbia' "
+    "Rules and multiplier list from the Mad River Radio Club's own site: the 2027 edition, "
+    "read verbatim 2026-07-26 and unchanged on 2026-12-30, headed 'Next MiQP Sat 17 Apr "
+    "2027'. The 2026 edition, archived 2026-03-14, is banked and diffed against it. EXACTLY ONE SENTENCE DIFFERS: the 2027 rules add '+ 1 District of Columbia' "
     "to the Michigan-station multiplier list. THAT IS A CLARIFICATION, NOT A RULE CHANGE - "
     "the rules defer to the Official List of Mults twice in both editions ('the official "
     "abbreviations must be used to assure scoring credit'), and the list archived four "
     "days before the 2026 contest already carried DC and is otherwise identical to the "
     "live one. DC ships as a multiplier, correct for both years. THE RULES CARRY NO YEAR "
     "AT ALL - the date is a formula, 'the Saturday of the third full weekend in April', "
-    "which is why the rollover did not corrupt them; and the formula reproduces the "
-    "sponsor's own stated 'Sat 17 Apr 2027' exactly, which verifies the reading better "
-    "than any calendar could. Twelve hours, 16Z to 04Z. FIVE BANDS AND TWO MODES - 80 "
+    "and it gives the sponsor's own 'Sat 17 Apr 2027'. Twelve hours, 16Z to 04Z. FIVE BANDS AND TWO MODES - 80 "
     "through 10 metres, CW and SSB, no 160 m, no 6 m, NO DIGITAL - the narrowest band list "
     "in this app, and the sponsor works the dupe arithmetic out loud: 5 bands x 2 modes = "
     "10 QSOs with one station. Multipliers count PER MODE, so the same multiplier on CW "
@@ -267,13 +270,16 @@ NOTES = (
     "header info as it has been found over the years to be incorrect'), so MI-QSO-PARTY "
     "comes from WA7BNM's Cabrillo Names table under Article 1's exception. No bonus points "
     "and no power or station score multiplier: 'Final Score - multiply total QSO points by "
-    "the total number of multipliers.' NO OPEN QUESTIONS - every modelled rule is stated, "
-    "the changed sentence is settled by a second source, and the date formula is confirmed "
-    "against the sponsor's own future date. It is partial only because the 2026 rules came "
-    "from an archive rather than a live page."
+    "the total number of multipliers.' Every modelled rule is stated by the sponsor."
 )
 
-party = {
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The formula gives the same day, and the hours: "16Z Saturday until 04Z Sunday". ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "miqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Next MiQP Sat 17 Apr 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
+miqp = {
     "schemaVersion": 1,
     "id": "miqp",
     "name": "Michigan QSO Party",
@@ -303,7 +309,7 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-04-18T16:00:00Z", "end": "2026-04-19T04:00:00Z"},
+        {"start": "2027-04-17T16:00:00Z", "end": "2027-04-18T04:00:00Z"},
     ],
     "counties": counties,
     "hubSpots": {
@@ -314,7 +320,7 @@ party = {
 }
 
 with open(OUT, "w", encoding="utf-8") as f:
-    json.dump(party, f, indent=2, ensure_ascii=False)
+    json.dump(miqp, f, indent=2, ensure_ascii=False)
     f.write("\n")
 
 print(f"miqp.json: {len(counties)} counties, parsed from the sponsor's own two copies")

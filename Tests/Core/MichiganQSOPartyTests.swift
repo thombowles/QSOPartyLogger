@@ -1,13 +1,13 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Michigan QSO Party — built from the Mad River Radio Club's own site, read
-/// verbatim 2026-07-26. See docs/research/miqp_rules.md.
+/// Michigan QSO Party — built from the 2027 rules on the Mad River Radio Club's
+/// own site, read verbatim 2026-07-26 and again 2026-12-30. See
+/// docs/research/miqp_rules.md.
 ///
-/// **The live site had already rolled forward to 2027** by the time this was
-/// built, so the 2026 rules came from the Wayback Machine and both editions were
-/// diffed. Exactly one sentence differs, and a second source settles what it
-/// means — see `testTheDistrictOfColumbiaIsAMultiplierInBothEditions`.
+/// The archived 2026 edition is diffed against it. Exactly one sentence differs,
+/// and a second source settles what it means — see
+/// `testTheDistrictOfColumbiaIsAMultiplierInBothEditions`.
 final class MichiganQSOPartyTests: XCTestCase {
 
     var miqp: PartyDefinition!
@@ -89,7 +89,7 @@ final class MichiganQSOPartyTests: XCTestCase {
         XCTAssertTrue(miqp.bonuses.isEmpty)
         XCTAssertNil(miqp.scoreMultipliers,
                      "power categorises entrants; it does not scale the score")
-        XCTAssertTrue(miqp.isPartiallyVerified)
+        XCTAssertFalse(miqp.isPartiallyVerified)
     }
 
     /// "CW and SSB on **80, 40, 20, 15 and 10 meters**" — five bands and two
@@ -291,14 +291,14 @@ final class MichiganQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(miqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-18T16:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-19T04:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-17T16:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-18T04:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 18)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 17)
 
         // Noon to midnight in Detroit, which is what the sponsor actually says.
         var detroit = Calendar(identifier: .gregorian)
@@ -311,7 +311,7 @@ final class MichiganQSOPartyTests: XCTestCase {
     /// the first weekend with **both** days in April is the 4th–5th, and the
     /// third is the 18th–19th. Recomputed here rather than asserted, so the
     /// reading is checked and not just the answer.
-    func testTheThirdFullWeekendFormulaProducesTheEighteenth() throws {
+    func testTheThirdFullWeekendFormulaProducesTheSponsorsDate() throws {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
 
@@ -336,9 +336,8 @@ final class MichiganQSOPartyTests: XCTestCase {
 
     func testNotesRecordTheRolloverAndTheDiff() throws {
         let notes = try XCTUnwrap(miqp.notes)
-        XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("THE LIVE SITE HAD ALREADY ROLLED FORWARD TO 2027"))
+        XCTAssertTrue(notes.contains("Next MiQP Sat 17 Apr 2027"))
+        XCTAssertFalse(miqp.isPartiallyVerified)
         XCTAssertTrue(notes.contains("THAT IS A CLARIFICATION, NOT A RULE CHANGE"))
-        XCTAssertTrue(notes.contains("NO OPEN QUESTIONS"))
     }
 }
