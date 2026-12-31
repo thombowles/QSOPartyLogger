@@ -310,6 +310,7 @@ final class FloridaQSOPartyTests: XCTestCase {
         XCTAssertEqual(Set(s.workedValues(.dx)), ["R1", "R2", "R3"],
                        "three multipliers, but filed under DX rather than region")
         XCTAssertEqual(s.multiplierCount, 3, "…the right count for the wrong reason")
+        XCTAssertFalse(fqp.caveats.contains { $0.kind == .scoreAffecting }, "so the score is right and Contest Setup says nothing")
 
         XCTAssertTrue(try XCTUnwrap(fqp.notes).contains("KNOWN LIMITATION 1"))
         XCTAssertTrue(try XCTUnwrap(fqp.notes).contains("MARITIME MOBILE ITU REGIONS"))

@@ -63,7 +63,7 @@ KINDS = {
         (None, "provenance", "Rules read from ars-qrp.com (fetched 2026-08-10); the page is edited in place, so re-check before each running — and ignore its stale HTML title."),
     ],
     "fqp": [
-        (0, "scoreAffecting", "Maritime mobile ITU regions are counted as countries."),
+        (0, "cosmetic", "Maritime mobile ITU regions are counted with the countries, which comes to the same total."),
         (1, "ruleInference", "The out-of-state restriction is implied by the rules rather than stated."),
     ],
     "gaqp": [
