@@ -283,19 +283,16 @@ final class LouisianaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.outOfScopeCount, 1)
     }
 
-    // MARK: Schedule — derived, and the derivation is the open question
+    // MARK: Schedule
 
-    /// **The sponsor publishes no 2026 date.** Rule 2 still prints the 2025
-    /// running. This window rests on the stable 1400Z–0200Z shape, on "first
-    /// Saturday in April" fitting both 2025 and the sponsor's archived "2020 LAQP
-    /// is April 4th", and on the Challenge calendar agreeing — but **no formula
-    /// is stated**, which is why the party ships partial.
-    func testScheduleIsDerivedForTheFirstSaturdayInApril() throws {
+    /// "1400Z, Apr 3 to 0200Z, Apr 4, 2027", from the FUTURE DATES list on the
+    /// sponsor's home page.
+    func testScheduleIsThePrintedFirstSaturdayInApril() throws {
         let windows = try XCTUnwrap(laqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-04T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-05T02:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-03T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-04T02:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
@@ -304,14 +301,12 @@ final class LouisianaQSOPartyTests: XCTestCase {
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 4)
         XCTAssertLessThanOrEqual(utc.component(.day, from: windows[0].start), 7,
                                  "the first Saturday in April")
-
-        XCTAssertTrue(try XCTUnwrap(laqp.openQuestions).contains("questions@laqp.org"))
     }
 
-    func testNotesRecordTheDerivedDateAndTheModeGap() throws {
+    func testNotesRecordTheDateSourceAndTheModeGap() throws {
         let notes = try XCTUnwrap(laqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("THE 2026 DATE IS DERIVED, NOT PUBLISHED"))
+        XCTAssertTrue(notes.contains("THE DATE IS THE SPONSOR'S"))
         XCTAssertTrue(notes.contains("KNOWN LIMITATION"))
         XCTAssertTrue(notes.contains("THE FIRST BUNDLED PARTY WHOSE HOME ENTITIES ARE PARISHES"))
     }

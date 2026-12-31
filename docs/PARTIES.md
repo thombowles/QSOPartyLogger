@@ -177,15 +177,14 @@ Entries are in contest-date order.
   100-point bonus, which needs only one QSO. `verified: partial`: contacts with
   Virginia mobiles are worth 3 points and this app pays 1 or 2. The 2026
   rules' 50-point bonus stations are gone from the 2027 rules.
-- **Louisiana QSO Party** (Apr 4, 2026) — **the first bundled party whose home
+- **Louisiana QSO Party** (Apr 3, 2027) — **the first bundled party whose home
   entities are parishes**, all 64 of them, with mixed 3/4-character codes. Nine
   are `St.` parishes and no two follow the same pattern — watch `SMT` St. Martin
   against `SMAR` St. Mary. Phone 2 / CW and digital 4; multipliers count **per
   band and mode**; `N5LCC` pays a one-time 100, and Louisiana rovers 50 per
-  parish activated. `verified: partial` on two counts: **the 2026 date is derived,
-  not published** — the rules still print the 2025 running and the sponsor's dates
-  page 404s — and CW/digital are one mode for the sponsor and two here, which
-  **over-counts multipliers** because they are scoped per band and mode.
+  parish activated. `verified: partial`: CW/digital are one
+  mode for the sponsor and two here, which **over-counts multipliers** because
+  they are scoped per band and mode.
 - **Mississippi QSO Party** (Apr 4, 2026) — 12 hours, overlapping Louisiana
   exactly. **The first bundled party that builds FT4/FT8 in on purpose**, where
   four others bar it — and every one of its limitations flows from that: the

@@ -109,8 +109,7 @@ KINDS = {
         (1, "ruleInference", "County-line permission is per category in the rules and per party in this app."),
     ],
     "laqp": [
-        (0, "provenance", "The 2026 date is derived — the rules still print 2025 and the sponsor’s dates page is missing."),
-        (1, "scoreAffecting", "CW and digital are one mode for the sponsor and two here, which moves the score."),
+        (0, "scoreAffecting", "CW and digital are one mode for the sponsor and two here, which moves the score."),
     ],
     "mdc": [],
     "meqp": [

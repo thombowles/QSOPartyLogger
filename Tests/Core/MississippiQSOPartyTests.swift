@@ -315,14 +315,6 @@ final class MississippiQSOPartyTests: XCTestCase {
         XCTAssertEqual(central.component(.hour, from: windows[0].end), 21, "9 pm CDT")
     }
 
-    /// Mississippi and Louisiana share 4 April and overlap for their whole
-    /// twelve hours — worth pinning, since an operator will be running both.
-    func testItOverlapsLouisianaCompletely() throws {
-        let laqp = try XCTUnwrap(PartyCatalog.party(id: "laqp"))
-        XCTAssertEqual(try XCTUnwrap(laqp.schedule).first, try XCTUnwrap(msqp.schedule).first,
-                       "identical windows, so both can be worked together")
-    }
-
     func testNotesRecordAllFourLimitations() throws {
         let notes = try XCTUnwrap(msqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))

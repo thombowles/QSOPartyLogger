@@ -1072,15 +1072,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   WARC band QSO's permitted" is open at the top, so 33 cm and 23 cm joined the
   list once the app had them (12 bands).
 - LAQP: rules from the Louisiana Contest Club's own pages, read verbatim
-  2026-07-26. **Its 2026 date is derived rather than published:** rule 2 still
-  carries the 2025 running, the sponsor's "LAQP Dates" page 404s, and its Recent
-  Posts stop at the 2021 results. The shipped window rests on the stable
-  1400Z–0200Z shape, on "first Saturday in April" fitting both the printed 2025
-  date and the sponsor's archived "2020 LAQP is April 4th", and on the Challenge
-  calendar agreeing — but **no formula is stated**, which is weaker than ILQP's
-  derivation and is why the party ships partial.
-  [`gen_laqp.py`](research/gen_laqp.py) asserts rule 2 still shows 2025, so a
-  sponsor update forces the derivation to be re-checked rather than silently kept.
+  2026-07-26. Rule 2 still carries the 2025 running; the date is from the FUTURE
+  DATES list on the sponsor's home page, fetched 2026-12-30
+  ([`laqp_page_2027.txt`](research/laqp_page_2027.txt)): "1400Z, Apr 3 to 0200Z,
+  Apr 4, 2027". [`gen_laqp.py`](research/gen_laqp.py) asserts rule 2 still shows
+  2025, so a new edition is noticed.
 - MSQP: rules from the Vicksburg ARC's official "2026 MS QSO PARTY RULES" PDF and
   the sponsor's County Check List, read verbatim 2026-07-26, with msqp.eqth.net
   corroborating the date. **The first bundled party that treats FT4/FT8 as a

@@ -252,3 +252,14 @@ Everything else maps cleanly:
 
 **`outStateWorksHomeStationsOnly` is rule 1.2** — *"Non-Louisiana stations work
 Louisiana stations only"* — the fifteenth party to state it rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`laqp_page_2027.txt`](laqp_page_2027.txt)) has a FUTURE DATES list:
+
+> 1400Z, Apr 4 to 0200Z, Apr 5, 2026 / 1400Z, Apr 3 to 0200Z, Apr 4, 2027 / 1400Z,
+> Apr 1 to 0200Z, Apr 2, 2028 / 1400Z, Apr 7 to 0200Z, Apr 8, 2029
+
+- **Window: 2027-04-03 14:00Z to 2027-04-04 02:00Z**, printed, not derived. It
+  also confirms the 2026 date §2 had to infer.
+- The rules page is unchanged and rule 2 still prints 2025.

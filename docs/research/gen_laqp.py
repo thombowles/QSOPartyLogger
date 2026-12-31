@@ -4,19 +4,15 @@
 Sources (committed alongside this script, so the run is reproducible):
   laqp_rules_2026.txt  — text of laqp.louisianacontestclub.org/laqso-rules-htm/
   laqp_parishes.txt    — the sponsor's official parish abbreviation list
+  laqp_page_2027.txt   — the home page, fetched 2026-12-30: FUTURE DATES to 2029
   laqp_rules.md        — full rules research; all fetched 2026-07-26
 
 Sponsor: Louisiana Contest Club (N5LCC). Chairman Bobby WM5H, questions@laqp.org.
 
 FIRST BUNDLED PARTY WHOSE HOME ENTITIES ARE PARISHES, not counties.
 
-THE 2026 DATE IS DERIVED, NOT PUBLISHED. Rule 2 still carries the 2025 running -
-"14:00 UTC April 5, 2025 to 02:00 UTC April 6, 2025" - the sponsor's "LAQP Dates"
-page 404s, and its Recent Posts stop at the 2021 results. The window below rests
-on the stable 1400Z-0200Z shape, on "first Saturday in April" (which fits both
-the printed 2025 date and the sponsor's archived "2020 LAQP is April 4th"), and
-on the Challenge calendar agreeing. THE SPONSOR STATES NO FORMULA, so this is
-weaker than ILQP's derivation and is the party's principal open question.
+THE DATE IS PRINTED ON THE HOME PAGE, under "FUTURE DATES". Rule 2 itself still
+carries the 2025 running.
 
 WHAT DOES NOT SHIP CLEANLY: the sponsor's mode split is TWO-WAY - Phone, and
 CW/Digital together - while this app keys on three mode classes. Unlike ILQP,
@@ -135,19 +131,17 @@ for quote in [
 ]:
     assert quote in rules, f"the rules no longer contain: {quote!r}"
 
-# THE DATE. Rule 2 still prints the 2025 running; assert that, so a sponsor
-# update is noticed and the derivation re-checked rather than silently kept.
-assert "will run from 14:00 UTC April 5, 2025 to 02:00 UTC April 6, 2025" in rules, (
-    "rule 2 no longer prints the 2025 dates - THE SPONSOR MAY HAVE PUBLISHED 2026. "
-    "Re-read it and re-derive the schedule; see laqp_rules.md section 2"
-)
-# 4 April 2026 is the first Saturday of April; 5 April 2025 was too. Both follow
-# the same rule, which is the whole basis for the shipped date.
-import datetime
-for year, day in [(2025, 5), (2026, 4)]:
-    d = datetime.date(year, 4, day)
-    assert d.weekday() == 5, f"{d} is not a Saturday"
-    assert d.day <= 7, f"{d} is not in the first week of April"
+# Rule 2 still prints the 2025 running; assert that, so a new edition of the
+# rules is noticed.
+assert "will run from 14:00 UTC April 5, 2025 to 02:00 UTC April 6, 2025" in rules, \
+    "rule 2 no longer prints the 2025 dates - re-read the rules for a new edition"
+
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# Its FUTURE DATES list also has 4-5 April 2026, so the 2026 date this file
+# shipped as a derivation was right. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "laqp_page_2027.txt"), encoding="utf-8").read())
+assert 'FUTURE DATES 1400Z, Apr 4 to 0200Z, Apr 5, 2026 1400Z, Apr 3 to 0200Z, Apr 4, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 laqp = {
     "schemaVersion": 1,
@@ -204,10 +198,8 @@ laqp = {
     "exchangeIncludesRST": True,
     # Rule 1.2.
     "outStateWorksHomeStationsOnly": True,
-    # DERIVED - rule 2 still prints the 2025 running. First Saturday in April
-    # 2026 is the 4th, and the 1400Z-0200Z shape is unchanged for years.
-    # See notes and laqp_rules.md section 2; this is the open question.
-    "schedule": [{"start": "2026-04-04T14:00:00Z", "end": "2026-04-05T02:00:00Z"}],
+    # "1400Z, Apr 3 to 0200Z, Apr 4, 2027", the home page's FUTURE DATES.
+    "schedule": [{"start": "2027-04-03T14:00:00Z", "end": "2027-04-04T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(parishes.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/laqp-table.php",
@@ -219,16 +211,9 @@ laqp = {
         "abbreviation list, both read verbatim 2026-07-26. Chairman Bobby WM5H, "
         "questions@laqp.org; Cabrillo logs within 10 days. THE FIRST BUNDLED PARTY WHOSE HOME "
         "ENTITIES ARE PARISHES rather than counties - Louisiana has 64 of them. "
-        "THE 2026 DATE IS DERIVED, NOT PUBLISHED, AND IT IS THIS PARTY'S MAIN OPEN QUESTION. "
-        "Rule 2 still reads 'The Louisiana QSO Party will run from 14:00 UTC April 5, 2025 to "
-        "02:00 UTC April 6, 2025' - the 2025 running - the sponsor's own 'LAQP Dates' page 404s, "
-        "and its Recent Posts stop at the 2021 results. Shipped as 1400Z Saturday 4 April to "
-        "0200Z Sunday 5 April 2026 on three grounds: the 1400Z-to-0200Z twelve-hour shape has "
-        "been stable for years; 'first Saturday in April' fits both the printed 2025 date and the "
-        "sponsor's own archived post '2020 LAQP is April 4th'; and the State QSO Party Challenge "
-        "calendar prints exactly those instants. BUT THE SPONSOR STATES NO FORMULA, so unlike "
-        "ILQP - whose page prints 'Sunday the third full weekend of October' - this rests on "
-        "inference from two past dates. Confirm before operating. "
+        "THE DATE IS THE SPONSOR'S: its home page lists FUTURE DATES, '1400Z, Apr 3 to 0200Z, Apr "
+        "4, 2027'. Rule 2 still prints the 2025 running, so no newer edition of the rules has been "
+        "posted; they were unchanged on 2026-12-30. "
         "Phone 2 points, CW and digital 4 - the joint highest CW value in this app, tied with "
         "British Columbia. Multipliers count PER BAND AND MODE on both sides, which the sponsor's "
         "'64 possible per band/mode' settles. Louisiana stations count the 64 parishes plus states "
@@ -260,11 +245,8 @@ laqp = {
         "Rouges contract, and JEFF Jefferson against JFDV Jefferson Davis. The sponsor prints 'St. "
         "John Baptist', dropping the 'the' of the official St. John the Baptist Parish; it ships "
         "as printed. "
-        "OPEN QUESTIONS (why this is partial): (1) THE 2026 DATE, derived as above from a rules "
-        "page that still carries 2025 and a sponsor site whose dates page is missing. This is the "
-        "principal one. (2) The CW/digital mode grouping above, which is a missing app feature "
-        "rather than a rule in doubt, and which over-counts multipliers. Confirm both with the "
-        "contest committee at questions@laqp.org before submitting a log."
+        "The CW/digital grouping above is why this is partial. It is a missing app feature rather "
+        "than a rule in doubt, and it over-counts multipliers."
     ),
 }
 
@@ -277,7 +259,6 @@ print(f"  nine St. parishes, no two alike; SMT St. Martin vs SMAR St. Mary")
 print(f"  points: phone 2, CW/digital 4; multipliers PER BAND/MODE both sides")
 print(f"  bands: {len(BANDS)} - 160 m through 2 m, no WARC")
 print(f"  bonuses: N5LCC 100 once, 50 per parish activated")
-print(f"  schedule: DERIVED - 1 window, 12 h (1400Z 4 Apr -> 0200Z 5 Apr 2026)")
-print(f"    rule 2 still prints the 2025 running; see the open question")
+print(f"  schedule: 1 window, 12 h (1400Z 3 Apr -> 0200Z 4 Apr 2027)")
 print(f"  KNOWN LIMITATION: CW/digital are one mode for the sponsor - and here")
 print(f"    that OVER-COUNTS MULTIPLIERS, unlike ILQP where only dupes were hit")
