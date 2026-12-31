@@ -324,13 +324,13 @@ Entries are in contest-date order.
   wording is *still on the page inside an HTML comment*, so a careless scraper
   reads both rules at once. The county abbreviations changed in 2017 and the
   pre-2017 page still resolves. `verified: partial`, with no open questions.
-- **Delaware QSO Party** (May 2–3, 2026) — **three counties, the smallest list
+- **Delaware QSO Party** (May 1–2, 2027) — **three counties, the smallest list
   in the app**, and the one party where the list is the only easy thing. Its
   **newest rules are titled 2024** (2025 and 2026 both 404), and the site's own
   `rules.htm` redirects to 2022→2023 and stops two editions short — only the
   home page's link reaches the current one. **The rules state no contest times
-  at all**, just "first full weekend in May", so the hours come from the
-  Challenge calendar and are flagged. **QSO points depend on which side of the
+  at all**, just "first full weekend in May", so the hours are the ones
+  the New England QSO Party's page gives for it, and are flagged. **QSO points depend on which side of the
   state line you are on** — 1/2/2 inside, 10/20/20 outside — which the schema
   can only approximate. Four limitations, all recorded. `verified: partial`.
 - **New England QSO Party** (May 1–2, 2027) — the **second multi-state party**,

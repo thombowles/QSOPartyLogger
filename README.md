@@ -99,7 +99,7 @@ separate runnings of that length.
 | **Combined:** Indiana + 7QP + New England + Delaware | May 2 | 35 h | 422 codes, 16 states |
 | 7th Call Area QSO Party | May 1, 2027 | 18 h | 259 counties |
 | Indiana QSO Party | May 1, 2027 | 12 h | 92 counties |
-| Delaware QSO Party | May 2 | 31 h | 3 counties |
+| Delaware QSO Party | May 1, 2027 | 31 h | 3 counties |
 | New England QSO Party | May 1, 2027 | 20 h | 68 counties |
 | Arkansas QSO Party | May 16 | 12 h | 75 counties |
 | Kentucky QSO Party | Jun 6 | 12 h | 120 counties |

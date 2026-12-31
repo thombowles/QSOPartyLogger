@@ -235,21 +235,21 @@ final class DelawareQSOPartyTests: XCTestCase {
 
     /// **OPEN QUESTION 1, pinned.** The rules state **no contest times at all** —
     /// only "Date: First full weekend in May". The date is the sponsor's; the
-    /// hours come from the SQP Challenge calendar, because no sponsor document
-    /// carries any.
+    /// hours come from the New England QSO Party's page, which lists Delaware's
+    /// for the weekend the two share.
     func testTheScheduleHoursAreNotTheSponsorsAndThatIsRecorded() throws {
         let w = try XCTUnwrap(deqp.schedule)
         XCTAssertEqual(w.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(w[0].start, f.date(from: "2026-05-02T17:00:00Z"))
-        XCTAssertEqual(w[0].end, f.date(from: "2026-05-04T00:00:00Z"))
+        XCTAssertEqual(w[0].start, f.date(from: "2027-05-01T17:00:00Z"))
+        XCTAssertEqual(w[0].end, f.date(from: "2027-05-03T00:00:00Z"))
 
         // The DATE is derivable from the sponsor: the first full weekend in May
-        // 2026 is the 2nd and 3rd.
+        // 2027 is the 1st and 2nd.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: w[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: w[0].start), 2)
+        XCTAssertEqual(utc.component(.day, from: w[0].start), 1)
 
         XCTAssertTrue(try XCTUnwrap(deqp.notes).contains("OPEN QUESTION 1"))
         XCTAssertTrue(try XCTUnwrap(deqp.notes).contains("NO CONTEST TIMES AT ALL"))

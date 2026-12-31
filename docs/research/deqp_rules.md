@@ -183,3 +183,15 @@ comes from WA7BNM under [Article 1](../CONSTITUTION.md)'s exception.
 2. **Are the 2024 rules still current for 2026?** §1. No later edition has been
    published, and the 2026 results page exists, so the party ran — but nothing
    states that the 2024 rules governed it.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The newest rules are still titled 2024 and still print no hours. The New England
+QSO Party's page ([`newenglandqp_page_2027.txt`](newenglandqp_page_2027.txt)) prints
+"May 1-2, 2027" and, for that weekend, "Delaware QSO Party (17Z Saturday through
+2359Z Sunday)". That is a partner sponsor's word, better than the calendar the hours
+used to rest on, and it gives the same hours. The weekend is also the rules' own
+"First full weekend in May".
+
+- **Window: 2027-05-01 17:00Z to 2027-05-03 00:00Z.** Open question 1 stays until
+  FSARC prints its own.

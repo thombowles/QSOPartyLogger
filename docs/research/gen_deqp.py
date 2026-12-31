@@ -13,8 +13,10 @@ THREE THINGS TO GET RIGHT:
    The obvious URL lands two editions short.
 
 2. THE RULES STATE NO CONTEST TIMES. Only "Date: First full weekend in May".
-   The date derives from the sponsor; the HOURS do not exist in any sponsor
-   document and come from the SQP Challenge calendar. OPEN QUESTION 1.
+   The date derives from the sponsor; the HOURS are in no Delaware document. The
+   New England QSO Party, which shares the weekend and the log, prints them:
+   "Delaware QSO Party (17Z Saturday through 2359Z Sunday)", under "May 1-2,
+   2027". OPEN QUESTION 1.
 
 3. QSO POINTS DEPEND ON WHICH SIDE YOU ARE ON, not on what you receive:
    "Stations inside DE earn 1 point per phone QSO, 2 points for digital QSO,
@@ -24,12 +26,14 @@ THREE THINGS TO GET RIGHT:
    is modelled as closely as the schema allows and the residue is recorded.
    See KNOWN LIMITATION 1.
 
-Sources (both banked):
+Sources (all banked):
 
   deqp_rules_2024.txt      https://www.fsarc.org/qsoparty/rules-2024.html
   deqp_cabrillo_name.txt   WA7BNM Cabrillo Names (Article 1 exception - header only)
 
-  Both fetched 2026-07-26. See deqp_rules.md.
+  newenglandqp_page_2027.txt  https://neqp.org/ - the partner contest's page
+
+  Fetched 2026-07-26, neqp.org 2026-12-30. See deqp_rules.md.
 
 Run:  python3 docs/research/gen_deqp.py
 """
@@ -118,6 +122,10 @@ assert ("DEQP also allows contacts on any band and mode 6 meters and up to inclu
 assert "Stations using these modes must use the Field Day contest overlay in WSJT-X." in flat
 assert "the exchange needs to be 1A DE" in flat, "FT8 uses a Field Day exchange entirely"
 
+partner = re.sub(r"\s+", " ", read("newenglandqp_page_2027.txt"))
+assert "May 1-2, 2027" in partner
+assert "Delaware QSO Party (17Z Saturday through 2359Z Sunday)" in partner
+
 assert "CONTEST:" not in rules
 name = read("deqp_cabrillo_name.txt")
 assert "Delaware QSO Party" in name and "DE-QSO-PARTY" in name
@@ -126,16 +134,16 @@ NOTES = (
     "verified: partial - rules from the First State Amateur Radio Club (FSARC), read "
     "verbatim 2026-07-26. THREE COUNTIES, the smallest list in this app, and the codes are "
     "the county's INITIAL plus DE: New Castle is NDE, not a truncation. THE NEWEST RULES "
-    "ARE TITLED 2024 - rules-2025 and rules-2026 both 404 - so this party ships against a "
-    "two-year-old document, which is why it is partial. WORSE, THE SITE'S OWN LINKS LAND "
+    "ARE TITLED 2024 - rules-2025 and rules-2026 both 404 - so this party ships against an "
+    "old document, which is why it is partial. WORSE, THE SITE'S OWN LINKS LAND "
     "SHORT: /qsoparty/rules.htm redirects to rules-2022.htm, which redirects to "
     "rules-2023.html and stops there; only the home page's /qso-rules link reaches "
     "rules-2024.html. Every Last-Modified on the site reads 2026-07-17, a server-wide "
     "touch, so header dates prove nothing. OPEN QUESTION 1: THE RULES STATE NO CONTEST "
     "TIMES AT ALL, only 'Date: First full weekend in May'. The DATE is the sponsor's; the "
-    "HOURS exist in no sponsor document and come from the SQP Challenge calendar (1700Z 2 "
-    "May to 2359Z 3 May). Article 19 wants the sponsor's own times and there are none, so "
-    "the calendar's ship with this flagged - an operator should confirm before 2027. KNOWN "
+    "HOURS are in no Delaware document. The New England QSO Party, which shares the weekend and "
+    "the log, prints them on its 2027 page: 'May 1-2, 2027' and 'Delaware QSO Party (17Z "
+    "Saturday through 2359Z Sunday)'. Those ship; confirm them with FSARC. KNOWN "
     "LIMITATION 1 - QSO POINTS DEPEND ON WHICH SIDE YOU ARE ON, and the schema keys points "
     "on what you RECEIVE. 'Stations inside DE earn 1 point per phone QSO, 2 for digital and "
     "2 per CW. Stations outside DE earn 10 per phone, 20 per digital and 20 per CW' - "
@@ -209,7 +217,7 @@ party = {
     "outStateWorksHomeStationsOnly": True,
     "scoreMultipliers": {"power": {"QRP": 3, "LOW": 2, "HIGH": 1}},
     "schedule": [
-        {"start": "2026-05-02T17:00:00Z", "end": "2026-05-04T00:00:00Z"},
+        {"start": "2027-05-01T17:00:00Z", "end": "2027-05-03T00:00:00Z"},
     ],
     "counties": counties,
     "hubSpots": None,

@@ -54,7 +54,7 @@ KINDS = {
     "coqp": [],
     "cqp": [],
     "deqp": [
-        (0, "provenance", "The sponsor prints no contest hours; the window comes from the Challenge calendar."),
+        (0, "provenance", "The sponsor prints no contest hours; the window is the one the New England QSO Party’s page gives for Delaware."),
         (1, "scoreAffecting", "A Delaware-to-Delaware contact is paid ten times the sponsor’s rate."),
         (2, "scoreAffecting", "Contacts on 6 m and up are paid at the HF rate."),
         (3, "scoreAffecting", "The 50-point electronic-submission bonus is not applied."),

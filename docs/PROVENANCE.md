@@ -1199,7 +1199,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   lands two editions short, is [`deqp_rules.md`](research/deqp_rules.md).
   **Bands re-read 2026-12-02** (still the 2024 edition, text unchanged):
   "All HF bands excluding WARC bands" and "any band and mode 6 meters and up",
-  so 33 cm and 23 cm joined the list once the app had them (12 bands).
+  so 33 cm and 23 cm joined the list once the app had them (12 bands). The 2027
+  date is the rules' "First full weekend in May"; it and the hours are on the New
+  England QSO Party's page, fetched 2026-12-30, which shares the weekend: "May 1-2,
+  2027", "Delaware QSO Party (17Z Saturday through 2359Z Sunday)".
 - 7QP: rules and the State/County list from the 7QP consortium's own site
   (`7qp.org/new/Page.asp?content=rules`, coordinated by the Central Oregon DX
   Club), read verbatim 2026-07-26 — headed "2026 Rules", dated 02/09/2026; the
