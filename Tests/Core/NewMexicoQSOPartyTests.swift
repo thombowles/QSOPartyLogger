@@ -243,7 +243,7 @@ final class NewMexicoQSOPartyTests: XCTestCase {
         for id in ["tnqp", "okqp", "wiqp", "vaqp", "laqp"] {
             let other = try XCTUnwrap(PartyCatalog.party(id: id))
             for bonus in other.bonuses {
-                if case .activatedCountyCount(_, let points, _, _, _) = bonus {
+                if case .activatedCountyCount(_, let points, _, _, _, _) = bonus {
                     XCTAssertLessThan(points, 5000, "\(id)'s activation bonus is smaller")
                 }
             }

@@ -514,7 +514,7 @@ extension ScoreEngine {
                     countiesByCall[row.call.uppercased(), default: []].insert(row.theirLoc.uppercased())
                 }
                 for (_, worked) in countiesByCall { total += (worked.count / per) * points }
-            case .activatedCountyCount(let minQSOs, let points, let categories, let unit, let awayOnly):
+            case .activatedCountyCount(let minQSOs, let points, let categories, let unit, let awayOnly, let listed):
                 // My own activation bonus: mobile/rover/portable earning per
                 // county operated from with ≥ minQSOs valid QSOs made from it.
                 // Only a county-valued sent location qualifies, so an entrant
@@ -522,7 +522,7 @@ extension ScoreEngine {
                 let category = log.station.categoryStation
                 guard categories?.contains(category) ?? isRovingCategory(category) else { break }
                 for (county, rows) in Dictionary(grouping: valid, by: { $0.myLoc.uppercased() })
-                where isCounty(county) && !(awayOnly && isHome(county)) {
+                where isCounty(county) && !(awayOnly && isHome(county)) && listed?.contains(county) ?? true {
                     let count = unit == .stations ? Set(rows.map { $0.call.uppercased() }).count : rows.count
                     if count >= minQSOs { total += points }
                 }

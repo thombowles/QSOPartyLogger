@@ -1223,10 +1223,12 @@ enum BonusRule: Codable, Equatable, Sendable {
     /// "at least three contacts with three different stations"), and
     /// `excludesHomeCounty` for one who pays only away from home (WIQP: "each
     /// county that you operate from outside your home county", which is the
-    /// station profile's county).
+    /// station profile's county). `counties` holds it to a published list
+    /// (IDQP's dormant counties, 500 for some and 1000 for others: one rule
+    /// for each value).
     case activatedCountyCount(minQSOs: Int, points: Int, categories: [StationProfile.CategoryStation]? = nil,
                               countUnit: PartyDefinition.ActivatedCountyMultiplier.CountUnit = .qsos,
-                              excludesHomeCounty: Bool = false)
+                              excludesHomeCounty: Bool = false, counties: [String]? = nil)
     /// Paid for sending the log in ("+ 50 point electronic submission bonus",
     /// DEQP). Any log with a valid contact has it: the file this app writes
     /// is the submission it is paid for.
@@ -1316,7 +1318,8 @@ enum BonusRule: Codable, Equatable, Sendable {
                 categories: try c.decodeIfPresent([StationProfile.CategoryStation].self, forKey: .categories),
                 countUnit: try c.decodeIfPresent(PartyDefinition.ActivatedCountyMultiplier.CountUnit.self,
                                                  forKey: .countUnit) ?? .qsos,
-                excludesHomeCounty: try c.decodeIfPresent(Bool.self, forKey: .excludesHomeCounty) ?? false
+                excludesHomeCounty: try c.decodeIfPresent(Bool.self, forKey: .excludesHomeCounty) ?? false,
+                counties: try c.decodeIfPresent([String].self, forKey: .counties)
             )
         case "submission":
             self = .submission(points: try c.decode(Int.self, forKey: .points))
@@ -1371,7 +1374,8 @@ enum BonusRule: Codable, Equatable, Sendable {
             try c.encode("mobileCountyCount", forKey: .type)
             try c.encode(per, forKey: .per)
             try c.encode(points, forKey: .points)
-        case .activatedCountyCount(let minQSOs, let points, let categories, let countUnit, let excludesHomeCounty):
+        case .activatedCountyCount(let minQSOs, let points, let categories, let countUnit, let excludesHomeCounty, let counties):
+            try c.encodeIfPresent(counties, forKey: .counties)
             if countUnit != .qsos { try c.encode(countUnit, forKey: .countUnit) }
             if excludesHomeCounty { try c.encode(true, forKey: .excludesHomeCounty) }
             try c.encode("activatedCountyCount", forKey: .type)

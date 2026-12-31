@@ -85,6 +85,14 @@ final class PartyExtraRulesTests: XCTestCase {
         XCTAssertEqual(score(away, sameTwice, inside: true) { mobile(&$0); $0.station.county = "BAR" }.bonusPoints, 300)
     }
 
+    /// Idaho pays 500 for some counties and 1000 for others, off a list.
+    func testAnActivationCanPayForListedCountiesOnly() throws {
+        let p = try party(bonuses: #"{"type":"activatedCountyCount","minQSOs":1,"points":500,"counties":["ALL"],"categories":["FIXED"]},{"type":"activatedCountyCount","minQSOs":1,"points":1000,"counties":["BAR"],"categories":["FIXED"]}"#)
+        XCTAssertEqual(score(p, [qso("W0A", from: "ALL")], inside: true).bonusPoints, 500)
+        XCTAssertEqual(score(p, [qso("W0A", from: "BAR"), qso("W0A", from: "ALL")], inside: true).bonusPoints, 1500)
+        XCTAssertEqual(score(p, [qso("W0A", from: "BUT")], inside: true).bonusPoints, 0)
+    }
+
     func testABonusStationCanPayBelowFiftyMegahertzOnly() throws {
         let p = try party(bonuses: #"{"type":"workStation","call":"W9FK","points":100,"scope":"perHFBandMode"}"#)
         XCTAssertEqual(score(p, [qso("W9FK"), qso("W9FK", "CW"), qso("W9FK", "SSB", .m6)]).bonusPoints, 200)
@@ -100,7 +108,7 @@ final class PartyExtraRulesTests: XCTestCase {
         for json in [#"{"type":"submission","points":50}"#,
                      #"{"type":"hoursOfDay","bands":["40m"],"fromUTC":"1400","toUTC":"2000","points":1,"max":3}"#,
                      #"{"type":"operatingGrid","grids":["DN91CE"],"factor":5}"#,
-                     #"{"type":"activatedCountyCount","minQSOs":3,"points":300,"countUnit":"stations","excludesHomeCounty":true}"#] {
+                     #"{"type":"activatedCountyCount","minQSOs":3,"points":300,"countUnit":"stations","excludesHomeCounty":true,"counties":["ALL"]}"#] {
             let bonus = try XCTUnwrap(try party(bonuses: json).bonuses.first)
             XCTAssertEqual(try JSONDecoder().decode(BonusRule.self, from: JSONEncoder().encode(bonus)), bonus)
         }

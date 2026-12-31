@@ -407,11 +407,12 @@ struct ScoreSidebar: View {
                     case .operatingGrid(let grids, let factor):
                         Label("×\(factor) QSO points from \(grids.joined(separator: ", "))", systemImage: "square.grid.3x3")
                             .foregroundStyle(.secondary)
-                    case .activatedCountyCount(let minQSOs, let points, _, let unit, _):
+                    case .activatedCountyCount(let minQSOs, let points, _, let unit, _, let listed):
                         Label(
-                            "+\(points) per \(party.countyTerm) activated (\(minQSOs)+ \(unit == .stations ? "stations" : "QSOs"))",
+                            "+\(points) per \(listed == nil ? "" : "listed ")\(party.countyTerm) activated (\(minQSOs)+ \(unit == .stations ? "stations" : "QSOs"))",
                             systemImage: "flag.checkered"
                         )
+                        .help(listed?.joined(separator: ", ") ?? "")
                         .foregroundStyle(.secondary)
                     case .sweepTiers(let tiers):
                         let worked = score.workedValues(.county).count
