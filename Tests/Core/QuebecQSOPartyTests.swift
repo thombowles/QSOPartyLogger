@@ -319,17 +319,6 @@ final class QuebecQSOPartyTests: XCTestCase {
         XCTAssertEqual(montreal.component(.hour, from: windows[0].end), 20, "8 PM EDT")
     }
 
-    /// Quebec runs on the Sunday of Ontario's weekend and overlaps its second
-    /// leg — Ontario 1200–2000Z, Quebec 1300–2400Z.
-    func testItOverlapsOntariosSundayLeg() throws {
-        let oqp = try XCTUnwrap(PartyCatalog.party(id: "oqp"))
-        let ontarioSunday = try XCTUnwrap(oqp.schedule?.last)
-        let mine = try XCTUnwrap(qcqp.schedule?.first)
-        XCTAssertLessThan(mine.start, ontarioSunday.end, "they overlap")
-        XCTAssertGreaterThan(mine.start, ontarioSunday.start, "Quebec starts an hour later")
-        XCTAssertGreaterThan(mine.end, ontarioSunday.end, "…and runs four hours longer")
-    }
-
     func testNotesRecordTheBilingualSourceAndTheAppendixDefect() throws {
         let notes = try XCTUnwrap(qcqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))

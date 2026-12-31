@@ -92,7 +92,7 @@ separate runnings of that length.
 | Georgia QSO Party | Apr 11 | 20 h | 159 counties |
 | North Dakota QSO Party | Apr 11 | 24 h | 53 counties |
 | Michigan QSO Party | Apr 17, 2027 | 12 h | 83 counties |
-| Ontario QSO Party | Apr 18 | 17 h | 50 areas |
+| Ontario QSO Party | Apr 17, 2027 | 17 h | 50 areas |
 | Quebec QSO Party | Apr 19 | 11 h | 17 regions |
 | Nebraska QSO Party | Apr 25 | 36 h | 93 counties |
 | Florida QSO Party | Apr 25 | 20 h | 67 counties |

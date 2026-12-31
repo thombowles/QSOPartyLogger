@@ -323,17 +323,17 @@ final class OntarioQSOPartyTests: XCTestCase {
 
     // MARK: Schedule
 
-    /// "**For 2026, the contest periods are 1800Z April 18 to 0300Z April 19, and
-    /// 1200Z to 2000Z April 19.**" Two hours moved from Saturday night to Sunday
-    /// for 2026 — the 2025 legs ended 0500Z and 1800Z.
+    /// "1800Z April 17 to 0300Z April 18, 2027 and 1200Z to 2000Z April 18, 2027",
+    /// from the sponsor's landing page. Two hours moved from Saturday night to
+    /// Sunday for 2026 — the 2025 legs ended 0500Z and 1800Z.
     func testScheduleIsTwoLegsTotallingSeventeenHours() throws {
         let windows = try XCTUnwrap(oqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-18T18:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-19T03:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-04-19T12:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-04-19T20:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-17T18:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-18T03:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-04-18T12:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-04-18T20:00:00Z"))
 
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 9 * 3600)
         XCTAssertEqual(windows[1].end.timeIntervalSince(windows[1].start), 8 * 3600)
@@ -341,10 +341,22 @@ final class OntarioQSOPartyTests: XCTestCase {
             windows.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, 17 * 3600)
 
         // Not the 2025 shape, which a stale source would produce.
-        XCTAssertNotEqual(windows[0].end, f.date(from: "2026-04-19T05:00:00Z"),
+        XCTAssertNotEqual(windows[0].end, f.date(from: "2027-04-18T05:00:00Z"),
                           "two hours moved off Saturday night for 2026")
-        XCTAssertNotEqual(windows[1].end, f.date(from: "2026-04-19T18:00:00Z"),
+        XCTAssertNotEqual(windows[1].end, f.date(from: "2027-04-18T18:00:00Z"),
                           "…and onto Sunday")
+    }
+
+    /// Ontario shares the third full weekend of April with Michigan, whose rules
+    /// phrase the formula identically.
+    func testItSharesItsWeekendWithMichigan() throws {
+        let miqp = try XCTUnwrap(PartyCatalog.party(id: "miqp"))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let mine = try XCTUnwrap(oqp.schedule?.first?.start)
+        let theirs = try XCTUnwrap(miqp.schedule?.first?.start)
+        XCTAssertTrue(utc.isDate(mine, inSameDayAs: theirs), "both open on 17 April")
+        XCTAssertEqual(utc.component(.day, from: mine), 17)
     }
 
     /// **The hub calls it ONQP, not OQP.** `oqp-table.php` 404s. The party id

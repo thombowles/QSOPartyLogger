@@ -20,7 +20,8 @@ Sources (all banked):
   oqp_multlist_2023.txt   https://www.va3cco.com/oqp/OQPMultList.pdf
   oqp_cabrillo_name.txt   WA7BNM Cabrillo Names (Article 1 exception - header only)
 
-  All fetched 2026-07-26. See oqp_rules.md.
+  All fetched 2026-07-26; the landing page and the rules page were unchanged on
+  2026-12-30. See oqp_rules.md.
 
 TWO THINGS ARE DELIBERATELY NOT SHIPPED, and both are argued in oqp_rules.md 12:
 the five 10-point club stations (they are QSO points, inside the multiplication,
@@ -66,7 +67,8 @@ assert "2026 Ontario QSO Party Rules (revised 01 March 2026)" in flat, \
 # split a recorded fact rather than an assumption.
 index = re.sub(r"\s+", " ", read("oqp_index_2027.txt"))
 assert "The 30th Annual Ontario QSO Party 2027" in index
-assert "1800Z April 17 to 0300Z April 18, 2027" in index
+assert "1800Z April 17 to 0300Z April 18, 2027 and 1200Z to 2000Z April 18, 2027" in index, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 # ------------------------------------- the 2025 -> 2026 diff, item by item
 old = lines("oqp_rules_2025.txt")
@@ -240,13 +242,14 @@ NOTES = (
     "01Jan2023'). THE SITE ROLLED FORWARD TO 2027 BUT THE RULES DID NOT: the OQP landing "
     "page advertises 'The 30th Annual Ontario QSO Party 2027' while rules.htm is still "
     "headed '2026 Ontario QSO Party Rules (revised 01 March 2026)' and is byte-identical "
-    "to the Wayback snapshot of 2026-05-04. The generator asserts both halves of that "
+    "to the Wayback snapshot of 2026-05-04, still so on 2026-12-30. The generator asserts both halves of that "
     "split. IT ALSO DIFFS THE 2025 EDITION AGAINST THE 2026 ONE and confirms every item "
     "on the sponsor's own change list: phone went from 1 point to 2, VE3RHQ joined the "
     "bonus stations, a 250 m county-line proximity definition and a Fixed Station County "
     "Line category were added, and TWO HOURS MOVED FROM SATURDAY NIGHT TO SUNDAY - so ANY "
     "PRE-2026 SOURCE IS WRONG ABOUT BOTH THE TIMES AND THE PHONE POINTS. Seventeen hours "
-    "in two legs, with the sponsor printing the 2026 instants outright. FLAT 2 POINTS for "
+    "in two legs, on the 2027 instants the landing page prints: 1800Z "
+    "April 17 to 0300Z April 18 and 1200Z to 2000Z April 18. FLAT 2 POINTS for "
     "phone and CW alike. Multipliers count PER BAND, not per mode, even though a station "
     "is worked twice per band. Ontario stations claim the 50 Ontario multipliers directly, "
     "so homeStateCountsViaCounty is false and ON is absent from the provinces they count. "
@@ -331,8 +334,8 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-04-18T18:00:00Z", "end": "2026-04-19T03:00:00Z"},
-        {"start": "2026-04-19T12:00:00Z", "end": "2026-04-19T20:00:00Z"},
+        {"start": "2027-04-17T18:00:00Z", "end": "2027-04-18T03:00:00Z"},
+        {"start": "2027-04-18T12:00:00Z", "end": "2027-04-18T20:00:00Z"},
     ],
     "counties": mults,
     # THE HUB CALLS IT ONQP, NOT OQP. oqp-table.php 404s; onqp-table.php serves

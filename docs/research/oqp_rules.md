@@ -288,3 +288,14 @@ the smaller one. Others worth checking, all asserted by the generator:
 | `PED` City of Prince Edward · `PEL` Peel · `PER` Perth | three `PE?` codes, three unrelated places |
 | `NOR` Northumberland · `NFK` Town of Norfolk | |
 | `MAN` Manitoulin District | not Manitoba, which is `MB` |
+
+## Re-verified 2026-12-30: the 2027 date
+
+The landing page: "The 30th Annual Ontario QSO Party 2027 / To be held on the third
+full weekend of April 1800Z April 17 to 0300Z April 18, 2027 and 1200Z to 2000Z
+April 18, 2027".
+
+- **Windows: 2027-04-17 18:00Z to 2027-04-18 03:00Z, and 2027-04-18 12:00Z to
+  20:00Z.**
+- `rules.htm` is still "2026 Ontario QSO Party Rules (revised 01 March 2026)",
+  word for word the banked text.

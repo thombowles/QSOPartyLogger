@@ -1155,7 +1155,8 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   its `OQPMultList.pdf`, read verbatim 2026-07-26. **The site rolled forward to
   2027 but the rules did not** — the landing page advertises the 30th Annual OQP
   while `rules.htm` is still the 2026 edition, byte-identical to the archived
-  copy of 2026-05-04. The generator asserts that split *and* diffs the 2025
+  copy of 2026-05-04 and unchanged on 2026-12-30. The 2027 dates that ship are
+  the landing page's. The generator asserts that split *and* diffs the 2025
   edition against it, confirming every item on the sponsor's own change list:
   phone went from 1 point to 2, VE3RHQ joined the bonus stations, a 250 m
   county-line definition arrived, and **two hours moved from Saturday night to

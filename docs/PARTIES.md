@@ -258,7 +258,7 @@ Entries are in contest-date order.
   multiplier** here, unlike the two parties built before it. County lines are
   forbidden outright, with a 500-foot minimum move. Every rule is
   stated by the sponsor.
-- **Ontario QSO Party** (Apr 18–19, 2026) — 17 hours in two legs, sharing
+- **Ontario QSO Party** (Apr 17–18, 2027) — 17 hours in two legs, sharing
   Michigan's weekend. **50 multiplier areas, and they are not all counties**:
   the sponsor explains that former counties have become single-tier
   municipalities, so the list mixes counties, districts, regional
