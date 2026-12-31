@@ -393,9 +393,20 @@ struct ScoreSidebar: View {
                             systemImage: score.bonusPoints > 0 ? "car.fill" : "car"
                         )
                         .foregroundStyle(score.bonusPoints > 0 ? .green : .secondary)
-                    case .activatedCountyCount(let minQSOs, let points, _):
+                    case .submission(let points):
+                        Label("+\(points) for sending in the log",
+                              systemImage: score.validQSOs > 0 ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(score.validQSOs > 0 ? .green : .secondary)
+                    case .hoursOfDay(let bands, let from, let to, let points, let most):
+                        Label("+\(points) per QSO on \(bands.map(\.rawValue).joined(separator: ", ")), \(from)–\(to)Z, up to \(most)",
+                              systemImage: "sun.max")
+                            .foregroundStyle(.secondary)
+                    case .operatingGrid(let grids, let factor):
+                        Label("×\(factor) QSO points from \(grids.joined(separator: ", "))", systemImage: "square.grid.3x3")
+                            .foregroundStyle(.secondary)
+                    case .activatedCountyCount(let minQSOs, let points, _, let unit, _):
                         Label(
-                            "+\(points) per county activated (\(minQSOs)+ QSOs)",
+                            "+\(points) per \(party.countyTerm) activated (\(minQSOs)+ \(unit == .stations ? "stations" : "QSOs"))",
                             systemImage: "flag.checkered"
                         )
                         .foregroundStyle(.secondary)
@@ -616,6 +627,7 @@ struct ScoreSidebar: View {
         case .once: ""
         case .perMode: "/mode"
         case .perBandMode: "/band/mode"
+        case .perHFBandMode: "/band/mode below 50 MHz"
         case .perQSO: "/QSO"
         }
     }

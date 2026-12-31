@@ -798,15 +798,16 @@ enum Advisor {
                     "Pays +\(points) once per mode class.",
                     "perMode|" + open.map(\.rawValue).sorted().joined(separator: ","))
 
-        case .perBandMode:
-            let slots = party.validBands.flatMap { band in
+        case .perBandMode, .perHFBandMode:
+            let bands = scope == .perHFBandMode ? party.validBands.filter { $0.defaultFreqKHz < 50_000 } : party.validBands
+            let slots = bands.flatMap { band in
                 party.allowedModeClasses.map { BonusSlot(band: band, modeClass: $0) }
             }
             let open = slots.filter { !worked.contains($0) }
             guard !open.isEmpty else { return nil }
             let headline = worked.isEmpty
                 ? "Bonus \(call) not yet worked (+\(points) per band per mode)."
-                : "\(call) worked in \(worked.count) of \(slots.count) band/mode slots — "
+                : "\(call) worked in \(slots.count - open.count) of \(slots.count) band/mode slots — "
                     + "\(open.count) still pay."
             return (headline,
                     "Pays +\(points) once per band per mode class.",

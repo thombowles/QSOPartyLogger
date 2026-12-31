@@ -342,6 +342,28 @@ struct ScoreFactors: Codable, Equatable, Sendable {
         let points: Int
         /// Field Day's "100 per transmitter, up to 20": points × count ≤ max.
         let perCount: PerCount?
+        /// Counted with the QSO points, before the multipliers, rather than
+        /// added to the finished score: contacts that earn points but cannot
+        /// be in this log as what they are. Default false.
+        let addsToQSOPoints: Bool
+
+        init(id: String, label: String, points: Int, perCount: PerCount? = nil, addsToQSOPoints: Bool = false) {
+            self.id = id
+            self.label = label
+            self.points = points
+            self.perCount = perCount
+            self.addsToQSOPoints = addsToQSOPoints
+        }
+
+        private enum CodingKeys: String, CodingKey { case id, label, points, perCount, addsToQSOPoints }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(id: try c.decode(String.self, forKey: .id), label: try c.decode(String.self, forKey: .label),
+                      points: try c.decode(Int.self, forKey: .points),
+                      perCount: try c.decodeIfPresent(PerCount.self, forKey: .perCount),
+                      addsToQSOPoints: try c.decodeIfPresent(Bool.self, forKey: .addsToQSOPoints) ?? false)
+        }
     }
 
     let power: [String: ScoreFactor]?

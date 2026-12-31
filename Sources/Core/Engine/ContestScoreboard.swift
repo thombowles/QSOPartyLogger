@@ -210,7 +210,7 @@ struct ContestScoreboard: Equatable, Sendable {
     }
 
     /// The factor and bonus lines a log's `scoreFactors` produce, read the
-    /// way `ScoreEngine.categoryFactor` and `declaredBonusPoints` read them.
+    /// way `ScoreEngine.categoryFactor` and `declaredPoints` read them.
     private static func lines(log: ContestLog, factors f: ScoreFactors?) -> (factors: [Line], bonuses: [Line]) {
         guard let f else { return ([], []) }
         var factors: [Line] = []

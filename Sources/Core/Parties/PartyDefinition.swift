@@ -334,6 +334,20 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     /// identically (constitution Article 4).
     let homeStationPoints: PointsTable?
 
+    /// Point rules read before the tables, first match first — for a sponsor
+    /// who pays by something a table keyed on mode cannot see: the entrant's
+    /// side (DEQP), their power (IDQP), the call worked (OQP) or its suffix
+    /// (VAQP). `side` and `workedSide` are `inside` and `outside`. Whatever
+    /// no rule matches is paid from the tables. Absent = the tables alone.
+    var pointRules: [PointRule] { pointRulesRaw ?? [] }
+    private let pointRulesRaw: [PointRule]?
+
+    /// What the operator claims in Contest Setup because no log shows it —
+    /// ARQP's 500 points for live streaming. Lowered to
+    /// `ScoreFactors.declaredBonuses`. Absent = nothing to claim.
+    var declaredBonuses: [ScoreFactors.DeclaredBonus] { declaredBonusesRaw ?? [] }
+    private let declaredBonusesRaw: [ScoreFactors.DeclaredBonus]?
+
     /// The member-number-or-power exchange element, for QRP sprints whose
     /// third exchange token is a club number (members) or an output power
     /// (everyone else), and whose QSO points are decided by it — the NJQRP
@@ -1115,6 +1129,8 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case dxTokenAliasesRaw = "dxTokenAliases"
         case allowedModeClassesRaw = "allowedModes"
         case modeGroupsRaw = "modeGroups"
+        case pointRulesRaw = "pointRules"
+        case declaredBonusesRaw = "declaredBonuses"
         case excludedRawModesRaw = "excludedModes"
         case cabrilloOmitsExcludedModesRaw = "cabrilloOmitsExcludedModes"
         case maxSimultaneousCountiesRaw = "maxSimultaneousCounties"
@@ -1168,8 +1184,28 @@ enum BonusRule: Codable, Equatable, Sendable {
     ///
     /// `categories` narrows it to the ones a sponsor names ("Mobiles and
     /// Portables only" — NCQP 2027, whose expeditions stay put). Nil is every
-    /// category that moves or sets up in the field.
-    case activatedCountyCount(minQSOs: Int, points: Int, categories: [StationProfile.CategoryStation]? = nil)
+    /// category that moves or sets up in the field. `countUnit` `.stations`
+    /// is for a sponsor who asks for that many **different** stations (OQP:
+    /// "at least three contacts with three different stations"), and
+    /// `excludesHomeCounty` for one who pays only away from home (WIQP: "each
+    /// county that you operate from outside your home county", which is the
+    /// station profile's county).
+    case activatedCountyCount(minQSOs: Int, points: Int, categories: [StationProfile.CategoryStation]? = nil,
+                              countUnit: PartyDefinition.ActivatedCountyMultiplier.CountUnit = .qsos,
+                              excludesHomeCounty: Bool = false)
+    /// Paid for sending the log in ("+ 50 point electronic submission bonus",
+    /// DEQP). Any log with a valid contact has it: the file this app writes
+    /// is the submission it is paid for.
+    case submission(points: Int)
+    /// MOQP: contacts "made between the hours of 1400 UTC … to 2000 UTC … on
+    /// the 40 and 80 meter bands will count as an additional point each. Up
+    /// to 250-point bonus can be added to the total score." The hours are
+    /// UTC, `HHmm`, both ends inside.
+    case hoursOfDay(bands: [Band], fromUTC: String, toUTC: String, points: Int, max: Int)
+    /// NEQP's rare grids: a log made from one of `grids` (the station
+    /// profile's locator, all six characters) adds `factor` times its QSO
+    /// points.
+    case operatingGrid(grids: [String], factor: Int)
     /// MDC-style tiered sweep of county-class entities: highest reached tier
     /// pays (non-stacking). Tiers must be sorted ascending by count.
     case sweepTiers([SweepTier])
@@ -1209,6 +1245,9 @@ enum BonusRule: Codable, Equatable, Sendable {
         /// Distinct from `.perQSO`, which would pay all four, and from
         /// `.perMode`, which would collapse every band into one.
         case perBandMode
+        /// …the same, below 50 MHz only. WIQP: "each time you work W9FK on
+        /// each band and mode below 50Mhz".
+        case perHFBandMode
     }
 
     struct SweepTier: Codable, Equatable, Sendable {
@@ -1218,6 +1257,7 @@ enum BonusRule: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case type, call, calls, points, per, scope, minQSOs, categories, tiers, counties, need, target
+        case countUnit, excludesHomeCounty, bands, fromUTC, toUTC, max, grids, factor
     }
 
     init(from decoder: Decoder) throws {
@@ -1239,7 +1279,25 @@ enum BonusRule: Codable, Equatable, Sendable {
             self = .activatedCountyCount(
                 minQSOs: try c.decode(Int.self, forKey: .minQSOs),
                 points: try c.decode(Int.self, forKey: .points),
-                categories: try c.decodeIfPresent([StationProfile.CategoryStation].self, forKey: .categories)
+                categories: try c.decodeIfPresent([StationProfile.CategoryStation].self, forKey: .categories),
+                countUnit: try c.decodeIfPresent(PartyDefinition.ActivatedCountyMultiplier.CountUnit.self,
+                                                 forKey: .countUnit) ?? .qsos,
+                excludesHomeCounty: try c.decodeIfPresent(Bool.self, forKey: .excludesHomeCounty) ?? false
+            )
+        case "submission":
+            self = .submission(points: try c.decode(Int.self, forKey: .points))
+        case "hoursOfDay":
+            self = .hoursOfDay(
+                bands: try c.decode([Band].self, forKey: .bands),
+                fromUTC: try c.decode(String.self, forKey: .fromUTC),
+                toUTC: try c.decode(String.self, forKey: .toUTC),
+                points: try c.decode(Int.self, forKey: .points),
+                max: try c.decode(Int.self, forKey: .max)
+            )
+        case "operatingGrid":
+            self = .operatingGrid(
+                grids: try c.decode([String].self, forKey: .grids),
+                factor: try c.decode(Int.self, forKey: .factor)
             )
         case "sweepTiers":
             self = .sweepTiers(try c.decode([SweepTier].self, forKey: .tiers))
@@ -1279,11 +1337,27 @@ enum BonusRule: Codable, Equatable, Sendable {
             try c.encode("mobileCountyCount", forKey: .type)
             try c.encode(per, forKey: .per)
             try c.encode(points, forKey: .points)
-        case .activatedCountyCount(let minQSOs, let points, let categories):
+        case .activatedCountyCount(let minQSOs, let points, let categories, let countUnit, let excludesHomeCounty):
+            if countUnit != .qsos { try c.encode(countUnit, forKey: .countUnit) }
+            if excludesHomeCounty { try c.encode(true, forKey: .excludesHomeCounty) }
             try c.encode("activatedCountyCount", forKey: .type)
             try c.encode(minQSOs, forKey: .minQSOs)
             try c.encodeIfPresent(categories, forKey: .categories)
             try c.encode(points, forKey: .points)
+        case .submission(let points):
+            try c.encode("submission", forKey: .type)
+            try c.encode(points, forKey: .points)
+        case .hoursOfDay(let bands, let from, let to, let points, let max):
+            try c.encode("hoursOfDay", forKey: .type)
+            try c.encode(bands, forKey: .bands)
+            try c.encode(from, forKey: .fromUTC)
+            try c.encode(to, forKey: .toUTC)
+            try c.encode(points, forKey: .points)
+            try c.encode(max, forKey: .max)
+        case .operatingGrid(let grids, let factor):
+            try c.encode("operatingGrid", forKey: .type)
+            try c.encode(grids, forKey: .grids)
+            try c.encode(factor, forKey: .factor)
         case .sweepTiers(let tiers):
             try c.encode("sweepTiers", forKey: .type)
             try c.encode(tiers, forKey: .tiers)

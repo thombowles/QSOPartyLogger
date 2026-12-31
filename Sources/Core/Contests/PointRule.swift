@@ -49,10 +49,17 @@ struct PointCondition: Codable, Equatable, Sendable {
     /// `member` / `qrp` / `other` (the member-exchange sprints).
     let workedStationKind: [String]?
     let callsign: [String]?
+    /// The entrant's own Cabrillo power category (IDQP: "ALL QRP QSO's count
+    /// 5 points").
+    let entrantPower: [String]?
+    /// The worked call ends `/` and one of these — how a sponsor's mobiles
+    /// are known when the exchange does not say (VAQP).
+    let callSuffix: [String]?
 
     init(modeClass: [ModeClass]? = nil, band: [Band]? = nil, relation: Relation? = nil,
          bothInContinent: String? = nil, side: [String]? = nil, workedSide: [String]? = nil,
-         receivedTokenIn: TokenMatch? = nil, workedStationKind: [String]? = nil, callsign: [String]? = nil) {
+         receivedTokenIn: TokenMatch? = nil, workedStationKind: [String]? = nil, callsign: [String]? = nil,
+         entrantPower: [String]? = nil, callSuffix: [String]? = nil) {
         self.modeClass = modeClass
         self.band = band
         self.relation = relation
@@ -62,10 +69,13 @@ struct PointCondition: Codable, Equatable, Sendable {
         self.receivedTokenIn = receivedTokenIn
         self.workedStationKind = workedStationKind
         self.callsign = callsign?.map { $0.uppercased() }
+        self.entrantPower = entrantPower?.map { $0.uppercased() }
+        self.callSuffix = callSuffix?.map { $0.uppercased() }
     }
 
     private enum CodingKeys: String, CodingKey {
         case modeClass, band, relation, bothInContinent, side, workedSide, receivedTokenIn, workedStationKind, callsign
+        case entrantPower, callSuffix
     }
 
     /// Decoding funnels through the memberwise init so `callsign` is
@@ -81,7 +91,9 @@ struct PointCondition: Codable, Equatable, Sendable {
             workedSide: try c.decodeIfPresent([String].self, forKey: .workedSide),
             receivedTokenIn: try c.decodeIfPresent(TokenMatch.self, forKey: .receivedTokenIn),
             workedStationKind: try c.decodeIfPresent([String].self, forKey: .workedStationKind),
-            callsign: try c.decodeIfPresent([String].self, forKey: .callsign)
+            callsign: try c.decodeIfPresent([String].self, forKey: .callsign),
+            entrantPower: try c.decodeIfPresent([String].self, forKey: .entrantPower),
+            callSuffix: try c.decodeIfPresent([String].self, forKey: .callSuffix)
         )
     }
 
@@ -98,6 +110,7 @@ struct PointCondition: Codable, Equatable, Sendable {
         let received: [String: String]
         let workedStationKind: String?
         let call: String
+        var entrantPower = ""
         let sets: (String) -> TokenSet?
     }
 
@@ -116,6 +129,8 @@ struct PointCondition: Codable, Equatable, Sendable {
             guard let kind = ctx.workedStationKind, workedStationKind.contains(kind) else { return false }
         }
         if let callsign, !callsign.contains(ctx.call.uppercased()) { return false }
+        if let entrantPower, !entrantPower.contains(ctx.entrantPower) { return false }
+        if let callSuffix, !callSuffix.contains(where: { ctx.call.uppercased().hasSuffix("/" + $0) }) { return false }
         return true
     }
 }

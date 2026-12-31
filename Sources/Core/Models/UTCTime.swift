@@ -13,6 +13,12 @@ enum UTCTime {
         formatter("HHmm'Z'").string(from: date)
     }
 
+    /// `0112` — the time of day alone, cheap enough to ask of every row.
+    static func hhmm(_ date: Date) -> String {
+        let minute = Int((date.timeIntervalSince1970 / 60).rounded(.down)) % 1440
+        return String(format: "%02d%02d", minute / 60, minute % 60)
+    }
+
     /// `10 h 20 m`, `45 m`, `2 h` — a span in the units it is worth reading in.
     /// Rounded down to the minute, because "opens in 10 h 20 m" reading a
     /// minute early is the error that matters.

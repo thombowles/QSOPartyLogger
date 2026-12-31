@@ -153,7 +153,7 @@ extension ScoreEngine {
             }
             let points = PointRule.points(contest.points, pointsContext(
                 row: row, side: side, contest: contest, workedSide: c.workedSides[row.id] ?? "",
-                workedStationKind: kind, myGeo: myGeo, geoNeeded: geoNeeded))
+                workedStationKind: kind, entrantPower: log.station.categoryPower.rawValue, myGeo: myGeo, geoNeeded: geoNeeded))
             result.qsoPoints += points
             result.pointsByRowID[row.id] = points
 
@@ -180,10 +180,13 @@ extension ScoreEngine {
             }
         }
 
+        // Contacts claimed by count rather than logged (Field Day's GOTA
+        // station) are QSO points like any other: they are multiplied.
+        result.qsoPoints += declaredPoints(contest: contest, log: log, asQSOPoints: true)
         result.multiplierAddend = contest.scoreFactors?.powerAddend?[log.station.categoryPower.rawValue] ?? 0
         result.categoryFactor = categoryFactor(contest: contest, log: log)
         result.bonusPoints = bonusPoints(valid: c.validRows, log: log, contest: contest, breakdown: result)
-            + declaredBonusPoints(contest: contest, log: log)
+            + declaredPoints(contest: contest, log: log, asQSOPoints: false)
         result.earnedBonusIDs = stationsEarned(valid: c.validRows, contest: contest)
         addParksActivated(to: &result, valid: c.validRows, contest: contest)
         // Deliberately last: after the worked loop, so a forfeiting rule can
@@ -211,7 +214,8 @@ extension ScoreEngine {
     /// rather than recomputed, since `workedSideID` matches the callsign
     /// against cty for a `dxccIn`/`continentIn` contest.
     static func pointsContext(row: QSO, side: String, contest: ContestDefinition, workedSide: String,
-                              workedStationKind: String?, myGeo: CTYTable.Match?, geoNeeded: Bool) -> PointCondition.Context {
+                              workedStationKind: String?, entrantPower: String, myGeo: CTYTable.Match?,
+                              geoNeeded: Bool) -> PointCondition.Context {
         var relation: PointCondition.Relation?
         var shared: String?
         if geoNeeded, let mine = myGeo, let theirs = CTYTable.shared?.match(callsign: row.call) {
@@ -226,7 +230,7 @@ extension ScoreEngine {
             modeClass: row.modeClass, band: row.band, relation: relation, sharedContinent: shared,
             side: side, workedSide: workedSide,
             received: row.rcvd.mapValues { $0.uppercased() }, workedStationKind: workedStationKind,
-            call: row.call, sets: { contest.tokenSet(id: $0) }
+            call: row.call, entrantPower: entrantPower, sets: { contest.tokenSet(id: $0) }
         )
     }
 
@@ -428,9 +432,10 @@ extension ScoreEngine {
     }
 
     /// Field Day's checklist: `points × min(count, max)` per claimed bonus,
-    /// added after the multiplier and never scaled.
-    static func declaredBonusPoints(contest: ContestDefinition, log: ContestLog) -> Int {
-        (contest.scoreFactors?.declaredBonuses ?? []).reduce(0) { total, bonus in
+    /// added after the multiplier and never scaled — or, for the items that
+    /// say so, with the QSO points.
+    static func declaredPoints(contest: ContestDefinition, log: ContestLog, asQSOPoints: Bool) -> Int {
+        (contest.scoreFactors?.declaredBonuses ?? []).filter { $0.addsToQSOPoints == asQSOPoints }.reduce(0) { total, bonus in
             let count = log.declaredBonuses[bonus.id] ?? 0
             guard count > 0 else { return total }
             return total + (bonus.perCount.map { bonus.points * min(count, $0.max) } ?? bonus.points)
@@ -442,6 +447,11 @@ extension ScoreEngine {
     static func bonusPoints(valid: [QSO], log: ContestLog, contest: ContestDefinition, breakdown: ScoreBreakdown) -> Int {
         let counties = contest.countyRoster()?.abbrs ?? []
         func isCounty(_ token: String) -> Bool { counties.contains(token.uppercased()) }
+        // The profile's home county, as its code or its name.
+        let home = log.station.county.trimmingCharacters(in: .whitespaces).uppercased()
+        func isHome(_ county: String) -> Bool {
+            county == home || contest.countyRoster()?.token(for: county)?.name?.uppercased() == home
+        }
         func mode(_ row: QSO) -> String { contest.modeGroups.modeID(row.modeClass, rawMode: row.rawMode) }
         var total = 0
         for bonus in contest.bonuses {
@@ -453,6 +463,8 @@ extension ScoreEngine {
                 case .once: total += points
                 case .perMode: total += Set(matches.map(mode)).count * points
                 case .perBandMode: total += Set(matches.map { "\($0.band.rawValue)/\(mode($0))" }).count * points
+                case .perHFBandMode:
+                    total += Set(matches.filter { $0.band.defaultFreqKHz < 50_000 }.map { "\($0.band.rawValue)/\(mode($0))" }).count * points
                 case .perQSO: total += matches.count * points
                 }
             case .mobileCountyCount(let per, let points):
@@ -463,7 +475,7 @@ extension ScoreEngine {
                     countiesByCall[row.call.uppercased(), default: []].insert(row.theirLoc.uppercased())
                 }
                 for (_, worked) in countiesByCall { total += (worked.count / per) * points }
-            case .activatedCountyCount(let minQSOs, let points, let categories):
+            case .activatedCountyCount(let minQSOs, let points, let categories, let unit, let awayOnly):
                 // My own activation bonus: mobile/rover/portable earning per
                 // county operated from with ≥ minQSOs valid QSOs made from it.
                 // Only a county-valued sent location qualifies, so an entrant
@@ -471,8 +483,22 @@ extension ScoreEngine {
                 let category = log.station.categoryStation
                 guard categories?.contains(category) ?? isRovingCategory(category) else { break }
                 for (county, rows) in Dictionary(grouping: valid, by: { $0.myLoc.uppercased() })
-                where isCounty(county) && rows.count >= minQSOs {
-                    total += points
+                where isCounty(county) && !(awayOnly && isHome(county)) {
+                    let count = unit == .stations ? Set(rows.map { $0.call.uppercased() }).count : rows.count
+                    if count >= minQSOs { total += points }
+                }
+            case .submission(let points):
+                if !valid.isEmpty { total += points }
+            case .hoursOfDay(let bands, let from, let to, let points, let most):
+                let inHours = valid.filter { row in
+                    let time = UTCTime.hhmm(row.timestampUTC)
+                    return bands.contains(row.band) && from <= time && time <= to
+                }
+                total += min(inHours.count * points, most)
+            case .operatingGrid(let grids, let factor):
+                let mine = log.station.gridLocator.trimmingCharacters(in: .whitespaces).uppercased()
+                if grids.contains(where: { $0.uppercased() == mine }) {
+                    total += factor * valid.reduce(0) { $0 + (breakdown.pointsByRowID[$1.id] ?? 0) }
                 }
             case .sweepTiers(let tiers):
                 let worked = breakdown.workedValues(classID: MultClass.county.rawValue).count

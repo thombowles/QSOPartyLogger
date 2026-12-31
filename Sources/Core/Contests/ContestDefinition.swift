@@ -467,7 +467,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         let countyKeyed = bonuses.contains { bonus in
             switch bonus {
             case .mobileCountyCount, .activatedCountyCount, .sweepTiers, .designatedCountySweep: true
-            case .workStation, .stationSweep, .callAreaSum: false
+            case .workStation, .stationSweep, .callAreaSum, .submission, .hoursOfDay, .operatingGrid: false
             }
         }
         if countyKeyed {

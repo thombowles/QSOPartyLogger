@@ -13,7 +13,7 @@ enum PartyLowering {
         let sides = sides(for: p)
         let sideIDs = sides.map(\.id)
         var sets = tokenSets(for: p)
-        var points = pointRules(for: p, sets: &sets)
+        var points = p.pointRules + pointRules(for: p, sets: &sets)
         if points.last?.when.isEmpty != true { points.append(PointRule(points: p.points.phone)) }
         // Exhaustive, so a new v1 dupe scope fails to compile until it maps.
         let dupe: DupeRule = switch p.dupeScope {
@@ -306,8 +306,8 @@ enum PartyLowering {
     }
 
     private static func scoreFactors(for p: PartyDefinition) -> ScoreFactors? {
-        guard p.scoreMultipliers != nil || !p.entryClasses.isEmpty else { return nil }
+        guard p.scoreMultipliers != nil || !p.entryClasses.isEmpty || !p.declaredBonuses.isEmpty else { return nil }
         return ScoreFactors(power: p.scoreMultipliers?.power, station: p.scoreMultipliers?.stationCategory,
-                            entryClasses: p.entryClasses)
+                            entryClasses: p.entryClasses, declaredBonuses: p.declaredBonuses)
     }
 }
