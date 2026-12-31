@@ -181,3 +181,21 @@ district spellings otherwise.
 6. **No bonuses, no final-score multipliers, no county lines** — the scoring is
    points × mults and nothing else.
 7. **The date conflict in §2** is the one thing a user could be misled by.
+
+## Re-verified 2026-12-30: 2027, and §2 and §9 settled
+
+Banked: [`hqp_rules_2027.txt`](hqp_rules_2027.txt), [`hqp_home_2027.txt`](hqp_home_2027.txt).
+
+- **§2 is settled.** Rule 1 now reads "Operating period is 36 hours from 1600 UTC Aug
+  21 through 0359 UTC Aug 23, 2026. Note: That's 6am Saturday Aug 21 to start and end
+  at 6pm Sunday in Hawaii." Every claim agrees, on the 1600Z start this app chose. The
+  year is a misprint: 21 August 2026 was a Friday, and the home page says "Next: August
+  21-22, 2027".
+- **Window: 2027-08-21 16:00Z to 2027-08-23 04:00Z.** The party is no longer partial.
+- **§9 was wrong.** The home page's common questions: "HI stations may activate multiple
+  districts by sitting on the boundary with some part of their operation in each. They
+  must identify each such as AH7RF/KOH/KON. Log such contacts as TWO contacts, one from
+  each location. Each is scored separately and not considered duplicate." So a line entry
+  is accepted, with no stated maximum.
+- The same page prints `CONTEST: HI-QSO-PARTY`, so the header is the sponsor's own now.
+- Digital is spelled out as "ALL digital modes (RTTY, PSK, QPSK, FT-x, VarAC, etc)".

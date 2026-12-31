@@ -1,0 +1,53 @@
+# Source: https://www.hawaiiqsoparty.org/
+# Fetched: 2026-12-30 (text of the page as served that day)
+
+Skip to content
+Hawaii QSO Party
+	•	Home
+	•	Objectives
+	•	Rules
+	•	Results
+	•	Mult Map
+	•	Awards
+
+Home
+Hawaii Stations   – Working the World!
+Next: August 21-22, 2027.    INFO
+
+Thanks for all the great participation this year. We hope you had fun.
+Results for 2026 are now available here.
+
+Some preliminary stats:
+   Total number of unique calls encountered:  1,868
+   Total number of unique Hawaiian calls:  169
+   Toatal CW QSOs:  2,566
+   Total SSB QSOs:   1,092
+   Total digital QSOs:  1,283
+   Best band was 15 with 2,530 QSOs, then 20 with 1,713.
+The best conclusion is that propagation was not great resulting in lower than expected SSB activity. More later.
+
+KH6ML wrote his experiences here
+
+￼
+The Hawaii QSO Party (HQP) is an event to promote HF operation from the unique Hawaii destination in the Pacific. Hawai`i is an ARRL DXCC entity as well as the nation’s 50th state needed for the ARRL WAS Award.
+
+Some common questions:
+*  Grid Squares are allowed instead of QTH name IF the mode does not allow QTH names to be sent or logged.  For updated details click HERE
+*  HI stations may move from one district to another if they identify as being in that district. For example: AH7RF/KOH is a different station than AH7RF/KON and can be worked again on the same band and mode. Such mobile stations must submit a separate log for each activation.
+*  HI stations may activate multiple districts by sitting on the boundary with some part of their operation in each. They must identify each such as AH7RF/KOH/KON. Log such contacts as TWO contacts, one from each location. Each is scored separately and not considered duplicate.
+*  Other contests run concurrently or overlap with HQP. For instance, WW Digi, OH, KS QSO parties and maybe others.  You can enter any or all of them and send a combined log to us so long as you have at least one Hawaiian QSO. Then send the same log to the other contest sponsors.  Or, keep separate logs for each. Your choice.
+*  When uploading your log be sure to include this line in your Cabrillo header:
+       CONTEST: HI-QSO-PARTY
+*  Having trouble generating a Cabrillo log file? Try this handy  webform.
+*  UPLOAD your log here:  HQP Log Upload Page
+*  Spotting is allowed and encouraged. Check out this  tool.
+      Please note that spotting yourself is NOT allowed.
+Some fun stuff:
+Hawaii QSO Party –The Trailer
+We do it  Island Style.
+Who doesn’t like hula?
+
+￼
+
+© 2026 Hawaii QSO Party
+

@@ -442,12 +442,12 @@ Entries are in contest-date order.
   counts) on screen. `verified: partial`, 5 caveats, none warning — the one
   real open question is whether a Mixed entry may work one station on both
   modes of a band.
-- **Hawaii QSO Party** (Aug 22–24, 2026) — 14 island **districts** rather than
+- **Hawaii QSO Party** (Aug 21–23, 2027) — 14 island **districts** rather than
   counties (Honolulu County alone is HON/LHN/PRL/WHN), taken from the sponsor's
   official multiplier map; out-of-state mults count **per band** (ceiling 84),
   Hawaii stations count everything **once**; all three modes legal with digital
-  worth 3 points like CW. Marked `verified: partial` — the sponsor's own rule 1
-  contradicts itself on the operating window (see below).
+  worth 3 points like CW. A Hawaii station may sit on a **district line** and send
+  both, which is two contacts.
 - **Ohio QSO Party** (Aug 22, 2026) — verified against the current MRRC rules
   (self-spotting is "[New 2026]"): 88 counties, mults **once per mode**, phone
   1 / CW 2, no digital. Only **11** Canadian provinces count, and `NT` is a

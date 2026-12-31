@@ -74,9 +74,7 @@ KINDS = {
         (0, "cosmetic", "The band list is inferred; multipliers count per mode, so no band list can change the score."),
         (1, "ruleInference", "No maximum for simultaneous counties is stated; the schema default of four ships."),
     ],
-    "hqp": [
-        (0, "provenance", "The sponsor’s stated 36 hours and its own local times disagree; the shipped window matches both."),
-    ],
+    "hqp": [],
     "iaqp": [
         (0, "ruleInference", "Whether stations outside Iowa may work only Iowa stations is inferred; no rule says either way."),
     ],

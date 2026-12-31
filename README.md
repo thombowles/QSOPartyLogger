@@ -107,7 +107,7 @@ separate runnings of that length.
 | ARS Flight of the Bumblebees | Jul 26 + Sep 20 | 4 h each | Bumblebees worked |
 | Maryland-DC QSO Party | Aug 8 | 14 h | 25 jurisdictions |
 | NJQRP Skeeter Hunt | Aug 16 | 4 h | S/P/Cs |
-| Hawaii QSO Party | Aug 22 | 36 h | 14 districts |
+| Hawaii QSO Party | Aug 21, 2027 | 36 h | 14 districts |
 | Ohio QSO Party | Aug 22 | 12 h | 88 counties |
 | Kansas QSO Party | Aug 29 | 18 h | 105 counties |
 | Tennessee QSO Party | Sep 6 | 10 h | 95 counties |

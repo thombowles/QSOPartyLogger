@@ -80,7 +80,7 @@ final class PartyCatalogTests: XCTestCase {
     /// party silently changing status would silently change the UI.
     func testPartialVerificationStatusPerParty() throws {
         let expectedPartial: Set<String> = [
-            "azqp", "hqp", "iaqp", "ilqp", "meqp", "nhqp", "njqp", "nyqp", "paqp",
+            "azqp", "iaqp", "ilqp", "meqp", "nhqp", "njqp", "nyqp", "paqp",
             "sdqp", "tnqp", "tqp", "vtqp", "bcqp", "scqp", "ncqp", "okqp", "idqp",
             "wiqp", "vaqp", "laqp", "msqp", "moqp", "nmqp", "gaqp", "ndqp", "oqp", "qcqp", "neqp", "fqp", "sevenqp", "inqp", "deqp", "newenglandqp", "arqp", "kyqp", "in7qpne",
             "skeeter",
@@ -135,12 +135,12 @@ final class PartyCatalogTests: XCTestCase {
     /// The setup sheet shows the open-question tail inline and hides the
     /// provenance paragraph behind a disclosure, so the split has to be real.
     func testOpenQuestionsAreSeparatedFromProvenance() throws {
-        let hqp = try loadedParty("hqp")
-        let questions = try XCTUnwrap(hqp.openQuestions, "HQP's window conflict is an open question")
+        let meqp = try loadedParty("meqp")
+        let questions = try XCTUnwrap(meqp.openQuestions, "Maine as its own multiplier is an open question")
         XCTAssertTrue(questions.hasPrefix("OPEN QUESTION"))
-        XCTAssertTrue(questions.contains("info@hawaiiqsoparty.org"))
+        XCTAssertTrue(questions.contains("maineqsoparty@gmail.com"))
         XCTAssertFalse(
-            questions.contains("Multiplier entities are the 14"),
+            questions.contains("POINTS ARE BY LOCATION"),
             "the provenance paragraph must not leak into the inline warning"
         )
 

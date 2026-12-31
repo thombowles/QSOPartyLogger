@@ -1,9 +1,8 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Hawai'i QSO Party — rules read from hawaiiqsoparty.org/rules-page/ on
-/// 2026-07-24. See docs/research/hqp_rules.md for the full research, including
-/// the sponsor's self-contradictory operating window.
+/// Hawai'i QSO Party — rules read from hawaiiqsoparty.org/rules-page/ and the
+/// sponsor's home page on 2026-12-30. See docs/research/hqp_rules.md.
 final class HawaiiQSOPartyTests: XCTestCase {
 
     var hqp: PartyDefinition!
@@ -80,7 +79,8 @@ final class HawaiiQSOPartyTests: XCTestCase {
         XCTAssertTrue(hqp.exchangeIncludesRST, "exchange is signal report + QTH")
         XCTAssertTrue(hqp.outStateWorksHomeStationsOnly,
                       "non-Hawai'i stations work only Hawai'i")
-        XCTAssertEqual(hqp.maxSimultaneousCounties, 1, "no district-line provision")
+        XCTAssertEqual(hqp.maxSimultaneousCounties, 4, "district lines are allowed, with no stated maximum")
+        XCTAssertFalse(hqp.isPartiallyVerified, "every rule is stated")
         XCTAssertTrue(hqp.bonuses.isEmpty, "no bonus station, no bonus points")
         XCTAssertNil(hqp.scoreMultipliers, "score is points x mults, nothing else")
     }
@@ -219,35 +219,32 @@ final class HawaiiQSOPartyTests: XCTestCase {
         guard case .failure = ExchangeParser.parse("HI", party: hqp, role: .inState) else {
             return XCTFail("HI token must be rejected — Hawai'i stations send a district")
         }
-        // No district-line provision.
-        XCTAssertEqual(
-            ExchangeParser.parse("HON/LHN", party: hqp, role: .inState),
-            .failure(.tooManyCounties(2))
-        )
+        // "They must identify each such as AH7RF/KOH/KON. Log such contacts as
+        // TWO contacts, one from each location."
+        XCTAssertEqual(try ExchangeParser.parse("KOH/KON", party: hqp, role: .outOfState).get().locations,
+                       ["KOH", "KON"])
     }
 
-    // MARK: Schedule — see hqp_rules.md §2; sponsor's rule 1 contradicts itself
+    // MARK: Schedule — "36 hours from 1600 UTC Aug 21 through 0359 UTC Aug 23"
 
-    func testScheduleUsesTheOnly36HourReading() throws {
+    func testScheduleIsTheSponsors36Hours() throws {
         let windows = try XCTUnwrap(hqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-08-22T16:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-08-21T16:00:00Z"),
                        "6am Saturday Hawaii time (HST = UTC-10)")
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-08-24T04:00:00Z"),
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-08-23T04:00:00Z"),
                        "6pm Sunday Hawaii time")
         XCTAssertEqual(
             windows[0].end.timeIntervalSince(windows[0].start), 36 * 3600,
-            "rule 1 says 36 hours; only 1600Z->0400Z satisfies that and both HST anchors"
+            "rule 1 says 36 hours"
         )
     }
 
-    /// The party ships `verified: partial` precisely because of that conflict —
-    /// guard the marker so nobody quietly promotes it without re-verifying.
-    func testNotesRecordThePartialVerification() {
+    /// The rules page prints 2026 beside 2027's days; the notes say so.
+    func testNotesRecordTheMisprintedYear() {
         let notes = hqp.notes ?? ""
-        XCTAssertTrue(notes.contains("verified: partial"), "notes must carry the marker")
-        XCTAssertTrue(notes.contains("info@hawaiiqsoparty.org"),
-                      "notes must say who to ask to resolve the open question")
+        XCTAssertTrue(notes.contains("a misprint"))
+        XCTAssertTrue(notes.contains("Next: August 21-22, 2027"))
     }
 }

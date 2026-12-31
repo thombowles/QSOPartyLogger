@@ -6,13 +6,19 @@ Source (committed alongside this script, so the run is reproducible):
   https://www.hawaiiqsoparty.org/mult-map/ (committed as multmap_all.png).
 
 The abbreviations are published only on that map; the rules page links to it
-rather than printing a list. See hqp_rules.md for the full rules research,
-including the sponsor's self-contradictory operating window (§2).
+rather than printing a list.
+
+  hqp_rules_2027.txt — https://www.hawaiiqsoparty.org/rules-page/, and
+  hqp_home_2027.txt  — https://www.hawaiiqsoparty.org/, both fetched 2026-12-30
+
+See hqp_rules.md for the full rules research. The rules page now gives a window
+that agrees with itself, and misprints its year; the home page has the right one.
 
 Usage:  python3 gen_hqp.py        (run from docs/research/)
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +60,32 @@ EXPECTED_GROUPS = {
 actual = {c: len(a) for c, a in by_county.items()}
 assert actual == EXPECTED_GROUPS, f"county grouping changed: {actual}"
 
+def page(name):
+    text = open(os.path.join(HERE, name), encoding="utf-8").read()
+    for a, b in [("’", "'"), ("“", '"'), ("”", '"'), ("–", "-"), ("\u00a0", " ")]:
+        text = text.replace(a, b)
+    return re.sub(r"\s+", " ", text)
+
+
+rules, home = page("hqp_rules_2027.txt"), page("hqp_home_2027.txt")
+# The days are 2027's: 21 August 2026 was a Friday, and the sentence says Saturday.
+assert ("Operating period is 36 hours from 1600 UTC Aug 21 through 0359 UTC Aug 23, 2026. "
+        "Note: That's 6am Saturday Aug 21 to start and end at 6pm Sunday in Hawaii.") in rules, \
+    "rule 1 changed - re-read the window"
+assert "Next: August 21-22, 2027." in home, "the sponsor's 2027 date moved"
+for quote in [
+    "Stations must be worked only on the 10, 15, 20, 40, 80, and 160 meter bands.",
+    "Stations can be worked only once per band-mode (CW, SSB, digital).",
+    "SSB: 2 points CW: 3 points digital: 3 points",
+    "Non-Hawaiian stations: 14 Hawai'i districts per band. Maximum of 84",
+    "plus DXCC entities. ONCE ONLY - NOT PER BAND",
+    "non-Hawai'i stations work only Hawai'i",
+]:
+    assert quote in rules, f"rules no longer contain: {quote!r}"
+assert ("HI stations may activate multiple districts by sitting on the boundary with some part "
+        "of their operation in each.") in home
+assert "Log such contacts as TWO contacts, one from each location." in home
+
 hqp = {
     "schemaVersion": 1,
     "id": "hqp",
@@ -86,8 +118,9 @@ hqp = {
     # "Contacts: Hawai'i stations work anyone - non-Hawai'i stations work only
     # Hawai'i."
     "outStateWorksHomeStationsOnly": True,
-    # No district-line provision exists, and there is no mobile/rover category.
-    "maxSimultaneousCounties": 1,
+    # Home page: "HI stations may activate multiple districts by sitting on the
+    # boundary ... such as AH7RF/KOH/KON. Log such contacts as TWO contacts, one
+    # from each location." No maximum is given, so the schema's default ships.
     # The sponsor's own multiplier text, quoted in hqp_rules.md: "Non-Hawaiian
     # stations: 14 Hawai'i districts per band." These 14 codes are districts,
     # and Hawaii's five actual counties are not what this party counts.
@@ -97,15 +130,16 @@ hqp = {
     # After any run: python3 gen_hub_map.py && python3 gen_caveats.py.
     # (gen_caveats.py says the same; the hub block is the one it cannot
     # restore, and HubSpotSourceTests is what catches its loss.)
-    # See hqp_rules.md §2: the sponsor's rule 1 contradicts itself. 1600Z ->
-    # 0400Z is the only reading matching its stated 36 hours AND both of its
-    # Hawaii-time anchors (6am Sat / 6pm Sun, HST = UTC-10).
-    "schedule": [{"start": "2026-08-22T16:00:00Z", "end": "2026-08-24T04:00:00Z"}],
+    # "36 hours from 1600 UTC Aug 21 through 0359 UTC Aug 23", "6am Saturday Aug
+    # 21 to start and end at 6pm Sunday in Hawaii" (HST = UTC-10).
+    "schedule": [{"start": "2027-08-21T16:00:00Z", "end": "2027-08-23T04:00:00Z"}],
     "counties": districts,
     "notes": (
-        "verified: partial — rules read verbatim from the sponsor's rules page "
-        "(hawaiiqsoparty.org/rules-page/, 2026-07-24; the page carries 2026 dates but "
-        "prints no revision number). Multiplier entities are the 14 Hawai'i DISTRICTS, "
+        "Rules read verbatim from the sponsor's rules page "
+        "(hawaiiqsoparty.org/rules-page/, 2026-12-30). THE WINDOW: 'Operating period is 36 "
+        "hours from 1600 UTC Aug 21 through 0359 UTC Aug 23', '6am Saturday Aug 21 to start and "
+        "end at 6pm Sunday in Hawaii'. The page prints the year as 2026, a misprint: 21 August is "
+        "a Saturday in 2027, and the home page says 'Next: August 21-22, 2027'. Multiplier entities are the 14 Hawai'i DISTRICTS, "
         "not counties: they subdivide the 5 counties, with Honolulu County alone "
         "contributing HON/LHN/PRL/WHN and Hawai'i County contributing HIL/KOH/KON/VOL. "
         "Abbreviations exist only on the sponsor's multiplier map "
@@ -115,15 +149,12 @@ hqp = {
         "6 bands x 14), Hawai'i stations count districts + states incl. DC + provinces + "
         "DXCC ONCE for the contest. Non-Hawai'i stations may only work Hawai'i. All three "
         "modes are legal; digital is worth 3 points, equal to CW. No bonuses, no "
-        "final-score multipliers, no district lines. "
-        "OPEN QUESTION (why this is partial): rule 1 reads 'Operating period is 36 hours "
-        "from 1800 UTC Aug 22 through 0359 UTC Aug 24, 2026. Note: That's 6am Saturday "
-        "Aug 22 to start and end at 6pm Sunday in Hawaii.' Those claims disagree — the "
-        "literal UTC pair spans 33h59m, not 36 hours, and 1800Z is 8am HST, not 6am. "
-        "1600Z->0400Z is the only span matching both the stated 36 hours and both Hawaii "
-        "times, so that is what ships; the State QSO Party Challenge calendar instead "
-        "says 1600Z->0200Z (34h). Confirm with info@hawaiiqsoparty.org before submitting "
-        "a log. Not modeled: grid squares as a substitute QTH for modes that cannot send "
+        "final-score multipliers. DISTRICT LINES ARE ALLOWED, from the home page: 'HI stations may "
+        "activate multiple districts by sitting on the boundary with some part of their operation "
+        "in each. They must identify each such as AH7RF/KOH/KON. Log such contacts as TWO "
+        "contacts, one from each location. Each is scored separately and not considered "
+        "duplicate.' "
+        "Not modeled: grid squares as a substitute QTH for modes that cannot send "
         "a name (rules allow it, sponsor's log checker resolves them)."
     ),
 }
