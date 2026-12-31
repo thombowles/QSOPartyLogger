@@ -129,10 +129,10 @@ separate runnings of that length.
 | CWops Test (CWT) | weekly — Wed 1300Z + 1900Z, Thu 0300Z + 0700Z | 1 h each | every different callsign, once |
 | Weekly RTTY Test (WRT) | weekly — Fri 0145Z (Thu evening in the US) | 30 min | every different callsign, once |
 
-**Two things worth knowing before you enter.** Most parties carry at least one
-rule this app cannot express exactly — a ×1.5 power multiplier, a tiered rare-
-county bonus — and Contest Setup tells you which, in orange, *before* the
-contest starts. And the combined May weekend is one log for four contests: it
+**Two things worth knowing before you enter.** Where the app's score can't match
+the sponsor's, Contest Setup says so *before* the contest starts. Among the
+parties that is only Pennsylvania, until its 2027 bonus station is announced.
+And the combined May weekend is one log for four contests: it
 shows **what each of the four would count and score**, by that sponsor's own
 rules, and no single total, because there isn't one.
 

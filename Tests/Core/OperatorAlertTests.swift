@@ -55,8 +55,9 @@ final class OperatorAlertTests: XCTestCase {
 
     /// A partial party should have something for the operator to act on.
     ///
-    /// **Two do not**, and both are already recorded as defects rather than
-    /// discovered here: TQP's caveat is written as prose inside its provenance
+    /// **Four do not.** Louisiana and Wisconsin had limitations until they were
+    /// fixed on 2026-12-31, and are partial only because each was read from one
+    /// live page. The other two are recorded as defects: TQP's caveat is written as prose inside its provenance
     /// paragraph instead of under the `OPEN QUESTION` marker Article 3 requires
     /// (see the Deferred-gaps list in `docs/parties/WORKLIST-2026.md`), and
     /// Indiana genuinely has no open question — it is partial only by this
@@ -64,10 +65,10 @@ final class OperatorAlertTests: XCTestCase {
     ///
     /// The sheet copes either way: with no alerts it says the rules could not be
     /// fully confirmed and stops, rather than showing a bare warning triangle.
-    /// This test pins the exception list so a third party joining it is a
+    /// This test pins the exception list so another party joining it is a
     /// visible change.
-    func testEveryPartialPartyHasSomethingToSayExceptTwoKnownCases() {
-        let known: Set<String> = ["tqp", "inqp"]
+    func testEveryPartialPartyHasSomethingToSayExceptKnownCases() {
+        let known: Set<String> = ["tqp", "inqp", "laqp", "wiqp"]
         var silent: Set<String> = []
         for party in PartyCatalog.loadBundled()
         where party.isPartiallyVerified && party.operatorAlerts.isEmpty {
@@ -77,8 +78,8 @@ final class OperatorAlertTests: XCTestCase {
                        "a party gained or lost its operator alerts — check deliberately")
     }
 
-    /// **A verified party can still have something to say.** NAQP's rules are
-    /// fully confirmed, yet it carries modelling limitations the operator
+    /// **A verified party can still have something to say.** Kansas's rules are
+    /// fully confirmed, yet it carries a modelling limitation the operator
     /// should know about — so alerts are not tied to partial verification, and
     /// the sheet shows them either way, with the warning tone reserved for
     /// parties whose rules could not be confirmed.
@@ -86,9 +87,9 @@ final class OperatorAlertTests: XCTestCase {
     /// The Salmon Run was this example until 2026-08-01, when its one
     /// limitation was fixed rather than reclassified.
     func testAVerifiedPartyCanStillCarryALimitation() throws {
-        let naqp = try XCTUnwrap(PartyCatalog.party(id: "naqpcw"))
-        XCTAssertFalse(naqp.isPartiallyVerified, "NAQP's rules are confirmed")
-        XCTAssertFalse(naqp.operatorAlerts.isEmpty,
+        let ksqp = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
+        XCTAssertFalse(ksqp.isPartiallyVerified, "Kansas's rules are confirmed")
+        XCTAssertFalse(ksqp.operatorAlerts.isEmpty,
                        "…and it still has a limitation worth showing")
 
         let warun = try XCTUnwrap(PartyCatalog.party(id: "warun"))
