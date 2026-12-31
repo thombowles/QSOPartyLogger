@@ -76,7 +76,6 @@ final class DelawareQSOPartyTests: XCTestCase {
         XCTAssertEqual(deqp.homeState, "DE")
         XCTAssertEqual(deqp.allowedModeClasses, ModeClass.allCases)
         XCTAssertTrue(deqp.exchangeIncludesRST)
-        XCTAssertTrue(deqp.bonuses.isEmpty)
         XCTAssertTrue(deqp.isPartiallyVerified)
         XCTAssertNil(deqp.hubSpots)
     }
@@ -118,45 +117,50 @@ final class DelawareQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.qsoPoints, 1 + 2)
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** `pointsTable` keys on the *received*
-    /// location, not the entrant's role — so a Delaware station working another
-    /// Delaware station takes the out-of-state table and scores 10/20/20 where
-    /// the sponsor pays 1/2/2.
-    ///
-    /// It is the smallest wrong case available: those contacts earn no
-    /// multiplier either way, by the sponsor's own rule, and they are a minority
-    /// of a Delaware log.
-    func testKnownGapDelawareToDelawareTakesTheWrongPointsTable() throws {
+    /// "Stations inside DE earn 1 point per phone QSO, 2 points for digital QSO,
+    /// and 2 points per CW QSO" — whoever they work, another Delaware station
+    /// included, and that one "only count[s] for QSO point credit".
+    func testDelawareToDelawarePaysTheInsideRate() {
         let s = ScoreEngine.score(log: inLog([
             qso(call: "W3DE", mode: .phone, my: "NDE", their: "KDE"),
+            qso(call: "W3DE", mode: .cw, my: "NDE", their: "KDE"),
+            qso(call: "W3DE", mode: .digital, my: "NDE", their: "KDE"),
         ]), party: deqp)
-        XCTAssertEqual(s.validQSOs, 1)
-        XCTAssertEqual(s.qsoPoints, 10, "the sponsor pays 1 — see KNOWN LIMITATION 1")
-        XCTAssertEqual(s.multiplierCount, 0,
-                       "…and the sponsor grants no multiplier either way, which caps the harm")
-        XCTAssertTrue(try XCTUnwrap(deqp.notes).contains("KNOWN LIMITATION 1"))
+        XCTAssertEqual(s.validQSOs, 3)
+        XCTAssertEqual(s.qsoPoints, 1 + 2 + 2)
+        XCTAssertEqual(s.multiplierCount, 0)
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** "…any band and mode **6 meters and up**…
-    /// 1 point per voice contact, 2 points per digital contact to include CW."
-    /// Points are keyed by mode, never by band, so a 6 m contact scores the HF
-    /// value.
-    func testKnownGapVHFContactsScoreTheHFValue() throws {
-        XCTAssertTrue(deqp.validBands.contains(.m6))
-        let s = ScoreEngine.score(log: outLog([
-            qso(call: "W3A", band: .m6, mode: .phone, their: "NDE"),
-        ]), party: deqp)
-        XCTAssertEqual(s.qsoPoints, 10, "the sponsor pays 1 above 6 m")
-        XCTAssertTrue(try XCTUnwrap(deqp.notes).contains("KNOWN LIMITATION 2"))
+    /// "…any band and mode **6 meters and up**… 1 point per voice contact, 2
+    /// points per digital contact to include CW", on either side of the line.
+    func testSixMetersAndUpPaysOneAndTwo() {
+        for (band, name) in [(Band.m6, "6 m"), (.m2, "2 m"), (.cm70, "70 cm"), (.cm23, "23 cm")] {
+            let s = ScoreEngine.score(log: outLog([
+                qso(call: "W3A", band: band, mode: .phone, their: "NDE"),
+                qso(call: "W3A", band: band, mode: .cw, their: "NDE"),
+                qso(call: "W3A", band: band, mode: .digital, their: "NDE"),
+            ]), party: deqp)
+            XCTAssertEqual(s.qsoPoints, 1 + 2 + 2, name)
+        }
+        let hf = ScoreEngine.score(log: outLog([qso(call: "W3A", band: .m10, mode: .phone, their: "NDE")]), party: deqp)
+        XCTAssertEqual(hf.qsoPoints, 10, "10 m is still HF")
     }
 
-    /// **KNOWN LIMITATIONS 3 and 4, pinned.** The 50-point bonus pays for how the
-    /// log is *sent*, and FT8 uses a Field Day exchange grammar entirely.
-    func testKnownGapsTheSubmissionBonusAndTheFieldDayExchange() throws {
-        XCTAssertTrue(deqp.bonuses.isEmpty, "nothing is invented for a submission bonus")
-        let notes = try XCTUnwrap(deqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 3"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 4"))
+    /// "Final score = the total of QSO points X location multipliers X power
+    /// multiplier, + 50 point electronic submission bonus": added at the end,
+    /// and this app writes the log that earns it.
+    func testTheSubmissionBonusIsAddedAfterTheMultipliers() throws {
+        XCTAssertEqual(deqp.bonuses, [.submission(points: 50)])
+        var log = outLog([qso(call: "W3A", mode: .phone, their: "NDE")])
+        log.station.categoryPower = .qrp
+        XCTAssertEqual(ScoreEngine.score(log: log, party: deqp).total, 10 * 1 * 3 + 50)
+        XCTAssertEqual(ScoreEngine.score(log: outLog([]), party: deqp).total, 0, "an empty log is not sent")
+    }
+
+    /// FT8's Field Day exchange ("1A DE") is the one gap left, and it costs
+    /// nothing in the score.
+    func testOnlyTheHoursAndTheFieldDayExchangeAreStillOpen() {
+        XCTAssertEqual(deqp.caveats.map(\.kind), [.provenance, .cosmetic])
     }
 
     /// "Suggested frequencies: **All HF bands excluding WARC bands**", and

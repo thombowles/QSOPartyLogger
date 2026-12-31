@@ -55,10 +55,7 @@ KINDS = {
     "cqp": [],
     "deqp": [
         (0, "provenance", "The sponsor prints no contest hours; the window is the one the New England QSO Party’s page gives for Delaware."),
-        (1, "scoreAffecting", "Delaware-to-Delaware contacts score ten times too high."),
-        (2, "scoreAffecting", "Contacts on 6 m and up score at the HF rate."),
-        (3, "scoreAffecting", "The 50-point electronic-submission bonus isn't included."),
-        (4, "cosmetic", "FT8/FT4 use a Field Day exchange grammar that is not modelled."),
+        (1, "cosmetic", "FT8/FT4 use a Field Day exchange grammar that is not modelled."),
     ],
     "fobb": [
         (0, "ruleInference", "A log with contacts but no Bumblebees scores contacts × 3 — the printed default; the sponsor’s calculator has never been observed on that case."),

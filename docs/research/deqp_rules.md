@@ -140,7 +140,9 @@ word the banked `deqp_rules_2024.txt`.
 
 ## 8. Engine shapes to watch
 
-**Four limitations — the most of any bundled party.**
+**Four limitations — the most of any bundled party.** 1, 2 and 3 closed on
+2026-12-31 (`pointRules` and the `submission` bonus); they stand here as they
+were written.
 
 1. **QSO points depend on the entrant's side, and the schema keys them on the
    received location.** §5. `homeStationPoints` fires whenever the received

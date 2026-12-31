@@ -331,8 +331,10 @@ Entries are in contest-date order.
   home page's link reaches the current one. **The rules state no contest times
   at all**, just "first full weekend in May", so the hours are the ones
   the New England QSO Party's page gives for it, and are flagged. **QSO points depend on which side of the
-  state line you are on** — 1/2/2 inside, 10/20/20 outside — which the schema
-  can only approximate. Four limitations, all recorded. `verified: partial`.
+  state line you are on** — 1/2/2 inside, 10/20/20 outside — and 6 m and up
+  pay 1 and 2 on both sides (`pointRules`, 2026-12-31). The 50-point electronic
+  submission bonus is added at the end. FT8's Field Day exchange is the one
+  limitation left. `verified: partial`.
 - **New England QSO Party** (May 1–2, 2027) — the **second multi-state party**,
   covering CT, ME, MA, NH, RI and VT in one log. 68 multipliers, and the
   sponsor's own per-state breakdown (CT/9 MA/14 ME/16 NH/10 RI/5 VT/14) is the

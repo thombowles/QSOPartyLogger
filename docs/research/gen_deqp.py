@@ -22,9 +22,7 @@ THREE THINGS TO GET RIGHT:
    "Stations inside DE earn 1 point per phone QSO, 2 points for digital QSO,
    and 2 points per CW QSO. Stations outside DE earn 10 points per phone QSO,
    20 points per digital QSO and 20 points per CW QSO."
-   pointsTable() keys on the RECEIVED location, not the entrant's role, so this
-   is modelled as closely as the schema allows and the residue is recorded.
-   See KNOWN LIMITATION 1.
+   `pointRules` states it, by the entrant's side.
 
 Sources (all banked):
 
@@ -94,7 +92,7 @@ assert ("Delaware stations may contact other Delaware stations but only count fo
         "credit.") in flat, "so a DE-to-DE contact yields no multiplier"
 assert "County line QSOs should be logged as two separate QSOs" in flat
 
-# THE ASYMMETRIC POINTS - the whole of KNOWN LIMITATION 1.
+# THE ASYMMETRIC POINTS: they go by the entrant's own side (pointRules).
 assert ("Stations inside DE earn 1 point per phone QSO, 2 points for digital QSO, and 2 "
         "points per CW QSO.") in flat
 assert ("Stations outside DE earn 10 points per phone QSO, 20 points per digital QSO and 20 "
@@ -102,6 +100,8 @@ assert ("Stations outside DE earn 10 points per phone QSO, 20 points per digital
 INSIDE = {"phone": 1, "cw": 2, "digital": 2}
 OUTSIDE = {"phone": 10, "cw": 20, "digital": 20}
 assert all(OUTSIDE[m] == INSIDE[m] * 10 for m in INSIDE), "outside earns exactly ten times"
+assert OUTSIDE["cw"] == OUTSIDE["digital"], "pointRules pays the two at one rate"
+VHF_UP = ["6m", "2m", "1.25m", "70cm", "33cm", "23cm"]
 
 assert "Multipliers are counted only once." in flat
 assert "Multipliers are by Band." in flat
@@ -118,7 +118,7 @@ assert ("Final score = the total of QSO points X location multipliers X power mu
 assert "Suggested frequencies: All HF bands excluding WARC bands" in flat
 assert ("DEQP also allows contacts on any band and mode 6 meters and up to include repeater "
         "contacts within Delaware. 1 point per voice contact, 2 points per digital contact "
-        "to include CW.") in flat, "VHF and up score differently - KNOWN LIMITATION 2"
+        "to include CW.") in flat, "VHF and up score differently"
 assert "Stations using these modes must use the Field Day contest overlay in WSJT-X." in flat
 assert "the exchange needs to be 1A DE" in flat, "FT8 uses a Field Day exchange entirely"
 
@@ -143,25 +143,14 @@ NOTES = (
     "TIMES AT ALL, only 'Date: First full weekend in May'. The DATE is the sponsor's; the "
     "HOURS are in no Delaware document. The New England QSO Party, which shares the weekend and "
     "the log, prints them on its 2027 page: 'May 1-2, 2027' and 'Delaware QSO Party (17Z "
-    "Saturday through 2359Z Sunday)'. Those ship; confirm them with FSARC. KNOWN "
-    "LIMITATION 1 - QSO POINTS DEPEND ON WHICH SIDE YOU ARE ON, and the schema keys points "
-    "on what you RECEIVE. 'Stations inside DE earn 1 point per phone QSO, 2 for digital and "
-    "2 per CW. Stations outside DE earn 10 per phone, 20 per digital and 20 per CW' - "
-    "exactly ten times as much. homeStationPoints fires whenever the received location is a "
-    "Delaware county, which is right for every out-of-state entrant (all their valid QSOs "
-    "are with Delaware) and right for a Delaware station working outside, but WRONG for a "
-    "DELAWARE STATION WORKING ANOTHER DELAWARE STATION, which scores 10/20/20 where the "
-    "sponsor pays 1/2/2. That is the smallest wrong case available: those contacts earn no "
-    "multiplier either way, by the sponsor's own rule, and they are a minority of a Delaware "
-    "log. The fix is to give pointsTable the entrant's role as well as the received "
-    "location. KNOWN LIMITATION 2 - VHF AND UP SCORE DIFFERENTLY: 'DEQP also allows contacts "
-    "on any band and mode 6 meters and up to include repeater contacts within Delaware. 1 "
-    "point per voice contact, 2 points per digital contact to include CW.' Points are keyed "
-    "by mode, never by band, so a 6 m contact scores the HF value. Second user of a "
-    "points-table gap after North Carolina's points-by-county and Ontario's points-by-call. "
-    "KNOWN LIMITATION 3 - the 50-point electronic-submission bonus is not modelled: it pays "
-    "for how the log is SENT, not for anything on the air, and no BonusRule shape describes "
-    "that. KNOWN LIMITATION 4 - FT8/FT4 use a Field Day exchange entirely ('1A DE' for New "
+    "Saturday through 2359Z Sunday)'. Those ship; confirm them with FSARC. QSO POINTS GO BY "
+    "THE SIDE YOU ARE ON (pointRules, 2026-12-31): 'Stations inside DE earn 1 point per phone "
+    "QSO, 2 for digital and 2 per CW. Stations outside DE earn 10 per phone, 20 per digital "
+    "and 20 per CW', so a Delaware station working another earns the small rate. 6 METERS AND "
+    "UP PAY 1 AND 2 on both sides: '1 point per voice contact, 2 points per digital contact to "
+    "include CW.' THE 50-POINT ELECTRONIC SUBMISSION BONUS is added after the multipliers, as "
+    "the sponsor's formula has it. KNOWN LIMITATION 1 - FT8/FT4 use a Field Day exchange "
+    "entirely ('1A DE' for New "
     "Castle, '2A DE' for Kent), which is a different exchange grammar, not a different "
     "token; it is not modelled. Multipliers count PER BAND. Delaware entrants count states, "
     "provinces and DXCC countries - NOT counties, so a Delaware-to-Delaware contact yields "
@@ -185,10 +174,18 @@ party = {
     # 2026-12-02, once the app had them.
     "validBands": ["160m", "80m", "40m", "20m", "15m", "10m",
                    "6m", "2m", "1.25m", "70cm", "33cm", "23cm"],
-    # The DELAWARE-station table. homeStationPoints below carries the
-    # out-of-state one - see KNOWN LIMITATION 1.
+    # The Delaware station's table, whoever it works.
     "points": INSIDE,
-    "homeStationPoints": OUTSIDE,
+    # "any band and mode 6 meters and up ... 1 point per voice contact, 2 points
+    # per digital contact to include CW", for both sides; then "Stations outside
+    # DE earn 10 points per phone QSO, 20 points per digital QSO and 20 points
+    # per CW QSO".
+    "pointRules": [
+        {"when": [{"band": VHF_UP, "modeClass": ["phone"]}], "points": 1},
+        {"when": [{"band": VHF_UP}], "points": 2},
+        {"when": [{"side": ["outside"], "modeClass": ["phone"]}], "points": OUTSIDE["phone"]},
+        {"when": [{"side": ["outside"]}], "points": OUTSIDE["cw"]},
+    ],
     "dupeScope": "bandMode",
     "multipliers": {
         # "Delaware stations use, states, Canadian provinces, and DXCC
@@ -209,7 +206,9 @@ party = {
             "countScope": "perBand",
         },
     },
-    "bonuses": [],
+    # "+ 50 point electronic submission bonus if applicable": added at the end.
+    # This app writes the electronic log, so it applies.
+    "bonuses": [{"type": "submission", "points": 50}],
     "dxStyle": "token",
     "allowedModes": ["phone", "cw", "digital"],
     "maxSimultaneousCounties": 1,
