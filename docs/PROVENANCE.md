@@ -1211,6 +1211,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   it out (`cabrilloOmitsExcludedModes`, the same day; the ADIF keeps it). Re-read
   that day: the rules are unchanged, the footer now reads "Site last updated
   on: September 10, 2026", and no 2027 edition is posted.
+- INQP: rules and county list from the Hoosier DX and Contest Club's own site,
+  read verbatim 2026-07-26, still headed 2026 on 2026-12-30; the home page has the
+  2027 date, "May 1-2, 2027"
+  ([`inqp_page_2027.txt`](research/inqp_page_2027.txt)). The full record is
+  [`inqp_rules.md`](research/inqp_rules.md).
 - IN7QPNE (the combined May-weekend entry) has no sponsor of its own: its
   counties, bands and modes are generated from the four bundled member
   definitions by [`gen_in7qpne.py`](research/gen_in7qpne.py), and the shared

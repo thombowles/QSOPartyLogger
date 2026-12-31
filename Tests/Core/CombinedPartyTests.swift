@@ -135,19 +135,19 @@ final class CombinedPartyTests: XCTestCase {
 
     /// An operator inside one of the four gets **their own** party back, because
     /// the combined entry would give them the wrong exchange.
-    func testAnInRegionOperatorGetsTheirOwnParty() {
+    func testAnInRegionOperatorGetsTheirOwnParty() throws {
         for (state, expected) in [("IN", "inqp"), ("DE", "deqp"), ("MA", "newenglandqp")] {
-            let suggested = PartyCatalog.suggestedParty(
-                on: instant("2026-05-02T20:00:00Z"), operatorState: state)
+            let opening = try XCTUnwrap(PartyCatalog.party(id: expected)?.schedule?.first?.start)
+            let suggested = PartyCatalog.suggestedParty(on: opening, operatorState: state)
             XCTAssertEqual(suggested?.id, expected, "a \(state) operator")
         }
     }
 
     /// Arizona is in the 7th Call Area, so an Arizona operator is in-region too
     /// — even though Arizona has no party of its own that weekend.
-    func testASeventhCallAreaOperatorIsInRegion() {
-        let suggested = PartyCatalog.suggestedParty(
-            on: instant("2026-05-02T20:00:00Z"), operatorState: "AZ")
+    func testASeventhCallAreaOperatorIsInRegion() throws {
+        let opening = try XCTUnwrap(PartyCatalog.party(id: "sevenqp")?.schedule?.first?.start)
+        let suggested = PartyCatalog.suggestedParty(on: opening, operatorState: "AZ")
         XCTAssertEqual(suggested?.id, "sevenqp")
     }
 

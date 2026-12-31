@@ -317,7 +317,7 @@ Entries are in contest-date order.
   and 7QP's own Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the
   ADIF keeps it, and so does the combined IN7QPNE file, since Delaware admits
   FT8). RTTY and PSK31 stay. `verified: partial`.
-- **Indiana QSO Party** (May 2, 2026) — 12 hours, 92 counties, and a
+- **Indiana QSO Party** (May 1, 2027) — 12 hours, 92 counties, and a
   **five-character `IN`+county exchange** (`INMRN` is Marion; `INMAR` doesn't
   exist) — the same code shape 7QP uses, for a single state. **QSO points
   changed for 2026** to a flat 2 for both modes, and the old phone-1/CW-2

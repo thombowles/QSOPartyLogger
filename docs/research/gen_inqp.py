@@ -24,9 +24,10 @@ Sources (all banked):
 
   inqp_rules_2026.txt      http://www.hdxcc.org/inqp/rules.html  (Last-Modified 2026-03-14)
   inqp_counties_2026.tsv   http://www.hdxcc.org/inqp/counties.html
+  inqp_page_2027.txt       http://www.hdxcc.org/inqp/ - "May 1-2, 2027"
   inqp_cabrillo_name.txt   WA7BNM Cabrillo Names (Article 1 exception - header only)
 
-  All fetched 2026-07-26. See inqp_rules.md.
+  All fetched 2026-07-26, the home page 2026-12-30. See inqp_rules.md.
 
 Run:  python3 docs/research/gen_inqp.py
 """
@@ -155,7 +156,9 @@ assert "Indiana QSO Party" in name and "IN-QSO-PARTY" in name
 
 NOTES = (
     "verified: partial - rules and county list from the Hoosier DX and Contest Club's own "
-    "site, read verbatim 2026-07-26 (rules Last-Modified 2026-03-14). QSO POINTS CHANGED "
+    "site, read verbatim 2026-07-26 (rules Last-Modified 2026-03-14) and "
+    "still the current ones on 2026-12-30; the home page gives the 2027 date, 'May 1-2, 2027'. "
+    "QSO POINTS CHANGED "
     "FOR 2026: 'Count two points for each complete two-way QSO (both CW and Phone) - Rule "
     "change for 2026.' Phone used to be worth one and CW two, AND THE OLD WORDING IS STILL "
     "IN THE PAGE AS AN HTML COMMENT - so a scraper that strips the comment markers but "
@@ -186,6 +189,12 @@ NOTES = (
     "exception. THE SPOT HUB DOES NOT SERVE THIS PARTY: inqp-table.php "
     "302-redirects to a login page, exactly as 7QP's does, so hubSpots is null."
 )
+
+# --- The 2027 date, from the sponsor's own home page, fetched 2026-12-30. The
+# rules are still headed 2026, and give the hours. ---
+date_page = re.sub(r"\s+", " ", read("inqp_page_2027.txt"))
+assert "first Saturday in May of each year. • May 1-2, 2027" in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 party = {
     "schemaVersion": 1,
@@ -219,7 +228,7 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-05-02T15:00:00Z", "end": "2026-05-03T03:00:00Z"},
+        {"start": "2027-05-01T15:00:00Z", "end": "2027-05-02T03:00:00Z"},
     ],
     "counties": counties,
     # THE HUB DOES NOT SERVE INQP. inqp-table.php 302-redirects to a login

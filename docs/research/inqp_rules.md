@@ -152,3 +152,11 @@ the 5-character county code, which 7QP had already exercised one commit earlier.
 ## 13. Open questions
 
 **None.**
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`inqp_page_2027.txt`](inqp_page_2027.txt)): "INQP takes place the
+first Saturday in May of each year. May 1-2, 2027". The rules are still "2026
+Indiana QSO Party Rules" and give the hours.
+
+- **Window: 2027-05-01 15:00Z to 2027-05-02 03:00Z.**

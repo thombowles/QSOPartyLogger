@@ -217,8 +217,8 @@ final class IndianaQSOPartyTests: XCTestCase {
         let w = try XCTUnwrap(inqp.schedule)
         XCTAssertEqual(w.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(w[0].start, f.date(from: "2026-05-02T15:00:00Z"))
-        XCTAssertEqual(w[0].end, f.date(from: "2026-05-03T03:00:00Z"))
+        XCTAssertEqual(w[0].start, f.date(from: "2027-05-01T15:00:00Z"))
+        XCTAssertEqual(w[0].end, f.date(from: "2027-05-02T03:00:00Z"))
         XCTAssertEqual(w[0].end.timeIntervalSince(w[0].start), 12 * 3600)
 
         var eastern = Calendar(identifier: .gregorian)
@@ -230,15 +230,6 @@ final class IndianaQSOPartyTests: XCTestCase {
         central.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
         XCTAssertEqual(central.component(.hour, from: w[0].start), 10, "10 AM CDT")
         XCTAssertEqual(central.component(.hour, from: w[0].end), 22, "10 PM CDT")
-    }
-
-    /// Indiana shares 2 May with the 7th Call Area and Delaware.
-    func testItSharesItsSaturdayWithTheSeventhCallArea() throws {
-        let sevenqp = try XCTUnwrap(PartyCatalog.party(id: "sevenqp"))
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let mine = try XCTUnwrap(inqp.schedule?.first?.start)
-        XCTAssertTrue(utc.isDate(mine, inSameDayAs: try XCTUnwrap(sevenqp.schedule?.first?.start)))
     }
 
     /// **The hub does not serve Indiana** — `inqp-table.php` 302-redirects to a
