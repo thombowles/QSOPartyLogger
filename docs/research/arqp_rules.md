@@ -119,7 +119,8 @@ points, which genuinely could not be expressed.
 
 ## 8. Engine shapes to watch
 
-1. **The 500-point live-streaming bonus is not modelled.** §7. It pays for
+1. **The 500-point live-streaming bonus is claimed in Contest Setup since
+   2026-12-31** (`declaredBonuses`); it was not modelled before. §7. It pays for
    streaming to YouTube or Twitch, which is not something a logger can observe,
    and no `BonusRule` shape describes it. Nothing is invented for it.
 

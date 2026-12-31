@@ -186,13 +186,20 @@ final class ArkansasQSOPartyTests: XCTestCase {
                        "one QSO from each of two counties")
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** The 500-point live-streaming bonus, new
-    /// for 2026, pays for streaming to YouTube or Twitch — not something a logger
-    /// can observe, and no `BonusRule` shape describes it.
-    func testKnownGapTheLiveStreamingBonusIsNotModelled() throws {
-        XCTAssertEqual(arqp.bonuses.count, 2, "the two that can be observed on the air")
-        XCTAssertTrue(try XCTUnwrap(arqp.notes).contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(try XCTUnwrap(arqp.notes).contains("LIVE-STREAMING BONUS"))
+    /// "Any station live streaming a portion or all of their operation on social
+    /// media… **may claim 500 points**." No log shows it, so Contest Setup asks
+    /// and the operator claims it.
+    func testLiveStreamingIsClaimedInSetupForFiveHundred() {
+        XCTAssertEqual(arqp.declaredBonuses.map(\.points), [500])
+        XCTAssertEqual(arqp.declaredBonuses.map(\.label), ["Live streaming on social media"])
+        var log = outLog([qso(call: "W5A", their: "PUL")])
+        let before = ScoreEngine.score(log: log, party: arqp).total
+        log.declaredBonuses = ["liveStream": 1]
+        XCTAssertEqual(ScoreEngine.score(log: log, party: arqp).total, before + 500)
+    }
+
+    func testOnlyTheHoursAreStillOpen() {
+        XCTAssertEqual(arqp.caveats.map(\.kind), [.provenance])
     }
 
     // MARK: Credit, county lines, schedule

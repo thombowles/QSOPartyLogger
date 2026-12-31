@@ -145,11 +145,12 @@ NOTES = (
     "engine produces - the first party where dxMultCap and the token style agree instead of "
     "fighting. Arkansas is NOT a state multiplier ('U.S. States EXCEPT Arkansas'); Arkansas "
     "entrants count the 75 counties directly. Multipliers count once overall. Eight bands, "
-    "three modes, and no repeaters. Two of the three bonuses fit - 200 points per QSO with "
-    "WR5P, and 200 per county activated by a mobile, portable or rover. KNOWN LIMITATION 1 "
-    "- THE 500-POINT LIVE-STREAMING BONUS IS NOT MODELLED, new for 2026: it pays for "
-    "streaming to YouTube or Twitch, which is not something a logger can observe, and no "
-    "BonusRule shape describes it. County lines let a station within three miles send every "
+    "three modes, and no repeaters. Three bonuses - 200 points per QSO with "
+    "WR5P, and 200 per county activated by a mobile, portable or rover. THE 500-POINT "
+    "LIVE-STREAMING BONUS is claimed in Contest Setup (declaredBonuses, 2026-12-31), since no "
+    "log can show it: 'Any station live streaming a portion or all of their operation on "
+    "social media such as YouTube, Twitch, Facebook, etc. may claim 500 points.' County lines "
+    "let a station within three miles send every "
     "applicable county with no stated cap, so the schema default of 4 ships. WATCH THE "
     "COUNTY CODES: they are not truncations. Clark is CLK BECAUSE CLAY TOOK CLA; Polk is PLK "
     "and Jackson is JAK with POL and JAC simply unused - "
@@ -183,6 +184,9 @@ party = {
             "countScope": "once",
         },
     },
+    # "Any station live streaming a portion or all of their operation on social
+    # media such as YouTube, Twitch, Facebook, etc. may claim 500 points."
+    "declaredBonuses": [{"id": "liveStream", "label": "Live streaming on social media", "points": 500}],
     "bonuses": [
         {"type": "workStation", "call": "WR5P", "points": 200, "scope": "perQSO"},
         {"type": "activatedCountyCount", "minQSOs": 1, "points": 200},
@@ -218,5 +222,5 @@ print("  2 points for mobile/portable/rover ships as stationCategory x2 - EXACT,
 print("    because qsoPoints x mults x factor + bonus is associative")
 print("  THE DX CAP BINDS: 'only count 1 DX multiplier', and token style gives 1")
 print("  bonuses: WR5P 200/QSO + 200 per activated county")
-print("  NOT shipped: the new-for-2026 500-point live-streaming bonus")
+print("  the 500-point live-streaming bonus is claimed in Contest Setup")
 print(f"  wrote {os.path.normpath(OUT)}")

@@ -363,8 +363,9 @@ Entries are in contest-date order.
   express — but the engine's `points × mults × factor + bonus` is associative,
   so `stationCategory: ×2` carries it **exactly**. It is also the first party
   whose DX cap actually binds: "only count 1 DX multiplier", and one is what the
-  token style produces. The rules state **no contest times**, only "the third
-  Saturday in May". `verified: partial`.
+  token style produces. The 500 points for live streaming are claimed in Contest
+  Setup, since no log shows them. The rules state **no contest times**, only "the
+  third Saturday in May". `verified: partial`.
 - **Kentucky QSO Party** (Jun 5, 2027) — 120 counties, 12 hours. **The
   2027 rules are a draft**, and the sponsor "considering" a start an hour or two
   later than the 9 AM EDT it prints is an open question the app shows. Its

@@ -42,7 +42,6 @@ KINDS = {
     "alqp": [],
     "arqp": [
         (0, "provenance", "The sponsor prints no contest hours; the window comes from the Challenge calendar."),
-        (1, "scoreAffecting", "The 500-point live-streaming bonus isn't included."),
     ],
     "azqp": [
         (0, "ruleInference", "Arizona counting itself as a multiplier is inferred."),
