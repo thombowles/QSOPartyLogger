@@ -106,8 +106,8 @@ The sponsor's two worked contacts: `W1BB 599 CT` answered `599 EMA`, and
 - **Still DX**: St. Paul (CY9) and Sable (CY0), by the glossary's "W/VE
   stations" entry; Guantanamo Bay (KG4), which is in neither of rule 2.1.1's
   ranges.
-- The ITU region of a maritime or aeronautical mobile has no field (section
-  14, item 6).
+- The ITU region of a maritime or aeronautical mobile has its own field, shown
+  for a `/MM` or `/AM` call only (section 14, item 6).
 
 ## 4. QSO points by mode
 
@@ -257,18 +257,14 @@ refused.
    entity, counted for the `wve` side only, with the eighteen W/VE codes in
    the resolver's `exclude` and `MM`/`AM` in `unlessSuffix`. Two classes
    because a section and an entity can share a label (CT, LA, OK, OH, SV).
-5. **KNOWN LIMITATION — a stateside KG4 call.** KG4 with a one- or
+5. **A stateside KG4 call** — closed 2026-12-31. KG4 with a one- or
    three-letter suffix is an ordinary United States call (K1EO's 2025 log has
-   KG4W sending VA, scored by the sponsor as W/VE), but the country table gives
-   every KG4 call to Guantanamo Bay. Here a W/VE entrant gets 5 points and an
-   entity for it, and a DX entrant gets no credit. The section it sent is
-   still logged and counted. A side takes one predicate; this contest needs
-   "sent a section, **or** signs from one of these entities".
-6. **KNOWN LIMITATION — the ITU region.** No field for rule 4.3. A /MM or /AM
-   signing a DX call logs with an empty exchange and scores as the sponsor
-   scores it; one signing a W/VE call is asked for a section it did not send
-   and earns nothing. `required` is per element, not per sending side, so an
-   optional region cannot ride the same slot.
+   KG4W sending VA, scored by the sponsor as W/VE), and the app's callsign
+   lookup now says so.
+6. **The ITU region** — closed 2026-12-31. The `region` element carries rule
+   4.3 for `/MM` and `/AM` calls, and `mobiles` on the W/VE side works such a
+   station as DX whatever its call, unless it sends a section. KNOWN
+   LIMITATION 1: an entrant at sea has no place for its own.
 7. **The band is not enforced by the engine.** `bands: ["160m"]` is carried,
    and scoring does not read it; the band pickers offer every band for a
    contest that is not a party. A contact logged on another band would score.

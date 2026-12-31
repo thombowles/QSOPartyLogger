@@ -92,7 +92,7 @@ final class ARRL160MeterTests: XCTestCase {
     /// the built-in `sections` set, which this file names and does not copy.
     func testTheEightyFiveSections() throws {
         let c = try contest
-        XCTAssertTrue(c.tokenSets.isEmpty, "no set of its own: the bundled sections")
+        XCTAssertEqual(c.tokenSets.map(\.id), ["ituRegions"], "no sections of its own: the bundled ones")
         let sections = try XCTUnwrap(c.tokenSet(id: "sections"))
         XCTAssertEqual(sections.tokens.count, 85)
         XCTAssertEqual(sections.abbrs.count, 85)
@@ -124,7 +124,8 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertEqual(c.sides.map(\.id), ["wve", "dx"])
         XCTAssertEqual(c.sides.map(\.label), ["W/VE", "DX"])
         let wve = try XCTUnwrap(c.side(id: "wve")), dx = try XCTUnwrap(c.side(id: "dx"))
-        XCTAssertEqual(wve.predicate, wve.workedPredicate)
+        XCTAssertEqual([wve.predicate.kind], [wve.workedPredicate.kind])
+        XCTAssertEqual(wve.predicate.codes, wve.workedPredicate.codes)
         XCTAssertEqual(wve.predicate.kind, .dxccIn)
         XCTAssertEqual(wve.predicate.codes, [
             1,    // Canada
@@ -195,8 +196,10 @@ final class ARRL160MeterTests: XCTestCase {
     /// stations send a signal report."
     func testExchangeBySide() throws {
         let c = try contest
-        XCTAssertEqual(c.exchange.map(\.id), ["rst", "section"])
-        XCTAssertEqual(c.exchange.map(\.kind), [.rst, .token])
+        XCTAssertEqual(c.exchange.map(\.id), ["rst", "section", "region"])
+        XCTAssertEqual(c.exchange.map(\.kind), [.rst, .token, .token])
+        XCTAssertEqual(c.exchange[2].onlySuffix, ["MM", "AM"])
+        XCTAssertFalse(c.exchange[2].required)
         let rst = c.exchange[0], section = c.exchange[1]
         XCTAssertEqual(Set(rst.sentBy.keys), ["wve", "dx"])
         XCTAssertEqual(Set(section.sentBy.keys), ["wve"], "a DX station sends no section")
@@ -209,9 +212,10 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertEqual(section.cabrilloWidth, 6)
 
         XCTAssertEqual(c.sentElements(for: "wve").map(\.id), ["rst", "section"])
-        XCTAssertEqual(c.sentElements(for: "dx").map(\.id), ["rst"])
+        XCTAssertEqual(c.sentElements(for: "dx").map(\.id), ["rst", "region"])
+        XCTAssertTrue(ContestEntryForm.setupElements(contest: c, side: "dx").isEmpty)
         // Both sides may work W/VE, so both have a section field to fill.
-        XCTAssertEqual(c.receivedElements(for: "wve").map(\.id), ["rst", "section"])
+        XCTAssertEqual(c.receivedElements(for: "wve").map(\.id), ["rst", "section", "region"])
         XCTAssertEqual(c.receivedElements(for: "dx").map(\.id), ["rst", "section"])
     }
 
@@ -610,20 +614,19 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertTrue(notes.contains("docs/research/gen_arrl160.py"))
         XCTAssertTrue(notes.contains("'Dec 3-5'"))
         XCTAssertEqual(notes.components(separatedBy: "OPEN QUESTION").count - 1, 3)
-        XCTAssertEqual(notes.components(separatedBy: "KNOWN LIMITATION").count - 1, 2)
+        XCTAssertEqual(notes.components(separatedBy: "KNOWN LIMITATION").count - 1, 1)
     }
 
     func testCaveats() throws {
         let c = try contest
         let notes = try XCTUnwrap(c.notes)
         XCTAssertEqual(c.caveats.map(\.kind),
-                       [.scoreAffecting, .scoreAffecting, .ruleInference, .ruleInference, .provenance, .cosmetic])
+                       [.ruleInference, .ruleInference, .provenance, .cosmetic, .cosmetic])
         for caveat in c.caveats {
             XCTAssertFalse(caveat.summary.isEmpty)
             XCTAssertTrue(notes.contains(try XCTUnwrap(caveat.detail)), "detail is copied from the notes: \(caveat.summary)")
         }
-        XCTAssertTrue(try XCTUnwrap(c.caveats[0].detail).hasPrefix("KNOWN LIMITATION 1:"))
-        XCTAssertTrue(try XCTUnwrap(c.caveats[1].detail).hasPrefix("KNOWN LIMITATION 2:"))
+        XCTAssertTrue(try XCTUnwrap(c.caveats.last?.detail).hasPrefix("KNOWN LIMITATION 1:"))
     }
 
     /// KG4W is a stateside call and sends a section; the sponsor scored it as
@@ -640,19 +643,26 @@ final class ARRL160MeterTests: XCTestCase {
         XCTAssertEqual(try score(side: "dx", [try row("KG4W", "VA", minute: 0, from: "dx")]).qsoPoints, 2)
     }
 
-    /// KNOWN LIMITATION 2, likewise: rule 4.3's ITU region has no field. A
-    /// maritime mobile signing a W/VE call is asked for a section it did not
-    /// send, so the row earns nothing.
-    func testKnownLimitation_AWVEMaritimeMobileCannotBeCredited() throws {
+    /// "4.3 Maritime mobile (and aeronautical mobile stations if outside
+    /// W/VE) also send their ITU region (1-3)", and such a contact counts "for
+    /// contact credit only" — whatever the call. One that sends a section is
+    /// in it.
+    func testAStationAtSeaIsWorthAContactWhateverItsCall() throws {
         let c = try contest
-        let section = try XCTUnwrap(c.exchange.first { $0.id == "section" })
-        XCTAssertThrowsError(try ExchangeValidator.validate("2", element: section, contest: c, side: "wve").get(),
-                             "an ITU region is not a section")
-        let mm = try row("K1ABC/MM", minute: 0)
-        XCTAssertEqual(ScoreEngine.workedSideID(of: mm, contest: c), "wve")
+        var mm = try row("K1ABC/MM", minute: 0)
+        mm.rcvd["region"] = "2"
+        XCTAssertEqual(ScoreEngine.workedSideID(of: mm, contest: c), "dx")
         let s = try score(side: "wve", [mm])
-        XCTAssertEqual(s.validQSOs, 0)
-        XCTAssertEqual(s.outOfScopeCount, 1)
+        XCTAssertEqual([s.validQSOs, s.qsoPoints, s.multiplierCount], [1, 5, 0])
+        XCTAssertEqual(try score(side: "wve", [try row("K1ABC/AM", "VA", minute: 0)]).qsoPoints, 2)
+        let line = try XCTUnwrap(CabrilloExporter.export(log: log(side: "wve", [mm]), contest: c, score: s)
+            .components(separatedBy: "\n").first { $0.contains("K1ABC/MM") })
+        XCTAssertEqual(line.split(separator: " ").suffix(4).map(String.init).filter { $0 != "0" }.suffix(3), ["K1ABC/MM", "599", "2"])
+
+        let form = ContestEntryForm(contest: c, sideID: "wve")
+        let region = try XCTUnwrap(form.fields.first { $0.id == "region" })
+        XCTAssertTrue(form.shows(region, call: "K1ABC/MM"))
+        XCTAssertFalse(form.shows(region, call: "DL1ABC"))
     }
 
     // MARK: What a station sends, offered

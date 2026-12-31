@@ -998,9 +998,10 @@ CQ WPX RTTY and Winter Field Day*). Dates are the next running the sponsor has a
   W/VE entrant for the section. **Read from the sponsor's summary sheet,
   2025 results and a published log, not from a rule sentence:** a DX
   entrant's contacts score 2 points, and the United States and Canada are
-  never DXCC multipliers. **Known limitations, each a caveat in the app:**
-  a stateside `KG4` call is scored as Guantanamo Bay; there is no field for
-  a maritime or aeronautical mobile's ITU region; the Limited Antennas
+  never DXCC multipliers. **A maritime or aeronautical mobile** gets a field
+  for its ITU region and is worth 5 points and no multiplier, whatever its
+  call, unless it sends a section. **Known limitations, each a caveat in the
+  app:** an entrant at sea cannot give its own region; the Limited Antennas
   overlay is claimed on ARRL's upload form; the rules are re-read before
   December 2027. `verified: partial`.
   **What a station sends is offered**: a W/VE station's section from an

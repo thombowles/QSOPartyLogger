@@ -353,19 +353,9 @@ OPEN_3 = (
     "rather than from the header.")
 
 LIMIT_1 = (
-    "KNOWN LIMITATION 1: A station is W/VE or DX by its callsign alone, so a stateside KG4 call is scored as "
-    "Guantanamo Bay. KG4 with a one- or three-letter suffix is an ordinary United States call - K1EO's 2025 log has "
-    "KG4W sending VA, which the sponsor scored as a W/VE contact - but the country table gives every KG4 call to "
-    "Guantanamo Bay: a W/VE entrant gets 5 points and a KG4 entity for it where the sponsor gives 2 points, and a "
-    "DX entrant gets no credit for it at all. The section it sent is still logged, exported and counted. The model "
-    "takes one test per side; this contest needs 'sent a section, or signs from one of these entities'.")
+    "KNOWN LIMITATION 1: An entrant who is at sea has no place to give its own ITU region. Contest Setup asks a W/VE "
+    "call for its section and a DX call for nothing, so such a log's sent exchange lacks the region.")
 
-LIMIT_2 = (
-    "KNOWN LIMITATION 2: A maritime or aeronautical mobile's ITU region cannot be logged. Rule 4.3: "
-    f"'{RULE_4_3}'. There is no field for it. A /MM or /AM signing a DX call logs with an empty exchange and "
-    "scores as the sponsor scores it (5 points, no multiplier: 'count for contact credit only'), but its Cabrillo "
-    "line lacks the region; one signing a W/VE call is asked for a section it did not send, so it earns no credit "
-    "and is left out of the Cabrillo file.")
 
 notes = " ".join([
     f"ARRL 160-Meter Contest, the December {YEAR} running. verified: partial - the rules are the sponsor's 'ARRL "
@@ -387,23 +377,16 @@ notes = " ".join([
     "section and is complete without one.",
     NOTE_POINTS,
     "Maritime and aeronautical mobiles outside the US and Canada give contact credit and no multiplier (OPRG.5.1). "
+    f"Rule 4.3: '{RULE_4_3}' - so a /MM or /AM call has a field for its region, and is worked as a DX station "
+    "whatever its callsign unless it sends a section. KG4 is Guantanamo Bay with a two-letter suffix and a United "
+    "States call otherwise: K1EO's 2025 log has KG4W sending VA, which the sponsor scored as a W/VE contact. "
     "No bonuses, no score factors. Dupes: one band and one mode, so a station counts once.",
     f"Cabrillo CONTEST: {CONTEST} - the 'cabrillo_id' of the sponsor's own results database and the header of the "
     "logs it publishes; LOCATION is the section, or DX ('Outside US/Canada' on the upload form).",
-    OPEN_1, OPEN_2, OPEN_3, LIMIT_1, LIMIT_2,
+    OPEN_1, OPEN_2, OPEN_3, LIMIT_1,
 ])
 
 caveats = [
-    {
-        "kind": "scoreAffecting",
-        "summary": "US calls like KG4W are scored as Guantanamo Bay.",
-        "detail": LIMIT_1,
-    },
-    {
-        "kind": "scoreAffecting",
-        "summary": "Maritime and aeronautical mobiles with US or Canadian calls score nothing and aren't exported.",
-        "detail": LIMIT_2,
-    },
     {
         "kind": "ruleInference",
         "summary": "A DX entrant's contacts score 2 points, and the United States and Canada are never DXCC "
@@ -427,15 +410,20 @@ caveats = [
         "summary": "Limited Antennas overlay: no Cabrillo header value is published. Claim it on ARRL's upload form.",
         "detail": OPEN_3,
     },
+    {
+        "kind": "cosmetic",
+        "summary": "An entrant at sea can't give its own ITU region in Contest Setup.",
+        "detail": LIMIT_1,
+    },
 ]
 
 for caveat in caveats:
     assert caveat["detail"] in notes, "caveat detail not in notes"
 assert "verified: partial" in notes
-assert notes.count("OPEN QUESTION") == 3 and notes.count("KNOWN LIMITATION") == 2
+assert notes.count("OPEN QUESTION") == 3 and notes.count("KNOWN LIMITATION") == 1
 # `operatorAlerts` cuts each item at its first '.', '?' or '!': the headline
 # must be a whole sentence with no earlier full stop in it.
-for item in (OPEN_1, OPEN_2, OPEN_3, LIMIT_1, LIMIT_2):
+for item in (OPEN_1, OPEN_2, OPEN_3, LIMIT_1):
     headline = re.match(r"(?:OPEN QUESTION|KNOWN LIMITATION) \d: ([^.?!]*[.?!])", item).group(1)
     assert len(headline.split()) >= 6, f"headline cut short: {headline!r}"
 
@@ -443,6 +431,7 @@ for item in (OPEN_1, OPEN_2, OPEN_3, LIMIT_1, LIMIT_2):
 # The contest
 # ---------------------------------------------------------------------------
 
+AT_SEA = ["MM", "AM"]
 wve_predicate = {"kind": "dxccIn", "codes": WVE_CODES}
 
 contest = {
@@ -454,9 +443,16 @@ contest = {
     "cabrillo": {"contest": CONTEST, "location": "section", "categoryMode": "CW"},
     "bands": ["160m"],
     "modeClasses": ["cw"],
+    "tokenSets": [
+        {"id": "ituRegions", "term": "ITU region", "termPlural": "ITU regions",
+         "tokens": [{"abbr": n, "name": f"ITU Region {n}"} for n in "123"]},
+    ],
     # First match wins: a callsign in none of the eighteen entities is DX.
     "sides": [
-        {"id": "wve", "label": "W/VE", "predicate": wve_predicate, "workedPredicate": wve_predicate},
+        {"id": "wve", "label": "W/VE", "predicate": wve_predicate,
+         # Rule 4.3: at sea, or in the air outside W/VE, a station sends its
+         # region; one that sends a section is in it.
+         "workedPredicate": {**wve_predicate, "mobiles": {"suffixes": AT_SEA, "element": "section", "sets": ["sections"]}}},
         {"id": "dx", "label": "DX", "predicate": {"kind": "always"}, "workedPredicate": {"kind": "always"}},
     ],
     "exchange": [
@@ -465,6 +461,9 @@ contest = {
         {"id": "section", "kind": "token", "label": "Section", "shortLabel": "Sec",
          "sentBy": {"wve": {"sets": ["sections"]}},
          "fixed": True, "required": True, "prefill": ["callHistory", "stationMemory"]},
+        # Rule 4.3. Shown for a /MM or /AM call only.
+        {"id": "region", "kind": "token", "label": "ITU region", "shortLabel": "Reg",
+         "sentBy": {"dx": {"sets": ["ituRegions"]}}, "required": False, "onlySuffix": AT_SEA},
     ],
     "multipliers": [
         {"id": "section", "term": "section", "termPlural": "sections",
@@ -474,7 +473,7 @@ contest = {
         # /MM and /AM "count for contact credit only".
         {"id": "dx", "term": "DXCC entity", "termPlural": "DXCC entities",
          "resolvers": [{"kind": "dxccEntity", "from": "callsign", "list": "arrlViaCTY",
-                        "exclude": WVE_CODES, "unlessSuffix": ["MM", "AM"]}],
+                        "exclude": WVE_CODES, "unlessSuffix": AT_SEA}],
          "counting": {"wve": "once"}, "layout": "workedOnly"},
     ],
     "points": [
