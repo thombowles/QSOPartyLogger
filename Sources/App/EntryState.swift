@@ -531,15 +531,16 @@ final class EntryState {
         log: ContestLog,
         band: Band,
         modeClass: ModeClass,
+        rawMode: String = "",
         currentMultKeys: Set<ScoreEngine.MultKey>? = nil,
-        loggedDupeKeys: Set<DupeChecker.DupeKey>? = nil
+        loggedDupeKeys: Set<DupeChecker.RuleKey>? = nil
     ) {
         guard let party else {
             exchangeStatus = .idle
             return
         }
         guard party.exchangeIncludesLocation else {
-            revalidateWithoutLocation(party: party, log: log, band: band, modeClass: modeClass,
+            revalidateWithoutLocation(party: party, log: log, band: band, modeClass: modeClass, rawMode: rawMode,
                                       currentMultKeys: currentMultKeys, loggedDupeKeys: loggedDupeKeys)
             return
         }
@@ -562,7 +563,7 @@ final class EntryState {
             let typedMember = memberRcvd.trimmingCharacters(in: .whitespaces)
             isNewMult = if let currentMultKeys {
                 ScoreEngine.wouldAddMultiplier(
-                    theirLocs: parsed.locations, band: band, modeClass: modeClass,
+                    theirLocs: parsed.locations, band: band, modeClass: modeClass, rawMode: rawMode,
                     log: log, party: party,
                     call: callNormalized,
                     memberRcvd: typedMember.isEmpty ? nil : typedMember,
@@ -570,14 +571,15 @@ final class EntryState {
                 )
             } else {
                 ScoreEngine.wouldAddMultiplier(
-                    theirLocs: parsed.locations, band: band, modeClass: modeClass,
+                    theirLocs: parsed.locations, band: band, modeClass: modeClass, rawMode: rawMode,
                     log: log, party: party,
                     call: callNormalized,
                     memberRcvd: typedMember.isEmpty ? nil : typedMember
                 )
             }
             updateDupeWarning(myLocs: log.myLocation.sentExchanges, theirLocs: parsed.locations,
-                              log: log, band: band, modeClass: modeClass, logged: loggedDupeKeys)
+                              log: log, band: band, modeClass: modeClass, rawMode: rawMode,
+                              rule: PartyLowering.lowered(party).dupe, logged: loggedDupeKeys)
         case .failure(let error):
             exchangeStatus = .invalid(error.localizedDescription)
             isNewMult = false
@@ -606,8 +608,9 @@ final class EntryState {
         log: ContestLog,
         band: Band,
         modeClass: ModeClass,
+        rawMode: String,
         currentMultKeys: Set<ScoreEngine.MultKey>?,
-        loggedDupeKeys: Set<DupeChecker.DupeKey>?
+        loggedDupeKeys: Set<DupeChecker.RuleKey>?
     ) {
         guard !callNormalized.isEmpty else {
             exchangeStatus = .idle
@@ -618,18 +621,19 @@ final class EntryState {
         let typedMember = memberRcvd.trimmingCharacters(in: .whitespaces)
         isNewMult = if let currentMultKeys {
             ScoreEngine.wouldAddMultiplier(
-                theirLocs: Self.noLocation, band: band, modeClass: modeClass, log: log, party: party,
+                theirLocs: Self.noLocation, band: band, modeClass: modeClass, rawMode: rawMode, log: log, party: party,
                 call: callNormalized, memberRcvd: typedMember.isEmpty ? nil : typedMember,
                 current: currentMultKeys
             )
         } else {
             ScoreEngine.wouldAddMultiplier(
-                theirLocs: Self.noLocation, band: band, modeClass: modeClass, log: log, party: party,
+                theirLocs: Self.noLocation, band: band, modeClass: modeClass, rawMode: rawMode, log: log, party: party,
                 call: callNormalized, memberRcvd: typedMember.isEmpty ? nil : typedMember
             )
         }
         updateDupeWarning(myLocs: Self.noLocation, theirLocs: Self.noLocation,
-                          log: log, band: band, modeClass: modeClass, logged: loggedDupeKeys)
+                          log: log, band: band, modeClass: modeClass, rawMode: rawMode,
+                              rule: PartyLowering.lowered(party).dupe, logged: loggedDupeKeys)
 
         let number = serialRcvd.trimmingCharacters(in: .whitespaces)
         if party.exchangeIncludesSerial, !number.isEmpty, Int(number) == nil {
@@ -748,7 +752,9 @@ final class EntryState {
         log: ContestLog,
         band: Band,
         modeClass: ModeClass,
-        logged: Set<DupeChecker.DupeKey>?
+        rawMode: String,
+        rule: DupeRule,
+        logged: Set<DupeChecker.RuleKey>?
     ) {
         let callSign = callNormalized
         guard !callSign.isEmpty else {
@@ -760,23 +766,27 @@ final class EntryState {
                 call: callSign,
                 band: band,
                 modeClass: modeClass,
+                rawMode: rawMode,
                 myLocs: myLocs,
                 theirLocs: theirLocs,
-                logged: logged
+                logged: logged,
+                rule: rule
             )
         } else {
             DupeChecker.existingDupePairs(
                 call: callSign,
                 band: band,
                 modeClass: modeClass,
+                rawMode: rawMode,
                 myLocs: myLocs,
                 theirLocs: theirLocs,
-                log: log.qsos
+                log: log.qsos,
+                rule: rule
             )
         }
         // Where they were, for a contact that can be worked again from
         // somewhere else; nothing, where the exchange has no location.
-        let places = dupes.map(\.theirLoc).filter { !$0.isEmpty }
+        let places = !rule.locationSensitive ? [] : dupes.map(\.theirLoc).filter { !$0.isEmpty }
         let whereFrom = places.isEmpty ? "" : " (\(places.joined(separator: ", ")))"
         dupeWarning = dupes.isEmpty
             ? nil

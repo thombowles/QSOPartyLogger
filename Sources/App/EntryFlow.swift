@@ -180,7 +180,7 @@ final class EntryFlow {
     /// default, and every existing test) keeps the compute-from-the-log
     /// path exactly as it was.
     @ObservationIgnored var currentMultKeys: () -> Set<ScoreEngine.MultKey>? = { nil }
-    @ObservationIgnored var loggedDupeKeys: () -> Set<DupeChecker.DupeKey>? = { nil }
+    @ObservationIgnored var loggedDupeKeys: () -> Set<DupeChecker.RuleKey>? = { nil }
     @ObservationIgnored var loggedRuleKeys: () -> Set<DupeChecker.RuleKey>? = { nil }
 
     /// The super check partial database, when the option is on and a
@@ -1044,6 +1044,7 @@ final class EntryFlow {
                 log: document.log,
                 band: context.band,
                 modeClass: context.modeClass,
+                rawMode: context.rawMode,
                 currentMultKeys: currentMultKeys(),
                 loggedDupeKeys: loggedDupeKeys()
             )

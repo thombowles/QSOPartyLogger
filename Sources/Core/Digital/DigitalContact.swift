@@ -165,7 +165,7 @@ enum DigitalContact {
             return Verdict(status: .neededMultiplier, need: "new park \(theirPark)")
         }
         let needed = ScoreEngine.wouldAddMultiplier(
-            received: [probe.rcvd], call: probe.call, band: band, modeClass: probe.modeClass,
+            received: [probe.rcvd], call: probe.call, band: band, modeClass: probe.modeClass, rawMode: probe.rawMode,
             log: log, contest: contest, current: multiplierKeys)
         return Verdict(status: needed ? .neededMultiplier : .unworked)
     }

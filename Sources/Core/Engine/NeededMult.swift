@@ -10,7 +10,7 @@ import Foundation
 /// log, because it is asked once per spot on every tick and `ScoreEngine.score`
 /// folds the whole log. What it does **not** do is re-derive the scope rule:
 /// per-band, per-mode, per-band-and-mode and once-only scopes all exist in the
-/// catalogue, and it calls `ScoreEngine`'s own `scopeComponent` — two
+/// catalogue, and it calls the scorer's own `CountScope.component` — two
 /// implementations of "what does *worked on 20 m* mean" is a scoring bug
 /// factory.
 ///
@@ -60,7 +60,7 @@ enum NeededMult {
         // (CQP: 58 of 63).
         if let cap = rule.maxScoredMultipliers, score.multiplierKeys.count >= cap { return false }
 
-        let scope = ScoreEngine.scopeComponent(rule.countScope, band: band, modeClass: modeClass)
+        let scope = rule.countScope.component(band: band, mode: party.modeGroups.modeID(modeClass))
         let key = ScoreEngine.MultKey(multClass: .county, value: abbr, scope: scope)
         guard !score.multiplierKeys.contains(key) else { return false }
 

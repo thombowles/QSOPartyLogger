@@ -141,7 +141,7 @@ struct ContestScoreboard: Equatable, Sendable {
     private static func section(_ cls: MultiplierClass, contest: ContestDefinition, side: String,
                                 score: ScoreEngine.ScoreBreakdown, granted: Set<String>, bundle: Bundle) -> ClassSection {
         let scope = cls.counting[side] ?? .once
-        let slots = MultiplierRoster.slots(scope: scope, bands: contest.bands, modes: contest.modeClasses)
+        let slots = MultiplierRoster.slots(scope: scope, bands: contest.bands, modes: contest.modeClasses, groups: contest.modeGroups)
         var held: [String: Set<String>] = [:]
         var count = 0
         var perScope: [String: Int] = [:]

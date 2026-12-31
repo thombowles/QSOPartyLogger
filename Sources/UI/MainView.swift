@@ -481,7 +481,7 @@ struct MainView: View {
 
     /// The same, but paired with the county each contact was made in, so a
     /// mobile that has moved is not mistaken for a station already worked.
-    /// `DupeChecker.DupeKey` counts a new county as a new contact; without
+    /// `DupeChecker.RuleKey` counts a new county as a new contact; without
     /// this the band map would keep hiding a rover through every county it
     /// drives into, which is exactly where the multipliers are.
     private var workedCallCountiesOnCurrentBandMode: Set<String> {

@@ -87,6 +87,13 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var allowedModeClasses: [ModeClass] { allowedModeClassesRaw ?? ModeClass.allCases }
     private let allowedModeClassesRaw: [ModeClass]?
 
+    /// What this sponsor counts as one mode, where it is not this app's three
+    /// classes — ILQP, "once per band and mode (phone and CW/digital)". Dupes
+    /// and per-mode multipliers both follow it. Absent = the classes, which
+    /// is every party written before this field existed.
+    var modeGroups: [ModeGroup] { modeGroupsRaw ?? [] }
+    private let modeGroupsRaw: [ModeGroup]?
+
     /// Raw modes the sponsor bars in so many words while admitting their class
     /// — OKQP, "Just to be clear, no FT8 or FT4"; ILQP, "FT4 and FT8 contacts
     /// will receive no contact credit." Rows in them are invalid, exactly like
@@ -493,6 +500,12 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     enum DupeScope: String, Codable, Sendable {
         /// Workable once per band × mode-class (all bundled parties).
         case bandMode
+        /// Workable once per band, whatever is received the second time.
+        /// CWT: "work a station once per band only"; NAQP rule 12: "Stations
+        /// may be worked once per band." The location is not part of the
+        /// contact here, so logging a station again to correct its exchange
+        /// is a dupe and not a second contact.
+        case band
     }
 
     struct MultRules: Codable, Equatable, Sendable {
@@ -667,11 +680,16 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         /// block and a counted multiplier can never disagree about what
         /// "worked on 20m" means.
         func component(band: Band, modeClass: ModeClass) -> String {
+            component(band: band, mode: modeClass.rawValue)
+        }
+
+        /// The same, for a mode as the contest counts them (`ModeGroup`).
+        func component(band: Band, mode: String) -> String {
             switch self {
             case .once: ""
-            case .perMode: modeClass.rawValue
+            case .perMode: mode
             case .perBand: band.rawValue
-            case .perBandMode: "\(band.rawValue)/\(modeClass.rawValue)"
+            case .perBandMode: "\(band.rawValue)/\(mode)"
             }
         }
     }
@@ -1096,6 +1114,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case acceptsDXTokenRaw = "acceptsDXToken"
         case dxTokenAliasesRaw = "dxTokenAliases"
         case allowedModeClassesRaw = "allowedModes"
+        case modeGroupsRaw = "modeGroups"
         case excludedRawModesRaw = "excludedModes"
         case cabrilloOmitsExcludedModesRaw = "cabrilloOmitsExcludedModes"
         case maxSimultaneousCountiesRaw = "maxSimultaneousCounties"

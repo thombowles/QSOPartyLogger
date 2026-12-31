@@ -41,6 +41,58 @@ struct EntryRowTraits: Codable, Equatable, Sendable {
     }
 }
 
+/// What a sponsor counts as one mode, where it is not one of `ModeClass`'s
+/// three: Louisiana's "CW/Digital" is two of them together, and Mississippi's
+/// "20m RTTY, 20m FT4/8" is one of them apart. The raw modes are matched
+/// first, so a named mode can stand outside a class that is grouped too.
+struct ModeGroup: Codable, Equatable, Sendable {
+    /// The mode as dupe keys and multiplier scopes spell it.
+    let id: String
+    /// Column-width name for the sidebar's slots.
+    let label: String
+    let modeClasses: [ModeClass]
+    let rawModes: [String]
+
+    init(id: String, label: String, modeClasses: [ModeClass] = [], rawModes: [String] = []) {
+        self.id = id
+        self.label = label
+        self.modeClasses = modeClasses
+        self.rawModes = rawModes.map { $0.uppercased() }
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, label, modeClasses, rawModes }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try c.decode(String.self, forKey: .id), label: try c.decode(String.self, forKey: .label),
+                  modeClasses: try c.decodeIfPresent([ModeClass].self, forKey: .modeClasses) ?? [],
+                  rawModes: try c.decodeIfPresent([String].self, forKey: .rawModes) ?? [])
+    }
+}
+
+extension [ModeGroup] {
+    /// The one mode a contact counts in: the group that names its raw mode,
+    /// else the group that holds its class, else the class itself — which is
+    /// every contest that declares no groups.
+    func modeID(_ modeClass: ModeClass, rawMode: String = "") -> String {
+        if isEmpty { return modeClass.rawValue }
+        let raw = rawMode.uppercased()
+        return (first { $0.rawModes.contains(raw) } ?? first { $0.modeClasses.contains(modeClass) })?.id ?? modeClass.rawValue
+    }
+
+    /// Every mode a contest running `classes` counts, once each, as the
+    /// sidebar's columns name them.
+    func modes(in classes: [ModeClass]) -> [(id: String, label: String)] {
+        var out: [(id: String, label: String)] = []
+        for cls in classes {
+            let named = filter { g in !g.rawModes.isEmpty && g.rawModes.contains { ModeClass.classify(rawMode: $0) == cls } }
+            let own = first { $0.modeClasses.contains(cls) }.map { (id: $0.id, label: $0.label) } ?? (id: cls.rawValue, label: cls.shortLabel)
+            for mode in named.map({ (id: $0.id, label: $0.label) }) + [own] where !out.contains(where: { $0.id == mode.id }) { out.append(mode) }
+        }
+        return out
+    }
+}
+
 /// When a second contact with the same station is a dupe.
 struct DupeRule: Codable, Equatable, Sendable {
     enum Scope: String, Codable, Sendable { case contest, band, bandMode }
@@ -61,20 +113,25 @@ struct DupeRule: Codable, Equatable, Sendable {
     /// etc.) counts as a separate contact"): the raw mode joins the key on a
     /// digital row. Phone and CW rows are keyed by class, as everywhere.
     let digitalByMode: Bool
+    /// What the sponsor counts as one mode, where it is not the three
+    /// classes. Read by the dupe key and by every per-mode multiplier alike
+    /// (`ContestDefinition.modeGroups`). Empty = the classes.
+    let modeGroups: [ModeGroup]
 
     init(scope: Scope, locationSensitive: Bool = false,
          utcDay: Bool = false, perMyPark: Bool = false,
-         perTheirPark: Bool = false, digitalByMode: Bool = false) {
+         perTheirPark: Bool = false, digitalByMode: Bool = false, modeGroups: [ModeGroup] = []) {
         self.scope = scope
         self.locationSensitive = locationSensitive
         self.utcDay = utcDay
         self.perMyPark = perMyPark
         self.perTheirPark = perTheirPark
         self.digitalByMode = digitalByMode
+        self.modeGroups = modeGroups
     }
 
     private enum CodingKeys: String, CodingKey {
-        case scope, locationSensitive, utcDay, perMyPark, perTheirPark, digitalByMode
+        case scope, locationSensitive, utcDay, perMyPark, perTheirPark, digitalByMode, modeGroups
     }
 
     init(from decoder: Decoder) throws {
@@ -84,7 +141,8 @@ struct DupeRule: Codable, Equatable, Sendable {
                   utcDay: try c.decodeIfPresent(Bool.self, forKey: .utcDay) ?? false,
                   perMyPark: try c.decodeIfPresent(Bool.self, forKey: .perMyPark) ?? false,
                   perTheirPark: try c.decodeIfPresent(Bool.self, forKey: .perTheirPark) ?? false,
-                  digitalByMode: try c.decodeIfPresent(Bool.self, forKey: .digitalByMode) ?? false)
+                  digitalByMode: try c.decodeIfPresent(Bool.self, forKey: .digitalByMode) ?? false,
+                  modeGroups: try c.decodeIfPresent([ModeGroup].self, forKey: .modeGroups) ?? [])
     }
 
     /// Today's `DupeChecker` key: band × mode class + both locations.

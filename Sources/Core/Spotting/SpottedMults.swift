@@ -223,7 +223,7 @@ struct SpottedMultFinder {
                 if let cls = reading.cls {
                     if let cap = cls.cap(for: side), let held = distinct[cls.id],
                        held.count >= cap, !held.contains(reading.value) { continue }
-                    key = ScoreEngine.newMultiplierKey(cls, value: reading.value, band: band, modeClass: mode,
+                    key = ScoreEngine.newMultiplierKey(cls, value: reading.value, band: band, mode: contest.modeGroups.modeID(mode, rawMode: SpotFilter.commentMode(spot.comment)?.token ?? ""),
                                                        side: side, rules: rules, current: current)
                 } else {
                     let park = ScoreEngine.parkKey(reading.classID, reading.value)

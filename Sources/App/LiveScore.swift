@@ -45,8 +45,8 @@ final class LiveScore {
     /// with the same fold cadence as the score.
     var bandModeCounts: [Band: [ModeClass: Int]] { refreshed().bandModeCounts }
 
-    /// Party dupe keys (`DupeChecker.key(_:)`) for the live dupe warning.
-    var dupeKeys: Set<DupeChecker.DupeKey> { refreshed().dupeKeys }
+    /// Dupe keys under the party's own rule, for the live dupe warning.
+    var dupeKeys: Set<DupeChecker.RuleKey> { refreshed().dupeKeys }
 
     /// Rule-keyed dupes for a v2-only contest (POTA); nil while a party is
     /// live, where `dupeKeys` is the set the warning reads.
@@ -92,7 +92,7 @@ final class LiveScore {
         var partyID: String
         var breakdown: ScoreEngine.ScoreBreakdown
         var bandModeCounts: [Band: [ModeClass: Int]]
-        var dupeKeys: Set<DupeChecker.DupeKey>
+        var dupeKeys: Set<DupeChecker.RuleKey>
         var ruleDupeKeys: Set<DupeChecker.RuleKey>?
         var scoresWithRules = false
         var contestScoreboard: ContestScoreboard?
@@ -126,11 +126,13 @@ final class LiveScore {
         var fresh = Cache(
             generation: generation, partyID: log.partyID,
             breakdown: ScoreEngine.ScoreBreakdown(), bandModeCounts: [:],
-            dupeKeys: Set(log.qsos.map(DupeChecker.key)), ruleDupeKeys: nil
+            dupeKeys: Set(), ruleDupeKeys: nil
         )
         if let party = party(id: log.partyID) {
             fresh.breakdown = ScoreEngine.score(log: log, party: party)
             fresh.bandModeCounts = ScoreEngine.bandModeCounts(log: log, party: party)
+            let rule = PartyLowering.lowered(party).dupe
+            fresh.dupeKeys = Set(log.qsos.map { DupeChecker.key($0, rule: rule) })
             fresh.scoresWithRules = true
             foldCount += 1
         } else if let contest = contest(id: log.partyID) {
@@ -140,6 +142,8 @@ final class LiveScore {
             fresh.contestScoreboard = ContestScoreboard.ownExchange(log: log, contest: contest, score: fresh.breakdown)
             fresh.scoresWithRules = true
             foldCount += 1
+        } else {
+            fresh.dupeKeys = Set(log.qsos.map(DupeChecker.key))
         }
         cache = fresh
         return fresh
@@ -152,7 +156,9 @@ final class LiveScore {
         if let hit = workedCache.sets[key] { return hit }
         var calls = Set<String>()
         var counties = Set<String>()
-        for q in document.log.qsos where q.band == band && q.modeClass == modeClass {
+        let groups = party(id: document.log.partyID)?.modeGroups ?? contest(id: document.log.partyID)?.modeGroups ?? []
+        let mode = groups.modeID(modeClass)
+        for q in document.log.qsos where q.band == band && groups.modeID(q.modeClass, rawMode: q.rawMode) == mode {
             let call = q.call.uppercased()
             calls.insert(call)
             counties.insert("\(call)|\(q.theirLoc.uppercased())")

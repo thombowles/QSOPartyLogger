@@ -37,7 +37,7 @@ final class EntryStateCachedKeysTests: XCTestCase {
 
     private func outcome(
         call: String, exchange: String, band: Band, log: ContestLog,
-        keys: (mult: Set<ScoreEngine.MultKey>, dupes: Set<DupeChecker.DupeKey>)?
+        keys: (mult: Set<ScoreEngine.MultKey>, dupes: Set<DupeChecker.RuleKey>)?
     ) -> Outcome {
         let entry = EntryState()
         entry.callTyped = call

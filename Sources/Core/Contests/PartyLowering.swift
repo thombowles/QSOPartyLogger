@@ -16,7 +16,10 @@ enum PartyLowering {
         var points = pointRules(for: p, sets: &sets)
         if points.last?.when.isEmpty != true { points.append(PointRule(points: p.points.phone)) }
         // Exhaustive, so a new v1 dupe scope fails to compile until it maps.
-        let dupe: DupeRule = switch p.dupeScope { case .bandMode: .partyDefault }
+        let dupe: DupeRule = switch p.dupeScope {
+        case .bandMode: DupeRule(scope: .bandMode, locationSensitive: true, modeGroups: p.modeGroups)
+        case .band: DupeRule(scope: .band, modeGroups: p.modeGroups)
+        }
         let contest = ContestDefinition(
             // TODO(spec §1.3): read PartyDefinition.family once the four non-state parties carry it.
             id: p.id, name: p.name, family: .stateQSOParty, notes: p.notes, caveats: p.caveats,

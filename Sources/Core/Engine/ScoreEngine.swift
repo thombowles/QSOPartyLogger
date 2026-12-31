@@ -157,13 +157,14 @@ enum ScoreEngine {
         theirLocs: [String],
         band: Band,
         modeClass: ModeClass,
+        rawMode: String = "",
         log: ContestLog,
         party: PartyDefinition,
         call: String = "",
         memberRcvd: String? = nil
     ) -> Bool {
         wouldAddMultiplier(received: multiplierCandidates(theirLocs: theirLocs, memberRcvd: memberRcvd),
-                           call: call, band: band, modeClass: modeClass,
+                           call: call, band: band, modeClass: modeClass, rawMode: rawMode,
                            log: log, contest: PartyLowering.lowered(party))
     }
 
@@ -173,6 +174,7 @@ enum ScoreEngine {
         theirLocs: [String],
         band: Band,
         modeClass: ModeClass,
+        rawMode: String = "",
         log: ContestLog,
         party: PartyDefinition,
         call: String = "",
@@ -180,7 +182,7 @@ enum ScoreEngine {
         current: Set<MultKey>
     ) -> Bool {
         wouldAddMultiplier(received: multiplierCandidates(theirLocs: theirLocs, memberRcvd: memberRcvd),
-                           call: call, band: band, modeClass: modeClass,
+                           call: call, band: band, modeClass: modeClass, rawMode: rawMode,
                            log: log, contest: PartyLowering.lowered(party), current: current)
     }
 
@@ -224,15 +226,6 @@ enum ScoreEngine {
     }
 
     // MARK: Shared arithmetic
-
-    /// Internal rather than private so `NeededMult` can ask the same question
-    /// the scorer answers. Two implementations of "what does *worked on 20 m*
-    /// mean" is a scoring bug factory.
-    static func scopeComponent(
-        _ scope: PartyDefinition.CountScope, band: Band, modeClass: ModeClass
-    ) -> String {
-        scope.component(band: band, modeClass: modeClass)
-    }
 
     /// The call-area value of a callsign: its first decimal digit, with 0
     /// worth 10 — "Each call area number is worth that many points with the
@@ -286,7 +279,7 @@ enum ScoreEngine {
     /// activation multiplier on a worked token — everywhere else a key that
     /// is absent is a gain.
     ///
-    /// Internal for the same reason as `scopeComponent`: the NEW MULT badge,
+    /// Internal rather than private: the NEW MULT badge,
     /// the advisor's needed-mult chips and the score itself must agree about
     /// which tokens still pay.
     static func gains(classID: String, value: String, addingScope scope: String, to current: Set<MultKey>) -> Bool {

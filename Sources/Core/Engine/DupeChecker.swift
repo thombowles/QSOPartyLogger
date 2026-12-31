@@ -5,84 +5,64 @@ import Foundation
 /// (KSQP rule 10: a Kansas station that changes counties is a new station).
 enum DupeChecker {
 
-    struct DupeKey: Hashable {
-        let call: String
-        let myLoc: String
-        let theirLoc: String
-        let band: Band
-        let modeClass: ModeClass
-    }
-
-    static func key(_ q: QSO) -> DupeKey {
-        DupeKey(
-            call: q.call.uppercased(),
-            myLoc: q.myLoc.uppercased(),
-            theirLoc: q.theirLoc.uppercased(),
-            band: q.band,
-            modeClass: q.modeClass
-        )
-    }
+    /// The key under the rule every QSO party starts from.
+    static func key(_ q: QSO) -> RuleKey { key(q, rule: .partyDefault) }
 
     /// IDs of the chronologically-first row for each key; later rows are dupes.
     static func firstOccurrenceIDs(_ log: [QSO]) -> Set<UUID> {
-        var seen = Set<DupeKey>()
-        var firsts = Set<UUID>()
-        for q in log.sortedChronologically() where seen.insert(key(q)).inserted {
-            firsts.insert(q.id)
-        }
-        return firsts
+        firstOccurrenceIDs(log, rule: .partyDefault)
     }
 
     /// Live pre-log check: would a contact with these parameters duplicate an
-    /// existing row for any (myLoc, theirLoc) pair?
+    /// existing row for any (myLoc, theirLoc) pair, under the contest's rule?
     static func existingDupePairs(
         call: String,
         band: Band,
         modeClass: ModeClass,
+        rawMode: String = "",
         myLocs: [String],
         theirLocs: [String],
-        log: [QSO]
+        log: [QSO],
+        rule: DupeRule = .partyDefault
     ) -> [(myLoc: String, theirLoc: String)] {
-        existingDupePairs(call: call, band: band, modeClass: modeClass,
-                          myLocs: myLocs, theirLocs: theirLocs, logged: Set(log.map(key)))
+        existingDupePairs(call: call, band: band, modeClass: modeClass, rawMode: rawMode,
+                          myLocs: myLocs, theirLocs: theirLocs, logged: Set(log.map { key($0, rule: rule) }), rule: rule)
     }
 
     /// The same check against a key set the caller already holds — the entry
     /// row's per-keystroke path (`LiveScore.dupeKeys`), answered without
-    /// rebuilding the set from the whole log.
+    /// rebuilding the set from the whole log. `logged` must have been built
+    /// under the same `rule`.
     static func existingDupePairs(
         call: String,
         band: Band,
         modeClass: ModeClass,
+        rawMode: String = "",
         myLocs: [String],
         theirLocs: [String],
-        logged: Set<DupeKey>
+        logged: Set<RuleKey>,
+        rule: DupeRule = .partyDefault
     ) -> [(myLoc: String, theirLoc: String)] {
         var dupes: [(String, String)] = []
         for mine in myLocs {
             for theirs in theirLocs {
-                let k = DupeKey(
-                    call: call.uppercased(),
-                    myLoc: mine.uppercased(),
-                    theirLoc: theirs.uppercased(),
-                    band: band,
-                    modeClass: modeClass
-                )
-                if logged.contains(k) { dupes.append((mine, theirs)) }
+                let probe = QSO(call: call, band: band, modeClass: modeClass, rawMode: rawMode,
+                                sent: [ExchangeElementID.location: mine], rcvd: [ExchangeElementID.location: theirs])
+                if logged.contains(key(probe, rule: rule)) { dupes.append((mine, theirs)) }
             }
         }
         return dupes
     }
 
-    /// The general key: call, plus band and/or mode class per `rule.scope`,
+    /// The key: call, plus band and/or mode per `rule.scope`,
     /// plus both locations when the rule is location-sensitive, plus the UTC
     /// day and the own-park set when the rule asks (POTA), plus their park
-    /// set and the digital mode by name when it asks for those. With
-    /// `.partyDefault` this is exactly `key(_:)`.
+    /// set and the digital mode by name when it asks for those. The
+    /// mode is `rule.modeGroups`' answer — the class itself where there are none.
     struct RuleKey: Hashable {
         let call: String
         let band: Band?
-        let modeClass: ModeClass?
+        let mode: String?
         let myLoc: String?
         let theirLoc: String?
         let utcDay: Int?
@@ -101,7 +81,7 @@ enum DupeChecker {
         RuleKey(
             call: q.call.uppercased(),
             band: rule.scope == .contest ? nil : q.band,
-            modeClass: rule.scope == .bandMode ? q.modeClass : nil,
+            mode: rule.scope == .bandMode ? rule.modeGroups.modeID(q.modeClass, rawMode: q.rawMode) : nil,
             myLoc: rule.locationSensitive ? q.myLoc.uppercased() : nil,
             theirLoc: rule.locationSensitive ? q.theirLoc.uppercased() : nil,
             utcDay: rule.utcDay ? utcDayIndex(q.timestampUTC) : nil,

@@ -142,8 +142,8 @@ enum ContactCopy {
         let myLocs = sentCounties(target)
         if checkingDupes {
             let dupes = DupeChecker.existingDupePairs(
-                call: first.call, band: first.band, modeClass: first.modeClass,
-                myLocs: myLocs, theirLocs: [token], log: others
+                call: first.call, band: first.band, modeClass: first.modeClass, rawMode: first.rawMode,
+                myLocs: myLocs, theirLocs: [token], log: others, rule: PartyLowering.lowered(targetParty).dupe
             )
             if !dupes.isEmpty { return .skip(.dupe(band: first.band, modeClass: first.modeClass)) }
         }

@@ -166,7 +166,7 @@ extension ScoreEngine {
                 if let cap = cls.cap(for: side), let seen = distinctValues[cls.id], seen.count >= cap, !seen.contains(value) {
                     continue
                 }
-                let key = MultKey(classID: cls.id, value: value, scope: scope.component(band: row.band, modeClass: row.modeClass))
+                let key = MultKey(classID: cls.id, value: value, scope: scope.component(band: row.band, mode: contest.modeGroups.modeID(row.modeClass, rawMode: row.rawMode)))
                 if result.multiplierKeys.insert(key).inserted {
                     result.newMultRowIDs.insert(row.id)
                     distinctValues[cls.id, default: []].insert(value)
@@ -442,6 +442,7 @@ extension ScoreEngine {
     static func bonusPoints(valid: [QSO], log: ContestLog, contest: ContestDefinition, breakdown: ScoreBreakdown) -> Int {
         let counties = contest.countyRoster()?.abbrs ?? []
         func isCounty(_ token: String) -> Bool { counties.contains(token.uppercased()) }
+        func mode(_ row: QSO) -> String { contest.modeGroups.modeID(row.modeClass, rawMode: row.rawMode) }
         var total = 0
         for bonus in contest.bonuses {
             switch bonus {
@@ -450,8 +451,8 @@ extension ScoreEngine {
                 guard !matches.isEmpty else { break }
                 switch scope {
                 case .once: total += points
-                case .perMode: total += Set(matches.map(\.modeClass)).count * points
-                case .perBandMode: total += Set(matches.map { "\($0.band.rawValue)/\($0.modeClass.rawValue)" }).count * points
+                case .perMode: total += Set(matches.map(mode)).count * points
+                case .perBandMode: total += Set(matches.map { "\($0.band.rawValue)/\(mode($0))" }).count * points
                 case .perQSO: total += matches.count * points
                 }
             case .mobileCountyCount(let per, let points):
@@ -589,7 +590,7 @@ extension ScoreEngine {
             // One key per scope component present among that token's own rows,
             // which collapses to a single key under `once` and gives SCQP the
             // "ONCE PER MODE PER BAND" it asks for.
-            for scope in Set(rows.map { act.countScope.component(band: $0.band, modeClass: $0.modeClass) }) {
+            for scope in Set(rows.map { act.countScope.component(band: $0.band, mode: contest.modeGroups.modeID($0.modeClass, rawMode: $0.rawMode)) }) {
                 let key = MultKey(classID: cls.id, value: token, scope: scope, activated: true)
                 if result.multiplierKeys.insert(key).inserted { result.selfActivatedCounties.insert(token) }
             }
@@ -610,8 +611,8 @@ extension ScoreEngine {
     /// one does not count as new either. Per-class caps are deliberately not
     /// consulted, as today.
     static func wouldAddMultiplier(received: [[String: String]], call: String, band: Band, modeClass: ModeClass,
-                                   log: ContestLog, contest: ContestDefinition) -> Bool {
-        wouldAddMultiplier(received: received, call: call, band: band, modeClass: modeClass,
+                                   rawMode: String = "", log: ContestLog, contest: ContestDefinition) -> Bool {
+        wouldAddMultiplier(received: received, call: call, band: band, modeClass: modeClass, rawMode: rawMode,
                            log: log, contest: contest,
                            current: score(log: log, contest: contest).multiplierKeys)
     }
@@ -621,6 +622,9 @@ extension ScoreEngine {
     /// `score(...).multiplierKeys`, which is exactly what the overload above
     /// derives; the whole rule lives here, so the two cannot drift.
     ///
+    /// `rawMode` matters only where the contest tells raw modes apart
+    /// (`ModeGroup`); without one the class answers.
+    ///
     /// Decided at the mode-class level: a raw mode the sponsor bars by name is
     /// not consulted here. The entry row cannot reach one today — the station's
     /// digital mode is clamped to what the contest offers and a typed barred
@@ -628,9 +632,10 @@ extension ScoreEngine {
     /// void. It would become reachable the day a sponsor bars FM or AM, which a
     /// radio reports verbatim.
     static func wouldAddMultiplier(received: [[String: String]], call: String, band: Band, modeClass: ModeClass,
-                                   log: ContestLog, contest: ContestDefinition,
+                                   rawMode: String = "", log: ContestLog, contest: ContestDefinition,
                                    current: Set<MultKey>) -> Bool {
         guard contest.modeClasses.contains(modeClass) else { return false }
+        let mode = contest.modeGroups.modeID(modeClass, rawMode: rawMode)
         let side = contest.resolvedSideID(log.sideID)
         let rules = contest.rules(for: side)
         // Past the contest's scored ceiling, a further multiplier pays nothing,
@@ -641,7 +646,7 @@ extension ScoreEngine {
         for rcvd in received {
             for (cls, value) in multiplierValues(rcvd: QSO.compact(rcvd), call: call, side: side, classes: classes,
                                                  contest: contest, resolved: resolved) {
-                if newMultiplierKey(cls, value: value, band: band, modeClass: modeClass,
+                if newMultiplierKey(cls, value: value, band: band, mode: mode,
                                     side: side, rules: rules, current: current) != nil { return true }
             }
         }
@@ -651,9 +656,9 @@ extension ScoreEngine {
     /// The key working `value` on this band and mode would add, or nil where
     /// the log gains nothing by it — for the badge above and for the spots the
     /// sidebar marks (`SpottedMultFinder`).
-    static func newMultiplierKey(_ cls: MultiplierClass, value: String, band: Band, modeClass: ModeClass,
+    static func newMultiplierKey(_ cls: MultiplierClass, value: String, band: Band, mode: String,
                                  side: String, rules: SideRules, current: Set<MultKey>) -> MultKey? {
-        guard let scope = cls.counting[side]?.component(band: band, modeClass: modeClass) else { return nil }
+        guard let scope = cls.counting[side]?.component(band: band, mode: mode) else { return nil }
         let key = MultKey(classID: cls.id, value: value, scope: scope)
         guard !current.contains(key) else { return nil }
         // A token the operator has already self-activated under a

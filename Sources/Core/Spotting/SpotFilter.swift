@@ -205,7 +205,7 @@ enum SpotFilter {
         var workedCalls: Set<String> = []
         /// `CALL|COUNTY` pairs already worked. A spot that reports a county is
         /// judged on these instead of the callsign, because a mobile in a new
-        /// county is a new contact — `DupeChecker.DupeKey` says so. Without
+        /// county is a new contact — `DupeChecker.RuleKey` says so. Without
         /// this a worked rover stays hidden through every county it drives
         /// into, which is where the multipliers are.
         var workedCallCounties: Set<String> = []

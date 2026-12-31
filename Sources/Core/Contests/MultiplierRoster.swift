@@ -79,12 +79,13 @@ enum MultiplierRoster {
     static func slots(
         party: PartyDefinition, rule: PartyDefinition.MultRule
     ) -> [Slot] {
-        slots(scope: rule.countScope, bands: party.validBands, modes: party.allowedModeClasses)
+        slots(scope: rule.countScope, bands: party.validBands, modes: party.allowedModeClasses, groups: party.modeGroups)
     }
 
     /// The same for any contest: every scope value a class counted under
     /// `scope` can hold, over the contest's own bands and mode classes.
-    static func slots(scope: CountScope, bands: [Band], modes: [ModeClass]) -> [Slot] {
+    static func slots(scope: CountScope, bands: [Band], modes classes: [ModeClass], groups: [ModeGroup] = []) -> [Slot] {
+        let modes = groups.modes(in: classes)
         // A party with no legal band or mode has nothing to count per band or
         // per mode; fall back to the single unscoped slot rather than trap.
         guard let anyBand = bands.first, let anyMode = modes.first else {
@@ -98,7 +99,7 @@ enum MultiplierRoster {
         case .perBand:
             return bands.map {
                 Slot(
-                    scope: scope.component(band: $0, modeClass: anyMode),
+                    scope: scope.component(band: $0, mode: anyMode.id),
                     label: $0.rawValue,
                     group: $0.rawValue
                 )
@@ -106,17 +107,17 @@ enum MultiplierRoster {
         case .perMode:
             return modes.map {
                 Slot(
-                    scope: scope.component(band: anyBand, modeClass: $0),
-                    label: $0.shortLabel,
-                    group: $0.shortLabel
+                    scope: scope.component(band: anyBand, mode: $0.id),
+                    label: $0.label,
+                    group: $0.label
                 )
             }
         case .perBandMode:
             return bands.flatMap { band in
                 modes.map { mode in
                     Slot(
-                        scope: scope.component(band: band, modeClass: mode),
-                        label: mode.shortLabel,
+                        scope: scope.component(band: band, mode: mode.id),
+                        label: mode.label,
                         group: band.rawValue
                     )
                 }

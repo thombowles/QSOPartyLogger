@@ -211,6 +211,10 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// call; the `.main` case — every lookup outside tests — is worth caching.
     private static let mainSections = TokenSet.sections(bundle: .main)
 
+    /// What counts as one mode here (`DupeRule.modeGroups`) — for dupes and
+    /// for multipliers counted per mode.
+    var modeGroups: [ModeGroup] { dupe.modeGroups }
+
     func side(id: String) -> Side? { sides.first { $0.id == id } }
 
     func rules(for side: String) -> SideRules { sideRules[side] ?? .none }
@@ -294,6 +298,13 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         guard let last = points.last, last.when.isEmpty else { throw ContestValidationError.pointsWithoutDefault }
         guard !cabrillo.contest.isEmpty else { throw ContestValidationError.noCabrilloContest }
         guard schemaVersion == 2 else { throw ContestValidationError.unsupportedSchemaVersion(schemaVersion) }
+
+        var seenModes = Set<String>()
+        for group in modeGroups {
+            guard seenModes.insert(group.id).inserted, !group.modeClasses.isEmpty || !group.rawModes.isEmpty else {
+                throw ContestValidationError.badModeGroup(group.id)
+            }
+        }
 
         for session in weeklySessions where !session.isValid {
             throw ContestValidationError.badWeeklySession("\(session.weekday.rawValue) \(session.startUTC)")
@@ -503,7 +514,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
     case badPointRule(Int, String), unknownMultiplierClass(String), emptyPairing(String)
     case badRoster(String), badOperatingTimeAxis(String), badOperatingTime
     case bonusNeedsCountyClass, unknownBonusToken(String), activatedNeedsRoster(String)
-    case badWeeklySession(String), badParks
+    case badWeeklySession(String), badParks, badModeGroup(String)
 
     var errorDescription: String? {
         switch self {
@@ -532,6 +543,7 @@ enum ContestValidationError: Error, Equatable, LocalizedError {
         case .unknownBonusToken(let t): "Bonus names '\(t)', which is not in the county roster."
         case .activatedNeedsRoster(let id): "Activated multiplier class '\(id)' lists no roster."
         case .badParks: "Park rules need counts ≥ 1 and different classes for parks worked and activated."
+        case .badModeGroup(let id): "Mode group '\(id)' must name at least one mode, once."
         case .badWeeklySession(let s): "Weekly session '\(s)' needs a four-digit UTC start and a length in minutes."
         }
     }
