@@ -1216,6 +1216,11 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   2027 date, "May 1-2, 2027"
   ([`inqp_page_2027.txt`](research/inqp_page_2027.txt)). The full record is
   [`inqp_rules.md`](research/inqp_rules.md).
+- New England QSO Party: rules and the 68-multiplier list from neqp.org, read
+  verbatim 2026-07-26 and unchanged on 2026-12-30 ("Last updated 4/27/2026"); the
+  home page has the 2027 date and both legs
+  ([`newenglandqp_page_2027.txt`](research/newenglandqp_page_2027.txt)). The full
+  record is [`newenglandqp_rules.md`](research/newenglandqp_rules.md).
 - IN7QPNE (the combined May-weekend entry) has no sponsor of its own: its
   counties, bands and modes are generated from the four bundled member
   definitions by [`gen_in7qpne.py`](research/gen_in7qpne.py), and the shared

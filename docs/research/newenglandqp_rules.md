@@ -151,3 +151,15 @@ only. `stateAliases: {"DC": "MD"}`.
 **Nothing new and nothing deferred.** The multi-state schema added for 7QP
 carried New England unchanged, which is the useful result: the second user
 needed no second change.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`newenglandqp_page_2027.txt`](newenglandqp_page_2027.txt)): "May 1-2,
+2027 / 2000Z Saturday until 0500Z Sunday (4pm EDT Saturday until 1am EDT Sunday) /
+1300Z Sunday until 2400Z Sunday". The rules page is unchanged.
+
+- **Windows: 2027-05-01 20:00Z to 2027-05-02 05:00Z, and 2027-05-02 13:00Z to
+  2027-05-03 00:00Z.**
+- The same page lists the contests "on during the same weekend", with the 7th Area
+  party at 13Z Saturday to 07Z Sunday, Delaware at 17Z Saturday to 2359Z Sunday and
+  Indiana at 15Z Saturday to 0259Z Sunday.

@@ -100,7 +100,7 @@ separate runnings of that length.
 | 7th Call Area QSO Party | May 2 | 18 h | 259 counties |
 | Indiana QSO Party | May 1, 2027 | 12 h | 92 counties |
 | Delaware QSO Party | May 2 | 31 h | 3 counties |
-| New England QSO Party | May 2 | 20 h | 68 counties |
+| New England QSO Party | May 1, 2027 | 20 h | 68 counties |
 | Arkansas QSO Party | May 16 | 12 h | 75 counties |
 | Kentucky QSO Party | Jun 6 | 12 h | 120 counties |
 | Alabama QSO Party | Jul 25 | 12 h | 67 counties |

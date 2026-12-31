@@ -23,14 +23,15 @@ Capital Region, Naugatuck Valley and so on - not counties at all. They live in
 the county list because that is the field the exchange occupies, and the
 generator asserts a couple of them by name so a silent reversion is caught.
 
-Sources (both banked):
+Sources (all banked):
 
   newenglandqp_rules_2026.txt      https://neqp.org/rules/  ("Last updated 4/27/2026")
   newenglandqp_counties_2026.tsv        https://neqp.org/neqp-county-abbreviations/ (table)
   newenglandqp_counties_page_prose.txt  ...the same page's prose, banked apart
+  newenglandqp_page_2027.txt  https://neqp.org/ - "May 1-2, 2027" and both legs
   sevenqp_cabrillo_name.txt   WA7BNM Cabrillo Names, which lists NEQP too
 
-  All fetched 2026-07-26. See newenglandqp_rules.md.
+  All fetched 2026-07-26, the home page 2026-12-30. See newenglandqp_rules.md.
 
 Run:  python3 docs/research/gen_newenglandqp.py
 """
@@ -167,7 +168,8 @@ assert "NL" not in PROVINCES and {"NF", "LB"} <= set(PROVINCES)
 
 NOTES = (
     "verified: partial - rules and the 68-multiplier list from neqp.org, read verbatim "
-    "2026-07-26; the rules page's own footer reads 'Last updated 4/27/2026'. THE SECOND "
+    "2026-07-26; the rules page's own footer reads 'Last updated 4/27/2026', unchanged on "
+    "2026-12-30. The 2027 date and hours are on the home page. THE SECOND "
     "MULTI-STATE PARTY, on the schema 7QP proved: ONE LOG COVERS ALL SIX MEMBER STATES (CT "
     "ME MA NH RI VT). The sponsor gives the SAME rationale for 5-letter codes that 7QP "
     "does, and says it outright: 'some county names are the same in each state (Middlesex "
@@ -196,6 +198,13 @@ NOTES = (
     "rules ask for Cabrillo without naming it - so NEQP comes from WA7BNM under Article 1's "
     "exception."
 )
+
+# --- The 2027 date, from the sponsor's own home page, fetched 2026-12-30. The
+# rules are still 2026's. ---
+date_page = re.sub(r"\s+", " ", read("newenglandqp_page_2027.txt"))
+assert ("May 1-2, 2027 2000Z Saturday until 0500Z Sunday (4pm EDT Saturday until 1am EDT "
+        "Sunday) 1300Z Sunday until 2400Z Sunday") in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 party = {
     "schemaVersion": 1,
@@ -237,8 +246,8 @@ party = {
     "exchangeIncludesRST": True,
     "outStateWorksHomeStationsOnly": True,
     "schedule": [
-        {"start": "2026-05-02T20:00:00Z", "end": "2026-05-03T05:00:00Z"},
-        {"start": "2026-05-03T13:00:00Z", "end": "2026-05-04T00:00:00Z"},
+        {"start": "2027-05-01T20:00:00Z", "end": "2027-05-02T05:00:00Z"},
+        {"start": "2027-05-02T13:00:00Z", "end": "2027-05-03T00:00:00Z"},
     ],
     "counties": counties,
     "hubSpots": None,

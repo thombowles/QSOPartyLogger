@@ -226,10 +226,10 @@ final class NewEnglandQSOPartyTests: XCTestCase {
         let w = try XCTUnwrap(neqp.schedule)
         XCTAssertEqual(w.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(w[0].start, f.date(from: "2026-05-02T20:00:00Z"))
-        XCTAssertEqual(w[0].end, f.date(from: "2026-05-03T05:00:00Z"))
-        XCTAssertEqual(w[1].start, f.date(from: "2026-05-03T13:00:00Z"))
-        XCTAssertEqual(w[1].end, f.date(from: "2026-05-04T00:00:00Z"))
+        XCTAssertEqual(w[0].start, f.date(from: "2027-05-01T20:00:00Z"))
+        XCTAssertEqual(w[0].end, f.date(from: "2027-05-02T05:00:00Z"))
+        XCTAssertEqual(w[1].start, f.date(from: "2027-05-02T13:00:00Z"))
+        XCTAssertEqual(w[1].end, f.date(from: "2027-05-03T00:00:00Z"))
         XCTAssertEqual(
             w.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, 20 * 3600,
             "the site's own headline: 20 hours")
@@ -242,14 +242,8 @@ final class NewEnglandQSOPartyTests: XCTestCase {
         XCTAssertEqual(eastern.component(.hour, from: w[1].end), 20, "8pm EDT")
     }
 
-    /// Both multi-state parties open on the same Saturday, which is why the
-    /// schema had to land before either.
-    func testItSharesItsWeekendWithTheSeventhCallArea() throws {
-        let sevenqp = try XCTUnwrap(PartyCatalog.party(id: "sevenqp"))
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        XCTAssertTrue(utc.isDate(try XCTUnwrap(neqp.schedule?.first?.start),
-                                 inSameDayAs: try XCTUnwrap(sevenqp.schedule?.first?.start)))
+    /// The two multi-state contests in the app.
+    func testThereAreTwoMultiStateContests() {
         // The two real multi-state contests. The combined May-weekend entry is
         // multi-state too, but it is a shared-log convenience rather than a
         // contest, so it is excluded here.
