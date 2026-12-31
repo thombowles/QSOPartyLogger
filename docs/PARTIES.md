@@ -486,7 +486,7 @@ Entries are in contest-date order.
   own worked score examples are reproduced in the tests. `verified: partial` —
   DC has no row in the official tables, and the works-only-NJ rule is implied
   rather than stated.
-- **Iowa QSO Party** (Sep 19, 2026) — 99 counties with heavily clustered codes
+- **Iowa QSO Party** (Sep 18, 2027) — 99 counties with heavily clustered codes
   (`CLR`/`CLA`/`CLT`/`CLN`, `BTL` Butler not `BUT`, `OBR` O'Brien), mults **once
   only** by explicit rule, **four-county junctions** claimed in a single
   exchange, DC counts as Maryland, and Iowa itself is a multiplier earned via a

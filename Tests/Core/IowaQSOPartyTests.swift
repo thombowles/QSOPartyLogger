@@ -283,9 +283,9 @@ final class IowaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(iaqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-09-19T14:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-09-18T14:00:00Z"),
                        "9AM US Central on the third Saturday of September")
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-09-20T02:00:00Z"), "9PM Central")
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-09-19T02:00:00Z"), "9PM Central")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
     }
 

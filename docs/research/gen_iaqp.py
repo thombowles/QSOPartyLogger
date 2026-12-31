@@ -10,6 +10,7 @@ Sources (committed alongside this script, so the run is reproducible):
                          are no rule changes for 2026."), fetched 2026-12-02.
                          Read here: the band, scoring and date sentences are
                          asserted against it.
+  iaqp_page_2027.txt   — the same page on 2026-12-30, which adds the 2027 date
   iaqp_page.txt        — the same page as it stood for 2025, fetched
                          2026-07-23 and re-checked live 2026-07-24; what the
                          definition was first built from. Not read here.
@@ -102,6 +103,12 @@ for sentence in [
     assert sentence in page, f"IAQP 2026 page no longer says: {sentence!r}"
 assert "bonus" not in page.lower(), "the 2026 page has no bonus section; re-read it"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules below that line are still 2026's, and give the hours. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "iaqp_page_2027.txt"), encoding="utf-8").read())
+assert 'Mark your calendar for next year’s event on September 18, 2027.' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 iaqp = {
     "schemaVersion": 1,
     "id": "iaqp",
@@ -154,9 +161,9 @@ iaqp = {
     "maxSimultaneousCounties": 4,
     # See iaqp_rules.md §14 — not stated by the sponsor either way.
     "outStateWorksHomeStationsOnly": True,
-    # Third weekend of September, 9AM-9PM US Central. 2026: Sat Sep 19,
-    # 1400Z Sep 19 - 0200Z Sep 20 (CDT = UTC-5).
-    "schedule": [{"start": "2026-09-19T14:00:00Z", "end": "2026-09-20T02:00:00Z"}],
+    # "September 18, 2027", the third weekend of September, 9AM-9PM US Central:
+    # 1400Z Sep 18 - 0200Z Sep 19 (CDT = UTC-5).
+    "schedule": [{"start": "2027-09-18T14:00:00Z", "end": "2027-09-19T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Story County Amateur Radio Club's page "
@@ -169,7 +176,8 @@ iaqp = {
         "locations via APRS, plaque sponsors and one logging program, and drops the 2025 "
         "page's 'no bonus' lines and its mention of a 2018 rules PDF, with no bonus "
         "section in their place. The generator asserts the 2026 page's band, scoring and "
-        "date sentences. Counties "
+        "date sentences. THE 2027 DATE is that page's too: 'Mark your calendar for next year's event on "
+        "September 18, 2027'; its rules are unchanged on 2026-12-30. Counties "
         "generated from the sponsor's official county list (iaqp_county_list.txt, updated 08 "
         "JUNE 2018) — never hand-typed; Iowa's codes cluster badly and the generator pins 32 "
         "of them, including BTL Butler (not BUT), HDN Hardin, CLR/CLA/CLT/CLN "

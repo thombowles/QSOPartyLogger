@@ -231,3 +231,11 @@ w0yl.com/IAQP in early September" is answered and has left the notes.
 `gen_iaqp.py` now asserts S1′'s band, scoring, exchange and date sentences. Item 7
 of §14 (whether out-of-state entrants may work only Iowa stations) is untouched by
 the 2026 text, so IAQP stays `verified: partial`.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The page ([`iaqp_page_2027.txt`](iaqp_page_2027.txt)) now opens with the 2026 results and
+"Mark your calendar for next year's event on September 18, 2027." Its rules are still
+2026's, unchanged, and give the hours.
+
+- **Window: 2027-09-18 14:00Z to 2027-09-19 02:00Z.**
