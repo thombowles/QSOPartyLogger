@@ -110,7 +110,7 @@ separate runnings of that length.
 | Hawaii QSO Party | Aug 21, 2027 | 36 h | 14 districts |
 | Ohio QSO Party | Aug 28, 2027 | 12 h | 88 counties |
 | Kansas QSO Party | Aug 29 | 18 h | 105 counties |
-| Tennessee QSO Party | Sep 6 | 10 h | 95 counties |
+| Tennessee QSO Party | Sep 5, 2027 | 10 h | 95 counties |
 | Colorado QSO Party | Sep 12 | 14 h | 64 counties |
 | New Jersey QSO Party | Sep 12 | 12 h | 21 counties |
 | Iowa QSO Party | Sep 19 | 12 h | 99 counties |

@@ -1184,7 +1184,7 @@ enum BonusRule: Codable, Equatable, Sendable {
     enum WorkStationScope: String, Codable, Sendable {
         case once       // KSQP KS0KS, MDC W3VPR
         case perMode    // WA W7DX: 500 per mode
-        case perQSO     // TnQP K4TCG: 100 per valid QSO
+        case perQSO     // BCQP VA7ODX: 20 per valid QSO
         /// …once per band **and** mode class. SCQP: "Bonus Stations may be
         /// worked ONCE per BAND per MODE for bonus points. You may work a bonus
         /// station more than once per band per mode for additional QSO points

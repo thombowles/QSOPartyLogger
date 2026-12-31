@@ -81,7 +81,7 @@ final class PartyCatalogTests: XCTestCase {
     func testPartialVerificationStatusPerParty() throws {
         let expectedPartial: Set<String> = [
             "azqp", "iaqp", "ilqp", "meqp", "nhqp", "njqp", "nyqp", "paqp",
-            "sdqp", "tnqp", "tqp", "vtqp", "bcqp", "scqp", "ncqp", "okqp", "idqp",
+            "sdqp", "tqp", "vtqp", "bcqp", "scqp", "ncqp", "okqp", "idqp",
             "wiqp", "vaqp", "laqp", "msqp", "moqp", "nmqp", "gaqp", "ndqp", "oqp", "qcqp", "neqp", "fqp", "sevenqp", "inqp", "deqp", "newenglandqp", "arqp", "kyqp", "in7qpne",
             "skeeter",
             // FOBB: the zero-Bumblebee log is the one reading the sponsor's
@@ -143,9 +143,6 @@ final class PartyCatalogTests: XCTestCase {
             questions.contains("POINTS ARE BY LOCATION"),
             "the provenance paragraph must not leak into the inline warning"
         )
-
-        let tnqp = try loadedParty("tnqp")
-        XCTAssertTrue(try XCTUnwrap(tnqp.openQuestions).contains("before the 2027 running"))
 
         // Fully verified parties have provenance but nothing to act on.
         XCTAssertNil(try loadedParty("mdc").openQuestions)

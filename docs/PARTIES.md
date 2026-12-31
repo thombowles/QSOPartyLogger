@@ -463,17 +463,16 @@ Entries are in contest-date order.
   `YOURCALL_FT.LOG` and count-only scoring, is not modelled; the setup sheet
   says so in a grey note (one `cosmetic` caveat, as for Nebraska's FT8/FT4
   competition) and raises no warning.
-- **Tennessee QSO Party** (Sep 6, 2026) — 95 counties, flat 3 points in every
+- **Tennessee QSO Party** (Sep 5, 2027) — 95 counties, flat 3 points in every
   mode, mults **per band** (all 95 on two bands = 190), two-county lines
-  allowed, DC counts as Maryland, K4TCG pays 100 bonus **per QSO** and TN
+  allowed, DC counts as Maryland, K4TCG pays 100 bonus **per band and
+  mode**, and TN
   mobiles 500 per county activated with 10+ QSOs. Those same ten QSOs also earn
   a **multiplier** for the county — and the sponsor says "**one** multiplier",
   so unlike everything else here it is counted once rather than per band, which
   is why the schema makes each party state that scope rather than inherit it.
   Work somebody in the county on any band and the multiplier is forfeit; the
-  bonus still pays. `verified: partial` — built from the 2025 edition; the 2026
-  rules, banked since, have been re-read so far for the bands (which now run to
-  23 cm), the county table and the contest window.
+  bonus still pays.
 - **Colorado QSO Party** (Sep 12, 2026) — verified against rules the sponsor
   itself dates "revised as of July 15, 2026". 64 counties with famously
   collision-prone codes (`MON` is Monte**zuma**, not Montrose), flat 2 points,

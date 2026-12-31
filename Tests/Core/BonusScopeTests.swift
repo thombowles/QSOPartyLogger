@@ -122,7 +122,6 @@ final class BonusScopeTests: XCTestCase {
             "ksqp": [.once],
             "mdc": [.once],
             "warun": [.perMode],
-            "tnqp": [.perQSO],
             "ilqp": [.once, .once],
             "vtqp": [],
             "bcqp": [.perQSO],

@@ -272,9 +272,7 @@ KINDS = {
         (3, "cosmetic", "Only the standing Friday 0145Z session is known. Setup offers High power, which this contest does not have - choose Low (100 W) or QRP (5 W)."),
         (4, "cosmetic", "A DX prefix must be in the DXCC list's own form - UA, R9, PY2 and YV5 are refused; type UA3, PY, YV or DX. Nothing counts the element."),
     ],
-    "tnqp": [
-        (0, "provenance", "Built from the 2025 rules; the 2026 edition is only partly re-read, and its K4TCG bonus wording differs."),
-    ],
+    "tnqp": [],
     "tqp": [],
     # The third item — in-state rovers short the county they work ten stations
     # from — left 2026-08-04, when `activatedCountyMultiplier` landed.

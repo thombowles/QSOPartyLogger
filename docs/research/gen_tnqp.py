@@ -6,13 +6,11 @@ Sources (committed alongside this script, so the run is reproducible):
   https://tnqp.org/wp-content/uploads/2025/01/tnqp_county_abbreviations.pdf
   ("TNQP Counties List"); the same list is printed in the rules document.
   tnqp_rules_2026.txt — the sponsor's 2026 rules PDF as text, banked
-  2026-12-02. The definition was built from the 2025 document, which was never
-  banked; the 2026 text is asserted here for what has been re-checked against
-  it so far (the band sentence and the county table).
+  2026-12-02 and read in full against this definition 2026-12-30.
+  tnqp_home_2027.txt — https://tnqp.org/, which prints the 2027 date,
+  fetched 2026-12-30.
 
-See tnqp_rules.md for the full rules research, including why this ships
-`verified: partial` (built from the 2025 edition; the 2026 one is only partly
-re-read).
+See tnqp_rules.md for the full rules research.
 
 Usage:  python3 gen_tnqp.py        (run from docs/research/)
 """
@@ -35,6 +33,24 @@ assert "All amateur bands are valid, with the exception of 60, 30, 17 and 12 met
 assert "VHF/UHF: 50.195, 144.195, 146.55, 223.50, 446.0" in flat
 assert "1700z Sunday, September 6 until 0300z Monday, September 7, 2026" in flat, \
     "the 2026 window moved - re-check schedule"
+
+for quote in [
+    "Stations outside of Tennessee work only Tennessee stations",
+    "Fixed Stations may be worked once per band/mode",
+    "3 points per QSO regardless of mode.",
+    "Three and four county lines may not be run simultaneously.",
+    "Multipliers accumulate on a per band basis.",
+    "do not count Tennessee as a state, District of Columbia counts as Maryland",
+    "Canadian provinces/territories (13 max/band",
+    "Alaska & Hawaii count as states only",
+    "may claim one multiplier for any Tennessee county from which they complete at least 10 QSOs "
+    "if they do not earn a multiplier for that county otherwise.",
+    "All entrants may claim 100 bonus points for each QSO (one per band/mode) with TCG "
+    "headquarters station K4TCG.",
+    "may claim 500 bonus points for each Tennessee county from which they complete at least 10 QSOs.",
+    "All bonus points are added after the geographic multiplier.",
+]:
+    assert quote in flat, f"the rules no longer contain: {quote!r}"
 
 counties = {}
 for line in open(SRC, encoding="utf-8"):
@@ -64,6 +80,12 @@ _table = rules.split("List of Tennessee Counties and Abbreviations:")[1]
 _printed = {abbr: name for name, abbr in
             re.findall(r"([A-Z][A-Za-z]+(?: [A-Z][a-z]+)?) ([A-Z]{4})\b", _table)}
 assert _printed == counties, "the 2026 rules' county table differs from tnqp_counties.tsv"
+
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The hours are the 2026 rules' own, asserted above: 1700z to 0300z. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "tnqp_home_2027.txt"), encoding="utf-8").read())
+assert 'Tennessee QSO Party September 5, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 tnqp = {
     "schemaVersion": 1,
@@ -134,9 +156,9 @@ tnqp = {
         },
     },
     "bonuses": [
-        # "All entrants may claim 100 bonus points for EACH QSO with TCG
-        # headquarters station K4TCG."
-        {"type": "workStation", "call": "K4TCG", "points": 100, "scope": "perQSO"},
+        # "All entrants may claim 100 bonus points for each QSO (one per
+        # band/mode) with TCG headquarters station K4TCG."
+        {"type": "workStation", "call": "K4TCG", "points": 100, "scope": "perBandMode"},
         # "Tennessee mobile & rover operators may claim 500 bonus points for
         # each Tennessee county from which they complete at least 10 QSOs."
         {"type": "activatedCountyCount", "minQSOs": 10, "points": 500},
@@ -150,19 +172,16 @@ tnqp = {
     "maxSimultaneousCounties": 2,
     # "Outside Tennessee stations work only Tennessee stations."
     "outStateWorksHomeStationsOnly": True,
-    # First Sunday of September; 1700Z Sunday to 0300Z Monday. 2026-09-06 is a
-    # Sunday, confirmed by date(1) and the sponsor's home page.
-    "schedule": [{"start": "2026-09-06T17:00:00Z", "end": "2026-09-07T03:00:00Z"}],
+    # First Sunday of September; 1700Z Sunday to 0300Z Monday. The home page
+    # prints 2027's date.
+    "schedule": [{"start": "2027-09-05T17:00:00Z", "end": "2027-09-06T03:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
-        "verified: partial — rules from the Tennessee Contest Group's posted document "
-        "(tnqp.org/rules/, embedded DOCX 'Tennessee-QSO-Party-2024-Rule-Revisions-.docx', "
-        "titled for 2025, uploaded 2025/09), read 2026-07-23 and re-checked 2026-07-24. The "
-        "2026 date (September 6) is confirmed by the tnqp.org home page and is the first "
-        "Sunday of September. The page has since embedded 'Tennessee QSO Party 2026 Rules' "
-        "(a PDF created 2026-08-27), banked as tnqp_rules_2026.txt on 2026-12-02 and so far "
-        "checked against this definition for its band sentence, county table and contest "
-        "window, all unchanged. Counties generated from the sponsor's official abbreviation PDF via "
+        "Rules from the Tennessee Contest Group's 'Tennessee QSO Party 2026 Rules' (the PDF on "
+        "tnqp.org/rules/, banked as tnqp_rules_2026.txt), read in full against this definition "
+        "2026-12-30; the 2027 edition is not posted. The 2027 date is the home page's, 'September "
+        "5, 2027', the first Sunday of September, with the 2026 rules' hours, 1700z to 0300z. "
+        "Counties generated from the sponsor's official abbreviation PDF via "
         "tnqp_counties.tsv — never hand-typed; note HARD=Hardeman vs HARN=Hardin, and the "
         "official list's own spellings 'Dekalb' and 'Van Buren' are preserved. 3 points per "
         "QSO in every mode. Multipliers accumulate PER BAND for both in-state and "
@@ -170,7 +189,7 @@ tnqp = {
         "state multiplier, DC counts as Maryland, and AK/HI count as states only, never "
         "DXCC. Out-of-state stations work only Tennessee stations. County lines allowed up "
         "to 2 counties at once (three- and four-county lines are forbidden). K4TCG pays 100 "
-        "bonus points PER QSO, and TN mobiles/rovers 500 per county with 10+ QSOs; bonuses "
+        "bonus points once per band and mode ('for each QSO (one per band/mode)'), and TN mobiles/rovers 500 per county with 10+ QSOs; bonuses "
         "are added after the multiplier. "
         "TN MOBILES AND ROVERS ALSO CLAIM A MULTIPLIER FOR EACH COUNTY THEY MAKE 10 QSOS "
         "FROM: 'Tennessee mobiles and rovers may claim one multiplier for any Tennessee "
@@ -184,15 +203,7 @@ tnqp = {
         "multiplier is forfeit. No power or category multiplier. All amateur "
         "bands are valid except 60, 30, 17 and 12 m — 1.25 m included since 2026-07-24, "
         "and 33 cm and 23 cm since 2026-12-02, each shipped when the app gained the band; "
-        "the sponsor's rule itself never changed. "
-        "OPEN QUESTIONS (why this is partial): (1) this definition was built from the 2025 "
-        "document, and the 2026 rules have been re-read only for the band sentence, the "
-        "county table and the contest window. One sentence is known to differ: the K4TCG "
-        "bonus, 'for each QSO' in 2025, reads 'for each QSO (one per band/mode)' in 2026, "
-        "while this app pays it per QSO - the same thing unless K4TCG runs mobile and is "
-        "worked again from another county on a band and mode already credited. Re-read the "
-        "rest against tnqp_rules_2026.txt, or the 2027 rules once posted, before the 2027 "
-        "running."
+        "the sponsor's rule itself never changed."
     ),
 }
 

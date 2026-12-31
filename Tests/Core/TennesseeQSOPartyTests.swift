@@ -1,8 +1,8 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Tennessee QSO Party — Tennessee Contest Group rules as posted at tnqp.org
-/// (read 2026-07-23, re-checked 2026-07-24). See docs/research/tnqp_rules.md.
+/// Tennessee QSO Party — Tennessee Contest Group 2026 rules from tnqp.org,
+/// read in full 2026-12-30. See docs/research/tnqp_rules.md.
 final class TennesseeQSOPartyTests: XCTestCase {
 
     var tnqp: PartyDefinition!
@@ -221,15 +221,20 @@ final class TennesseeQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 2, "MONT + WILS, both on 80 m")
     }
 
-    // MARK: Bonuses — K4TCG is PER QSO, not once
+    // MARK: Bonuses — K4TCG is once per band and mode
 
-    func testK4TCGBonusIsPerQSO() {
+    /// "100 bonus points for each QSO (one per band/mode) with TCG headquarters
+    /// station K4TCG" — a second county on a band and mode already credited is a
+    /// valid QSO and no second bonus.
+    func testK4TCGBonusIsOncePerBandAndMode() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "K4TCG", band: .m40, mode: .cw, their: "DAVI"),
             qso(call: "K4TCG", band: .m40, mode: .phone, their: "DAVI"),
             qso(call: "K4TCG", band: .m20, mode: .cw, their: "DAVI"),
+            qso(call: "K4TCG", band: .m20, mode: .cw, their: "WILS"),
         ]), party: tnqp)
-        XCTAssertEqual(s.bonusPoints, 300, "100 points for EACH QSO with K4TCG")
+        XCTAssertEqual(s.validQSOs, 4)
+        XCTAssertEqual(s.bonusPoints, 300, "three band/mode slots")
     }
 
     /// "Tennessee mobile & rover operators may claim 500 bonus points for each
@@ -412,24 +417,16 @@ final class TennesseeQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(tnqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-09-06T17:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-09-07T03:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-09-05T17:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-09-06T03:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 10 * 3600)
     }
 
-    func testNotesRecordThePartialVerification() {
+    func testNotesRecordTheEditionTheRulesComeFrom() {
         let notes = tnqp.notes ?? ""
-        XCTAssertTrue(notes.contains("verified: partial"))
-        // The 2026 rules were banked on 2026-12-02 and re-read only in part, so
-        // the notes say what is left and by when — and name the one sentence
-        // already known to differ.
-        XCTAssertTrue(notes.contains("before the 2027 running"),
-                      "notes must say when the rest of the 2026 rules is to be re-read")
-        XCTAssertTrue(notes.contains("tnqp_rules_2026.txt"), "and where the banked text is")
-        XCTAssertTrue(notes.contains("(one per band/mode)"), "the K4TCG wording that differs")
-        // The partly re-read rules are the *only* open question: the
-        // self-activation multiplier landed 2026-08-04.
-        XCTAssertFalse(notes.contains("(2)"))
+        XCTAssertFalse(tnqp.isPartiallyVerified, "the 2026 rules were read in full 2026-12-30")
+        XCTAssertNil(tnqp.openQuestions)
+        XCTAssertTrue(notes.contains("tnqp_rules_2026.txt"), "where the banked text is")
         XCTAssertTrue(notes.contains("NOTE THE WORD 'ONE'"),
                       "the scope is what separates this party from the other four")
     }

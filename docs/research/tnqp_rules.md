@@ -143,3 +143,21 @@ Both in-state and out-of-state: **multipliers count per band** (NOT per mode).
 - County abbreviations PDF: https://tnqp.org/wp-content/uploads/2025/01/tnqp_county_abbreviations.pdf
 - Cabrillo template PDF: https://tnqp.org/wp-content/uploads/2025/01/cabrillo_template.pdf
 - Log submission: https://tnqp.contesting.com/
+
+## Re-verified 2026-12-30: the 2026 rules in full, and the 2027 date
+
+[`tnqp_rules_2026.txt`](tnqp_rules_2026.txt) was read end to end against the definition.
+Points, multipliers and their per-band scope, the activation multiplier, two-county
+lines, who works whom and the 500-point bonus are all as built. One rule moved:
+
+> "All entrants may claim 100 bonus points for each QSO (one per band/mode) with TCG
+> headquarters station K4TCG."
+
+so the bonus is `perBandMode` now, not `perQSO`. That closes the last open question and
+the party is no longer partial.
+
+The home page ([`tnqp_home_2027.txt`](tnqp_home_2027.txt)) prints "Tennessee QSO Party /
+September 5, 2027". The rules page still embeds the 2026 PDF, whose hours are 1700z to
+0300z.
+
+- **Window: 2027-09-05 17:00Z to 2027-09-06 03:00Z.**
