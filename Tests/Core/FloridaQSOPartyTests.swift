@@ -223,19 +223,11 @@ final class FloridaQSOPartyTests: XCTestCase {
 
     // MARK: The Spelling Bee
 
-    /// "20 special 1×1 stations whose suffixes spell **US BIRTHDAY**" — the second
-    /// party to use `oneByOne`, after Kansas. **The word is 2026-only**: it marks
-    /// the USA's 250th, so a 2027 session must replace it.
-    func testTheSpellingBeeWordShipsAndIs2026Only() throws {
-        let config = try XCTUnwrap(fqp.oneByOne)
-        XCTAssertEqual(config.words, ["USBIRTHDAY"])
-        XCTAssertNil(config.wildcard, "Kansas has one; Florida does not")
-        XCTAssertEqual(config.words[0].count, 10,
-                       "ten suffix letters, two stations each, twenty in all")
-        XCTAssertTrue(try XCTUnwrap(fqp.notes).contains("2026-ONLY"))
-
-        let ksqp = try XCTUnwrap(PartyCatalog.party(id: "ksqp"))
-        XCTAssertNotNil(ksqp.oneByOne, "the only other user of this field")
+    /// The 2026 word, US BIRTHDAY, marked the USA's 250th. The sponsor has not
+    /// posted 2027's calls, so no word ships.
+    func testNoSpellingBeeWordShipsUntilTheSponsorPostsIt() throws {
+        XCTAssertNil(fqp.oneByOne)
+        XCTAssertTrue(try XCTUnwrap(fqp.notes).contains("its page still shows 2026's word"))
     }
 
     // MARK: Credit, county lines, exchange
@@ -341,10 +333,10 @@ final class FloridaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(fqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-25T16:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-26T02:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-04-26T12:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-04-26T22:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-24T16:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-25T02:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-04-25T12:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-04-25T22:00:00Z"))
 
         for w in windows {
             XCTAssertEqual(w.end.timeIntervalSince(w.start), 10 * 3600)

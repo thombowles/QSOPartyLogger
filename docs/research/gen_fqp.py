@@ -18,7 +18,13 @@ Sources (all banked):
   fqp_cabrillo_spec.txt      .../uploads/Cabrillo-Specification-V3-FQP.pdf
   fqp_spelling_bee_2026.txt  https://floridaqsoparty.org/fqp-2026-special-calls/
 
-  All fetched 2026-07-26. See fqp_rules.md.
+  fqp_countdown_2027.txt     https://floridaqsoparty.org/ - its countdown clock
+
+  All fetched 2026-07-26, the countdown 2026-12-30. See fqp_rules.md.
+
+THE 2027 DATE IS THE FORMULA AND THE SPONSOR'S OWN COUNTDOWN, AND THEY AGREE. The
+rules say "Starts the last Saturday of April" and still name 2026's dates; the
+home page counts down to 2027-04-24 16:00Z, which is that Saturday at that hour.
 
 FOUR BANDS - the narrowest list in the app - and the sponsor's own arithmetic
 proves it: "Stations may be worked once per mode per band for a total of 8
@@ -27,6 +33,7 @@ maximum QSOs." Four bands times two modes is eight.
 Run:  python3 docs/research/gen_fqp.py
 """
 
+import datetime
 import json
 import os
 import re
@@ -129,6 +136,9 @@ assert ("For radio amateurs outside of the state of Florida to make contacts wit
 # Dates: the formula, the 2026 dates, and both windows in UTC and local.
 assert "CONTEST PERIOD: Starts the last Saturday of April." in flat
 assert "For 2026, the Florida QSO Party dates will be April 25th- 26th." in flat
+assert "targetDate=2027-04-24T16:00:00.000Z" in read("fqp_countdown_2027.txt")
+last_saturday = max(d for d in range(1, 31) if datetime.date(2027, 4, d).weekday() == 5)
+assert last_saturday == 24, "the formula and the sponsor's countdown disagree"
 assert ("There are two 10-hour operating periods separated by a 10-hour break period. All "
         "operators may operate the full 20 hours.") in flat
 assert "Saturday 16:00:00Z (Noon EDT) - Sunday 01:59:59Z (9:59:59 PM EDT)" in flat
@@ -199,13 +209,12 @@ assert "FL-QSO-PARTY" not in spec, "the guess a session would otherwise have mad
 assert "QSO: 14045 CW 2019-04-27 1600 K4KG          599 POL" in spec
 assert by_abbr["POL"] == "Polk", "the county in the sponsor's own worked example"
 
-# The Spelling Bee, which is what oneByOne carries. 2026-ONLY.
+# The Spelling Bee's word was for 2026 only: "2026 FQP Spelling Bee Celebrating
+# the USA's 250th Birthday". The page still shows it, so nothing ships for 2027
+# until the sponsor posts the new calls.
 bee = re.sub(r"\s+", " ", read("fqp_spelling_bee_2026.txt"))
-assert "2026 FQP Spelling Bee Celebrating the USA's 250th Birthday" in bee
-assert ("We had a total of 20 special 1x1 stations whose suffixes spell US BIRTHDAY."
-        in bee)
-BEE_WORD = "USBIRTHDAY"
-assert len(BEE_WORD) == 10, "ten suffix letters, two stations each, twenty in all"
+assert "2026 FQP Spelling Bee Celebrating the USA's 250th Birthday" in bee, \
+    "the Spelling Bee page changed - ship its new word in oneByOne"
 
 NOTES = (
     "verified: partial - rules, both county lists and the Cabrillo specification all from "
@@ -225,10 +234,10 @@ NOTES = (
     "(including Florida)' and reaches an in-state log only through a county, so "
     "homeStateCountsViaCounty is true. THE POWER MULTIPLIER FITS - QRP x3, low x2, high x1 "
     "- the third party to ship one after New Mexico and Nebraska. County lines take two "
-    "counties, per the sponsor's explicit cap and the County Hunter guidelines. The 1x1 "
-    "Spelling Bee ships in oneByOne: twenty stations, two per suffix letter, spelling US "
-    "BIRTHDAY. THAT WORD IS 2026-ONLY - it marks the USA's 250th - so a 2027 session must "
-    "replace it. KNOWN LIMITATION 1 - MARITIME MOBILE ITU REGIONS CANNOT BE COUNTED. The "
+    "counties, per the sponsor's explicit cap and the County Hunter guidelines. THE DATE: the "
+    "rules say 'Starts the last Saturday of April' and still name 2026's; the home page's "
+    "countdown runs to 2027-04-24 16:00Z, which is that Saturday. The 1x1 Spelling Bee is not "
+    "here for 2027: its page still shows 2026's word, US BIRTHDAY, for the USA's 250th. KNOWN LIMITATION 1 - MARITIME MOBILE ITU REGIONS CANNOT BE COUNTED. The "
     "rules give maritime-mobile stations their own exchange ('send ITU Region (1, 2 or 3)') "
     "and make R1, R2 and R3 multipliers for Florida entrants, and the schema has no class "
     "for them: MultClass covers county, state, province and dx. THEY ARE CREDITED AS DX "
@@ -278,7 +287,6 @@ party = {
         },
     },
     "bonuses": [],
-    "oneByOne": {"words": [BEE_WORD]},
     "dxStyle": "prefix",
     # The sponsor's maritime-mobile exchange: "send ITU Region (1, 2 or 3)".
     # Not DXCC prefixes, so the ARRL table rejects them; declared here so a
@@ -291,8 +299,8 @@ party = {
     "outStateWorksHomeStationsOnly": True,
     "scoreMultipliers": {"power": {"QRP": 3, "LOW": 2, "HIGH": 1}},
     "schedule": [
-        {"start": "2026-04-25T16:00:00Z", "end": "2026-04-26T02:00:00Z"},
-        {"start": "2026-04-26T12:00:00Z", "end": "2026-04-26T22:00:00Z"},
+        {"start": "2027-04-24T16:00:00Z", "end": "2027-04-25T02:00:00Z"},
+        {"start": "2027-04-25T12:00:00Z", "end": "2027-04-25T22:00:00Z"},
     ],
     "counties": counties,
     # THE HUB CALLS IT FLQP, NOT FQP. fqp-table.php 404s. The party id follows
@@ -317,7 +325,7 @@ print(f"  CABRILLO IS FIRST-PARTY AND NOT THE GUESS: {party['cabrilloContest']}"
 print(f"  {len(BANDS)} bands - the narrowest here; 4 x 2 modes = the sponsor's 8 max QSOs")
 print("  points: phone 1, CW 2; multipliers PER MODE; NO in-state county multiplier")
 print("  POWER MULTIPLIER SHIPS: QRP x3, LOW x2, HIGH x1")
-print(f"  oneByOne: {BEE_WORD} - 2026 ONLY, the USA's 250th")
+print("  no Spelling Bee word yet: the page still shows 2026's")
 print("  NOT shipped: maritime-mobile ITU regions R1/R2/R3 (no mult class)")
 print("  schedule: 2 windows, 10 h each, 20 h total; all four local glosses check out")
 print(f"  wrote {os.path.normpath(OUT)}")

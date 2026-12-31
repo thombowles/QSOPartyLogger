@@ -249,3 +249,17 @@ Two more worth knowing:
 - Four codes are not simple truncations: `CAH` Calhoun (not `CAL`), `CLR`
   Collier and `CLM` Columbia (which would both truncate to `COL`), `IDR` Indian
   River, and `MTE` Manatee against `MAO` Marion.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The rules page still says "For 2026, the Florida QSO Party dates will be April
+25th- 26th", under its formula "Starts the last Saturday of April". The home page's
+countdown clock ([`fqp_countdown_2027.txt`](fqp_countdown_2027.txt)) runs to
+2027-04-24 16:00Z, which is the last Saturday of April at the rules' start hour.
+
+- **Windows: 2027-04-24 16:00Z to 2027-04-25 02:00Z, and 2027-04-25 12:00Z to
+  22:00Z.**
+- **The Spelling Bee word is out.** US BIRTHDAY was "2026 FQP Spelling Bee
+  Celebrating the USA's 250th Birthday" and its page has not changed. Ship 2027's
+  when the sponsor posts it.
+- The rules are otherwise word for word 2026's.

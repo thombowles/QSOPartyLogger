@@ -294,7 +294,7 @@ Entries are in contest-date order.
   either scores nothing, and the regular Cabrillo file leaves it out
   (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`, with
   the start hour an open question.
-- **Florida QSO Party** (Apr 25–26, 2026) — 20 hours in two 10-hour legs, and
+- **Florida QSO Party** (Apr 24–25, 2027) — 20 hours in two 10-hour legs, and
   **the narrowest band list in the app**: 40/20/15/10 only, which the sponsor's
   own arithmetic confirms ("worked once per mode per band for a total of **8
   maximum QSOs**"). Its Cabrillo header is **`FCG-FQP`, printed by the sponsor**
@@ -302,8 +302,7 @@ Entries are in contest-date order.
   needing no WA7BNM exception. 67 counties, parsed from two of the sponsor's own
   copies and required to agree; `DAD` is Miami-Dade, a trap the sponsor flags
   itself. **Florida entrants get no county multipliers at all.** The 1×1
-  Spelling Bee ships in `oneByOne` — 2026's word is `USBIRTHDAY`, for the USA's
-  250th. `verified: partial`.
+  Spelling Bee's 2027 word is not posted yet. `verified: partial`.
 - **7th Call Area QSO Party** (May 2, 2026) — **the first multi-state party**,
   and **eight states, not the seven anyone counts**: Washington is in the 7th
   call area as well as running its own Salmon Run. 259 counties across AZ, ID,

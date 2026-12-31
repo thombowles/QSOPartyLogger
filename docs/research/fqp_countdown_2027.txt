@@ -1,0 +1,9 @@
+Source: https://floridaqsoparty.org/  (the sponsor's home page)
+Fetched: 2026-12-30
+The page's "FQP Countdown Clock" is an embedded frame. This is its address, with
+the percent-encoding undone. It is where the sponsor states the 2027 date; the
+rules page still names 2026's.
+========================================================================
+<!-- FQP Countdown Clock -->
+targetDate=2027-04-24T16:00:00.000Z
+title=Florida QSO Party Countdown Clock

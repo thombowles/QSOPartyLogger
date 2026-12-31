@@ -1225,7 +1225,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   `FCG-FQP`. The county list is parsed twice, from the live table and the
   printable PDF, and required to agree; they do on all 67 once one typographic
   difference is normalised. *Retrieval note:* the spot hub serves Florida as
-  `flqp`, not `fqp` — the third party after California and Ontario where the hub
+  `flqp`, not `fqp`. *The 2027 date* is the rules' "Starts the last Saturday of
+  April" and the home page's own countdown to 2027-04-24 16:00Z, which agree
+  ([`fqp_countdown_2027.txt`](research/fqp_countdown_2027.txt), 2026-12-30); the
+  rules still name 2026's dates. That hub prefix is the third party after California and Ontario where the hub
   prefix is not the party id.
 - POTA support — the ADIF 3.1.4 `POTA_REF`/`MY_POTA_REF` fields and the
   POTARef grammar (adif.org/314/ADIF_314.htm), POTA's own ADIF and
