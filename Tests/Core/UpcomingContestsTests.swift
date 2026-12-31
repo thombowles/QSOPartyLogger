@@ -8,7 +8,29 @@ final class UpcomingContestsTests: XCTestCase {
 
     override func setUpWithError() throws {
         calendar = try XCTUnwrap(ChallengeCalendar.loadBundled())
-        parties = PartyCatalog.loadBundled()
+        parties = try Self.season2026(PartyCatalog.loadBundled())
+    }
+
+    /// The bundled parties, with the ones these tests name put back on their
+    /// 2026 dates. Each party's file moves to the next year when its sponsor
+    /// prints the date; the list's order is what is tested here, not which
+    /// year a sponsor has reached.
+    private static func season2026(_ bundled: [PartyDefinition]) throws -> [PartyDefinition] {
+        let dates: [String: [(String, String)]] = [
+            "alqp": [("2026-07-25T15:00:00Z", "2026-07-26T03:00:00Z")],
+            "fobb": [("2026-07-26T17:00:00Z", "2026-07-26T21:00:00Z")],
+            "naqpcw": [("2026-08-01T18:00:00Z", "2026-08-02T06:00:00Z")],
+            "mdc": [("2026-08-08T14:00:00Z", "2026-08-09T04:00:00Z")],
+            "ksqp": [("2026-08-29T14:00:00Z", "2026-08-30T02:00:00Z")],
+            "njqp": [("2026-09-12T14:00:00Z", "2026-09-13T02:00:00Z")],
+        ]
+        return try bundled.map { party in
+            guard let windows = dates[party.id] else { return party }
+            let url = try XCTUnwrap(Bundle.main.url(forResource: party.id, withExtension: "json", subdirectory: "Parties"))
+            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            json["schedule"] = windows.map { ["start": $0.0, "end": $0.1] }
+            return try PartyCatalog.decode(JSONSerialization.data(withJSONObject: json))
+        }
     }
 
     private func instant(_ iso: String) -> Date {
@@ -171,15 +193,22 @@ final class UpcomingContestsTests: XCTestCase {
     /// a Tuesday; ICWC's MST runs at 0300Z that day, CWops' CWT on
     /// Wednesday at 1300Z, the WRT on Friday at 0145Z (Thursday night in
     /// the US), and the K1USN SST's next session is Friday 2000Z. After them
-    /// comes NAQP RTTY, the first party dated for 2027.
-    func testSeasonOverLeavesTheWeeklyContestsAndNextYearsRTTY() {
+    /// come the parties already dated for 2027, soonest first.
+    func testSeasonOverLeavesTheWeeklyContestsAndNextYearsParties() {
         let list = upcoming(now: "2026-12-01T00:00:00Z")
-        XCTAssertEqual(list.map(\.partyID), ["mst", "cwt", "wrt", "sst", "naqprtty"])
-        XCTAssertEqual(list.map(\.nextWindow.start),
+        let weekly = list.prefix(4)
+        XCTAssertEqual(weekly.map(\.partyID), ["mst", "cwt", "wrt", "sst"])
+        XCTAssertEqual(weekly.map(\.nextWindow.start),
                        [instant("2026-12-01T03:00:00Z"), instant("2026-12-02T13:00:00Z"),
-                        instant("2026-12-04T01:45:00Z"), instant("2026-12-04T20:00:00Z"),
-                        instant("2027-02-27T18:00:00Z")])
-        XCTAssertEqual(list.map(\.isApproved), [false, false, false, false, false])
+                        instant("2026-12-04T01:45:00Z"), instant("2026-12-04T20:00:00Z")])
+        XCTAssertEqual(weekly.map(\.isApproved), [false, false, false, false])
+
+        let dated = list.dropFirst(4)
+        let year = instant("2027-01-01T00:00:00Z")
+        XCTAssertEqual(Set(dated.compactMap(\.partyID)),
+                       Set(parties.filter { ($0.schedule ?? []).contains { $0.start >= year } }.map(\.id)))
+        XCTAssertTrue(dated.contains { $0.partyID == "naqprtty" })
+        XCTAssertEqual(dated.map(\.nextWindow.start), dated.map(\.nextWindow.start).sorted())
     }
 
     /// A user-installed party whose name matches a calendar contest takes
