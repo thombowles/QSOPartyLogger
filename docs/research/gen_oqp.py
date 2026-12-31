@@ -220,7 +220,7 @@ assert "Ontario stations send signal report and their county abbreviation" in fl
 assert ("Non-Ontario stations send signal report and province, state, or DXCC country "
         "or abbreviation.") in flat
 assert 'the abbreviation "DX" is also acceptable' in flat, \
-    "this is the form dxStyle 'prefix' cannot accept - see KNOWN LIMITATION 2"
+    "acceptsDXToken is this sentence"
 
 # Power categorises but does not scale, and nothing else pays a bonus.
 assert "Single Operator QRP Mixed mode (5 watts and under)" in flat
@@ -258,15 +258,9 @@ NOTES = (
     "municipalities, cities, towns and united counties. WATCH HAL: it is the Town of "
     "HALDIMAND, not Halton, which is HTN - two adjacent southern-Ontario entities where "
     "the obvious abbreviation belongs to the smaller one. County lines need a separate QSO "
-    "per county, so maxSimultaneousCounties is 1. KNOWN LIMITATION 1 - THE FIVE 10-POINT "
-    "CLUB STATIONS ARE NOT MODELLED. The sponsor pays 10 QSO POINTS for working VA3CCO, "
-    "VE3CCO, VE3ODX, VA3RAC and VE3RHQ, and QSO points sit INSIDE the multiplication. The "
-    "nearest schema shape, a workStation bonus, is added AFTER multiplication - so an "
-    "entrant with 60 multipliers would be credited 8 points where the sponsor credits 480. "
-    "A wrong number that looks deliberate is harder to notice than a missing one, so "
-    "nothing ships for these five and their QSOs score the ordinary 2 points. Second user "
-    "of the points-table gap North Carolina opened: NCQP wants points by county, Ontario "
-    "wants points by callsign, and both want pointsTable to consult more than the mode. "
+    "per county, so maxSimultaneousCounties is 1. THE FIVE CLUB STATIONS PAY 10 QSO POINTS "
+    "(pointRules, 2026-12-31): VA3CCO, VE3CCO, VE3ODX, VA3RAC and VE3RHQ, inside the "
+    "multiplication as QSO points are. "
     "BOTH DX FORMS THE SPONSOR NAMES NOW WORK, which they did not before 2026-08-01. The "
     "rules ask for 'province, state, or DXCC country or abbreviation' and add that when an "
     "Ontario station logs it 'the abbreviation \"DX\" is also acceptable' - two forms, and "
@@ -278,10 +272,9 @@ NOTES = (
     "rather than guessed at by shape, dxCountsEntities names each entity as its own "
     "multiplier, and acceptsDXToken admits the sponsor's secondary form alongside. A "
     "contact logged as the literal DX still counts as one multiplier per band, since that "
-    "token carries no country - so log the prefix where you have it. KNOWN "
-    "LIMITATION 2 - the activation bonus requires 'three contacts with three different "
-    "stations' and activatedCountyCount counts three QSOs, which three bands' worth of one "
-    "station would satisfy; the overpayment is bounded at 300 points per multiplier area. "
+    "token carries no country - so log the prefix where you have it. The activation bonus "
+    "counts stations, not QSOs: 'three contacts with three different stations' from the "
+    "multiplier area. "
     "The Cabrillo CONTEST header is the one thing not from the sponsor - the rules ask for "
     "Cabrillo and link a converter without ever naming the header - so ON-QSO-PARTY comes "
     "from WA7BNM's Cabrillo Names table under Article 1's exception. SPONSOR TYPOS SHIPPED "
@@ -303,6 +296,8 @@ party = {
     "countyAbbrLength": 3,
     "validBands": ["160m", "80m", "40m", "20m", "15m", "10m", "6m", "2m"],
     "points": {"phone": 2, "cw": 2, "digital": 0},
+    # "Score 10 QSO points for each contact made with CCO club stations ..."
+    "pointRules": [{"when": [{"callsign": CLUB_CALLS}], "points": 10}],
     "dupeScope": "bandMode",
     "multipliers": {
         # "worked on each band" - the band is the axis, not the mode.
@@ -322,7 +317,8 @@ party = {
         },
     },
     "bonuses": [
-        {"type": "activatedCountyCount", "minQSOs": 3, "points": 300},
+        # "at least three contacts with three different stations"
+        {"type": "activatedCountyCount", "minQSOs": 3, "points": 300, "countUnit": "stations"},
     ],
     "dxStyle": "prefix",
     # 'the abbreviation "DX" is also acceptable' - the sponsor's own words, so
@@ -360,9 +356,8 @@ print("    including 2 hours moved from Saturday to Sunday and phone 1 -> 2 poin
 print("  HAL is the Town of HALDIMAND - Halton is HTN")
 print(f"  the list mixes {', '.join(f'{k} x{v}' for k, v in kinds.items())}")
 print("  points: flat 2 for phone and CW; multipliers PER BAND, not per mode")
-print(f"  NOT shipped: 10 QSO points for {', '.join(CLUB_CALLS)} (see notes),")
-print("    and the literal 'DX' token, which dxStyle prefix cannot accept")
-print("  bonuses: 300 per activated multiplier area with 3+ QSOs")
+print(f"  10 QSO points for {', '.join(CLUB_CALLS)}")
+print("  bonuses: 300 per activated multiplier area with 3+ stations")
 print("  hub URLs use ONQP, not OQP - oqp-table.php 404s")
 print("  schedule: 2 windows, 9 h + 8 h = 17 h")
 print(f"  wrote {os.path.normpath(OUT)}")

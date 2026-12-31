@@ -237,23 +237,19 @@ final class OntarioQSOPartyTests: XCTestCase {
             try ExchangeParser.parse("DX", party: ndqp, role: .inState).get().locations, ["DX"])
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** The sponsor pays **10 QSO points** for
-    /// working five club stations, and QSO points sit *inside* the
-    /// multiplication. The nearest schema shape adds to `bonusPoints`, which the
-    /// engine applies *after* it — so nothing ships for these five and their
-    /// QSOs score the ordinary 2 points. A wrong number that looks deliberate is
-    /// harder to notice than a missing one.
-    func testKnownGapTheTenPointClubStationsAreNotModelled() throws {
+    /// "Score **10 QSO points** for each contact made with CCO club stations
+    /// VA3CCO & VE3CCO, ODXA club station VE3ODX, and RAC Ontario stations
+    /// VA3RAC and VE3RHQ": QSO points, so the multipliers multiply them.
+    func testTheFiveClubStationsPayTenQSOPoints() {
         for call in ["VA3CCO", "VE3CCO", "VE3ODX", "VA3RAC", "VE3RHQ"] {
-            let s = ScoreEngine.score(log: outLog([qso(call: call, their: "TOR")]), party: oqp)
-            XCTAssertEqual(s.qsoPoints, 2, "\(call) scores the ordinary two points")
-            XCTAssertEqual(s.bonusPoints, 0, "…and nothing is invented for it")
+            let s = ScoreEngine.score(log: outLog([
+                qso(call: call, their: "TOR"), qso(call: call, mode: .phone, their: "TOR"),
+                qso(call: "VE3A", their: "OTT"),
+            ]), party: oqp)
+            XCTAssertEqual(s.qsoPoints, 10 + 10 + 2, call)
+            XCTAssertEqual(s.bonusPoints, 0, call)
+            XCTAssertEqual(s.total, 22 * 2, "inside the multiplication")
         }
-        XCTAssertFalse(oqp.bonuses.contains { bonus in
-            if case .workStation = bonus { return true }
-            return false
-        }, "modelling these as a bonus would place the points after multiplication")
-        XCTAssertTrue(try XCTUnwrap(oqp.notes).contains("KNOWN LIMITATION 1"))
     }
 
     // MARK: Bonus, credit, county lines
@@ -261,7 +257,7 @@ final class OntarioQSOPartyTests: XCTestCase {
     /// "Mobile/Rover stations add **300 bonus points for each Ontario multiplier
     /// activated**", needing at least three contacts from the area.
     func testMobileActivationBonus() throws {
-        XCTAssertEqual(oqp.bonuses, [.activatedCountyCount(minQSOs: 3, points: 300)])
+        XCTAssertEqual(oqp.bonuses, [.activatedCountyCount(minQSOs: 3, points: 300, countUnit: .stations)])
 
         func rows(_ area: String, _ n: Int) -> [QSO] {
             (0..<n).map { i in qso(call: "W\(area)\(i)", my: area, their: "TX") }
@@ -273,20 +269,22 @@ final class OntarioQSOPartyTests: XCTestCase {
                        "three qualifies, two does not")
     }
 
-    /// **KNOWN LIMITATION 3, pinned.** The sponsor wants "three contacts with
-    /// **three different stations**"; the schema counts three QSOs, which three
-    /// bands' worth of one station satisfies. Bounded at 300 points per area.
-    func testKnownGapThreeQSOsWithOneStationStillEarnsTheBonus() throws {
-        var log = inLog([
+    /// "To earn the mobile/rover bonus a station must make at least three
+    /// contacts with **three different stations** from the multiplier area."
+    func testThreeBandsWithOneStationEarnNoActivationBonus() {
+        var rows = [
             qso(call: "W1SAME", band: .m20, my: "TOR", their: "TX"),
             qso(call: "W1SAME", band: .m40, my: "TOR", their: "TX"),
             qso(call: "W1SAME", band: .m80, my: "TOR", their: "TX"),
-        ])
-        log.station.categoryStation = .mobile
-        log.myLocation = .inState(counties: ["TOR"])
-        XCTAssertEqual(ScoreEngine.score(log: log, party: oqp).bonusPoints, 300,
-                       "the sponsor would want three different stations")
-        XCTAssertTrue(try XCTUnwrap(oqp.notes).contains("KNOWN LIMITATION 2"))
+        ]
+        func bonus() -> Int {
+            var log = inLog(rows)
+            log.station.categoryStation = .mobile
+            return ScoreEngine.score(log: log, party: oqp).bonusPoints
+        }
+        XCTAssertEqual(bonus(), 0)
+        rows += [qso(call: "W2B", my: "TOR", their: "TX"), qso(call: "W3C", my: "TOR", their: "TX")]
+        XCTAssertEqual(bonus(), 300)
     }
 
     /// "Ontario stations work everyone. **Non-Ontario stations work Ontario
@@ -370,16 +368,13 @@ final class OntarioQSOPartyTests: XCTestCase {
         XCTAssertFalse(hub.tableURL.contains("/oqp-"), "that URL 404s")
     }
 
-    func testNotesRecordTheEditionSplitAndAllThreeLimitations() throws {
+    func testNotesRecordTheEditionSplitAndTheOneOpenQuestion() throws {
         let notes = try XCTUnwrap(oqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("THE SITE ROLLED FORWARD TO 2027 BUT THE RULES DID NOT"))
         XCTAssertTrue(notes.contains("PRE-2026 SOURCE IS WRONG"))
-        for n in ["KNOWN LIMITATION 1", "KNOWN LIMITATION 2"] {
-            XCTAssertTrue(notes.contains(n), n)
-        }
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION 3"),
-                       "the literal-DX limitation closed and the rest renumbered")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "the last two closed 2026-12-31")
+        XCTAssertEqual(oqp.caveats.map(\.kind), [.ruleInference])
         XCTAssertTrue(notes.contains("BOTH DX FORMS THE SPONSOR NAMES NOW WORK"))
         XCTAssertTrue(notes.contains("OPEN QUESTION 1"))
     }

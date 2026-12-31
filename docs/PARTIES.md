@@ -264,10 +264,9 @@ Entries are in contest-date order.
   municipalities, so the list mixes counties, districts, regional
   municipalities, cities, towns and united counties. **`HAL` is the Town of
   Haldimand, not Halton** (`HTN`). Multipliers count **per band**, not per mode.
-  Two limitations are recorded rather than papered over: the five 10-point
-  club stations are *QSO* points that sit inside the multiplication and have no
-  schema shape, and the activation bonus counts three QSOs where the sponsor
-  wants three different stations. **Both DX forms the sponsor names now work** —
+  Five club stations pay 10 *QSO* points, inside the multiplication
+  (`pointRules`), and the 300-point activation bonus wants three different
+  stations, not three QSOs (both since 2026-12-31). **Both DX forms the sponsor names now work** —
   each DXCC entity is its own multiplier, and the literal `DX` the rules call
   "also acceptable" logs alongside the prefix. `verified: partial`.
 - **Quebec QSO Party** (Apr 19, 2026) — 11 hours in one window, overlapping

@@ -201,9 +201,7 @@ KINDS = {
         (1, "ruleInference", "Whether Oklahoma counts as its own state multiplier is inferred; shipped as counting."),
     ],
     "oqp": [
-        (0, "scoreAffecting", "The five 10-point club stations score as ordinary contacts."),
-        (1, "scoreAffecting", "The activation bonus may be too high if you worked one station several times."),
-        (2, "ruleInference", "Whether 60 m is legal is ambiguous; eight bands ship without it."),
+        (0, "ruleInference", "Whether 60 m is legal is ambiguous; eight bands ship without it."),
     ],
     # Item 1 was provenance until 2026-12-02, when the banked 2026 rules named a
     # bonus station (K3ZMC) that the definition does not ship. A known bonus

@@ -104,7 +104,7 @@ source from 2025 or earlier gets this wrong.
 > **VA3CCO & VE3CCO**, ODXA club station **VE3ODX**, and RAC Ontario stations
 > **VA3RAC and VE3RHQ**."
 
-**This cannot be modelled** — see §12, limitation 1. It is *QSO points*, inside
+Modelled since 2026-12-31 (`pointRules` by `callsign`). It is *QSO points*, inside
 the multiplication, not a bonus added after it.
 
 ## 6. Multipliers — per band
@@ -160,9 +160,8 @@ separate-QSO requirement.
 > make at least **three contacts with three different stations** from the
 > multiplier area."
 
-→ `activatedCountyCount(minQSOs: 3, points: 300)`, with one small infidelity:
-the schema counts three *QSOs*, the sponsor wants three *different stations*.
-See §12, limitation 2.
+→ `activatedCountyCount(minQSOs: 3, points: 300, countUnit: .stations)`: three
+*different stations*, not three QSOs.
 
 ## 9. Categories
 
@@ -182,7 +181,7 @@ where the transmitter is located."*
 ## 10. Bonus points
 
 One: the mobile/rover activation bonus in §8. The five 10-point club stations
-are **QSO points, not bonus points**, and are the subject of limitation 1.
+are **QSO points, not bonus points** (§5).
 
 ## 11. Cabrillo `CONTEST:` header
 
@@ -193,6 +192,9 @@ converter (`b4h.net/cabforms/onqp_cab3.php`) without naming the header, so
 it, after North Dakota and Michigan.
 
 ## 12. Engine shapes to watch
+
+**1 and 2 closed 2026-12-31** (`pointRules`, `countUnit: "stations"`); they stand
+here as they were written.
 
 1. **The five 10-point club stations cannot be modelled.** §5. The sponsor pays
    *QSO points* for working VA3CCO, VE3CCO, VE3ODX, VA3RAC and VE3RHQ, so those
