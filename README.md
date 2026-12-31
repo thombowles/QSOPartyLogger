@@ -2794,7 +2794,8 @@ The app keeps itself up to date; new contests and new features arrive the same
 way. There is nothing to download or drag after the first install of a version
 that has this.
 
-- **Once a day it looks** at this project's GitHub releases, downloads a newer
+- **It looks each time it opens**, about ten seconds in, and once a day while it
+  stays open. It looks at this project's GitHub releases, downloads a newer
   version in the background, and checks its signature. Anything not signed
   with this app's own update key is refused.
 - **It installs when you quit.** The app never restarts itself and never opens
@@ -2802,7 +2803,10 @@ that has this.
   waiting.
 - **Never while you are operating.** No check goes out, and the line stays
   hidden, while a radio is connected, while an open log's contest is running,
-  or within two hours of a contact in an open log. An update that was already
+  or within two hours of a contact in an open log. The look as the app opens is
+  the one exception, for the radio alone: a log window connects the radio by
+  itself, so that look goes out with it connected. A running contest or a
+  recent contact still holds it until afterwards. An update that was already
   waiting before the contest still installs if you quit during it.
 - **Check for Updates… (`⌥⌘U`, in the app menu)** looks now, at any time, and
   is the one thing that opens an update window.
@@ -3364,7 +3368,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5970 unit tests**, none of which need hardware, a network or a microphone —
+**5974 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

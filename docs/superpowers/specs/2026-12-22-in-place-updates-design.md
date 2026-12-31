@@ -51,7 +51,9 @@ having to reinstall."
 
 - **Checking:** once a day, in the background, with no first-launch question, on
   the app's own schedule (`SUEnableAutomaticChecks` NO). No check starts while a radio is connected
-  or an open log's contest is running.
+  or an open log's contest is running. *Added 2026-12-30, on Tom's word:* it also
+  checks each time the app opens. The radio does not hold that one check, since a
+  log window connects it by itself; a running contest or recent contact does.
 - **Installing:** downloaded silently, installed when Tom quits
   (`SUAutomaticallyUpdate`). The app never restarts itself.
 - **Telling him:** a quiet "1.12.0 installs when you quit" notice that takes no

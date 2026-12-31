@@ -1436,7 +1436,6 @@ struct MainView: View {
         flow.needsOperator = { [weak document] in
             document.map { TeamLink.shared.isSharing($0) && $0.operatorOnDuty == nil } ?? false
         }
-        AppUpdater.shared.start()
         LogLinker.shared.register(
             document,
             keep: { keepLinkedChange() },

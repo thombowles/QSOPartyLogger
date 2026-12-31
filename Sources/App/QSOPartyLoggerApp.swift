@@ -2,6 +2,13 @@ import SwiftUI
 
 @main
 struct QSOPartyLoggerApp: App {
+    /// Here rather than from a log window, so the app looks for its update
+    /// when it opens on the dashboard or the Open panel too. Reads the bundle
+    /// only, and does nothing in a build with no feed — the test host is one.
+    init() {
+        Task { @MainActor in AppUpdater.shared.start() }
+    }
+
     var body: some Scene {
         DocumentGroup(newDocument: { LogDocument() }) { configuration in
             // A file changed under an open window — by iCloud from another

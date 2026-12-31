@@ -39,11 +39,15 @@ enum UpdatePolicy {
         }
     }
 
-    /// Once a day, never while operating, and not again once an update is
-    /// waiting. A last check in the future is a clock that was wrong then,
-    /// not a reason to stop looking.
-    static func shouldCheck(lastCheck: Date?, now: Date, isOperating: Bool, pending: Pending?) -> Bool {
+    /// Each time the app opens, and once a day while it stays open; never
+    /// while operating, and not again once an update is waiting. A last check
+    /// in the future is a clock that was wrong then, not a reason to stop
+    /// looking.
+    static func shouldCheck(
+        lastCheck: Date?, now: Date, isOperating: Bool, pending: Pending?, startupCheckDue: Bool = false
+    ) -> Bool {
         guard !isOperating, pending == nil else { return false }
+        if startupCheckDue { return true }
         guard let lastCheck, lastCheck <= now else { return true }
         return now.timeIntervalSince(lastCheck) >= checkInterval
     }

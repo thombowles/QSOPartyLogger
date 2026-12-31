@@ -17,10 +17,11 @@ final class AppUpdaterTests: XCTestCase {
         func checkNow() { asked += 1 }
     }
 
-    private final class Station { var operating = false }
+    private final class Station { var operating = false, contesting = false }
 
     private func make(_ engine: FakeEngine?, _ station: Station) -> AppUpdater {
-        AppUpdater(engine: engine, isOperating: { _ in station.operating })
+        AppUpdater(engine: engine, isOperating: { _ in station.operating || station.contesting },
+                   isContesting: { _ in station.contesting })
     }
 
     func testABuildWithNoFeedDoesNothing() {
@@ -35,11 +36,55 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertNil(SparkleUpdateEngine.ifConfigured())
     }
 
-    func testEveryWindowMayStartItAndTheEngineStartsOnce() {
+    func testStartedTwiceTheEngineStartsOnce() {
         let engine = FakeEngine(), updater = make(engine, Station())
         updater.start(); updater.start()
         XCTAssertEqual(engine.starts, 1)
-        XCTAssertEqual(engine.background, 0, "nothing is checked as a window opens")
+        XCTAssertEqual(engine.background, 0, "nothing is checked in the first instant")
+    }
+
+    func testItLooksEachTimeTheAppOpensHoweverRecentTheLastCheck() {
+        let engine = FakeEngine(), updater = make(engine, Station())
+        engine.lastCheck = Date()
+        updater.start()
+        updater.startupTick()
+        XCTAssertEqual(engine.background, 1)
+        updater.tick()
+        XCTAssertEqual(engine.background, 1, "after that, once a day")
+    }
+
+    /// A log window connects the radio as it opens. Held by that, an app
+    /// whose radio stays connected would never look.
+    func testARadioThatConnectedAsTheAppOpenedDoesNotHoldTheStartupCheck() {
+        let engine = FakeEngine(), station = Station(), updater = make(engine, station)
+        station.operating = true
+        updater.start()
+        updater.startupTick()
+        XCTAssertEqual(engine.background, 1)
+        engine.onPending?(.installsOnQuit(version: "1.17.0"))
+        XCTAssertNil(updater.notice, "and nothing is said while the radio is connected")
+    }
+
+    func testOpenedDuringAContestTheStartupCheckWaitsForItsEnd() {
+        let engine = FakeEngine(), station = Station(), updater = make(engine, station)
+        engine.lastCheck = Date()
+        station.contesting = true
+        updater.start()
+        updater.startupTick(); updater.tick()
+        XCTAssertEqual(engine.background, 0)
+        station.contesting = false
+        updater.tick()
+        XCTAssertEqual(engine.background, 1)
+    }
+
+    func testAskedForBeforeTheStartupCheckItIsNotLookedForTwice() {
+        let engine = FakeEngine(), updater = make(engine, Station())
+        engine.lastCheck = Date()
+        updater.start()
+        updater.checkNow()
+        updater.startupTick()
+        XCTAssertEqual(engine.asked, 1)
+        XCTAssertEqual(engine.background, 0)
     }
 
     func testAContestHoldsTheCheckAndItGoesOutWhenTheContestEnds() {
