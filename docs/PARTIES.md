@@ -196,9 +196,8 @@ Entries are in contest-date order.
   `Wa-`, and `GRN` Greene against `GRE` Grenada. Its dates are the cleanest of
   the run: both instants *and* the duration printed, corroborated by the
   sponsor's activity page. `verified: partial`.
-- **Missouri QSO Party** (Apr 11–12, 2026) — 20 hours in two windows, and **the
-  only 2026 party whose date was moved off its own formula**: the sponsor says
-  outright it shifted a week "due to the Easter weekend". **115 entities** —
+- **Missouri QSO Party** (Apr 3–4, 2027) — 20 hours in two windows, the same
+  weekend as Louisiana and Mississippi. **115 entities** —
   Missouri's 114 counties plus the independent City of St. Louis — where `STL`
   is St. Louis *City* and `SLC` is St. Louis *County*, two adjacent entities
   whose codes share all three letters in a different order. Ten bands.

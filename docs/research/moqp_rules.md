@@ -281,3 +281,12 @@ counties only; but the same objective also gives Missouri stations *"an
 opportunity to work other states and countries"*, and no sentence forbids a
 non-Missouri pair. Shipped **on**, as for the seven other parties that only imply
 it. Recorded as an open question.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`moqp_page_2027.txt`](moqp_page_2027.txt)): "The 2027 Missouri QSO
+Party April 3 and 4, 2027". The rules it links are still "2026 MOQP Rules".
+
+- **Windows: 2027-04-03 14:00Z to 2027-04-04 04:00Z, and 2027-04-04 14:00Z to
+  20:00Z**, the hours being the 2026 rules'.
+- Read the rules again in March for a 2027 edition.

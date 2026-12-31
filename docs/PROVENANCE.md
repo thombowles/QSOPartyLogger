@@ -1092,11 +1092,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   plain fetch of its own PDFs and needs both a browser User-Agent and a Referer.
 - MOQP: rules from BEARS-St. Louis's official "2026 Missouri QSO Party Rules"
   PDF and the sponsor's Missouri County Listing, read verbatim 2026-07-26.
-  **Its date does not follow its own formula and the sponsor says why** — "For
-  2026 due to the Easter weekend the contest is on 11-12th of April" — where the
-  usual first full weekend would have been the 4th–5th, colliding with Louisiana
-  and Mississippi. A test pins that it is *not* the first weekend, so a future
-  session cannot re-derive it wrongly. *Retrieval note:* the site's own "2026
+  The 2027 date is from its home page, fetched 2026-12-30
+  ([`moqp_page_2027.txt`](research/moqp_page_2027.txt)): "The 2027 Missouri QSO
+  Party April 3 and 4, 2027". The rules it links are still 2026's. *Retrieval note:* the site's own "2026
   MOQP Rules" link 403s; the identical file is served from a different path, and
   a session stopping at the advertised link would have fallen back to the 2025
   edition, which is still the top search result. **FT8 and FT4 are barred by

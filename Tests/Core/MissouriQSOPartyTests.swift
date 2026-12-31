@@ -6,8 +6,7 @@ import XCTest
 /// 2026-07-26. See docs/research/moqp_rules.md.
 ///
 /// **The party with the most bonus rules in the repo** — five, of which two fit,
-/// two do not, and one is not about QSOs at all. And the only 2026 party whose
-/// date was moved off its own formula, for Easter.
+/// two do not, and one is not about QSOs at all.
 final class MissouriQSOPartyTests: XCTestCase {
 
     var moqp: PartyDefinition!
@@ -394,44 +393,32 @@ final class MissouriQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.outOfScopeCount, 1)
     }
 
-    // MARK: Schedule — moved a week for Easter
+    // MARK: Schedule
 
-    /// **This is the only 2026 party whose date was moved off its own formula**,
-    /// and the sponsor says why: "For 2026 due to the Easter weekend the contest
-    /// is on 11-12th of April." The usual first full weekend would have been
-    /// 4–5 April — the same weekend as Louisiana and Mississippi — so deriving
-    /// this date from the formula would land a week early. This test pins that
-    /// it is *not* the first weekend.
-    func testScheduleIsTheSecondWeekendBecauseOfEaster() throws {
+    /// "The 2027 Missouri QSO Party April 3 and 4, 2027", on the sponsor's home
+    /// page, at the rules' hours. 2026 ran a week later for Easter; 2027 is back
+    /// on the first full weekend.
+    func testScheduleIsTheFirstFullWeekendOfApril() throws {
         let windows = try XCTUnwrap(moqp.schedule)
         XCTAssertEqual(windows.count, 2)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-11T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-12T04:00:00Z"))
-        XCTAssertEqual(windows[1].start, f.date(from: "2026-04-12T14:00:00Z"))
-        XCTAssertEqual(windows[1].end, f.date(from: "2026-04-12T20:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-03T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-04T04:00:00Z"))
+        XCTAssertEqual(windows[1].start, f.date(from: "2027-04-04T14:00:00Z"))
+        XCTAssertEqual(windows[1].end, f.date(from: "2027-04-04T20:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 14 * 3600)
         XCTAssertEqual(windows[1].end.timeIntervalSince(windows[1].start), 6 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 11)
-        XCTAssertGreaterThan(utc.component(.day, from: windows[0].start), 7,
-                             "NOT the first weekend — the formula would give 4–5 April")
-
-        // …and it does not collide with the 4 April pair, which it otherwise would.
-        for id in ["laqp", "msqp"] {
-            let other = try XCTUnwrap(PartyCatalog.party(id: id))
-            let theirs = try XCTUnwrap(other.schedule).first!
-            XCTAssertLessThan(theirs.end, windows[0].start, "\(id) finishes a week earlier")
-        }
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 3)
     }
 
-    func testNotesRecordTheEasterMoveAndBothRemainingLimitations() throws {
+    func testNotesRecordTheDateSourceAndBothRemainingLimitations() throws {
         let notes = try XCTUnwrap(moqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("DOES NOT FOLLOW THE USUAL FORMULA"))
+        XCTAssertTrue(notes.contains("THE DATE IS THE SPONSOR'S, FROM ITS HOME PAGE"))
         // Two, not three: rule 3's multiplier landed 2026-08-04.
         for n in 1...2 {
             XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n)")

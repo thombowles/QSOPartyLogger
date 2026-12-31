@@ -338,18 +338,10 @@ final class GeorgiaQSOPartyTests: XCTestCase {
         XCTAssertEqual(utc.component(.day, from: windows[1].start), 12)
     }
 
-    /// Four parties share 11 April 2026 — the busiest Saturday of the season.
-    /// Georgia starts four hours after Missouri and New Mexico, and at the same
-    /// minute as North Dakota.
-    func testGeorgiaSharesItsSaturdayWithThreeOtherParties() throws {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let opening = try XCTUnwrap(gaqp.schedule?.first?.start)
-
-        let sameDay = PartyCatalog.loadBundled().filter { party in
-            party.schedule?.contains { utc.isDate($0.start, inSameDayAs: opening) } == true
-        }.map(\.id).sorted()
-        XCTAssertEqual(sameDay, ["gaqp", "moqp", "ndqp", "nmqp"])
+    /// Georgia and North Dakota open at the same minute.
+    func testGeorgiaOpensWithNorthDakota() throws {
+        XCTAssertEqual(gaqp.schedule?.first?.start,
+                       try XCTUnwrap(PartyCatalog.party(id: "ndqp")?.schedule).first?.start)
     }
 
     func testNotesRecordBothOpenQuestions() throws {

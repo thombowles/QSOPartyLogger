@@ -7,6 +7,7 @@ Sources (committed alongside this script, so the run is reproducible):
   moqp_counties.txt   — the sponsor's "Missouri County Listing", 115 entities in
                         three columns of "NAME  CODE"
   moqp_page.txt       — the MOQP home page, which publishes FUTURE dates
+  moqp_page_2027.txt  — the same page 2026-12-30, headed April 3 and 4, 2027
   moqp_rules.md       — full rules research; all fetched 2026-07-26
 
 Sponsor: Boeing Employees Amateur Radio Society - St. Louis (WØMA).
@@ -17,11 +18,9 @@ served from ./results/2026/reports/ . A session stopping at the advertised link
 would conclude the rules were unavailable and fall back to the 2025 edition,
 which is still the top search result.
 
-THE 2026 DATE DOES NOT FOLLOW THE USUAL FORMULA, and the sponsor says why: "For
-2026 due to the Easter weekend the contest is on 11-12th of April." MOQP normally
-runs the first full weekend of April - which in 2026 would be the 4th-5th, the
-same weekend as Louisiana and Mississippi. Deriving this one from the formula
-would land a week early.
+THE 2026 DATE WAS A WEEK LATE, for Easter: "For 2026 due to the Easter weekend the
+contest is on 11-12th of April." 2027 is back on the first full weekend, printed
+on the home page. The 2027 rules are not out.
 
 WHAT DELIBERATELY DOES NOT SHIP - see moqp_rules.md section 13:
   * the 40/80 m daytime bonus: +1 point per QSO on two named bands inside two
@@ -174,6 +173,13 @@ assert "Up to 250-point bonus can be added to the total score" in rules
 for future in ["2027: Apr 3 and 4", "2028: Apr 1 and 2", "2029: Apr 7 and 8"]:
     assert future in page, f"the sponsor's future-date list changed: {future!r}"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules it links are still 2026's, which give the hours: 1400 UTC Saturday
+# to 0400 UTC Sunday, 1400 to 2000 UTC Sunday. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "moqp_page_2027.txt"), encoding="utf-8").read())
+assert 'The 2027 Missouri QSO Party April 3 and 4, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 moqp = {
     "schemaVersion": 1,
     "id": "moqp",
@@ -256,11 +262,10 @@ moqp = {
     "exchangeIncludesRST": True,
     # Inferred, not stated - see notes.
     "outStateWorksHomeStationsOnly": True,
-    # "For 2026 due to the Easter weekend the contest is on 11-12th of April."
-    # NOT the usual first full weekend, which would have been 4-5 April.
+    # "The 2027 Missouri QSO Party April 3 and 4, 2027", at the rules' hours.
     "schedule": [
-        {"start": "2026-04-11T14:00:00Z", "end": "2026-04-12T04:00:00Z"},
-        {"start": "2026-04-12T14:00:00Z", "end": "2026-04-12T20:00:00Z"},
+        {"start": "2027-04-03T14:00:00Z", "end": "2027-04-04T04:00:00Z"},
+        {"start": "2027-04-04T14:00:00Z", "end": "2027-04-04T20:00:00Z"},
     ],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
@@ -270,19 +275,15 @@ moqp = {
     "notes": (
         "verified: partial - rules from the Boeing Employees Amateur Radio Society-St. Louis's "
         "official '2026 Missouri QSO Party Rules' PDF and the sponsor's Missouri County Listing, "
-        "both read verbatim 2026-07-26. Electronic Cabrillo only; no paper logs. "
+        "both read verbatim 2026-07-26 and still the current ones on 2026-12-30. Electronic Cabrillo only; no paper logs. "
         "RETRIEVAL NOTE: the site's own '2026 MOQP Rules' link 403s - it points at "
         "./results/thisyear/ - while the identical file is served from ./results/2026/reports/ . "
         "A session stopping at the advertised link would have concluded the rules were "
         "unavailable and fallen back to the 2025 edition, which is still the top search result. "
-        "THE 2026 DATE DOES NOT FOLLOW THE USUAL FORMULA AND THE SPONSOR SAYS WHY: 'For 2026 due "
-        "to the Easter weekend the contest is on 11-12th of April.' Missouri normally runs the "
-        "FIRST full weekend of April, which in 2026 would have been the 4th and 5th - the same "
-        "weekend as Louisiana and Mississippi - so deriving this date from the formula would land "
-        "a week early. Twenty hours in two windows: 1400Z Saturday 11 April to 0400Z Sunday, then "
-        "1400Z to 2000Z Sunday 12 April. The sponsor publishes future dates and they confirm the "
-        "formula resumes - 3-4 April 2027, 1-2 April 2028, 7-8 April 2029 - which are recorded "
-        "here but deliberately NOT put in the schedule. "
+        "THE DATE IS THE SPONSOR'S, FROM ITS HOME PAGE: 'The 2027 Missouri QSO Party April 3 and "
+        "4, 2027', the first full weekend of April and the same one as Louisiana and Mississippi. "
+        "(2026 ran a week later because of Easter.) The hours are the 2026 rules': twenty in two "
+        "windows, 1400Z Saturday to 0400Z Sunday, then 1400Z to 2000Z Sunday. "
         "Phone 1 point, CW 2, digital 2. Multipliers count ONCE overall, which the sponsor's own "
         "maxima settle - a per-band count could not have a maximum of 115. Missouri stations "
         "count the 115 counties, 49 states (Missouri itself is excluded), the 13 provinces and "
