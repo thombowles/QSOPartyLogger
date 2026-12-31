@@ -5,16 +5,18 @@ Sources (committed alongside this script, so the run is reproducible):
   nhqp_counties.tsv — the 10 NH counties and their 3-letter abbreviations, from
                       the sponsor's rules page and PDF (page 3, "NH County
                       (Abbreviation)")
-  nhqp_rules.md     — full rules research; the rules page was re-read live and
-                      quoted back verbatim on 2026-07-24
+  nhqp_rules_2026.txt — the August 2026 rules PDF linked from the sponsor's page,
+                      https://w1wqm.org/wp-content/uploads/2026/08/NHQP_Rules.pdf,
+                      fetched 2026-12-30
+  nhqp_rules.md     — full rules research
 
 Sponsor: Port City Amateur Radio Club (W1WQM), https://w1wqm.org/nh-qso-party/
-Rules revision "Revised August 19, 2025", which lists the 2026 dates.
 
 Usage:  python3 gen_nhqp.py        (run from docs/research/)
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +50,21 @@ assert counties["COO"] == "Coos" and counties["HIL"] == "Hillsborough"
 BANDS = ["80m", "40m", "20m", "15m", "10m"]
 assert len(counties) * len(BANDS) == 50, "the rules' stated 50-multiplier maximum"
 
+rules = re.sub(r"\s+", " ", open(os.path.join(HERE, "nhqp_rules_2026.txt"), encoding="utf-8").read())
+for quote in [
+    "September 19 – 20, 2026 (3rd Weekend in September)",
+    "1600 UTC Saturday to 0400 UTC Sunday; 1200 UTC to 2200 UTC Sunday (Total operating time 22 hours)",
+    "80m through 10m, except WARC bands (12m, 17m, 30m).",
+    "Modes: CW/Phone",
+    "Work Stations: Once per band per mode",
+    "1 Point per phone QSO; 2 points per CW QSO.",
+    "Each NH county, each state, each Canadian province and up to 10 DXCC country once.",
+    "Each NH county once per band. Maximum multiplier count: 50 (10 counties per band, 5 bands)",
+    "Total score = total QSO points x total multipliers",
+]:
+    assert quote in rules, f"rules no longer contain: {quote!r}"
+assert "igital" not in rules, "the rules mention digital again - re-read the modes"
+
 nhqp = {
     "schemaVersion": 1,
     "id": "nhqp",
@@ -57,7 +74,9 @@ nhqp = {
     "countyAbbrLength": 3,
     # "80 through 10 M, except WARC bands (12, 17, 30 M)" — 5 bands, no 160 m.
     "validBands": BANDS,
-    # "1 Point per phone QSO. 2 points by CW/Digital QSO."
+    # "Modes: CW/Phone". The 2025 rules had digital; the 2026 ones do not.
+    "allowedModes": ["phone", "cw"],
+    # "1 Point per phone QSO; 2 points per CW QSO."
     "points": {"phone": 1, "cw": 2, "digital": 2},
     # "Once per band per mode."
     "dupeScope": "bandMode",
@@ -107,8 +126,11 @@ nhqp = {
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Port City Amateur Radio Club's official page "
-        "(w1wqm.org/nh-qso-party/, 'Revised August 19, 2025', which lists the 2026 dates), "
-        "read verbatim 2026-07-24. THE 10-DXCC ALLOWANCE IS REAL AGAIN as of 2026-08-01. "
+        "(w1wqm.org/nh-qso-party/) and the August 2026 rules PDF it links, read verbatim "
+        "2026-12-30. NO DIGITAL SINCE THE 2026 RULES: 'Modes: CW/Phone', and '1 Point per phone "
+        "QSO; 2 points per CW QSO' where the 2025 rules said 'CW/Digital QSO', so a digital "
+        "contact is invalid. No 2027 date is posted; the formula is the third weekend in "
+        "September. THE 10-DXCC ALLOWANCE IS REAL AGAIN as of 2026-08-01. "
         "The rules give NH stations 'up to 10 DXCC country' as multipliers while the "
         "exchange is 'DX: RS(T) + \"DX\"', so every DX station sends the same literal token "
         "and this app used to credit DX as a SINGLE multiplier — an NH entrant's count ran "
@@ -128,7 +150,7 @@ nhqp = {
         "which confirms both the county count and the band list. Neither scope matches the "
         "dupe scope (band + mode). This per-band rule is NEW: the superseded June 2025 PDF "
         "counted NH counties once for a maximum of ten, and the August 2025 revision that "
-        "carries the 2026 dates changed it. Phone 1 pt, CW and digital 2 pts. No 160 m, no "
+        "carries the 2026 dates changed it. Phone 1 pt, CW 2 pts. No 160 m, no "
         "WARC, no VHF. No bonus stations, no bonus points, no final-score multiplier, and no "
         "county-line provision. The sponsor prints 'Merrimac (MER)'; the county is "
         "Merrimack and the correct spelling is used for display, the abbreviation being "

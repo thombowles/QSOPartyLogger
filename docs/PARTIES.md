@@ -497,7 +497,8 @@ Entries are in contest-date order.
   multiplier scope runs **opposite** to most parties: out-of-state count NH
   counties **per band** (stated ceiling 50 = 10 × 5), while NH stations count one
   combined list **once**. Two operating windows totalling the rules' stated 22
-  hours. `verified: partial`. The rules allow NH stations "up to 10 DXCC
+  hours. **CW and phone only** since the 2026 rules, which dropped digital.
+  `verified: partial`. The rules allow NH stations "up to 10 DXCC
   country" while the exchange is the literal word "DX" — **the entity comes
   from the worked callsign**, so the ten-entity allowance counts properly (see
   provenance below).

@@ -604,8 +604,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   joined on 2026-12-02. The 2027 date is from the same page on 2026-12-30
   ([`iaqp_page_2027.txt`](research/iaqp_page_2027.txt)), whose rules are still
   2026's. `verified: partial` — no rule says whether stations outside Iowa may work only Iowa stations.
-- NHQP: rules from w1wqm.org (revision "August 19, 2025", the one carrying the
-  2026 dates), read verbatim 2026-07-24. The generator asserts the rules' own
+- NHQP: rules from w1wqm.org (the August 2026 PDF,
+  [`nhqp_rules_2026.txt`](research/nhqp_rules_2026.txt)), read verbatim 2026-12-30.
+  They list "CW/Phone", where the 2025 rules also paid for digital. The generator asserts the rules' own
   stated figures — a 50-multiplier out-of-state ceiling (10 counties × 5 bands)
   and a 22-hour total across two windows. NH stations may count "up to 10 DXCC
   country" while every DX station sends the same literal token "DX" — the

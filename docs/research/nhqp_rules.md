@@ -81,3 +81,17 @@ The web page text and the Aug 2025 PDF are the same revision (page says Aug 19, 
 - In-state DXCC multiplier cap (max 10 DXCC entities) — unusual shape.
 - Dupe scope (band+mode) differs from out-of-state mult scope (band only).
 - No bonuses, no final-score multiplier, no county-line simultaneous credit.
+
+## Re-verified 2026-12-30: the August 2026 rules
+
+The sponsor's page links a newer PDF than the one above,
+[`nhqp_rules_2026.txt`](nhqp_rules_2026.txt). Compared with the 2025 text:
+
+- **Digital is gone.** "Modes: CW/Phone" and "1 Point per phone QSO; 2 points per CW
+  QSO", where the 2025 rules read "2 points by CW/Digital QSO". A digital contact is
+  invalid now.
+- Low power runs to 150 W rather than 100, and portable stations have their own classes.
+  Neither is scored.
+- Dates, bands, exchange, multipliers and the 50-multiplier ceiling are unchanged.
+
+No 2027 date is posted. The formula, "3rd Weekend in September", stands.

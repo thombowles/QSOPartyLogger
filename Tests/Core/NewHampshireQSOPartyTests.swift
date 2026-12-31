@@ -1,8 +1,7 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// New Hampshire QSO Party — PCARC rules "Revised August 19, 2025" (the revision
-/// that carries the 2026 dates), read live 2026-07-24. See
+/// New Hampshire QSO Party — PCARC's August 2026 rules, read 2026-12-30. See
 /// docs/research/nhqp_rules.md.
 final class NewHampshireQSOPartyTests: XCTestCase {
 
@@ -76,7 +75,7 @@ final class NewHampshireQSOPartyTests: XCTestCase {
         XCTAssertEqual(nhqp.countyAbbrLength, 3)
         XCTAssertEqual(nhqp.validBands, [.m80, .m40, .m20, .m15, .m10],
                        "80 through 10 m except WARC — no 160 m, no VHF")
-        XCTAssertEqual(nhqp.allowedModeClasses, ModeClass.allCases)
+        XCTAssertEqual(nhqp.allowedModeClasses, [.phone, .cw], "'Modes: CW/Phone'")
         XCTAssertEqual(nhqp.dxStyle, .token, "DX stations send the literal word DX")
         XCTAssertTrue(nhqp.exchangeIncludesRST)
         XCTAssertEqual(nhqp.maxSimultaneousCounties, 1, "no county-line provision exists")
@@ -100,7 +99,18 @@ final class NewHampshireQSOPartyTests: XCTestCase {
     func testPointsByMode() {
         XCTAssertEqual(nhqp.points.points(for: .phone), 1)
         XCTAssertEqual(nhqp.points.points(for: .cw), 2)
-        XCTAssertEqual(nhqp.points.points(for: .digital), 2)
+    }
+
+    /// The 2025 rules paid "2 points by CW/Digital QSO"; the 2026 ones pay "2
+    /// points per CW QSO" and list no digital mode.
+    func testDigitalContactsAreInvalidSinceThe2026Rules() {
+        let s = ScoreEngine.score(log: outLog([
+            qso(call: "W1A", band: .m40, mode: .cw, their: "HIL"),
+            qso(call: "W1B", band: .m40, mode: .digital, their: "STR"),
+        ]), party: nhqp)
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.invalidModeCount, 1)
+        XCTAssertEqual(s.multiplierCount, 1)
     }
 
     // MARK: The asymmetry — out-of-state PER BAND, in-state ONCE
@@ -259,7 +269,7 @@ final class NewHampshireQSOPartyTests: XCTestCase {
         var repeated = a
         repeated.id = UUID()
         repeated.timestampUTC = a.timestampUTC.addingTimeInterval(600)
-        let otherMode = qso(call: "W1M", band: .m40, mode: .digital, their: "STR")
+        let otherMode = qso(call: "W1M", band: .m40, mode: .phone, their: "STR")
         let otherBand = qso(call: "W1M", band: .m20, mode: .cw, their: "STR")
 
         let s = ScoreEngine.score(log: outLog([a, repeated, otherMode, otherBand]), party: nhqp)
