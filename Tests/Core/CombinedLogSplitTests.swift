@@ -223,6 +223,50 @@ final class CombinedLogSplitTests: XCTestCase {
         XCTAssertEqual(try line(lines, "newenglandqp").validQSOs, 0)
     }
 
+    // MARK: Each sponsor's own score
+
+    /// Each member's own points and multipliers over its own contacts:
+    /// Indiana 2 a contact, 7QP 3 for CW and 2 for phone, New England 2 and 1.
+    func testEachMemberScoresItsOwnContactsByItsOwnRules() throws {
+        let lines = split([
+            qso(call: "W9ABC", their: "INMRN"), qso(call: "W9DEF", mode: .phone, their: "INADA"),
+            qso(call: "K7ABC", their: "AZAPH"), qso(call: "K7DEF", mode: .phone, their: "AZGLA"),
+            qso(call: "W1ABC", their: "CTCAP"), qso(call: "W1DEF", mode: .phone, their: "CTGBR"),
+        ])
+        XCTAssertEqual(try line(lines, "inqp").score, (2 + 2) * 2)
+        XCTAssertEqual(try line(lines, "sevenqp").score, (3 + 2) * 2)
+        XCTAssertEqual(try line(lines, "newenglandqp").score, (2 + 1) * 2)
+        XCTAssertEqual(try line(lines, "deqp").score, 0)
+    }
+
+    /// An entrant inside one region is outside the other three, and scores
+    /// there as an entrant from their own state. Their home party also counts
+    /// what they worked elsewhere, which this narrowed log leaves out, so it
+    /// gives no figure for it.
+    func testAnInRegionEntrantIsAnOutsiderToTheOtherThree() throws {
+        let rows = [qso(call: "W3ABC", my: "INMRN", their: "NDE"), qso(call: "K7ABC", my: "INMRN", their: "AZAPH")]
+        var inRegion = log(rows)
+        inRegion.myLocation = .inState(counties: ["INMRN"])
+        let lines = CombinedLogSplit.split(log: inRegion, combined: combined, members: members)
+        var alone = ContestLog(partyID: "deqp")
+        alone.station = inRegion.station
+        alone.myLocation = .outOfState(location: "IN")
+        alone.qsos = [rows[0]]
+        let deqp = try XCTUnwrap(PartyCatalog.party(id: "deqp"))
+        XCTAssertEqual(try line(lines, "deqp").score, ScoreEngine.score(log: alone, party: deqp).total)
+        XCTAssertGreaterThan(try XCTUnwrap(line(lines, "deqp").score), 0)
+        XCTAssertEqual(try line(lines, "sevenqp").score, 3)
+        XCTAssertNil(try line(lines, "inqp").score)
+    }
+
+    /// Four sponsors, four scores: no one number is a claimed score.
+    func testTheCombinedCabrilloClaimsNoScore() {
+        let entry = log([qso(their: "INMRN")])
+        let file = CabrilloExporter.export(log: entry, party: combined, score: ScoreEngine.score(log: entry, party: combined))
+        XCTAssertTrue(file.contains("CONTEST: IN7QPNE"))
+        XCTAssertFalse(file.contains("CLAIMED-SCORE"))
+    }
+
     /// An ordinary party combines nothing, so it splits into nothing and every
     /// caller can ask without checking first.
     func testAnOrdinaryPartySplitsIntoNothing() throws {

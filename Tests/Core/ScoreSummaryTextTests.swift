@@ -128,6 +128,25 @@ final class ScoreSummaryTextTests: XCTestCase {
             """)
     }
 
+    /// A combined entry has four scores and no total: each sponsor's own beside
+    /// its contacts, and no score block of its own.
+    func testACombinedEntryGivesEachSponsorsScoreAndNoTotal() throws {
+        let combined = try XCTUnwrap(PartyCatalog.party(id: "in7qpne"))
+        let members = try combined.combines.map { try XCTUnwrap(PartyCatalog.party(id: $0)) }
+        var entry = ContestLog(partyID: "in7qpne")
+        entry.station.callsign = "KE5CW"
+        entry.myLocation = .outOfState(location: "TX")
+        entry.qsos = [
+            qso(call: "K7ABC", theirLoc: "AZAPH"), qso(call: "K7DEF", theirLoc: "AZGLA"),
+        ]
+        let lines = summary(entry, party: combined, members: members).components(separatedBy: "\n")
+        let header = try XCTUnwrap(lines.first { $0.hasPrefix("Party") })
+        XCTAssertEqual(header.split(separator: " ").map(String.init), ["Party", "QSOs", "Score"])
+        let seventh = try XCTUnwrap(lines.first { $0.hasPrefix("7th Call Area") })
+        XCTAssertEqual(seventh.split(separator: " ").suffix(2).map(String.init), ["2", "12"], "(3 + 3) × 2")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("Score") || $0.hasPrefix("QSO points") })
+    }
+
     /// The score block on its own, from a breakdown built by hand — so the
     /// column arithmetic is pinned without also pinning the scoring engine's
     /// answer for some party's rules.

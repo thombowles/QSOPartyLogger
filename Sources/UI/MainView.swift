@@ -891,9 +891,11 @@ struct MainView: View {
 
             // The total, while the sidebar that normally carries it is hidden.
             if scoreSidebarHidden {
-                Text("\(score.total.formatted()) pts")
+                let noOneScore = ScoreSidebar.hasNoOneScore(party: party, eventLog: isEventLog)
+                Text(noOneScore ? "\(score.validQSOs.formatted()) QSOs" : "\(score.total.formatted()) pts")
                     .font(.callout.monospacedDigit().weight(.semibold))
-                    .help("Claimed score — the sidebar is hidden; ⌃⌘S shows it")
+                    .help(noOneScore ? "Contacts — the sidebar is hidden; ⌃⌘S shows it"
+                                     : "Claimed score — the sidebar is hidden; ⌃⌘S shows it")
             }
 
             Text("\(currentBand.rawValue) \(currentRawMode)")

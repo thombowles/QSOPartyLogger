@@ -60,6 +60,14 @@ final class EventSpreadTests: XCTestCase {
         XCTAssertEqual(headline.value, 1, "valid contacts — the dupe is not one")
     }
 
+    /// The combined May log is four contests with four scores, shown beside
+    /// each: its card counts contacts too.
+    func testACombinedLogHasNoOneScore() throws {
+        XCTAssertTrue(ScoreSidebar.hasNoOneScore(party: PartyCatalog.party(id: "in7qpne"), eventLog: false))
+        XCTAssertTrue(ScoreSidebar.hasNoOneScore(party: nil, eventLog: true))
+        XCTAssertFalse(ScoreSidebar.hasNoOneScore(party: PartyCatalog.party(id: "inqp"), eventLog: false))
+    }
+
     /// Every other log's card is what it always was.
     func testAnyOtherLogKeepsItsScoreCard() throws {
         let score = try eventScore(dupe: true)

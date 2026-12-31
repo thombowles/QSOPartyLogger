@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Per-contest QSO counts for a combined entry — one line per sponsor sharing
-/// the weekend, with the State QSO Party Challenge's two-QSO bar marked.
+/// Each sponsor's own QSO count and score for a combined entry — one line per
+/// sponsor sharing the weekend, with the State QSO Party Challenge's two-QSO bar marked.
 ///
 /// The combined log's own total answers "how did the weekend go". It cannot
 /// answer "will Delaware count", and Delaware is three counties, so that is the
@@ -37,7 +37,7 @@ struct CombinedBreakdownSection: View {
                     row(line)
                 }
 
-                Text("The Challenge counts each party separately and needs two QSOs in each. Scores come from each sponsor — this entry cannot give you one.")
+                Text("The Challenge counts each party separately and needs two QSOs in each. Each score is by that party's own rules.")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -60,6 +60,10 @@ struct CombinedBreakdownSection: View {
                     .font(.caption.monospacedDigit().weight(.semibold))
             }
             HStack(spacing: 6) {
+                if let score = line.score {
+                    Text("\(score.formatted()) pts ·")
+                        .foregroundStyle(.secondary)
+                }
                 Text("\(line.countiesWorked.count)/\(line.party.counties.count) "
                      + line.party.countyTermPlural)
                 if !line.qualifiesForChallenge {
@@ -82,7 +86,8 @@ struct CombinedBreakdownSection: View {
         var text = "\(line.party.name): \(line.validQSOs) valid QSO"
             + (line.validQSOs == 1 ? "" : "s")
             + ", \(line.countiesWorked.count) of \(line.party.counties.count) "
-            + "\(line.party.countyTermPlural)."
+            + "\(line.party.countyTermPlural)"
+            + (line.score.map { ", \($0.formatted()) points by its own rules." } ?? ".")
         if !line.qualifiesForChallenge {
             text += " Two are needed before it counts as a Challenge multiplier."
         }

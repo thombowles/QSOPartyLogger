@@ -33,7 +33,8 @@ enum CabrilloExporter {
         lines.append("CATEGORY-TRANSMITTER: \(s.categoryTransmitter.rawValue)")
         if let overlay = s.categoryOverlay, !overlay.isEmpty { lines.append("CATEGORY-OVERLAY: \(overlay)") }
         if let time = s.categoryTime, !time.isEmpty { lines.append("CATEGORY-TIME: \(time)") }
-        lines.append("CLAIMED-SCORE: \(score.total)")
+        // One file for several sponsors has no one score to claim.
+        if contest.sources.combines.isEmpty { lines.append("CLAIMED-SCORE: \(score.total)") }
         lines.append("OPERATORS: \(OperatorSignOn.cabrillo(log))")
         if !s.club.isEmpty { lines.append("CLUB: \(s.club)") }
         lines.append("NAME: \(s.name)")

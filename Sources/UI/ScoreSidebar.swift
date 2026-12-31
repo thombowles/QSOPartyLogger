@@ -159,11 +159,18 @@ struct ScoreSidebar: View {
     }
 
     private var scoreFigures: [Figure] {
-        Self.figures(score: score, party: party, eventLog: showsEventSpread)
+        Self.figures(score: score, party: party, eventLog: Self.hasNoOneScore(party: party, eventLog: showsEventSpread))
     }
 
-    /// The card's big figure and the word over it: the score, or — for a
-    /// special event log, which has none — the contact count.
+    /// Whether the card counts contacts because no one score belongs to the
+    /// log: a special event has none, and a combined entry has one for each of
+    /// its sponsors, which the QSOs BY PARTY rows show.
+    nonisolated static func hasNoOneScore(party: PartyDefinition?, eventLog: Bool) -> Bool {
+        eventLog || party?.combines.isEmpty == false
+    }
+
+    /// The card's big figure and the word over it: the score, or — for a log
+    /// with no one score (`hasNoOneScore`) — the contact count.
     nonisolated static func headline(
         score: ScoreEngine.ScoreBreakdown, eventLog: Bool
     ) -> (heading: String, value: Int) {
@@ -290,7 +297,7 @@ struct ScoreSidebar: View {
     /// font size. Four columns — label, value, label, value.
     private func totalsGrid(rate: [RateColumn.Row]) -> some View {
         let figures = scoreFigures
-        let headline = Self.headline(score: score, eventLog: showsEventSpread)
+        let headline = Self.headline(score: score, eventLog: Self.hasNoOneScore(party: party, eventLog: showsEventSpread))
         return Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
             GridRow {
                 heading(headline.heading).gridCellColumns(2)

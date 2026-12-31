@@ -133,8 +133,8 @@ separate runnings of that length.
 rule this app cannot express exactly — a ×1.5 power multiplier, a tiered rare-
 county bonus — and Contest Setup tells you which, in orange, *before* the
 contest starts. And the combined May weekend is one log for four contests: it
-logs and exports correctly and shows what each of the four would count, but it
-deliberately gives no single score, because the four sponsors score differently.
+shows **what each of the four would count and score**, by that sponsor's own
+rules, and no single total, because there isn't one.
 
 Per-party detail — what's unusual about each, and every known limitation — is in
 [docs/PARTIES.md](docs/PARTIES.md). Sources and fetch dates are in
@@ -1405,7 +1405,7 @@ have any.
 **Copying the summary.** Right-click the score card — or press **⇧⌘C** — to put
 the whole summary on the clipboard as fixed-width text, shaped after N1MM's
 Score window: the band-by-mode matrix, the score components, the Skeeter/QRP/QRO
-split where a party has one, and each sponsor's own QSO count for a combined
+split where a party has one, and each sponsor's own QSO count and score for a combined
 entry. That's the block a summary email or a 3830 post wants. Every figure comes
 from the same breakdown the sidebar draws, under the same labels, so the paste
 and the screen can't disagree.
@@ -1562,9 +1562,10 @@ load, taking effect at the next launch rather than mid-contest. It can only
 change a label, never a score.
 
 For the combined May weekend the sidebar breaks down **QSOs by party** —
-Indiana, 7QP, New England, Delaware — each with its own counties-worked count
-and a ✓ once it clears the Challenge's two-QSO bar. The counts are each
-sponsor's own, not a share of the total: the four don't run the same bands and
+Indiana, 7QP, New England, Delaware — each with its own score, its
+counties-worked count and a ✓ once it clears the Challenge's two-QSO bar. The counts and scores are
+each sponsor's own rules applied to its own contacts, and the Cabrillo file
+claims no score, because four sponsors read it: the four don't run the same bands and
 modes, so two digital Indiana contacts are logged, exported, and worth zero to
 Indiana. Contacts a sponsor ignores are shown as ignored, not dropped, and the
 county grid groups by contest and then by state.
@@ -3283,7 +3284,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5871 unit tests**, none of which need hardware, a network or a microphone —
+**5876 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

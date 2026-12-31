@@ -26,6 +26,10 @@ enum CombinedLogSplit {
         /// counted here — a dupe is a contact the sponsor saw and refused,
         /// which is a different thing from one it never looks at.
         let ignored: Int
+        /// What this sponsor's own rules make of its contacts. Nil for the
+        /// member the entrant is inside: they work everyone there, and this
+        /// line holds only the contacts with its own counties.
+        let score: Int?
 
         var id: String { party.id }
 
@@ -61,20 +65,26 @@ enum CombinedLogSplit {
 
     /// The same log narrowed to one member, ready for that member's own rules.
     ///
-    /// `myLocation` is left as the operator logged it, which is right for the
-    /// member they are inside and wrong for the other three — an Indiana
-    /// operator is in-state for Indiana alone. Nothing read from the result
-    /// depends on it: valid QSOs are the scoped rows less dupes, and
-    /// `inScopeRows` is already satisfied by the county filter above. **A
-    /// per-member score would depend on it**, which is one more reason this
-    /// reports counts rather than scores.
+    /// An Indiana operator is in-state for Indiana alone, so for the other
+    /// three `myLocation` becomes the state their county is in: points,
+    /// multipliers and bonuses differ between the two sides.
     private static func log(
-        _ log: ContestLog, scopedTo member: PartyDefinition, counties: Set<String>
+        _ log: ContestLog, scopedTo member: PartyDefinition, counties: Set<String>, combined: PartyDefinition
     ) -> ContestLog {
         var scoped = log
         scoped.partyID = member.id
+        if case .inState(let mine) = log.myLocation, !isInside(log, counties: counties),
+           let state = mine.first.flatMap({ combined.county(for: $0)?.state }) {
+            scoped.myLocation = .outOfState(location: state)
+        }
         scoped.qsos = rows(of: log, for: member, counties: counties)
         return scoped
+    }
+
+    /// Whether the entrant is operating from this member's own region.
+    private static func isInside(_ log: ContestLog, counties: Set<String>) -> Bool {
+        guard case .inState(let mine) = log.myLocation else { return false }
+        return mine.contains { counties.contains($0.uppercased()) }
     }
 
     private static func abbrs(_ member: PartyDefinition) -> Set<String> {
@@ -93,13 +103,13 @@ enum CombinedLogSplit {
         let byID = Dictionary(members.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return combined.combines.compactMap { id in
             guard let member = byID[id] else { return nil }
-            return line(log: log, member: member)
+            return line(log: log, member: member, combined: combined)
         }
     }
 
-    private static func line(log: ContestLog, member: PartyDefinition) -> MemberLine {
+    private static func line(log: ContestLog, member: PartyDefinition, combined: PartyDefinition) -> MemberLine {
         let counties = abbrs(member)
-        let scoped = self.log(log, scopedTo: member, counties: counties)
+        let scoped = self.log(log, scopedTo: member, counties: counties, combined: combined)
         let score = ScoreEngine.score(log: scoped, party: member)
 
         // Counties come from the rows rather than from the multiplier keys:
@@ -116,7 +126,9 @@ enum CombinedLogSplit {
             party: member,
             validQSOs: score.validQSOs,
             countiesWorked: Set(counted.map { $0.theirLoc.uppercased() }),
-            ignored: inRegion.count - counted.count
+            ignored: inRegion.count - counted.count,
+            // A sponsor with no contacts gets no entry, so no bonus for one.
+            score: isInside(log, counties: counties) ? nil : (score.validQSOs == 0 ? 0 : score.total)
         )
     }
 
@@ -148,7 +160,7 @@ enum CombinedLogSplit {
 
             return combined.combines.compactMap { id -> ContestRecord? in
                 guard let member = byID[id] else { return nil }
-                let scoped = self.log(log, scopedTo: member, counties: abbrs(member))
+                let scoped = self.log(log, scopedTo: member, counties: abbrs(member), combined: combined)
                 let snapshot = ScoreSnapshot.make(log: scoped, party: member)
                 guard snapshot.validQSOs > 0 else { return nil }
                 return ContestRecord.make(

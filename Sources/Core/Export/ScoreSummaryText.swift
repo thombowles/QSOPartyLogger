@@ -29,7 +29,10 @@ enum ScoreSummaryText {
                 blocks.append(combined.joined(separator: "\n"))
             }
         }
-        blocks.append(scoreTable(party: party, score: score).joined(separator: "\n"))
+        // A combined entry's scores are its sponsors', in the table above.
+        if party?.combines.isEmpty != false {
+            blocks.append(scoreTable(party: party, score: score).joined(separator: "\n"))
+        }
         return blocks.joined(separator: "\n\n") + "\n"
     }
 
@@ -77,7 +80,7 @@ enum ScoreSummaryText {
         return columns(rows)
     }
 
-    /// A combined entry's per-sponsor counts. Empty — and so omitted — for
+    /// A combined entry's per-sponsor counts and scores. Empty — and so omitted — for
     /// every ordinary party. The Challenge's two-QSO bar is marked, because a
     /// sponsor that will not count is the thing worth seeing in a paste.
     private static func partyTable(
@@ -85,11 +88,12 @@ enum ScoreSummaryText {
     ) -> [String] {
         let lines = CombinedLogSplit.split(log: log, combined: party, members: members)
         guard !lines.isEmpty else { return [] }
-        var rows: [[String]] = [["Party", "QSOs", ""]]
+        var rows: [[String]] = [["Party", "QSOs", "Score", ""]]
         for line in lines {
             rows.append([
                 line.party.name,
                 "\(line.validQSOs)",
+                line.score.map(grouped) ?? "",
                 line.qualifiesForChallenge ? "" : "under 2",
             ])
         }
