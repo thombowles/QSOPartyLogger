@@ -209,8 +209,7 @@ KINDS = {
         (1, "scoreAffecting", "The 2027 bonus station hasn't been announced, so its 200 points a contact aren't included."),
     ],
     "qcqp": [
-        (0, "scoreAffecting", "The mobile activation bonus may be too high if you worked one station several times."),
-        (1, "ruleInference", "Whether 60 m is legal is ambiguous; seven bands ship without it."),
+        (0, "ruleInference", "Whether 60 m is legal is ambiguous; seven bands ship without it."),
     ],
     # The activation multiplier landed 2026-08-04, which removed the party's
     # only scoreAffecting item and de-badged it. What is left is one item

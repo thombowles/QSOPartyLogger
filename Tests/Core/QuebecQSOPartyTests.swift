@@ -252,7 +252,7 @@ final class QuebecQSOPartyTests: XCTestCase {
     /// "**Starting in 2026, there is no bonus station(s)**", so the only bonus is
     /// the mobile activation — word for word the same rule Ontario has.
     func testTheOnlyBonusIsTheMobileActivation() throws {
-        XCTAssertEqual(qcqp.bonuses, [.activatedCountyCount(minQSOs: 3, points: 300)])
+        XCTAssertEqual(qcqp.bonuses, [.activatedCountyCount(minQSOs: 3, points: 300, countUnit: .stations)])
         let oqp = try XCTUnwrap(PartyCatalog.party(id: "oqp"))
         XCTAssertEqual(qcqp.bonuses, oqp.bonuses, "identical to Ontario's, wording and all")
 
@@ -265,20 +265,25 @@ final class QuebecQSOPartyTests: XCTestCase {
         XCTAssertEqual(ScoreEngine.score(log: log, party: qcqp).bonusPoints, 300)
     }
 
-    /// **KNOWN LIMITATION, pinned.** The sponsor wants "three contacts with three
-    /// different stations"; the schema counts three QSOs. **Second user of that
-    /// gap after Ontario, one day apart on the calendar** — which meets the
-    /// repo's two-user bar.
-    func testKnownGapThreeQSOsWithOneStationStillEarnsTheBonus() throws {
-        var log = inLog([
+    /// "To earn the mobile/rover bonus a station must make at least three
+    /// contacts with **three different stations** from the multiplier area" —
+    /// Ontario's rule, one day apart on the calendar.
+    func testThreeBandsWithOneStationEarnNoActivationBonus() {
+        var rows = [
             qso(call: "W1SAME", band: .m20, my: "MTL", their: "TX"),
             qso(call: "W1SAME", band: .m40, my: "MTL", their: "TX"),
             qso(call: "W1SAME", band: .m80, my: "MTL", their: "TX"),
-        ])
-        log.station.categoryStation = .mobile
-        log.myLocation = .inState(counties: ["MTL"])
-        XCTAssertEqual(ScoreEngine.score(log: log, party: qcqp).bonusPoints, 300)
-        XCTAssertTrue(try XCTUnwrap(qcqp.notes).contains("KNOWN LIMITATION"))
+        ]
+        func bonus() -> Int {
+            var log = inLog(rows)
+            log.station.categoryStation = .mobile
+            log.myLocation = .inState(counties: ["MTL"])
+            return ScoreEngine.score(log: log, party: qcqp).bonusPoints
+        }
+        XCTAssertEqual(bonus(), 0)
+        rows += [qso(call: "W2B", my: "MTL", their: "TX"), qso(call: "W3C", my: "MTL", their: "TX")]
+        XCTAssertEqual(bonus(), 300)
+        XCTAssertEqual(qcqp.caveats.map(\.kind), [.ruleInference])
     }
 
     /// **Paragraph 20's "multiplier of two for lower power" must not reach the

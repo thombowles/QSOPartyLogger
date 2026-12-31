@@ -234,7 +234,8 @@ WA7BNM**, pointing readers at `contestdetails.php?ref=53` for upcoming dates.
 
 ## 12. Engine shapes to watch
 
-**One limitation, and it is inherited from Ontario rather than new.**
+**One limitation, and it is inherited from Ontario rather than new.** Closed
+2026-12-31 (`countUnit: "stations"`); it stands here as it was written.
 
 1. **The activation bonus counts QSOs, not distinct stations.** §9. Both Quebec
    and Ontario require "three contacts with three different stations";

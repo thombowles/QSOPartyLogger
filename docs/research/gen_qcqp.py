@@ -290,12 +290,9 @@ NOTES = (
     "'Starting in 2026, there is no bonus station(s)' - asserted, so its return is noticed. "
     "PARAGRAPH 20'S 'MULTIPLIER OF TWO FOR LOWER POWER' IS AN AWARD TALLY, NOT A SCORE "
     "MULTIPLIER: it sits under 'Awards per club, inside Quebec', while paragraph 16 fixes "
-    "the entrant's score as QSO points x multipliers, so no scoreMultipliers ships. KNOWN "
-    "LIMITATION - the mobile bonus requires 'three contacts with three different stations' "
-    "and activatedCountyCount counts three QSOs, which three bands' worth of one station "
-    "satisfies; SECOND USER of that gap after Ontario, one day apart on the calendar, which "
-    "meets the two-user bar and makes it worth building. Overpayment is bounded at 300 "
-    "points per region. The Cabrillo CONTEST header is the one thing not from the sponsor - "
+    "the entrant's score as QSO points x multipliers, so no scoreMultipliers ships. The mobile "
+    "bonus counts stations, not QSOs: 'three contacts with three different stations' from the "
+    "region. The Cabrillo CONTEST header is the one thing not from the sponsor - "
     "neither edition names one - so QC-QSO-PARTY comes from WA7BNM under Article 1's "
     "exception, which sits comfortably here because the sponsor cites WA7BNM itself for "
     "upcoming dates. OPEN QUESTION 1: IS 60 M LEGAL? 'All amateur bands between 80 et 2 m, "
@@ -329,7 +326,8 @@ party = {
         },
     },
     "bonuses": [
-        {"type": "activatedCountyCount", "minQSOs": 3, "points": 300},
+        # "at least three contacts with three different stations"
+        {"type": "activatedCountyCount", "minQSOs": 3, "points": 300, "countUnit": "stations"},
     ],
     "dxStyle": "token",
     "allowedModes": ["phone", "cw"],

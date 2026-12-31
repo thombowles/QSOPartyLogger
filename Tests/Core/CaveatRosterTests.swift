@@ -47,7 +47,7 @@ final class CaveatRosterTests: XCTestCase {
     private static let badges: Set<String> = [
         "cwt", "fqp", "idqp", "in7qpne",
         "moqp", "msqp", "naqpcw", "naqprtty", "naqpssb", "neqp",
-        "paqp", "qcqp", "sdqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
+        "paqp", "sdqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
     ]
 
     func testBadgeRosterIsExactlyAsExpected() {
