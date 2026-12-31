@@ -360,6 +360,21 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var multiplierStations: [String] { multiplierStationsRaw ?? [] }
     private let multiplierStationsRaw: [String]?
 
+    /// Counted beside `counties`, under a code a state or province also has:
+    /// the worked callsign says which was sent. NAQP prints HI twice, for
+    /// Hawaii and for the Dominican Republic. Absent = none.
+    var callsignCounties: [County] { callsignCountiesRaw ?? [] }
+    private let callsignCountiesRaw: [County]?
+
+    /// States the sponsor counts as DXCC countries — SST: "KH6 Hawaii and KL7
+    /// Alaska are DX". The station may send its state or `DX`; it is one
+    /// country either way. Absent = none.
+    var statesCountedAsDX: [String] { statesCountedAsDXRaw ?? [] }
+    private let statesCountedAsDXRaw: [String]?
+    /// The two states that are DXCC entities of their own, by the prefix the
+    /// entity goes by.
+    static let stateEntityPrefixes = ["AK": "KL", "HI": "KH6"]
+
     /// Bands open to some modes only: band → the raw modes that earn credit
     /// there. VTQP: "Use of 30, 17 and 12 meters are prohibited except when
     /// operating FT8/FT4". A band not named is open to every mode.
@@ -1094,6 +1109,12 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
                 throw PartyValidationError.duplicateAbbreviation(c.abbr)
             }
         }
+        for c in callsignCounties where !seen.insert(c.abbr).inserted || DXCCTable.shared.entity(forPrefix: c.abbr) == nil {
+            throw PartyValidationError.badAbbreviation(c.abbr)
+        }
+        for s in statesCountedAsDX where Self.stateEntityPrefixes[s] == nil {
+            throw PartyValidationError.badAbbreviation(s)
+        }
         // A party with a home region enumerates that region, so an empty list
         // is a data error. A party without one may genuinely enumerate nothing
         // — the Skeeter Hunt's multipliers are all states, provinces and DXCC
@@ -1144,6 +1165,8 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case schedule, counties, notes, scoreMultipliers, homeStationPoints
         case countyPointFactor, memberExchange, gridExchange
         case multiplierStationsRaw = "multiplierStations"
+        case callsignCountiesRaw = "callsignCounties"
+        case statesCountedAsDXRaw = "statesCountedAsDX"
         case bandRawModesRaw = "bandRawModes"
         case scoresEachCountyRaw = "scoresEachCounty"
         case hubSpots, callHistory, operatingTime

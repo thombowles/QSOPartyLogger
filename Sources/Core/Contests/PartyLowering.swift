@@ -101,7 +101,8 @@ enum PartyLowering {
         // and no class counts is noise in the model.
         if !p.counties.isEmpty {
             out.append(TokenSet(id: "counties", term: p.countyTerm, termPlural: p.countyTermPlural,
-                                tokens: p.counties.map { TokenSet.Token(abbr: $0.abbr, name: $0.name, group: p.state(forCounty: $0.abbr)) }))
+                                tokens: p.counties.map { TokenSet.Token(abbr: $0.abbr, name: $0.name, group: p.state(forCounty: $0.abbr)) }
+                                    + p.callsignCounties.map { TokenSet.Token(abbr: $0.abbr, name: $0.name, byCallsign: true) }))
         }
         if p.usesSections {
             out.append(TokenSet(id: "sections", term: "section", termPlural: "sections",
@@ -109,11 +110,18 @@ enum PartyLowering {
         } else {
             let excluded = Set(p.excludedStateTokens.map { $0.uppercased() })
             let aliasKeys = Set(p.stateAliases.keys.map { $0.uppercased() })
-            let states = MultClass.acceptedStateTokens.subtracting(excluded).subtracting(aliasKeys).sorted()
+            let states = MultClass.acceptedStateTokens.subtracting(excluded).subtracting(aliasKeys)
+                .subtracting(p.statesCountedAsDX).sorted()
             out.append(TokenSet(id: "states", term: "state", termPlural: "states",
                                 tokens: states.map { TokenSet.Token(abbr: $0) }, aliases: p.stateAliases))
             out.append(TokenSet(id: "provinces", term: "province", termPlural: "provinces",
                                 tokens: p.provinces.sorted().map { TokenSet.Token(abbr: $0) }))
+        }
+        if !p.statesCountedAsDX.isEmpty {
+            // The group is the entity's own label, the one `DX` from there earns.
+            out.append(TokenSet(id: "dxStates", term: "state", termPlural: "states", tokens: p.statesCountedAsDX.sorted().map {
+                TokenSet.Token(abbr: $0, group: PartyDefinition.stateEntityPrefixes[$0].flatMap { DXCCTable.shared.match(prefix: $0)?.label })
+            }))
         }
         if !p.dxTokenAliases.isEmpty {
             out.append(TokenSet(id: "dxAliases", term: "DX", termPlural: "DX",
@@ -126,6 +134,7 @@ enum PartyLowering {
     /// where the party counts sections, then the DX forms it accepts.
     private static func outsideSets(for p: PartyDefinition) -> [String] {
         var sets = p.usesSections ? ["sections"] : ["states", "provinces"]
+        if !p.statesCountedAsDX.isEmpty { sets.append("dxStates") }
         if p.acceptsDXToken { sets.append("dxToken") }
         if p.dxStyle == .prefix { sets.append("dxccPrefix") }
         if !p.dxTokenAliases.isEmpty { sets.append("dxAliases") }
@@ -219,6 +228,9 @@ enum PartyLowering {
             case .dx:
                 var resolvers: [Resolver] = []
                 if !p.dxTokenAliases.isEmpty { resolvers.append(Resolver(kind: .receivedToken, element: "location", set: "dxAliases")) }
+                if !p.statesCountedAsDX.isEmpty {
+                    resolvers.append(Resolver(kind: .receivedToken, element: "location", set: "dxStates", mapTo: "group"))
+                }
                 let entitySides = sideIDs.filter { rule(p, $0).dxCountsEntities }
                 let tokenSides = sideIDs.filter { !rule(p, $0).dxCountsEntities }
                 if !tokenSides.isEmpty {

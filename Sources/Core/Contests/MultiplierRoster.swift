@@ -151,7 +151,7 @@ enum MultiplierRoster {
         let countiesScore = rule.classes.contains(.county)
         add(
             .county,
-            party.counties.map {
+            counties(of: party).map {
                 Entry(token: $0.abbr, name: $0.name, granted: isGranted(.county, $0.abbr, rule))
             },
             isMultClass: countiesScore
@@ -186,6 +186,14 @@ enum MultiplierRoster {
         return out
     }
 
+    /// The counties, and any told apart from a state by the callsign, where
+    /// their code sorts among them.
+    private static func counties(of party: PartyDefinition) -> [County] {
+        party.callsignCounties.reduce(into: party.counties) { list, county in
+            list.insert(county, at: list.firstIndex { $0.abbr > county.abbr } ?? list.endIndex)
+        }
+    }
+
     /// The states this rule can actually credit.
     ///
     /// Not simply the accepted *tokens*: a party that aliases DC to MD accepts
@@ -203,6 +211,7 @@ enum MultiplierRoster {
         var tokens = MultClass.acceptedStateTokens
             .subtracting(party.excludedStateTokens)
             .subtracting(party.stateAliases.keys)
+            .subtracting(party.statesCountedAsDX)
         // An alias target is credited even where the target itself is an
         // excluded token, because the scorer resolves aliases first.
         tokens.formUnion(party.stateAliases.values)

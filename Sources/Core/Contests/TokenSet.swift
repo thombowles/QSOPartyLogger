@@ -13,21 +13,27 @@ struct TokenSet: Codable, Equatable, Sendable, Identifiable {
         /// The token's grouping for display and for `Resolver.mapTo == "group"`
         /// — a county's state in a multi-state party.
         let group: String?
+        /// Another set spells a place of its own the same way, so the token is
+        /// this set's only from a call of the entity it is the prefix of: `HI`
+        /// from HI3AA is the Dominican Republic, and from anyone else Hawaii.
+        let byCallsign: Bool?
 
-        init(abbr: String, name: String? = nil, group: String? = nil) {
+        init(abbr: String, name: String? = nil, group: String? = nil, byCallsign: Bool? = nil) {
             self.abbr = abbr.uppercased()
             self.name = name
             self.group = group
+            self.byCallsign = byCallsign
         }
 
-        private enum CodingKeys: String, CodingKey { case abbr, name, group }
+        private enum CodingKeys: String, CodingKey { case abbr, name, group, byCallsign }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             self.init(
                 abbr: try c.decode(String.self, forKey: .abbr),
                 name: try c.decodeIfPresent(String.self, forKey: .name),
-                group: try c.decodeIfPresent(String.self, forKey: .group)
+                group: try c.decodeIfPresent(String.self, forKey: .group),
+                byCallsign: try c.decodeIfPresent(Bool.self, forKey: .byCallsign)
             )
         }
     }
@@ -45,6 +51,7 @@ struct TokenSet: Codable, Equatable, Sendable, Identifiable {
     let aliases: [String: String]
     /// Every token's `abbr`. Precomputed at init from `tokens`.
     let abbrs: Set<String>
+    private let byCallsign: Set<String>
 
     init(id: String, term: String, termPlural: String, tokens: [Token], aliases: [String: String] = [:]) {
         self.id = id
@@ -52,6 +59,7 @@ struct TokenSet: Codable, Equatable, Sendable, Identifiable {
         self.termPlural = termPlural
         self.tokens = tokens
         self.abbrs = Set(tokens.map(\.abbr))
+        self.byCallsign = Set(tokens.filter { $0.byCallsign == true }.map(\.abbr))
         // Sorted before folding: a Dictionary's own order is not stable across
         // launches, so `"Dc"` and `"DC"` must not race to be the one kept.
         self.aliases = Dictionary(
@@ -87,6 +95,14 @@ struct TokenSet: Codable, Equatable, Sendable, Identifiable {
     var acceptedTokens: Set<String> { abbrs.union(aliases.keys) }
 
     func accepts(_ raw: String) -> Bool { canonical(raw) != nil }
+
+    /// Whether the token is this set's when `call` sent it (`Token.byCallsign`).
+    func accepts(_ raw: String, from call: String?) -> Bool {
+        guard let token = canonical(raw) else { return false }
+        guard byCallsign.contains(token) else { return true }
+        guard let call, let entity = DXCCTable.shared.entity(forCallsign: call) else { return false }
+        return entity.code == DXCCTable.shared.entity(forPrefix: token)?.code
+    }
 
     /// The token a spelling credits, or nil.
     ///

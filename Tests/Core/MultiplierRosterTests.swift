@@ -210,7 +210,7 @@ final class MultiplierRosterTests: XCTestCase {
                         exchangeEarning($0.token, classRoster.multClass, party, rule)
                     }
                     let score = ScoreEngine.score(
-                        log: probeLog(party, inState: inState, theirLocs: probes),
+                        log: sent(probeLog(party, inState: inState, theirLocs: probes), for: classRoster.multClass, party),
                         party: party
                     )
                     let credited = score.workedValues(classRoster.multClass)
@@ -277,6 +277,27 @@ final class MultiplierRosterTests: XCTestCase {
               let county = party.counties.first(where: { party.state(forCounty: $0.abbr) == token })
         else { return token }
         return county.abbr
+    }
+
+    /// The probes as stations send them: a grid square on FT8, a club from its
+    /// own callsign, and a code shared with a state from the country's.
+    func sent(_ log: ContestLog, for multClass: MultClass, _ party: PartyDefinition) -> ContestLog {
+        var log = log
+        for i in log.qsos.indices {
+            let token = log.qsos[i].theirLoc
+            switch multClass {
+            case .grid:
+                log.qsos[i].modeClass = .digital
+                log.qsos[i].rawMode = party.gridExchange?.rawModes.first ?? "FT8"
+            case .club:
+                log.qsos[i].call = token
+                log.qsos[i].theirLoc = party.counties[0].abbr
+            case .county where party.callsignCounties.contains { $0.abbr == token }:
+                log.qsos[i].call = "\(token)3\(log.qsos[i].call.suffix(2))"
+            default: break
+            }
+        }
+        return log
     }
 
     /// A party with no home region is never logged as an in-state entrant, and

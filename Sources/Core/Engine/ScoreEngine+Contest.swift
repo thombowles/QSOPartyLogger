@@ -323,7 +323,7 @@ extension ScoreEngine {
         var owners: [String: String] = [:]
         for (elementID, sets) in resolved {
             guard let raw = rcvd[elementID],
-                  var owner = ExchangeValidator.owningSet(of: raw, in: sets)
+                  var owner = ExchangeValidator.owningSet(of: raw, in: sets, from: call)
             else { continue }
             // A token that is BOTH an enumerated set's token and a real DXCC
             // prefix — PA is Pennsylvania and the Netherlands, ON is Ontario

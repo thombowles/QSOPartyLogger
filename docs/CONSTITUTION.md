@@ -759,6 +759,8 @@ question under Article 3, not an invitation to infer.
 | Points that go by the entrant's side or power, the call worked, or its suffix | `pointRules: [{"when": [{…}], "points": n}]`, read before the tables (`side` / `workedSide` are `inside` and `outside`) |
 | FT8 and FT4 send a grid square in the location's place | `gridExchange: {"rawModes", "homeGrids"}`, with the `grid` class where squares are multipliers and `gridShare: {"per", "roundsUp"}` where several make one; those modes then count for no county, state or country |
 | Listed stations are multipliers by their call | `multiplierStations: […]` with the `club` class |
+| One code names a state and a country, told apart by the callsign | `callsignCounties: [{"abbr": "HI", "name": "Dominican Republic"}]` |
+| Alaska and Hawaii are DX, whatever they send | `statesCountedAsDX: ["AK", "HI"]` |
 | A band is open to some modes only | `bandRawModes: {"30m": ["FT8", "FT4"]}` |
 | "The sum of the scores from each County operated" | `scoresEachCounty: ["MOBILE", "PORTABLE"]` — the station categories it is for |
 | Who counts what, and how often | `multipliers.inState` / `.outState` + `countScope` |

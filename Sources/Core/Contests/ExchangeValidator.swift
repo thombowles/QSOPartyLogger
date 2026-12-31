@@ -144,15 +144,16 @@ enum ExchangeValidator {
     /// under another; the engine layers the callsign override on top
     /// (`Resolver.callsignOverrides`), moving the row's owner to `dxccPrefix`
     /// **before any class's resolvers run**, so a colliding token is never
-    /// credited twice.
-    static func owningSet(of token: String, in sets: ResolvedSets) -> String? {
+    /// credited twice. `call` settles a token two sets spell alike
+    /// (`TokenSet.Token.byCallsign`).
+    static func owningSet(of token: String, in sets: ResolvedSets, from call: String? = nil) -> String? {
         let t = token.trimmingCharacters(in: .whitespaces).uppercased()
         for entry in sets.entries {
             if entry.id == "dxccPrefix" {
                 if isDXPrefix(t, excluding: sets.accepted) { return entry.id }
             } else if entry.id == memberNumberSet {
                 if PartyDefinition.isMemberNumber(t) { return entry.id }
-            } else if let set = entry.set, set.accepts(t) {
+            } else if let set = entry.set, set.accepts(t, from: call) {
                 return entry.id
             }
         }
