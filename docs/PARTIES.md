@@ -722,10 +722,9 @@ in the history**, because the sponsors take a score per session.
   formula exactly, and its 2026 table is the formula in every cell but one
   — May's first week is printed "7-8", a Thursday and a Friday, where the
   Wednesday and Thursday were 6–7 — which the generator asserts is the only
-  difference. **Known limitations, each a caveat in the app:** a station
-  logged twice on one band with two *different* exchanges counts as two
-  contacts (the dupe check reads the received exchange as part of the
-  contact, as it must for a county mobile) — correct the first row instead;
+  difference. A station logged again on a band is a dupe whatever it sent
+  (`dupeScope: "band"`, since 2026-12-31). **Known limitations, neither of
+  which moves a score:**
   a bare Russian prefix (`UA`, `R9`) is refused, because the DXCC list
   prints Russia's by call area — type `UA3`, `UA9` or `DX`; and the Academy
   class and the SO2R and Remote check-boxes are 3830 form choices the app

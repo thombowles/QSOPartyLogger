@@ -182,7 +182,7 @@ final class CWopsTestTests: XCTestCase {
         }
     }
 
-    /// KNOWN LIMITATION 3, pinned: the ARRL list prints Russia's prefixes
+    /// KNOWN LIMITATION 2, pinned: the ARRL list prints Russia's prefixes
     /// with their call-area digit, so a bare UA or R9 is refused and UA3
     /// or UA9 — or DX — is what to type.
     func testKnownGapABareRussianPrefixIsRefused() {
@@ -285,19 +285,16 @@ final class CWopsTestTests: XCTestCase {
         XCTAssertEqual(s.total, 2)
     }
 
-    /// KNOWN LIMITATION 1, pinned: the dupe check reads the received
-    /// exchange as part of the contact, so one station logged on one band
-    /// with two different exchanges is two points here and one for the
-    /// sponsor. The multiplier is unaffected.
-    func testKnownGapOneStationLoggedWithTwoExchangesCountsTwice() {
+    /// Once per band, whatever was copied: a station logged again with another
+    /// number is the same station.
+    func testAStationLoggedAgainWithAnotherExchangeIsADupe() {
         let s = ScoreEngine.score(log: log([
             qso(call: "K1RV", band: .m20, their: "2381"),
             qso(call: "K1RV", band: .m20, their: "MA"),
         ]), party: cwt)
-        XCTAssertEqual(s.validQSOs, 2, "the sponsor counts one")
-        XCTAssertEqual(s.dupeCount, 0)
-        XCTAssertEqual(s.multiplierKeys.count, 1, "a callsign counts once")
-        XCTAssertEqual(s.total, 2)
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.dupeCount, 1)
+        XCTAssertEqual(s.total, 1)
     }
 
     func testOnlyCWCounts() {
@@ -448,8 +445,8 @@ final class CWopsTestTests: XCTestCase {
         XCTAssertEqual(nonMember.name, "DAVID")
     }
 
-    func testCaveatsAreTheThreeMarkedItems() {
-        XCTAssertEqual(cwt.caveats.map(\.kind), [.scoreAffecting, .cosmetic, .cosmetic])
+    func testCaveatsAreTheTwoMarkedItems() {
+        XCTAssertEqual(cwt.caveats.map(\.kind), [.cosmetic, .cosmetic])
         for caveat in cwt.caveats {
             let detail = caveat.detail ?? ""
             XCTAssertFalse(detail.isEmpty)

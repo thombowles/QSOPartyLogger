@@ -167,10 +167,9 @@ None. `counties: []`.
    place) by callsign.
 7. **Not modelled, deliberately:** the Academy class and the SO2R/Remote
    check-boxes (3830 form fields), and the participation-point count.
-8. **Known limitation:** the dupe check reads the received exchange as part
-   of a contact (it has to, for a county mobile), so one station logged twice
-   on one band with two different exchanges is two contacts here and one for
-   the sponsor.
+8. **A dupe is the station and the band** (`dupeScope: "band"`, 2026-12-31),
+   whatever exchange either row carries. Until then the received exchange was
+   part of the dupe check and a corrected copy counted twice.
 9. **Known limitation:** a DX prefix is checked against the ARRL DXCC list,
    which prints Russia's prefixes with their call-area digit, so `UA3`
    validates and a bare `UA` or `R9` does not. Of the 3,113 calls with a

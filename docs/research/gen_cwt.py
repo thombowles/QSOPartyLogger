@@ -37,7 +37,7 @@ WHAT IS UNUSUAL HERE, so the next reader is not surprised:
 5. THE LITERAL DX IS ACCEPTED TOO, though the sponsor asks for a prefix:
    nothing counts this element, and a log has to take what a station sent.
    It is also the way out for the one prefix shape the DXCC list refuses -
-   a bare Russian UA or R9 (KNOWN LIMITATION 3).
+   a bare Russian UA or R9 (KNOWN LIMITATION 2).
 
 Sources (all banked, all fetched 2026-12-07):
 
@@ -188,16 +188,6 @@ for quote in [
     assert quote in n1mm, f"N1MM note no longer prints: {quote!r}"
 
 # ------------------------------------------------------------------ assembly
-CAVEAT_DUPE = (
-    "A STATION LOGGED TWICE ON ONE BAND WITH TWO DIFFERENT EXCHANGES COUNTS AS TWO "
-    "CONTACTS. The sponsor counts a station 'once per band only'. This app's dupe check "
-    "reads the received exchange as part of the contact - it has to, for a county mobile "
-    "in a QSO party - so K1RV logged on 20 m as 2381 and logged again on 20 m as MA is two "
-    "points here and one for the sponsor. The multiplier is not affected: a callsign "
-    "counts once. If the first copy was wrong, correct that row instead of logging the "
-    "station again."
-)
-
 CAVEAT_SESSIONS = (
     "THE APP KNOWS THE STANDING SESSIONS ONLY - Wednesday 1300-1400Z and 1900-2000Z, "
     "Thursday 0300-0400Z and 0700-0800Z. The sponsor adds 'The exact dates for CWT each "
@@ -259,9 +249,8 @@ NOTES = (
     "file; log what you copy. Nothing may follow the last marked item below: the caveats "
     "pass (gen_caveats.py) copies each item's body from the notes, and a trailing "
     "paragraph would ride along into the last caveat's detail. "
-    f"KNOWN LIMITATION 1: {CAVEAT_DUPE} "
-    f"KNOWN LIMITATION 2: {CAVEAT_SESSIONS} "
-    f"KNOWN LIMITATION 3: {CAVEAT_RUSSIA}"
+    f"KNOWN LIMITATION 1: {CAVEAT_SESSIONS} "
+    f"KNOWN LIMITATION 2: {CAVEAT_RUSSIA}"
 )
 
 # One rule for every entrant - the sponsor's sentence names no side, member or
@@ -282,7 +271,8 @@ party = {
     "countyAbbrLength": 2,
     "validBands": BANDS,
     "points": {"phone": 1, "cw": 1, "digital": 1},
-    "dupeScope": "bandMode",
+    # "work a station once per band only"
+    "dupeScope": "band",
     "multipliers": {"inState": dict(RULE), "outState": dict(RULE)},
     "bonuses": [],
     "dxStyle": "prefix",
@@ -305,11 +295,6 @@ party = {
     "notes": NOTES,
     "caveats": [
         {
-            "kind": "scoreAffecting",
-            "summary": "If you log a station again to fix its exchange, both contacts count. Edit the first one instead.",
-            "detail": CAVEAT_DUPE,
-        },
-        {
             "kind": "cosmetic",
             "summary": "Only the standing Wednesday and Thursday sessions are known. The "
                        "Academy class and the SO2R and Remote boxes are 3830 form choices.",
@@ -327,7 +312,7 @@ party = {
 
 for caveat in party["caveats"]:
     assert caveat["detail"] in party["notes"], "caveat detail not in notes"
-assert party["notes"].count("KNOWN LIMITATION") == 3
+assert party["notes"].count("KNOWN LIMITATION") == 2
 assert "OPEN QUESTION" not in party["notes"]
 assert "verified: partial" not in party["notes"].lower(), \
     "CWT is fully verified - the marker must not appear"

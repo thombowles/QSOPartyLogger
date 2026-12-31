@@ -227,9 +227,8 @@ KINDS = {
     ],
     # Written by gen_cwt.py too, from the same constants.
     "cwt": [
-        (0, "scoreAffecting", "If you log a station again to fix its exchange, both contacts count. Edit the first one instead."),
-        (1, "cosmetic", "Only the standing Wednesday and Thursday sessions are known. The Academy class and the SO2R and Remote boxes are 3830 form choices."),
-        (2, "cosmetic", "A bare Russian prefix (UA, R9) is refused - the DXCC list prints Russia's by call area. Type UA3, UA9 or DX; nothing counts the element."),
+        (0, "cosmetic", "Only the standing Wednesday and Thursday sessions are known. The Academy class and the SO2R and Remote boxes are 3830 form choices."),
+        (1, "cosmetic", "A bare Russian prefix (UA, R9) is refused - the DXCC list prints Russia's by call area. Type UA3, UA9 or DX; nothing counts the element."),
     ],
     # Written by gen_mst.py too, from the same constant.
     "mst": [

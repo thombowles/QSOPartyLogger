@@ -45,7 +45,7 @@ final class CaveatRosterTests: XCTestCase {
     /// **`sdqp` joined 2026-12-30**: its 2027 rules let digital in, with grid
     /// multipliers and a grid exchange this app does not have.
     private static let badges: Set<String> = [
-        "cwt", "in7qpne",
+        "in7qpne",
         "naqpcw", "naqprtty", "naqpssb",
         "paqp", "sst", "wrt",
     ]
