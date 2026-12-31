@@ -4,15 +4,16 @@
 Sources (committed alongside this script, so the run is reproducible):
   sdqp_counties.txt            — text of https://sdqsoparty.com/23-2/south-dakota-counties/
                                  (the 66 counties, one per line — the cleanest source)
-  sdqp_rules_page.txt          — text of https://sdqsoparty.com/, the CURRENT rules,
-                                 headed "South Dakota QSO Party - October 10 & 11, 2026"
+  sdqp_rules_2027.txt          — text of https://pdarc.org/sd-qso-party, the CURRENT
+                                 rules, headed "South Dakota QSO Party - October 9 & 10,
+                                 2027", fetched 2026-12-30
+  sdqp_rules_page.txt          — the 2026 page at https://sdqsoparty.com/ (not read here)
   sdqp_rules_2023_superseded.txt — the stale /23-2/ sub-site, headed "2022 CONTEST
                                  RULES", kept for the diff note in sdqp_rules.md §4
-  sdqp_rules.md                — full rules research; all fetched 2026-07-24
+  sdqp_rules.md                — full rules research; the rest fetched 2026-07-24
 
-CAUTION for the next session: sdqsoparty.com serves TWO rule pages. The root is
-current; the /23-2/ sub-site is three years stale and still reachable. Read the
-root. This script asserts the root still carries the 2026 heading.
+CAUTION for the next session: an old copy of the rules still answers at
+sdqsoparty.com/23-2/. Read the club's own page. This script asserts its heading.
 
 Sponsor: Prairie Dog Amateur Radio Club, Yankton SD. Bonus station W0OJY.
 
@@ -26,7 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "sdqp.json")
 COUNTIES = os.path.join(HERE, "sdqp_counties.txt")
-RULES = os.path.join(HERE, "sdqp_rules_page.txt")
+RULES = os.path.join(HERE, "sdqp_rules_2027.txt")
 OLD = os.path.join(HERE, "sdqp_rules_2023_superseded.txt")
 
 
@@ -90,20 +91,22 @@ for warc in ["12m", "17m", "30m", "60m"]:
 
 # --- The rule sentences this file encodes. ---
 for quote in [
-    "South Dakota QSO Party - October 10 & 11, 2026",
+    "South Dakota QSO Party - October 9 & 10, 2027",
     "1 PM Central Daylight Time Saturday to 1 PM Central Daylight Time Sunday. GMT is 1800z",
     "2nd full weekend of October",
     "Stations outside South Dakota send signal report and state, province or DXCC country",
     "South Dakota stations send signal report and county",
     "Stations may be worked only once per mode per band",
-    "Phone contacts are worth 1 point. CW contacts are worth 2 points",
-    "The South Dakota QSO Party does not include digital modes",
+    "Modes are phone, CW, digital, and mixed.",
+    "Phone and digital contacts are worth 1 point. CW contacts are worth 2 points",
+    "Digital exchanges are standard FT exchanges.",
+    "Digital contacts multiply qso points by grids.",
     "South Dakota counties may only be used ONCE as a multiplier",
     "the total of the South Dakota counties worked, US States, Provinces and DXCC countries",
     "The sponsoring station 100 point bonus may only be used once",
     "County line contacts will count as multiple contacts for both, but must be logged separately",
     "QSO Points x Multipliers = Total + Bonus = Grand Total",
-    "Logs Are Due by 08:00 hours Central Daylight Time(13:00z) on October 24, 2026",
+    "Logs Are Due by 08:00 hours Central Daylight Time(13:00z) on October 23, 2027",
 ]:
     assert quote in rules, f"current rules no longer contain: {quote!r}"
 
@@ -132,8 +135,9 @@ sdqp = {
     "countyAbbrLength": 4,
     # "160m thru 70cm (no WARC bands)"
     "validBands": BANDS,
-    # "Phone contacts are worth 1 point. CW contacts are worth 2 points."
-    "points": {"phone": 1, "cw": 2, "digital": 2},
+    # "Phone and digital contacts are worth 1 point. CW contacts are worth 2
+    # points."
+    "points": {"phone": 1, "cw": 2, "digital": 1},
     # "Stations may be worked only once per mode per band"
     "dupeScope": "bandMode",
     "multipliers": {
@@ -166,8 +170,9 @@ sdqp = {
     # "state, province or DXCC country" — in-state stations count DXCC countries
     # separately, which needs the prefix. See sdqp_rules.md §3.
     "dxStyle": "prefix",
-    # "The South Dakota QSO Party does not include digital modes."
-    "allowedModes": ["phone", "cw"],
+    # "Modes are phone, CW, digital, and mixed." New since the 2026 page, which
+    # said the party "does not include digital modes".
+    "allowedModes": ["phone", "cw", "digital"],
     # "County line contacts will count as multiple contacts for both, but must be
     # logged separately." Two QSOs, not one two-county QSO.
     "maxSimultaneousCounties": 1,
@@ -178,22 +183,18 @@ sdqp = {
     # question. See sdqp_rules.md §6.
     "outStateWorksHomeStationsOnly": True,
     # "1 PM Central Daylight Time Saturday to 1 PM Central Daylight Time Sunday.
-    # GMT is 1800z." CDT is UTC-5 and 10-11 Oct 2026 is still CDT (DST ends
-    # 1 November), so 1800Z both ends — one continuous 24-hour window.
-    "schedule": [{"start": "2026-10-10T18:00:00Z", "end": "2026-10-11T18:00:00Z"}],
+    # GMT is 1800z." CDT is UTC-5 and 9-10 Oct 2027 is still CDT (DST ends
+    # 7 November), so 1800Z both ends — one continuous 24-hour window.
+    "schedule": [{"start": "2027-10-09T18:00:00Z", "end": "2027-10-10T18:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Prairie Dog Amateur Radio Club's official page "
-        "(sdqsoparty.com, headed 'South Dakota QSO Party - October 10 & 11, 2026'), read "
-        "verbatim 2026-07-24, with the county list from the sponsor's own county page. "
-        "PROVENANCE HAZARD FOR RE-VERIFICATION: sdqsoparty.com serves TWO rule pages. The "
-        "root is current for 2026; the /23-2/ sub-site is a stale WordPress copy still headed "
-        "'OCTOBER 14 - 15, 2023' and '2022 CONTEST RULES', still reachable and still linked "
-        "from search results. Read the root. Nothing scoring-related differs between them - "
-        "points, multipliers, bands, modes, classes, power and the mobile rule are word for "
-        "word identical - so this is not an Article 20 rule change; the current page merely "
-        "adds the explicit no-digital clause, a worked final-score example, fuller bonus "
-        "wording and a spotting section. "
+        "(pdarc.org/sd-qso-party, headed 'South Dakota QSO Party - October 9 & 10, 2027'), read "
+        "verbatim 2026-12-30, with the county list from the sponsor's own county page. DIGITAL IS "
+        "NEW: 'Modes are phone, CW, digital, and mixed', where the 2026 page said the party 'does "
+        "not include digital modes'. Every other scored rule is as it was. PROVENANCE HAZARD FOR "
+        "RE-VERIFICATION: a stale copy headed '2022 CONTEST RULES' has stayed up at "
+        "sdqsoparty.com/23-2/. Read the club's page. "
         "Counties are 66 with MIXED 3- AND 4-CHARACTER abbreviations - DAY (Day) is the only "
         "3-letter code and the other 65 are 4, so this is the second party after the Salmon "
         "Run where a single abbreviation length cannot describe the data. Several codes drop "
@@ -207,7 +208,7 @@ sdqp = {
         "Multipliers count ONCE on both sides, stated outright ('South Dakota counties may "
         "only be used ONCE as a multiplier'): out-of-state count the 66 SD counties, SD "
         "stations count SD counties plus US states, provinces and DXCC countries. Phone 1 "
-        "point, CW 2, no digital modes at all. Ten bands - 160 m through 70 cm excluding the "
+        "point, CW 2, digital 1. Ten bands - 160 m through 70 cm excluding the "
         "WARC bands - which ties PAQP for the widest list here and is cross-checked against "
         "the sponsor's own suggested-frequency table, row for row. W0OJY pays a 100-point "
         "bonus ONCE for the contest, stated twice ('may only be used once' and 'may only be "
@@ -222,6 +223,14 @@ sdqp = {
         "grand total)', which also confirms the bonus is added after the multiply. Cabrillo "
         "CONTEST value SDQSOP per WA7BNM - the short form, like TQP's TXQP rather than the "
         "usual XX-QSO-PARTY, and not a typo. "
+        "KNOWN LIMITATION 1 - GRID MULTIPLIERS ARE NOT COUNTED. 'Digital contacts multiply qso "
+        "points by grids', and this app has no grid multiplier for a QSO party. The rules do not "
+        "say which grids count, nor how they join the counties in one total, so add them by hand. "
+        "KNOWN LIMITATION 2 - THE FT8/FT4 EXCHANGE IS A GRID. 'Digital exchanges are standard FT "
+        "exchanges', a report and a grid square, and this app takes one kind of exchange in a "
+        "party: a county, state, province or country. A grid is refused rather than credited, so "
+        "a digital contact is logged with the station's county or state, which the operator has "
+        "to look up. "
         "OPEN QUESTIONS (why this is partial): (1) Whether South Dakota itself counts as a "
         "state multiplier for SD entrants is not stated. In-state multipliers include 'US "
         "States', but SD stations send a county so the token SD is never received, and there "

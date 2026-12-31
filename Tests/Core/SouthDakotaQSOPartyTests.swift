@@ -2,7 +2,7 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// South Dakota QSO Party — Prairie Dog Amateur Radio Club rules, read verbatim
-/// 2026-07-24 from the sponsor's current page (headed "October 10 & 11, 2026").
+/// 2026-12-30 from the sponsor's current page (headed "October 9 & 10, 2027").
 /// See docs/research/sdqp_rules.md.
 ///
 /// The first party in five iterations to need no engine change at all — and the
@@ -104,8 +104,8 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
         XCTAssertEqual(sdqp.cabrilloContest, "SDQSOP",
                        "the short form per WA7BNM, like TQP's TXQP — not a typo")
         XCTAssertEqual(sdqp.homeState, "SD")
-        XCTAssertEqual(sdqp.allowedModeClasses, [.phone, .cw],
-                       "'The South Dakota QSO Party does not include digital modes'")
+        XCTAssertEqual(sdqp.allowedModeClasses, [.phone, .cw, .digital],
+                       "'Modes are phone, CW, digital, and mixed'")
         XCTAssertEqual(sdqp.dxStyle, .prefix, "'state, province or DXCC country'")
         XCTAssertTrue(sdqp.exchangeIncludesRST, "'send signal report and county'")
         XCTAssertFalse(sdqp.exchangeIncludesSerial, "no QSO number in SDQP")
@@ -134,17 +134,32 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
     func testPointsByMode() {
         XCTAssertEqual(sdqp.points.points(for: .phone), 1)
         XCTAssertEqual(sdqp.points.points(for: .cw), 2)
+        XCTAssertEqual(sdqp.points.points(for: .digital), 1, "'Phone and digital contacts are worth 1 point'")
         XCTAssertNil(sdqp.homeStationPoints)
     }
 
-    func testDigitalRowsAreInvalidNotZeroScored() {
+    /// Digital joined with the 2027 rules: 1 point, its own mode for dupes.
+    func testDigitalContactsScoreOnePoint() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W0A", mode: .cw, their: "MINN"),
+            qso(call: "W0A", mode: .digital, their: "MINN"),
             qso(call: "W0B", mode: .digital, their: "PENN"),
         ]), party: sdqp)
-        XCTAssertEqual(s.validQSOs, 1)
-        XCTAssertEqual(s.invalidModeCount, 1)
-        XCTAssertEqual(s.multiplierCount, 1)
+        XCTAssertEqual(s.validQSOs, 3)
+        XCTAssertEqual(s.invalidModeCount, 0)
+        XCTAssertEqual(s.qsoPoints, 4)
+        XCTAssertEqual(s.multiplierCount, 2)
+    }
+
+    /// "Digital contacts multiply qso points by grids" and "Digital exchanges are
+    /// standard FT exchanges": neither is modelled, both are warned about, and a
+    /// grid is refused rather than read as a country.
+    func testGridsAreRefusedAndTheGapIsAScoringWarning() {
+        guard case .failure = ExchangeParser.parse("EN13", party: sdqp, role: .outOfState) else {
+            return XCTFail("a grid must not be credited as a location")
+        }
+        XCTAssertEqual(sdqp.caveats.filter { $0.kind == .scoreAffecting }.count, 2)
+        XCTAssertTrue(sdqp.caveats.contains { $0.summary.contains("Grid multipliers") })
     }
 
     // MARK: Multipliers — once each, stated outright
@@ -338,18 +353,18 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(sdqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-10-10T18:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-10-11T18:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-10-09T18:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-10-10T18:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 24 * 3600)
 
-        // "2nd full weekend of October": Oct 10 2026 is a Saturday.
+        // "2nd full weekend of October": Oct 9 2027 is a Saturday.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 10)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 9)
 
         // "1 PM Central Daylight Time … GMT is 1800z" — still CDT in October,
-        // since US DST ends 1 November 2026.
+        // since US DST ends 7 November 2027.
         let central = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
         XCTAssertEqual(central.secondsFromGMT(for: windows[0].start), -5 * 3600)
         var cdt = Calendar(identifier: .gregorian)
@@ -362,7 +377,7 @@ final class SouthDakotaQSOPartyTests: XCTestCase {
         let notes = try XCTUnwrap(sdqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("PROVENANCE HAZARD"),
-                      "two rule pages live on the domain and only one is current")
+                      "an old rule page is still up")
         let questions = try XCTUnwrap(sdqp.openQuestions)
         XCTAssertTrue(questions.contains("state multiplier"))
         XCTAssertTrue(questions.contains("only SD stations"))

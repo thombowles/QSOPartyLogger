@@ -41,10 +41,13 @@ final class CaveatRosterTests: XCTestCase {
     /// counts once per band, as the CWT does.
     ///
     /// **`naqprtty` joined 2026-12-22** on the NAQPs' HI item and that one.
+    ///
+    /// **`sdqp` joined 2026-12-30**: its 2027 rules let digital in, with grid
+    /// multipliers and a grid exchange this app does not have.
     private static let badges: Set<String> = [
         "arqp", "cwt", "deqp", "fqp", "idqp", "ilqp", "in7qpne", "kyqp", "laqp",
         "moqp", "msqp", "naqpcw", "naqprtty", "naqpssb", "neqp",
-        "oqp", "paqp", "qcqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
+        "oqp", "paqp", "qcqp", "sdqp", "sst", "vaqp", "vtqp", "wiqp", "wrt",
     ]
 
     func testBadgeRosterIsExactlyAsExpected() {

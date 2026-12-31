@@ -565,16 +565,18 @@ Entries are in contest-date order.
   station is not named yet**, so none is counted and the setup sheet says so. It
   is worth 200 points a QSO, changes every year and is announced in late summer.
 
-- **South Dakota QSO Party** (Oct 10–11, 2026) — 66 counties with **mixed 3/4
+- **South Dakota QSO Party** (Oct 9–10, 2027) — 66 counties with **mixed 3/4
   character** codes (`DAY` is the lone 3-letter one), several vowel-dropped to
   break collisions (`BRWN` Brown vs `BROO` Brookings, `HNSN` Hanson vs `HAND`
-  Hand), and `OGLA` for Oglala Lakota — Shannon County, renamed in 2015. Phone 1 /
-  CW 2, mults **once** on both sides by explicit rule, W0OJY pays 100 **once for
+  Hand), and `OGLA` for Oglala Lakota — Shannon County, renamed in 2015. **Digital is new
+  for 2027**. Phone and digital 1 / CW 2, mults **once** on both sides by explicit rule, W0OJY pays 100 **once for
   the contest**, county lines logged separately, ten bands (160 m–70 cm less
   WARC), and DX sends a prefix so DXCC countries count separately. The sponsor's
   own worked example — 50 phone × 20 counties + 100 bonus = 1,100 — is
   reproduced end-to-end in the tests. Cabrillo name is the short `SDQSOP`.
-  `verified: partial` — the two standard open questions.
+  `verified: partial` — the two standard open questions, and two limitations that
+  move a score: digital contacts also "multiply qso points by grids", which this
+  app does not count, and their exchange is a grid, which this party cannot log.
 
 - **New York QSO Party** (Oct 17, 2026) — the best-documented party here: the
   sponsor's rules carry a county table, a Canadian list **and a full Cabrillo

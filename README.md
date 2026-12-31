@@ -121,7 +121,7 @@ separate runnings of that length.
 | California QSO Party | Oct 3 | 30 h | 58 counties |
 | Arizona QSO Party | Oct 9, 2027 | 14 h | 15 counties |
 | Pennsylvania QSO Party | Oct 9, 2027 | 21 h | 67 counties |
-| South Dakota QSO Party | Oct 10 | 24 h | 66 counties |
+| South Dakota QSO Party | Oct 9, 2027 | 24 h | 66 counties |
 | New York QSO Party | Oct 17 | 12 h | 62 counties |
 | Illinois QSO Party | Oct 18 | 8 h | 102 counties |
 | K1USN Slow Speed Test (SST) | weekly — Mon 0000Z, Fri 2000Z | 1 h each | states, provinces + DXCC countries, per band |

@@ -281,3 +281,23 @@ parenthetical is the sponsor's own aid to operators with old county lists, and
 5. Two open questions, both the standard pair: whether SD counts as a state
    multiplier for in-state entrants, and whether out-of-state entrants may work
    only SD stations.
+
+## Re-verified 2026-12-30: the 2027 rules, with digital
+
+[`sdqp_rules_2027.txt`](sdqp_rules_2027.txt), from the club's own site, is headed "South
+Dakota QSO Party - October 9 & 10, 2027". What changed from the 2026 page:
+
+> "MODE: Modes are phone, CW, digital, and mixed."
+>
+> "QSO POINTS: Phone and digital contacts are worth 1 point. CW contacts are worth 2 points."
+>
+> "EXCHANGE: … Digital exchanges are standard FT exchanges."
+>
+> "MULTIPLIERS: … Digital contacts multiply qso points by grids."
+
+The sentence "The South Dakota QSO Party does not include digital modes" is gone, and
+each class gained a Digital division. So digital is allowed at 1 point. The grid rule is
+one sentence: it does not say which grids count, or how they combine with counties. It is
+recorded as a limitation, as Mississippi's is, and so is the grid exchange.
+
+- **Window: 2027-10-09 18:00Z to 2027-10-10 18:00Z**; logs due 1300Z October 23, 2027.

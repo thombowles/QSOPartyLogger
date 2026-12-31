@@ -229,8 +229,11 @@ KINDS = {
     "scqp": [
         (0, "ruleInference", "An activated county that was also worked counts twice, and the county-line cap is this app’s default of four."),
     ],
+    # Digital joined with the 2027 rules, and its grids came with it.
     "sdqp": [
-        (0, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
+        (0, "scoreAffecting", "Grid multipliers for digital contacts are not counted. Add them by hand."),
+        (1, "scoreAffecting", "The FT8/FT4 exchange is a grid, which this party cannot log; enter the county or state instead."),
+        (2, "ruleInference", "Whether South Dakota counts itself, and whether outside stations may work only SD, are both inferred."),
     ],
     # 7QP's WSJT bar is enforced since 2026-12-02 (excludedModes), which closed
     # its cosmetic caveat; the counties question moved up to item 0.
