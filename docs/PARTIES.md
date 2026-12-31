@@ -145,7 +145,7 @@ Entries are in contest-date order.
   (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`: QRP
   QSOs are worth 5 points and this app pays the normal rate, and the tiered
   dormant-county bonus can't be expressed. Also one of 7QP's seven states.
-- **Wisconsin QSO Party** (Mar 15, 2026) — seven hours, the **shortest total
+- **Wisconsin QSO Party** (Mar 14, 2027) — seven hours, the **shortest total
   operating time** of any bundled party. 72 counties with three dense clusters:
   three `Mar-` counties of which only Marathon is `MAR`, three `Gr-` counties
   including `GRE` Green against `GRL` Green Lake, and six `W-` counties.

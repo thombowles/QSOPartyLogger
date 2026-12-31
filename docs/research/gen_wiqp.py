@@ -4,6 +4,8 @@
 Sources (committed alongside this script, so the run is reproducible):
   wiqp_rules_2026.txt — text of https://www.warac.org/wqp/wiqp_rules.htm, headed
                         2026. THE AUTHORITY.
+  wiqp_page_2027.txt  — the contest's home page, fetched 2026-12-30, which prints
+                        the 2027 date and hours
   wiqp_mults.txt      — the sponsor's official Multiplier List: 72 counties, the
                         states (note "MD Maryland/(D.C.)") and the 13 provinces
   wiqp_cabrillo.txt   — the sponsor's Cabrillo guide. NOT OPTIONAL: it prints the
@@ -184,6 +186,12 @@ assert "MD Maryland/(D.C.)" in mults_txt, \
 assert "WI Wisconsin" in mults_txt, \
     "Wisconsin is no longer listed among the states - re-check homeStateCountsViaCounty"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules page is still headed 2026, word for word the one banked in July. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "wiqp_page_2027.txt"), encoding="utf-8").read())
+assert 'March 14, 2027 - 1800Z to 0100Z March 15 (1:00PM CDT to 8:00PM CDT on Sunday, March 14)' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 wiqp = {
     "schemaVersion": 1,
     "id": "wiqp",
@@ -252,11 +260,11 @@ wiqp = {
     # sponsor states no rounding rule anywhere; the app rounds down, once, on
     # the points x multipliers product, per rules_md §8.
     "scoreMultipliers": {"power": {"QRP": 2, "LOW": 1.5, "HIGH": 1}},
-    # "March 15, 2026 from 1800Z to 0100Z March 16 (1:00PM CDT to 8:00PM CDT)".
+    # "March 14, 2027 - 1800Z to 0100Z March 15 (1:00PM CDT to 8:00PM CDT)".
     # Round instants, anchors agree under CDT. SEVEN HOURS - the shortest TOTAL
     # operating time of any bundled party (KSQP and TQP have shorter single
     # sessions at six hours, but run eighteen hours overall).
-    "schedule": [{"start": "2026-03-15T18:00:00Z", "end": "2026-03-16T01:00:00Z"}],
+    "schedule": [{"start": "2027-03-14T18:00:00Z", "end": "2027-03-15T01:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/wiqp-table.php",
@@ -265,16 +273,17 @@ wiqp = {
     "notes": (
         "verified: partial - rules from the West Allis Radio Amateur Club's own 2026 page, "
         "https://www.warac.org/wqp/wiqp_rules.htm, with the sponsor's official Multiplier List "
-        "and its Cabrillo guide, all read verbatim 2026-07-26. Logs to wiqp-logs@warac.org by 29 "
-        "March. SEVEN HOURS in one window, 1800Z to 0100Z on 15 March 2026 - THE SHORTEST TOTAL "
+        "and its Cabrillo guide, all read verbatim 2026-07-26. The rules page is "
+        "unchanged on 2026-12-30, still headed 2026; the 2027 date and hours are from the "
+        "contest's home page, https://www.warac.org/wqp/wqp.htm. Logs to wiqp-logs@warac.org, "
+        "two weeks after the contest in 2026. "
+        "SEVEN HOURS in one window, 1800Z to 0100Z on 14 March 2027 - THE SHORTEST TOTAL "
         "OPERATING TIME OF ANY BUNDLED STATE QSO PARTY, beating Illinois's eight (the NJQRP "
         "Skeeter Hunt, a four-hour QRP sprint, is shorter still but is no state party); note "
         "that Kansas and Texas each have a SHORTER single session, six hours, but run eighteen "
         "hours overall. "
         "Round instants with local anchors that agree under CDT, so nothing had to be "
-        "reconstructed. (The page carries a stale note, 'First day of Daylight Saving Time!', "
-        "which is wrong for 2026 - US daylight time began 8 March, a week earlier - and appears "
-        "to be leftover copy the sponsor meant to comment out. It changes nothing.) READING THE "
+        "reconstructed; daylight time starts that same morning. READING THE "
         "SPONSOR'S CABRILLO GUIDE CHANGED A FIELD, which is worth recording. The rules say "
         "non-Wisconsin stations send 'State or Province or Country', which reads like a DX "
         "prefix; the sponsor's own worked example logs DL6QK as the literal token 'DX'. Had only "

@@ -1028,7 +1028,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   (`cabrilloOmitsExcludedModes`, the same day).
 - WIQP: rules from the West Allis Radio Amateur Club's 2026 page, with the
   sponsor's official Multiplier List and its Cabrillo guide, read verbatim
-  2026-07-26. **The Cabrillo guide was not optional reading:** the rules say
+  2026-07-26. The 2027 date is from the contest's home page, fetched 2026-12-30
+  ([`wiqp_page_2027.txt`](research/wiqp_page_2027.txt)), when the rules page was
+  unchanged and still headed 2026. **The Cabrillo guide was not optional reading:** the rules say
   non-Wisconsin stations send "State or Province or Country", which reads like a
   DX prefix, while the sponsor's own worked example logs `DL6QK` as the literal
   token `DX` — so reading only the rules page would have shipped the wrong

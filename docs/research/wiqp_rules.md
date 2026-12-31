@@ -334,3 +334,13 @@ Everything else maps cleanly:
 **`outStateWorksHomeStationsOnly` is stated inside the multiplier rule** — *"Only
 Wisconsin stations may be worked"* — making WIQP the thirteenth party to state it
 rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`wiqp_page_2027.txt`](wiqp_page_2027.txt)): "March 14, 2027 - 1800Z
+to 0100Z March 15 (1:00PM CDT to 8:00PM CDT on Sunday, March 14)". Its "First day
+of Daylight Saving Time" note is right this time.
+
+- **Window: 2027-03-14 18:00Z to 2027-03-15 01:00Z.**
+- The rules page is still headed 2026 and its rules are word for word the ones
+  banked in July. Read it again in February for a 2027 edition.

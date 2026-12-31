@@ -413,8 +413,8 @@ final class WisconsinQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(wiqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-03-15T18:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-03-16T01:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-03-14T18:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-03-15T01:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 7 * 3600,
                        "the shortest window of any bundled party")
 
