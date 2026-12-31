@@ -107,7 +107,7 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     private let cabrilloOmitsExcludedModesRaw: Bool?
 
     /// Max counties one station may claim simultaneously (county lines).
-    /// ALQP forbids line sitting (1); TnQP/WA/COQP allow 2; IAQP junctions 4.
+    /// ALQP forbids line sitting (1); TnQP/WA allow 2; IAQP junctions 4.
     var maxSimultaneousCounties: Int { maxSimultaneousCountiesRaw ?? 4 }
     private let maxSimultaneousCountiesRaw: Int?
 

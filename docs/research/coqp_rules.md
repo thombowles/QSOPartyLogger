@@ -173,3 +173,20 @@ the name would produce Montrose and silently mis-credit a multiplier.
    difference. Not worth a schema field.
 8. Not modeled: cross-mode/cross-band/repeater/satellite QSOs not counting, and
    the one-transmitter rule — operator discipline, not scoring inputs.
+
+## Re-verified 2026-12-30: the August 2026 revision, and the 2027 date
+
+[`coqp_rules_2026.txt`](coqp_rules_2026.txt) is "revised as of August 24, 2026", five
+weeks newer than the text above. Compared word for word, one rule the app holds changed:
+
+> "County-line operation. A station may operate from a location on one or more county
+> lines and hand out each of those counties … **Two or more counties may be claimed.** Send
+> the counties as a single compound exchange (for example, ELP/TEL, BEN/KIO/PRO where more
+> counties meet)."
+
+It read "must be logged as two entries and two exchanges", which was modelled as two at
+most. No maximum is stated, so the schema's default of four ships.
+
+The home page ([`coqp_home_2027.txt`](coqp_home_2027.txt)): "Saturday, September 11, 2027".
+
+- **Window: 2027-09-11 14:00Z to 2027-09-12 04:00Z.**

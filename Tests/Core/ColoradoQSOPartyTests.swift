@@ -1,8 +1,8 @@
 import XCTest
 @testable import QSOPartyLogger
 
-/// Colorado QSO Party — Grand Mesa Contesters rules, revised 2026-07-15,
-/// re-verified 2026-07-24. See docs/research/coqp_rules.md.
+/// Colorado QSO Party — Grand Mesa Contesters rules, revised 2026-08-24,
+/// read 2026-12-30. See docs/research/coqp_rules.md.
 final class ColoradoQSOPartyTests: XCTestCase {
 
     var coqp: PartyDefinition!
@@ -90,8 +90,8 @@ final class ColoradoQSOPartyTests: XCTestCase {
         XCTAssertTrue(coqp.exchangeIncludesRST)
         XCTAssertTrue(coqp.outStateWorksHomeStationsOnly,
                       "QSOs must include at least one Colorado station")
-        XCTAssertEqual(coqp.maxSimultaneousCounties, 2,
-                       "county lines are logged as two entries")
+        XCTAssertEqual(coqp.maxSimultaneousCounties, 4,
+                       "'Two or more counties may be claimed', with no maximum")
         XCTAssertNil(coqp.scoreMultipliers, "no power or category multiplier")
         XCTAssertFalse(coqp.isPartiallyVerified, "dated 2026 revision, fully verified")
         // "80, 40, 20, 15, 10, 6, and 2 meters" — notably no 160 m.
@@ -295,8 +295,8 @@ final class ColoradoQSOPartyTests: XCTestCase {
             ["SUM", "PAR"]
         )
         XCTAssertEqual(
-            ExchangeParser.parse("SUM/PAR/DEN", party: coqp, role: .inState),
-            .failure(.tooManyCounties(3))
+            try ExchangeParser.parse("BEN/KIO/PRO", party: coqp, role: .inState).get().locations,
+            ["BEN", "KIO", "PRO"], "the sponsor's own example of a junction"
         )
         guard case .failure = ExchangeParser.parse("CO", party: coqp, role: .inState) else {
             return XCTFail("CO token must be rejected — Colorado stations send a county")
@@ -309,9 +309,9 @@ final class ColoradoQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(coqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-09-12T14:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-09-11T14:00:00Z"),
                        "second Saturday in September, new from 2026")
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-09-13T04:00:00Z"),
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-09-12T04:00:00Z"),
                        "'through 03:59 UTC Sunday' closes at 0400Z")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 14 * 3600)
     }

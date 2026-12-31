@@ -4,8 +4,10 @@
 Sources (committed alongside this script, so the run is reproducible):
   coqp_src_counties.txt — https://www.coloradoqsoparty.org/ "Colorado County
                           Abbreviations and Map", fetched 2026-07-23
-  coqp_src_rules.txt    — https://www.coloradoqsoparty.org/rules/, same fetch;
-                          re-verified verbatim against the live site 2026-07-24
+  coqp_rules_2026.txt   — https://www.coloradoqsoparty.org/rules/, "revised as of
+                          August 24, 2026", fetched 2026-12-30
+  coqp_src_rules.txt    — the same page as revised July 15, 2026 (not read here)
+  coqp_home_2027.txt    — https://www.coloradoqsoparty.org/, fetched 2026-12-30
 
 See coqp_rules.md for the full rules research. Note in particular that the
 rules' in-state ceiling of 128 multipliers per mode is what proves
@@ -73,6 +75,27 @@ DX = 1
 ceiling = len(counties) + STATES_INCLUDING_CO + PROVINCES + DX
 assert ceiling == 128, f"rules say 128 in-state mults per mode, computed {ceiling}"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules are still 2026's, revised August 24, 2026, and give the hours. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "coqp_home_2027.txt"), encoding="utf-8").read())
+assert 'Saturday, September 11, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
+rules = re.sub(r"\s+", " ", open(os.path.join(HERE, "coqp_rules_2026.txt"), encoding="utf-8").read())
+for quote in [
+    "revised as of August 24, 2026",
+    "14:00 UTC Saturday through 03:59 UTC Sunday",
+    "80, 40, 20, 15, 10, 6, and 2 meters",
+    "Digital modes are not permitted",
+    "Two points are awarded for each valid QSO",
+    "Maximum multipliers per mode: 128",
+    "Maximum multipliers per mode: 64",
+    "with at least 15 QSOs per county required to earn the bonus",
+    "Two or more counties may be claimed. Send the counties as a single compound exchange (for "
+    "example, ELP/TEL, BEN/KIO/PRO where more counties meet).",
+]:
+    assert quote in rules, f"rules no longer contain: {quote!r}"
+
 coqp = {
     "schemaVersion": 1,
     "id": "coqp",
@@ -117,21 +140,20 @@ coqp = {
     "allowedModes": ["phone", "cw"],
     # "The District of Columbia counts as Maryland."
     "stateAliases": {"DC": "MD"},
-    # "QSOs on county lines must be logged as two entries."
-    "maxSimultaneousCounties": 2,
+    # "Two or more counties may be claimed ... BEN/KIO/PRO where more counties
+    # meet": no maximum, so the schema's default ships.
     # "QSOs must include at least one Colorado station."
     "outStateWorksHomeStationsOnly": True,
     # Second Saturday in September from 2026 onward; "14:00 UTC Saturday through
-    # 03:59 UTC Sunday", i.e. the window closes at 0400Z. 2026-09-12 is a Saturday.
-    "schedule": [{"start": "2026-09-12T14:00:00Z", "end": "2026-09-13T04:00:00Z"}],
+    # 03:59 UTC Sunday", i.e. the window closes at 0400Z.
+    "schedule": [{"start": "2027-09-11T14:00:00Z", "end": "2027-09-12T04:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "Verified against the sponsor's official 2026 rules "
-        "(coloradoqsoparty.org/rules/, captured 2026-07-23 and re-fetched verbatim "
-        "2026-07-24). The page is titled 'Colorado QSO Party 2026 Rules' and carries its "
-        "own revision note — 'revised as of July 15, 2026: Rule 7 (Entry Categories); Rule "
-        "12 (scoring mixed entries), and Rule 15 (Awards)' — so it is an explicitly dated "
-        "current-year revision. Host changed for 2026 to the Grand Mesa Contesters of "
+        "(coloradoqsoparty.org/rules/, read verbatim 2026-12-30). The page is titled 'Colorado QSO Party "
+        "2026 Rules' and carries its own revision note, 'revised as of August 24, 2026', and is "
+        "still the current one; the 2027 date is the home page's, 'Saturday, September 11, 2027'. "
+        "Host changed for 2026 to the Grand Mesa Contesters of "
         "Colorado, and 2026 is the FIRST year on the new second-Saturday-in-September date, "
         "so older calendars and logger presets may disagree. Counties generated from the "
         "sponsor's official abbreviation page — never hand-typed; Colorado's codes collide "
@@ -142,7 +164,9 @@ coqp = {
         "(64 counties + 50 states + 13 provinces + 1 DX) is asserted by the generator and "
         "is what establishes that Colorado itself counts as a state multiplier, earned via "
         "a Colorado county. DC counts as Maryland; AK/HI count only as states; neither USA "
-        "nor Canada counts as DX. No 160 m. County lines are logged as two rows. Mobile and "
+        "nor Canada counts as DX. No 160 m. COUNTY LINES TAKE TWO OR MORE COUNTIES since the August revision: 'Send the counties as a single "
+        "compound exchange (for example, ELP/TEL, BEN/KIO/PRO where more counties meet)', and each "
+        "county is logged as its own row. Mobile and "
         "portable Colorado stations earn 500 bonus points per county with at least 15 QSOs "
         "(note: 15, where TnQP requires 10). No power or category multiplier. Cabrillo "
         "CONTEST value COQP per WA7BNM; the sponsor requires Cabrillo but prints no header "

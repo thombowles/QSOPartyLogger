@@ -473,12 +473,12 @@ Entries are in contest-date order.
   is why the schema makes each party state that scope rather than inherit it.
   Work somebody in the county on any band and the multiplier is forfeit; the
   bonus still pays.
-- **Colorado QSO Party** (Sep 12, 2026) — verified against rules the sponsor
-  itself dates "revised as of July 15, 2026". 64 counties with famously
+- **Colorado QSO Party** (Sep 11, 2027) — verified against rules the sponsor
+  itself dates "revised as of August 24, 2026". 64 counties with famously
   collision-prone codes (`MON` is Monte**zuma**, not Montrose), flat 2 points,
-  mults **per mode**, no 160 m, two-county lines, 500-point bonus per county
-  activated with 15+ QSOs. **New date for 2026** — the second Saturday in
-  September, so older calendars may disagree.
+  mults **per mode**, no 160 m, county lines and junctions, 500-point bonus per county
+  activated with 15+ QSOs. The date is the second
+  Saturday in September since 2026, so older calendars may disagree.
 - **New Jersey QSO Party** (Sep 12, 2026) — 21 counties (`CMDN` Camden, `WRRN`
   Warren — not truncations), mults counted **once**, phone 1 / CW 2 / digital 2,
   power as a **final-score multiplier** (High 1× / Low 2× / QRP 4×). All 13
