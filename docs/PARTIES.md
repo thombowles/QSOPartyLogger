@@ -56,21 +56,16 @@ Entries are in contest-date order.
   first fraction in the catalogue and **is applied in full**, rounded down once
   on the points × multipliers product. `verified: partial`, with three
   limitations recorded.
-- **Minnesota QSO Party** (Feb 7, 2026) — ten hours, one Saturday. 87 counties,
+- **Minnesota QSO Party** (Feb 6, 2027) — ten hours, one Saturday. 87 counties,
   and the sponsor prints them **twice** — alphabetically by county and again by
   designator — so [`gen_mnqp.py`](research/gen_mnqp.py) requires its two
-  orderings to agree. Flat **2 points for every QSO**, phone and CW alike;
-  multipliers count **once overall**, the only bundled party with that scope on
-  both sides; all DX is worth exactly **one** multiplier. The sponsor states its
-  own in-state maximum of **151**, and the app reproduces it exactly. DC counts
-  as itself here, not as MD. County-line operation is **forbidden**. The
-  exchange is a **first name** plus a location with no signal report — the
-  party that banked the name-exchange gap, closed 2026-07-27 when the NAQP
-  pair forced the capability in: the name is now logged, required before a
-  contact logs, and exported in the ex1 column the sponsor's robot expects.
-  `verified: partial` only for provenance: **built from the archived 2026
-  edition** (`rev 31`), since the sponsor now publishes only the 2027 rules,
-  which change four scoring rules.
+  orderings to agree. Built from the 2027 rules, which changed the score in four
+  places: **CW is 3 points** and phone 2 (both were 2), multipliers count **once
+  per mode** (were once overall), Minnesota stations no longer count counties but
+  do count Minnesota, and rovers may sit on **two counties** at once. The sponsor
+  states its own maximums, **130** inside and **174** outside, and the app
+  reproduces both. All DX is worth one multiplier a mode; DC counts as itself, not
+  as MD. The exchange is a **first name** plus a location with no signal report.
 - **British Columbia QSO Party** (Feb 7–8, 2026) — **the first non-US party**.
   BC has no counties, so the county field carries its **43 federal electoral
   districts**, a list redrawn for the October 2025 election and new for 2026 —

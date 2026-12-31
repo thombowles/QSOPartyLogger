@@ -2,14 +2,8 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// Minnesota QSO Party — Minnesota Wireless Association. Built from the
-/// sponsor's 2026 rules, `MNQP_Contest_Rules rev 31.pdf`, footer
-/// "Rev 31 – December 31, 2025", read verbatim 2026-07-26.
-/// See docs/research/mnqp_rules.md.
-///
-/// The first party in this repo whose published rules had already moved past the
-/// year being built: w0aa.org now serves only the 2027 edition, which changes
-/// four scoring rules. `testTheShippedRulesAreThe2026OnesNotThe2027Ones` is what
-/// stops a later session applying them by accident.
+/// sponsor's 2027 rules, `MNQP_2027_Contest_Rules_A.pdf`, footer "June 8,
+/// 2026" (the 2026 edition until 2026-12-30). See docs/research/mnqp_rules.md.
 final class MinnesotaQSOPartyTests: XCTestCase {
 
     var mnqp: PartyDefinition!
@@ -100,7 +94,8 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         XCTAssertFalse(mnqp.exchangeIncludesSerial)
         XCTAssertNil(mnqp.scoreMultipliers, "'final score is QSO points total times multiplier total'")
         XCTAssertEqual(mnqp.bonuses, [], "no bonus station, no bonus points — awards only")
-        XCTAssertTrue(mnqp.isPartiallyVerified)
+        XCTAssertFalse(mnqp.isPartiallyVerified, "every rule is in the live 2027 document")
+        XCTAssertTrue(mnqp.caveats.isEmpty)
     }
 
     /// "HF: 160m - 10m (excluding WARC bands)" — and unlike VTQP, no VHF or UHF
@@ -116,18 +111,17 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         }
     }
 
-    // MARK: Points — flat, and the sponsor says so
+    // MARK: Points — CW rose to 3 in 2027
 
-    /// "Score 2 QSO points for all QSO's, i.e. Phone and CW QSO's equal 2 QSO
-    /// points each."
-    func testEveryQSOIsWorthTwoPoints() {
+    /// "Phone QSO's equal 2 points each. CW QSO's equal 3 QSO points each."
+    func testPhoneIsTwoPointsAndCWThree() {
         XCTAssertEqual(mnqp.points.points(for: .phone), 2)
-        XCTAssertEqual(mnqp.points.points(for: .cw), 2)
+        XCTAssertEqual(mnqp.points.points(for: .cw), 3)
         let s = ScoreEngine.score(log: outLog([
             qso(band: .m40, mode: .cw, their: "HEN"),
             qso(band: .m40, mode: .phone, their: "HEN"),
         ]), party: mnqp)
-        XCTAssertEqual(s.qsoPoints, 4, "phone and CW alike")
+        XCTAssertEqual(s.qsoPoints, 5)
     }
 
     /// "Phone (SSB, DSB, FM, AM all count as Phone) / CW - only". A digital row
@@ -140,66 +134,62 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         ]), party: mnqp)
         XCTAssertEqual(s.invalidModeCount, 1)
         XCTAssertEqual(s.validQSOs, 1)
-        XCTAssertEqual(s.qsoPoints, 2, "the digital row earns nothing")
+        XCTAssertEqual(s.qsoPoints, 3, "the digital row earns nothing")
         XCTAssertEqual(s.multiplierCount, 1, "and yields no multiplier")
     }
 
-    // MARK: Multipliers — ONCE OVERALL, the only bundled party with that on both sides
+    // MARK: Multipliers — once per mode since 2027
 
-    /// "Multipliers count once overall - not once per band or mode." The Article
-    /// 18 pair: a second band must add nothing (it would under `perBand`) and a
-    /// second *mode* must add nothing either (it would under `perMode`).
-    func testMultipliersCountOnceOverall() {
-        XCTAssertEqual(mnqp.multipliers.inState.countScope, .once)
-        XCTAssertEqual(mnqp.multipliers.outState.countScope, .once)
+    /// "Multipliers count by mode - once for CW and once for SSB." The Article 18
+    /// pair: a second band adds nothing (it would under `perBand`) and a second
+    /// mode adds one (it would not under `once`, the 2026 rule).
+    func testMultipliersCountOncePerMode() {
+        XCTAssertEqual(mnqp.multipliers.inState.countScope, .perMode)
+        XCTAssertEqual(mnqp.multipliers.outState.countScope, .perMode)
 
-        let s = ScoreEngine.score(log: outLog([
-            qso(call: "W0A", band: .m40, mode: .cw, their: "HEN"),
-            qso(call: "W0A", band: .m20, mode: .cw, their: "HEN"),
-            qso(call: "W0A", band: .m40, mode: .phone, their: "HEN"),
-        ]), party: mnqp)
-        XCTAssertEqual(s.validQSOs, 3, "workable once per band and mode")
-        XCTAssertEqual(s.qsoPoints, 6)
-        XCTAssertEqual(s.multiplierCount, 1,
-                       "neither another band nor another mode adds a multiplier")
+        let cw = [qso(call: "W0A", band: .m40, mode: .cw, their: "HEN"),
+                  qso(call: "W0A", band: .m20, mode: .cw, their: "HEN")]
+        XCTAssertEqual(ScoreEngine.score(log: outLog(cw), party: mnqp).multiplierCount, 1, "another band adds none")
+        let both = cw + [qso(call: "W0A", band: .m40, mode: .phone, their: "HEN")]
+        XCTAssertEqual(ScoreEngine.score(log: outLog(both), party: mnqp).multiplierCount, 2, "another mode adds one")
     }
 
-    func testOutOfStateCeilingIs87Counties() {
+    /// "MN counties: 87 per mode; 174 maximum."
+    func testOutOfStateMaximumIsTheSponsorsStated174() {
         XCTAssertEqual(Set(mnqp.multipliers.outState.classes), [.county])
-        let rows = mnqp.counties.enumerated().map { i, c in qso(call: "W0\(i)", their: c.abbr) }
-        let s = ScoreEngine.score(log: outLog(rows), party: mnqp)
-        XCTAssertEqual(s.multiplierCount, 87, "'MN counties: 87 maximum'")
+        let rows = [ModeClass.cw, .phone].flatMap { mode in
+            mnqp.counties.enumerated().map { i, c in qso(call: "W0\(i)", mode: mode, their: c.abbr) }
+        }
+        XCTAssertEqual(ScoreEngine.score(log: outLog(rows), party: mnqp).multiplierCount, 174)
     }
 
-    /// The sponsor states its own in-state maximum, which makes it the cheapest
-    /// possible verification of the whole multiplier model:
-    /// "87 Minnesota counties, 49 states (does not include Minnesota), 1 District
-    /// of Columbia, 10 Canadian provinces, 3 Canadian Territories, and 1 DX;
-    /// **151 maximum**."
-    func testInStateMaximumIsExactlyTheSponsorsStated151() {
-        XCTAssertEqual(Set(mnqp.multipliers.inState.classes), [.county, .state, .province, .dx])
+    /// The sponsor states its own in-state maximum, the cheapest possible check
+    /// of the whole multiplier model: "50 states (includes Minnesota), 1 District
+    /// of Columbia, 10 Canadian provinces, 3 Canadian Territories, and 1 DX; 65
+    /// per mode; 130 maximum."
+    func testInStateMaximumIsExactlyTheSponsorsStated130() {
+        XCTAssertEqual(Set(mnqp.multipliers.inState.classes), [.state, .province, .dx])
 
         var rows: [QSO] = []
-        for (i, c) in mnqp.counties.enumerated() {
-            rows.append(qso(call: "W0C\(i)", my: "HEN", their: c.abbr))
+        for mode in [ModeClass.cw, .phone] {
+            for (i, c) in mnqp.counties.enumerated() {
+                rows.append(qso(call: "W0C\(i)", mode: mode, my: "HEN", their: c.abbr))
+            }
+            for (i, t) in MultClass.acceptedStateTokens.subtracting(["MN"]).sorted().enumerated() {
+                rows.append(qso(call: "K\(i)ST", mode: mode, my: "HEN", their: t))
+            }
+            for (i, p) in MultClass.canadianProvinces.sorted().enumerated() {
+                rows.append(qso(call: "VE\(i)P", mode: mode, my: "HEN", their: p))
+            }
+            rows.append(qso(call: "DL1XX", mode: mode, my: "HEN", their: "DX"))
         }
-        // 49 states + DC: every accepted state token except Minnesota's own.
-        let stateTokens = MultClass.acceptedStateTokens.subtracting(["MN"]).sorted()
-        XCTAssertEqual(stateTokens.count, 50, "49 states + District of Columbia")
-        for (i, t) in stateTokens.enumerated() {
-            rows.append(qso(call: "K\(i)ST", my: "HEN", their: t))
-        }
-        for (i, p) in MultClass.canadianProvinces.sorted().enumerated() {
-            rows.append(qso(call: "VE\(i)P", my: "HEN", their: p))
-        }
-        rows.append(qso(call: "DL1XX", my: "HEN", their: "DX"))
-
         let s = ScoreEngine.score(log: inLog(rows), party: mnqp)
-        XCTAssertEqual(s.workedValues(.county).count, 87)
-        XCTAssertEqual(s.workedValues(.state).count, 50, "49 states plus DC")
+        XCTAssertEqual(s.workedValues(.county), [], "'In state county multipliers no longer count for MN stations'")
+        XCTAssertEqual(s.workedValues(.state).count, 51, "50 states plus DC")
         XCTAssertEqual(s.workedValues(.province).count, 13)
         XCTAssertEqual(s.workedValues(.dx).count, 1)
-        XCTAssertEqual(s.multiplierCount, 151, "the sponsor's own stated maximum")
+        XCTAssertEqual(s.multiplierCount, 130, "the sponsor's own stated maximum")
+        XCTAssertEqual(s.validQSOs, 2 * (87 + 50 + 13 + 1), "'while QSO's still count'")
     }
 
     /// "Minnesota stations may work DXCC countries for points and receive **1
@@ -209,18 +199,21 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         let rows = (0..<6).map { qso(call: "DL\($0)AA", my: "HEN", their: "DX") }
         let s = ScoreEngine.score(log: inLog(rows), party: mnqp)
         XCTAssertEqual(s.validQSOs, 6, "all six count for points")
-        XCTAssertEqual(s.qsoPoints, 12)
+        XCTAssertEqual(s.qsoPoints, 18)
         XCTAssertEqual(s.workedValues(.dx), ["DX"])
         XCTAssertEqual(s.multiplierCount, 1)
         XCTAssertNil(mnqp.multipliers.inState.dxMultCap, "structural, not a numeric cap")
     }
 
-    /// "49 states (**does not include Minnesota**)" — stated outright, and in the
-    /// negative, which is rare. The 2027 edition reverses exactly this.
-    func testMinnesotaIsNotAStateMultiplier() {
-        XCTAssertFalse(mnqp.multipliers.inState.homeStateCountsViaCounty)
-        let s = ScoreEngine.score(log: inLog([qso(my: "HEN", their: "RAM")]), party: mnqp)
-        XCTAssertEqual(s.workedValues(.state), [])
+    /// "50 states (includes Minnesota)". MN stations send a county, so any of
+    /// them earns it, once per mode; the token MN itself is never received.
+    func testMinnesotaIsAStateMultiplierEarnedThroughACounty() {
+        XCTAssertTrue(mnqp.multipliers.inState.homeStateCountsViaCounty)
+        let s = ScoreEngine.score(log: inLog([
+            qso(call: "W0A", my: "HEN", their: "RAM"), qso(call: "W0B", my: "HEN", their: "AIT"),
+        ]), party: mnqp)
+        XCTAssertEqual(s.workedValues(.state), ["MN"])
+        XCTAssertEqual(s.multiplierCount, 1)
         XCTAssertFalse(mnqp.validOutStateTokens.contains("MN"))
     }
 
@@ -248,19 +241,17 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         XCTAssertFalse(mnqp.validOutStateTokens.contains("NF"))
     }
 
-    // MARK: County lines are FORBIDDEN
+    // MARK: County lines — rovers, two counties
 
-    /// "No station may claim simultaneous operation in more than one county,
-    /// state, or province." Only the second party after ALQP to forbid it.
-    func testCountyLineOperationIsRejected() throws {
-        XCTAssertEqual(mnqp.maxSimultaneousCounties, 1)
+    /// "Rovers may operate simultaneously from up to 2 counties." Mobiles may not,
+    /// which the app does not check.
+    func testARoverMaySitOnTwoCountiesAndNoMore() throws {
+        XCTAssertEqual(mnqp.maxSimultaneousCounties, 2)
         XCTAssertEqual(
-            try ExchangeParser.parse("AIT", party: mnqp, role: .inState).get().locations, ["AIT"]
+            try ExchangeParser.parse("AIT/ANO", party: mnqp, role: .inState).get().locations, ["AIT", "ANO"]
         )
         XCTAssertEqual(
-            ExchangeParser.parse("AIT/ANO", party: mnqp, role: .inState),
-            .failure(.tooManyCounties(2)),
-            "the sponsor forbids simultaneous operation in two counties"
+            ExchangeParser.parse("AIT/ANO/BEC", party: mnqp, role: .inState), .failure(.tooManyCounties(3))
         )
     }
 
@@ -326,10 +317,7 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         XCTAssertFalse(mnqp.exchangeIncludesRST, "a name and a location, nothing else")
 
         let notes = try XCTUnwrap(mnqp.notes)
-        XCTAssertFalse(notes.contains("KNOWN LIMITATION"),
-                       "the export blocker is closed; only the archive question remains")
-        XCTAssertTrue(notes.contains("NAME EXCHANGES LANDED 2026-07-27"),
-                      "Article 20: the caveat's disappearance must read as a fix")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"))
         XCTAssertFalse(mnqp.caveats.contains { $0.kind == .exportBlocking })
 
         let named = QSO(
@@ -364,52 +352,17 @@ final class MinnesotaQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(mnqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-02-07T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-02-08T00:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-02-06T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-02-07T00:00:00Z"),
                        "'through 2359 UTC' includes that minute; the main page says 2400Z")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 10 * 3600)
 
-        // "always the first Saturday in February": 7 February 2026.
+        // "always the first Saturday in February": 6 February 2027.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 7)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 6)
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 2)
-        XCTAssertEqual(utc.component(.year, from: windows[0].start), 2026)
-    }
-
-    // MARK: Article 20 — the shipped rules are 2026's, not the live 2027 ones
-
-    /// w0aa.org now serves only `MNQP_2027_Contest_Rules_A.pdf`, which flags four
-    /// of its own changes as "NEW 2027". Every assertion here is a value the 2027
-    /// edition changes, so applying that document by accident turns this test
-    /// red instead of silently rescoring the party. The full diff is in
-    /// docs/research/mnqp_rules.md §14.
-    func testTheShippedRulesAreThe2026OnesNotThe2027Ones() throws {
-        XCTAssertEqual(mnqp.points.points(for: .cw), 2, "2027 raises CW to 3")
-        XCTAssertEqual(mnqp.multipliers.inState.countScope, .once, "2027 moves to perMode")
-        XCTAssertEqual(mnqp.multipliers.outState.countScope, .once, "2027 moves to perMode")
-        XCTAssertTrue(mnqp.multipliers.inState.classes.contains(.county),
-                      "2027 stops counting MN counties for MN stations")
-        XCTAssertFalse(mnqp.multipliers.inState.homeStateCountsViaCounty,
-                       "2027 starts including Minnesota among the states")
-        XCTAssertEqual(mnqp.maxSimultaneousCounties, 1, "2027 lets rovers claim 2")
-
-        let notes = try XCTUnwrap(mnqp.notes)
-        XCTAssertTrue(notes.contains("Rev 31"), "the edition must be named in the notes")
-        XCTAssertTrue(notes.contains("NO LONGER PUBLISHES THE 2026 RULES"))
-    }
-
-    /// One open question remains — the archive provenance — and it is the
-    /// whole reason the party is still `verified: partial`. The name gap that
-    /// used to be question (1) closed 2026-07-27 and is recorded as prose,
-    /// not as a marked item, so it cannot re-raise the alert it resolves.
-    func testNotesRecordTheOneRemainingOpenQuestion() throws {
-        let notes = try XCTUnwrap(mnqp.notes)
-        XCTAssertTrue(notes.contains("verified: partial"))
-        let questions = try XCTUnwrap(mnqp.openQuestions)
-        XCTAssertTrue(questions.contains("web archive"))
-        XCTAssertTrue(questions.contains("mnqp-committee@w0aa.org"))
-        XCTAssertEqual(mnqp.operatorAlerts.count, 1, "\(mnqp.operatorAlerts)")
+        XCTAssertEqual(utc.component(.year, from: windows[0].start), 2027)
     }
 }

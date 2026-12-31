@@ -1,6 +1,6 @@
 # Source: https://www.w0aa.org/wp-content/docs/mnqp/MNQP_2027_Contest_Rules_A.pdf
-# THE 2027 EDITION - kept ONLY for the Article 20 diff. NOT the authority for the
-# 2026 party. Footer on every page: 'June 8, 2026'. The server requires a Referer of
+# THE 2027 EDITION, the authority since 2026-12-30 (live file identical that day).
+# Footer on every page: 'June 8, 2026'. The server requires a Referer of
 # https://www.w0aa.org/mnqp-rules/ or it returns 404.
 # Fetched: 2026-07-26
 

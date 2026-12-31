@@ -122,9 +122,7 @@ KINDS = {
     # The exportBlocking entry closed 2026-07-27: name exchanges landed
     # (forced in by the NAQP pair) and MNQP's flag is on, so the name is
     # logged and exported. The notes record the closure per Article 20.
-    "mnqp": [
-        (0, "provenance", "The 2026 rules were recovered from a web archive and cannot be re-fetched from the sponsor."),
-    ],
+    "mnqp": [],
     # The three NAQPs' caveats are also written by gen_naqp.py, which builds
     # notes and caveats from the same constants — these entries must match it
     # exactly, so running either generator leaves the files identical.

@@ -405,3 +405,20 @@ Everything else maps cleanly:
 **`outStateWorksHomeStationsOnly` is stated outright** in the first line of the
 QSO Rules — *"MN stations work everyone; all other W/VE & DX work MN
 stations"* — making MNQP the ninth party to state rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 edition ships
+
+The 2027 column of the §14 table is now what the party is built from. The live
+PDF is identical to [`mnqp_rules_2027.txt`](mnqp_rules_2027.txt), and the main
+page ([`mnqp_page_2027.txt`](mnqp_page_2027.txt)) prints "Saturday, February 6th,
+2027" and "1400 UTC (8:00 AM CST) to 2400 UTC (6:00 PM CST)".
+
+- **Window: 2027-02-06 14:00Z to 2027-02-07 00:00Z.**
+- Points phone 2, CW 3. Multipliers per mode. In-state classes are state,
+  province and DX, with Minnesota earned through any of its counties:
+  51 + 13 + 1 = the sponsor's 65 per mode, 130 maximum. Out-of-state 87 per
+  mode, 174 maximum.
+- `maxSimultaneousCounties: 2`, for rovers. A mobile may not sit on a line, and
+  the app does not tell the two apart.
+- The open question about the archived 2026 rules is closed, so the party is
+  fully verified.
