@@ -64,9 +64,9 @@ extension ScoreEngine {
         let entryBand = log.station.categoryBand
         let contestRows = inAllowedMode.filter { row in
             if let parks, !touches(row, parks: parks) || !contest.bands.contains(row.band) { return false }
-            guard contest.bandCredit.credits(row.band, bands: contest.bands, entryBand: entryBand) else { return false }
+            guard contest.bandCredit.credits(row.band, rawMode: row.rawMode, bands: contest.bands, entryBand: entryBand) else { return false }
             guard let worked = workedSideID(of: row, contest: contest), workable.contains(worked),
-                  contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
+                  contest.missingRequiredReceived(in: row.rcvd, workedSide: worked, rawMode: row.rawMode).isEmpty
             else { return false }
             workedSides[row.id] = worked
             return true
@@ -93,6 +93,12 @@ extension ScoreEngine {
     /// The first side whose `workedPredicate` accepts the row's received
     /// exchange and callsign; nil when none does (a callsign no side claims).
     static func workedSideID(of row: QSO, contest: ContestDefinition) -> String? {
+        // A grid square and no place: the sponsor's own list of squares says
+        // which side sent it.
+        if let grids = contest.gridExchange, let rcvd = grids.reading(row.rcvd, rawMode: row.rawMode),
+           let square = rcvd[ExchangeElementID.grid], (rcvd[ExchangeElementID.location] ?? "").isEmpty {
+            return grids.isHome(square) ? contest.sides.first?.id : contest.sides.last?.id
+        }
         let needsGeo = contest.sides.contains {
             $0.workedPredicate.kind == .dxccIn || $0.workedPredicate.kind == .continentIn
         }
@@ -108,6 +114,23 @@ extension ScoreEngine {
     // MARK: Score
 
     static func score(log: ContestLog, contest: ContestDefinition) -> ScoreBreakdown {
+        var result = fold(log: log, contest: contest)
+        guard contest.scoresEachLocation.contains(log.station.categoryStation),
+              contest.resolvedSideID(log.sideID) == contest.sides.first?.id else { return result }
+        // Each place is a log of its own, multipliers and all; what the whole
+        // log earned stays in `result` for the lists and the counts.
+        for (place, rows) in Dictionary(grouping: log.qsos, by: { $0.myLoc.uppercased() }) {
+            var part = log
+            part.qsos = rows
+            let score = fold(log: part, contest: contest)
+            result.productByLocation[place] = score.product
+            result.keysByLocation[place] = score.multiplierKeys
+            result.newMultRowIDs.formUnion(score.newMultRowIDs)
+        }
+        return result
+    }
+
+    private static func fold(log: ContestLog, contest: ContestDefinition) -> ScoreBreakdown {
         var result = ScoreBreakdown()
         let c = classify(log: log, contest: contest)
         result.invalidRowIDs = c.invalidRowIDs
@@ -123,6 +146,7 @@ extension ScoreEngine {
         result.multiplierCap = sideRules.maxScoredMultipliers
         result.multiplierFloor = sideRules.multiplierFloor
         let classes = contest.multipliers.filter { $0.counting[side] != nil }
+        for cls in classes { result.classShares[cls.id] = cls.shares?[side] }
 
         // Multipliers the contest hands over without them being worked (PAQP's
         // EPA and WPA). Scoped once, since the sponsor adds them to the tally
@@ -161,7 +185,7 @@ extension ScoreEngine {
             result.qsoPoints += points
             result.pointsByRowID[row.id] = points
 
-            for (cls, value) in multiplierValues(rcvd: row.rcvd, call: row.call, side: side, classes: classes,
+            for (cls, value) in multiplierValues(rcvd: row.rcvd, call: row.call, rawMode: row.rawMode, side: side, classes: classes,
                                                  contest: contest, resolved: resolved) {
                 guard let scope = cls.counting[side] else { continue }
                 // A per-side cap on distinct values (WA in-state: 10 DX): a
@@ -266,9 +290,10 @@ extension ScoreEngine {
     /// Every (class, value) a row contributes for an entrant on `side`: for
     /// each class the side counts, the first resolver — in order, among those
     /// that apply to the side and callsign — that yields a value.
-    static func multiplierValues(rcvd: [String: String], call: String, side: String, classes: [MultiplierClass],
+    static func multiplierValues(rcvd: [String: String], call: String, rawMode: String = "", side: String, classes: [MultiplierClass],
                                  contest: ContestDefinition,
                                  resolved: [String: ExchangeValidator.ResolvedSets]) -> [(MultiplierClass, String)] {
+        let rcvd = contest.gridExchange?.reading(rcvd, rawMode: rawMode) ?? rcvd
         // The override is decided over every class — gated by each resolver's
         // own `sides` — not only the classes this side counts: today's
         // `dxCountsEntities` gate is independent of the class list, so a side
@@ -276,7 +301,7 @@ extension ScoreEngine {
         // PA0AAA to the Netherlands rather than crediting Pennsylvania.
         let owners = tokenOwners(rcvd: rcvd, call: call, side: side, classes: contest.multipliers, resolved: resolved)
         var out: [(MultiplierClass, String)] = []
-        for cls in classes {
+        for cls in classes where cls.counts(rawMode: rawMode) {
             for r in cls.resolvers where r.applies(side: side, call: call) {
                 if let value = resolve(r, rcvd: rcvd, call: call, owners: owners, contest: contest) {
                     out.append((cls, value))
@@ -654,12 +679,12 @@ extension ScoreEngine {
                                    rawMode: String = "", log: ContestLog, contest: ContestDefinition) -> Bool {
         wouldAddMultiplier(received: received, call: call, band: band, modeClass: modeClass, rawMode: rawMode,
                            log: log, contest: contest,
-                           current: score(log: log, contest: contest).multiplierKeys)
+                           current: score(log: log, contest: contest).heldKeys(from: log.sentExchange[ExchangeElementID.location] ?? []))
     }
 
     /// The same question against a key set the caller already holds — the
     /// per-keystroke path (`LiveScore`). `current` must be this log's own
-    /// `score(...).multiplierKeys`, which is exactly what the overload above
+    /// `score(...).heldKeys(from:)`, which is exactly what the overload above
     /// derives; the whole rule lives here, so the two cannot drift.
     ///
     /// `rawMode` matters only where the contest tells raw modes apart
@@ -684,7 +709,7 @@ extension ScoreEngine {
         let classes = contest.multipliers.filter { $0.counting[side] != nil }
         let resolved = resolvedTokenSets(for: side, contest: contest)
         for rcvd in received {
-            for (cls, value) in multiplierValues(rcvd: QSO.compact(rcvd), call: call, side: side, classes: classes,
+            for (cls, value) in multiplierValues(rcvd: QSO.compact(rcvd), call: call, rawMode: rawMode, side: side, classes: classes,
                                                  contest: contest, resolved: resolved) {
                 if newMultiplierKey(cls, value: value, band: band, mode: mode,
                                     side: side, rules: rules, current: current) != nil { return true }

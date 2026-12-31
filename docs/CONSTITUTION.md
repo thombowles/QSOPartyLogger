@@ -754,6 +754,13 @@ question under Article 3, not an invitation to infer.
 | --- | --- |
 | Points per phone / CW / digital QSO | `points` |
 | "once per band per mode" | `dupeScope: "bandMode"` |
+| "once per band", whatever is received the second time | `dupeScope: "band"` |
+| Phone and "CW/digital" are the two modes, or RTTY is a mode apart from FT8 | `modeGroups: [{"id", "label", "modeClasses" or "rawModes"}]` — dupes and per-mode multipliers both follow it |
+| Points that go by the entrant's side or power, the call worked, or its suffix | `pointRules: [{"when": [{…}], "points": n}]`, read before the tables (`side` / `workedSide` are `inside` and `outside`) |
+| FT8 and FT4 send a grid square in the location's place | `gridExchange: {"rawModes", "homeGrids"}`, with the `grid` class where squares are multipliers and `gridShare: {"per", "roundsUp"}` where several make one; those modes then count for no county, state or country |
+| Listed stations are multipliers by their call | `multiplierStations: […]` with the `club` class |
+| A band is open to some modes only | `bandRawModes: {"30m": ["FT8", "FT4"]}` |
+| "The sum of the scores from each County operated" | `scoresEachCounty: ["MOBILE", "PORTABLE"]` — the station categories it is for |
 | Who counts what, and how often | `multipliers.inState` / `.outState` + `countScope` |
 | "up to 10 DXCC countries" | `dxMultCap` |
 | Home-state county also gives the state | `homeStateCountsViaCounty: true` |
@@ -782,6 +789,8 @@ question under Article 3, not an invitation to infer.
 | **Multiplier** for counties *I* activate | `multipliers.inState.activatedCountyMultiplier` — every field required; no two sponsors agree on any of them |
 | Named counties pay N× QSO points | `countyPointFactor` (scales the points table, so it lands *inside* the multiplication) |
 | "Work five of these ten for 500" | `bonuses: [{"type": "designatedCountySweep", …}]` — a named set, unlike `sweepTiers` |
+| Points for sending the log in, for contacts in certain hours, or a factor for operating from listed squares | `bonuses`: `submission`, `hoursOfDay`, `operatingGrid` |
+| Something no log shows, which the operator claims | `declaredBonuses: [{"id", "label", "points" or "qsoPoints", "perCount"}]` — asked in Contest Setup |
 | "Work all six bonus stations for 200 more" | `bonuses: [{"type": "stationSweep", "calls": […], "points": 200}]`, beside each station's own `workStation` |
 | Tiered county sweep | `sweepTiers` (ascending; highest reached pays, non-stacking) |
 | Power / station-category score multiplier | `scoreMultipliers` |
@@ -790,6 +799,9 @@ question under Article 3, not an invitation to infer.
 | "May operate up to 10 out of the 12 hours" — a cap past which contacts earn nothing | `operatingTime: {"maxMinutes": 600, "minOffMinutes": 30, "appliesTo": {"operator": "SINGLE-OP"}}` |
 | Parks are what the contest counts: "Each unique Texas state park worked is a multiplier", "Each unique Texas State park activated is a multiplier" (contest files only) | `parks: {"set", "workedClass", "activatedClass", "activationMinQSOs", "bonuses"}` — a contact counts only with a listed park at one end and on one of the contest's bands |
 | A power multiplier that is **added** to the others: "total QSO points X (power multiplier + … parks worked …)" (contest files only) | `scoreFactors.powerAddend: {"QRP": 3, "LOW": 2, "HIGH": 1}` — `power` scales the score instead |
+| A single-band entry scores that band alone, or a contact on a band outside the contest's earns nothing (contest files only) | `bandCredit: {"entryBandOnly": true}` / `{"contestBandsOnly": true}` — every row is still exported |
+| One side sends a counting number where the others send a place (contest files only) | `countsUp: true` on that side's `sentBy` entry |
+| A maritime mobile sends its ITU region and is DX whatever its call (contest files only) | `mobiles` on the side's `workedPredicate`, `onlySuffix` on the element and the resolver |
 | "once per band per mode per park" (contest files only) | `dupe: {"scope": "bandMode", "perMyPark": true, "perTheirPark": true}` |
 | "Each mode (FT8, FT4, RTTY, etc.) counts as a separate contact" (contest files only) | `dupe.digitalByMode: true` — phone and CW stay one mode each |
 

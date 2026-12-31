@@ -206,6 +206,9 @@ struct ScoreSidebar: View {
         if !eventLog, !score.categoryFactor.isOne {
             figures.append(Figure(label: "Category ×", value: score.categoryFactor.displayString))
         }
+        for (place, points) in score.productByLocation.sorted(by: { $0.key < $1.key }) {
+            figures.append(Figure(label: "From \(place)", value: "\(points)"))
+        }
         if score.dupeCount > 0 {
             figures.append(
                 Figure(label: "Dupes", value: "\(score.dupeCount)", tint: .orange)
@@ -487,6 +490,24 @@ struct ScoreSidebar: View {
                 rosterSection(roster, party: party)
             }
 
+            // Grids with no list to draw them from: how many, and how many
+            // multipliers they come to where the sponsor divides them.
+            if rule.classes.contains(.grid), !rosters.contains(where: { $0.multClass == .grid }) {
+                let worked = score.workedValues(.grid)
+                if !worked.isEmpty {
+                    let count = score.classCounts[.grid] ?? 0
+                    let made = score.classShares[MultClass.grid.rawValue]?.multipliers(for: count)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Grids (\(count))\(made.map { ", counting as \($0)" } ?? "")")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(worked.sorted().joined(separator: " "))
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+
             // DX has no roster to draw: under prefix style any plausible
             // prefix is a multiplier, so worked tokens are all there is.
             if rule.classes.contains(.dx) {
@@ -655,6 +676,8 @@ struct ScoreSidebar: View {
         // where a member exchange exists.
         case .member: party.memberExchange?.memberPlural ?? "Members"
         case .callsign: "Callsigns"
+        case .grid: "Grids"
+        case .club: "Club stations"
         }
     }
 

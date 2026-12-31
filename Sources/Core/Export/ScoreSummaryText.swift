@@ -122,6 +122,10 @@ enum ScoreSummaryText {
         if score.dupeCount > 0 {
             pairs.append(("Dupes", grouped(score.dupeCount)))
         }
+        // Where the score is the sum of what each county made, what each made.
+        for (place, points) in score.productByLocation.sorted(by: { $0.key < $1.key }) {
+            pairs.append(("From \(place)", grouped(points)))
+        }
         pairs.append(("Score", grouped(score.total)))
         return columns(pairs.map { [$0.0, $0.1] }, leftAlignFirst: true)
     }

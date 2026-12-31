@@ -85,10 +85,20 @@ enum ExchangeParser {
     static func parse(
         _ raw: String,
         party: PartyDefinition,
-        role: Role
+        role: Role,
+        rawMode: String = ""
     ) -> Result<ParsedExchange, ExchangeError> {
         let tokens = tokenize(raw)
         guard !tokens.isEmpty else { return .failure(.empty) }
+
+        // A grid square, in a mode that sends one. An entrant who may work
+        // home stations only is offered the home region's own squares: no
+        // other earns credit.
+        if tokens.count == 1, let grids = party.gridExchange, grids.covers(rawMode),
+           let square = GridExchange.square(tokens[0]),
+           acceptsOutStateTokens(party: party, role: role) || grids.isHome(square) {
+            return .success(ParsedExchange(locations: [square], isInStateCounties: false))
+        }
 
         let countyAbbrs = Set(party.counties.map(\.abbr))
         let outTokens = acceptsOutStateTokens(party: party, role: role)

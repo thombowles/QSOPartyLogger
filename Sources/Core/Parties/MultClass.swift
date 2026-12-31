@@ -28,6 +28,12 @@ enum MultClass: String, Codable, CaseIterable, Sendable {
     /// raw logged callsign — and the class only fires where a party lists
     /// it, so every other party is untouched.
     case callsign
+    /// The grid square worked in a mode that sends one (`GridExchange`),
+    /// divided where the side has a `gridShare`.
+    case grid
+    /// A station that is a multiplier by its callsign, off the party's own
+    /// list (`multiplierStations`).
+    case club
 
     /// 50 US states. DC is additionally accepted as a loggable token (see
     /// `acceptedStateTokens`) and counted with `.state` — sponsors' checkers accept it.

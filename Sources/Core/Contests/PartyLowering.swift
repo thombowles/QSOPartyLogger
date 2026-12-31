@@ -32,6 +32,8 @@ enum PartyLowering {
             pairing: p.outStateWorksHomeStationsOnly && p.hasHomeRegion ? [outsideID: [insideID]] : nil,
             sideRules: sideRules(for: p, sideIDs: sideIDs), bonuses: p.bonuses,
             scoreFactors: scoreFactors(for: p), operatingTime: p.operatingTime,
+            bandCredit: p.bandRawModes.isEmpty ? .all : BandCredit(rawModes: p.bandRawModes),
+            gridExchange: p.gridExchange, scoresEachLocation: p.hasHomeRegion ? p.scoresEachCounty : [],
             cabrillo: CabrilloSpec(contest: p.cabrilloContest, location: p.hasHomeRegion ? .state : .entrantToken,
                                    homeLocation: p.hasHomeRegion ? p.homeState : nil,
                                    // The generic Cabrillo template's ex1 slot: today's exporter always writes
@@ -191,6 +193,8 @@ enum PartyLowering {
 
     private static func multipliers(for p: PartyDefinition, sideIDs: [String]) -> [MultiplierClass] {
         let classes = MultClass.allCases.filter { c in sideIDs.contains { rule(p, $0).classes.contains(c) } }
+        // A place counts in the modes that send one.
+        let gridModes = p.gridExchange?.rawModes
         return classes.map { c in
             var counting: [String: CountScope] = [:]
             for s in sideIDs where rule(p, s).classes.contains(c) { counting[s] = rule(p, s).countScope }
@@ -198,19 +202,20 @@ enum PartyLowering {
             case .county:
                 return MultiplierClass(id: "county", term: p.countyTerm, termPlural: p.countyTermPlural,
                                        resolvers: [Resolver(kind: .receivedToken, element: "location", set: "counties")],
-                                       counting: counting, roster: "counties", layout: .groupedTokens)
+                                       counting: counting, roster: "counties", layout: .groupedTokens, exceptRawModes: gridModes)
             case .state:
                 var resolvers = [Resolver(kind: .receivedToken, element: "location", set: "states")]
                 for s in sideIDs where rule(p, s).homeStateCountsViaCounty {
                     resolvers.append(Resolver(kind: .receivedToken, element: "location", set: "counties", mapTo: "group", sides: [s]))
                 }
-                return MultiplierClass(id: "state", term: "state", resolvers: resolvers, counting: counting, roster: "states")
+                return MultiplierClass(id: "state", term: "state", resolvers: resolvers, counting: counting, roster: "states",
+                                       exceptRawModes: gridModes)
             case .province:
                 return MultiplierClass(id: "province", term: "province", resolvers: [Resolver(kind: .receivedToken, element: "location", set: "provinces")],
-                                       counting: counting, roster: "provinces")
+                                       counting: counting, roster: "provinces", exceptRawModes: gridModes)
             case .section:
                 return MultiplierClass(id: "section", term: "section", resolvers: [Resolver(kind: .receivedToken, element: "location", set: "sections")],
-                                       counting: counting, roster: "sections")
+                                       counting: counting, roster: "sections", exceptRawModes: gridModes)
             case .dx:
                 var resolvers: [Resolver] = []
                 if !p.dxTokenAliases.isEmpty { resolvers.append(Resolver(kind: .receivedToken, element: "location", set: "dxAliases")) }
@@ -233,7 +238,8 @@ enum PartyLowering {
                     if let cap = rule(p, s).dxMultCap { caps[s] = cap }
                 }
                 return MultiplierClass(id: "dx", term: "DX entity", termPlural: "DX entities", resolvers: resolvers,
-                                       counting: counting, caps: caps.isEmpty ? nil : caps, layout: .workedOnly)
+                                       counting: counting, caps: caps.isEmpty ? nil : caps, layout: .workedOnly,
+                                       exceptRawModes: gridModes)
             case .member:
                 return MultiplierClass(id: "member", term: p.memberExchange?.term ?? "member", termPlural: p.memberExchange?.memberPlural,
                                        resolvers: [Resolver(kind: .workedStation, element: "member")],
@@ -242,6 +248,17 @@ enum PartyLowering {
                 // A `workedStation` resolver that names no element: the call is
                 // the value, with no member number to gate it.
                 return MultiplierClass(id: "callsign", term: "callsign", resolvers: [Resolver(kind: .workedStation)],
+                                       counting: counting, layout: .workedOnly)
+            case .grid:
+                var shares: [String: MultiplierShare] = [:]
+                for s in sideIDs where counting[s] != nil { shares[s] = rule(p, s).gridShare }
+                return MultiplierClass(id: "grid", term: "grid square",
+                                       resolvers: [Resolver(kind: .grid, element: ExchangeElementID.grid, precision: 4)],
+                                       counting: counting, layout: .workedOnly, shares: shares.isEmpty ? nil : shares,
+                                       onlyRawModes: gridModes ?? [])
+            case .club:
+                return MultiplierClass(id: "club", term: "club station",
+                                       resolvers: [Resolver(kind: .workedStation, calls: p.multiplierStations)],
                                        counting: counting, layout: .workedOnly)
             }
         }

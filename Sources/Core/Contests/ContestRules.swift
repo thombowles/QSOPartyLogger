@@ -186,23 +186,29 @@ struct BandCredit: Codable, Equatable, Sendable {
     /// "Only contacts from the band of entry are counted towards the final
     /// score").
     let entryBandOnly: Bool
+    /// Band → the raw modes that earn credit on it; a band not named is open
+    /// to every mode the contest runs.
+    let rawModes: [String: [String]]
 
     static let all = BandCredit()
 
-    init(contestBandsOnly: Bool = false, entryBandOnly: Bool = false) {
+    init(contestBandsOnly: Bool = false, entryBandOnly: Bool = false, rawModes: [String: [String]] = [:]) {
         self.contestBandsOnly = contestBandsOnly
         self.entryBandOnly = entryBandOnly
+        self.rawModes = rawModes.mapValues { $0.map { $0.uppercased() } }
     }
 
-    private enum CodingKeys: String, CodingKey { case contestBandsOnly, entryBandOnly }
+    private enum CodingKeys: String, CodingKey { case contestBandsOnly, entryBandOnly, rawModes }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(contestBandsOnly: try c.decodeIfPresent(Bool.self, forKey: .contestBandsOnly) ?? false,
-                  entryBandOnly: try c.decodeIfPresent(Bool.self, forKey: .entryBandOnly) ?? false)
+                  entryBandOnly: try c.decodeIfPresent(Bool.self, forKey: .entryBandOnly) ?? false,
+                  rawModes: try c.decodeIfPresent([String: [String]].self, forKey: .rawModes) ?? [:])
     }
 
-    func credits(_ band: Band, bands: [Band], entryBand: String?) -> Bool {
+    func credits(_ band: Band, rawMode: String, bands: [Band], entryBand: String?) -> Bool {
+        if let open = rawModes[band.rawValue], !open.contains(rawMode.uppercased()) { return false }
         if contestBandsOnly, !bands.contains(band) { return false }
         guard entryBandOnly, let entry = entryBand?.trimmingCharacters(in: .whitespaces).uppercased(),
               !entry.isEmpty, entry != "ALL" else { return true }

@@ -39,7 +39,9 @@ final class LiveScore {
 
     /// The current multiplier keys, for the NEW MULT badge and the band map
     /// (`ScoreEngine.wouldAddMultiplier(current:)`).
-    var multiplierKeys: Set<ScoreEngine.MultKey> { refreshed().breakdown.multiplierKeys }
+    var multiplierKeys: Set<ScoreEngine.MultKey> {
+        refreshed().breakdown.heldKeys(from: document.log.sentExchange[ExchangeElementID.location] ?? [])
+    }
 
     /// Valid-QSO counts per band and mode — the sidebar's matrix, computed
     /// with the same fold cadence as the score.

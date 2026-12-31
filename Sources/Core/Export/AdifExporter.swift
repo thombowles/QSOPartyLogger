@@ -412,7 +412,9 @@ enum AdifExporter {
         // on-air data, written where no contest grid element already wrote
         // one. A row without the key writes nothing new.
         let hasGridElement = contest.exchange.contains(where: { $0.kind == .grid })
-        let receivedGrid = q.rcvd[ExchangeElementID.grid] ?? ""
+        // …or typed in the location's place, in a mode that sends one there.
+        let typedGrid = contest.gridExchange?.covers(q.rawMode) == true ? GridExchange.square(q.theirLoc) : nil
+        let receivedGrid = q.rcvd[ExchangeElementID.grid] ?? typedGrid ?? ""
         if !hasGridElement { r += field("gridsquare", receivedGrid) }
 
         // The callbook stamp — advisory station data recorded at logging
@@ -426,7 +428,7 @@ enum AdifExporter {
             // The typed state outranks the database's — the stamp fills
             // only where neither an exchange location nor the operator
             // wrote one.
-            if q.theirLoc.isEmpty, (q.theirState ?? "").isEmpty, !wroteState, let state = cb.state {
+            if q.theirLoc.isEmpty || typedGrid != nil, (q.theirState ?? "").isEmpty, !wroteState, let state = cb.state {
                 r += field("state", state.uppercased())
             }
             if !hasGridElement, receivedGrid.isEmpty, let grid = cb.grid {

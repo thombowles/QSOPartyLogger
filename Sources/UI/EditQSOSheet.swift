@@ -305,7 +305,7 @@ struct EditQSOSheet: View {
         let theirTrimmed = theirLoc.trimmingCharacters(in: .whitespaces).uppercased()
         if let party, party.exchangeIncludesLocation {
             // A row holds exactly one location per side.
-            let parsed = ExchangeParser.parse(theirTrimmed, party: party, role: role)
+            let parsed = ExchangeParser.parse(theirTrimmed, party: party, role: role, rawMode: rawMode)
             switch parsed {
             case .failure(let error):
                 validationMessage = error.localizedDescription

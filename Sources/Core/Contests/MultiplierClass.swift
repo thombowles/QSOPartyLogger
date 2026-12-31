@@ -28,10 +28,20 @@ struct MultiplierClass: Codable, Equatable, Sendable, Identifiable {
     /// through a county.
     let roster: String?
     let layout: Layout
+    /// Side id → how many worked values make a multiplier; nil, or a side
+    /// absent, counts them one for one.
+    let shares: [String: MultiplierShare]?
+    /// The raw modes the class is counted in; nil = every mode. FT8 and FT4
+    /// for grid squares.
+    let onlyRawModes: [String]?
+    /// The raw modes it is not counted in. VTQP: "An FT8 or FT4 contact
+    /// cannot count for county multiplier credit."
+    let exceptRawModes: [String]?
 
     init(id: String, term: String, termPlural: String? = nil, resolvers: [Resolver],
          counting: [String: CountScope], caps: [String: Int]? = nil, roster: String? = nil,
-         layout: Layout = .tokens) {
+         layout: Layout = .tokens, shares: [String: MultiplierShare]? = nil,
+         onlyRawModes: [String]? = nil, exceptRawModes: [String]? = nil) {
         self.id = id
         self.term = term
         self.termPlural = termPlural ?? term + "s"
@@ -40,9 +50,12 @@ struct MultiplierClass: Codable, Equatable, Sendable, Identifiable {
         self.caps = caps
         self.roster = roster
         self.layout = layout
+        self.shares = shares
+        self.onlyRawModes = onlyRawModes
+        self.exceptRawModes = exceptRawModes
     }
 
-    private enum CodingKeys: String, CodingKey { case id, term, termPlural, resolvers, counting, caps, roster, layout }
+    private enum CodingKeys: String, CodingKey { case id, term, termPlural, resolvers, counting, caps, roster, layout, shares, onlyRawModes, exceptRawModes }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -54,12 +67,19 @@ struct MultiplierClass: Codable, Equatable, Sendable, Identifiable {
             counting: try c.decode([String: CountScope].self, forKey: .counting),
             caps: try c.decodeIfPresent([String: Int].self, forKey: .caps),
             roster: try c.decodeIfPresent(String.self, forKey: .roster),
-            layout: try c.decodeIfPresent(Layout.self, forKey: .layout) ?? .tokens
+            layout: try c.decodeIfPresent(Layout.self, forKey: .layout) ?? .tokens,
+            shares: try c.decodeIfPresent([String: MultiplierShare].self, forKey: .shares),
+            onlyRawModes: try c.decodeIfPresent([String].self, forKey: .onlyRawModes),
+            exceptRawModes: try c.decodeIfPresent([String].self, forKey: .exceptRawModes)
         )
     }
 
     func scope(for side: String) -> CountScope? { counting[side] }
     func cap(for side: String) -> Int? { caps?[side] }
+    func counts(rawMode: String) -> Bool {
+        let mode = rawMode.uppercased()
+        return onlyRawModes?.contains(mode) ?? true && !(exceptRawModes?.contains(mode) ?? false)
+    }
 }
 
 /// How a multiplier value is found for one logged row. Flat and data-driven:
@@ -115,6 +135,8 @@ struct Resolver: Codable, Equatable, Sendable {
     /// The reverse: suffixes the worked call must carry (a maritime mobile's
     /// ITU region, which on any other call is a serial number).
     let onlySuffix: [String]?
+    /// The worked calls it is kept to: a sponsor's list of club stations.
+    let calls: [String]?
     /// `dxccEntity` with `from: receivedTokenOrCallsign` only: the ids of the
     /// enumerated sets whose token this resolver takes over when the worked
     /// callsign decides the token is a DXCC prefix — a state or province code
@@ -138,7 +160,7 @@ struct Resolver: Codable, Equatable, Sendable {
     init(kind: Kind, element: String? = nil, set: String? = nil, mapTo: String? = nil,
          from: From? = nil, list: EntityList? = nil, exclude: [Int] = [], countEntities: Bool = true,
          precision: Int? = nil, sides: [String]? = nil, unlessSuffix: [String]? = nil,
-         onlySuffix: [String]? = nil,
+         onlySuffix: [String]? = nil, calls: [String]? = nil,
          callsignOverrides: [String]? = nil) {
         self.kind = kind
         self.element = element
@@ -152,12 +174,13 @@ struct Resolver: Codable, Equatable, Sendable {
         self.sides = sides
         self.unlessSuffix = unlessSuffix
         self.onlySuffix = onlySuffix
+        self.calls = calls
         self.callsignOverrides = callsignOverrides
     }
 
     private enum CodingKeys: String, CodingKey {
         case kind, element, set, mapTo, from, list, exclude, countEntities, precision, sides, unlessSuffix
-        case callsignOverrides, onlySuffix
+        case callsignOverrides, onlySuffix, calls
     }
 
     init(from decoder: Decoder) throws {
@@ -175,6 +198,7 @@ struct Resolver: Codable, Equatable, Sendable {
             sides: try c.decodeIfPresent([String].self, forKey: .sides),
             unlessSuffix: try c.decodeIfPresent([String].self, forKey: .unlessSuffix),
             onlySuffix: try c.decodeIfPresent([String].self, forKey: .onlySuffix),
+            calls: try c.decodeIfPresent([String].self, forKey: .calls),
             callsignOverrides: try c.decodeIfPresent([String].self, forKey: .callsignOverrides)
         )
     }
@@ -185,6 +209,7 @@ struct Resolver: Codable, Equatable, Sendable {
         if let sides, !sides.contains(side) { return false }
         if let unlessSuffix, call.hasSuffix(in: unlessSuffix) { return false }
         if let onlySuffix, !call.hasSuffix(in: onlySuffix) { return false }
+        if let calls, !calls.contains(where: { $0.uppercased() == call.uppercased() }) { return false }
         return true
     }
 }

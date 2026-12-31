@@ -553,7 +553,7 @@ final class EntryState {
         }
 
         let role: ExchangeParser.Role = log.myLocation.isInState ? .inState : .outOfState
-        switch ExchangeParser.parse(trimmedExchange, party: party, role: role) {
+        switch ExchangeParser.parse(trimmedExchange, party: party, role: role, rawMode: rawMode) {
         case .success(let parsed):
             exchangeStatus = .valid(parsed.locations)
             // The call and the member element ride along because a party may

@@ -53,6 +53,11 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     let scoreFactors: ScoreFactors?
     let operatingTime: OperatingTimeRule?
     let bandCredit: BandCredit
+    /// The modes that send a grid square in the location's place.
+    let gridExchange: GridExchange?
+    /// Station categories on the first side whose score is the sum of what
+    /// each place they operated from made (`PartyDefinition.scoresEachCounty`).
+    let scoresEachLocation: [StationProfile.CategoryStation]
     let categories: Categories
     let cabrillo: CabrilloSpec
     let sources: ContestSources
@@ -94,6 +99,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
          sides: [Side], exchange: [ExchangeElement], multipliers: [MultiplierClass], points: [PointRule],
          dupe: DupeRule, pairing: [String: [String]]? = nil, sideRules: [String: SideRules] = [:],
          bonuses: [BonusRule] = [], scoreFactors: ScoreFactors? = nil, operatingTime: OperatingTimeRule? = nil, bandCredit: BandCredit = .all,
+         gridExchange: GridExchange? = nil, scoresEachLocation: [StationProfile.CategoryStation] = [],
          categories: Categories = .all, cabrillo: CabrilloSpec, sources: ContestSources = .none,
          potaProgram: Bool = false, cqLabel: String? = nil, enrichFromCallbook: Bool = false,
          eventStation: Bool = false, entryRow: EntryRowTraits = .none,
@@ -123,6 +129,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
         self.scoreFactors = scoreFactors
         self.operatingTime = operatingTime
         self.bandCredit = bandCredit
+        self.gridExchange = gridExchange
+        self.scoresEachLocation = scoresEachLocation
         self.categories = categories
         self.cabrillo = cabrillo
         self.sources = sources
@@ -137,7 +145,7 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, name, family, sponsor, notes, caveats, schedule, weeklySessions, bands, modeClasses, allowedRawModes, excludedRawModes
         case tokenSets, sides, exchange, multipliers, points, dupe, pairing, sideRules, bonuses, scoreFactors
-        case operatingTime, bandCredit, categories, cabrillo, sources
+        case operatingTime, bandCredit, gridExchange, scoresEachLocation, categories, cabrillo, sources
         case potaProgram, cqLabel, enrichFromCallbook
         case eventStation, entryRow, parks
     }
@@ -170,6 +178,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             scoreFactors: try c.decodeIfPresent(ScoreFactors.self, forKey: .scoreFactors),
             operatingTime: try c.decodeIfPresent(OperatingTimeRule.self, forKey: .operatingTime),
             bandCredit: try c.decodeIfPresent(BandCredit.self, forKey: .bandCredit) ?? .all,
+            gridExchange: try c.decodeIfPresent(GridExchange.self, forKey: .gridExchange),
+            scoresEachLocation: try c.decodeIfPresent([StationProfile.CategoryStation].self, forKey: .scoresEachLocation) ?? [],
             categories: try c.decodeIfPresent(Categories.self, forKey: .categories) ?? .all,
             cabrillo: try c.decode(CabrilloSpec.self, forKey: .cabrillo),
             sources: try c.decodeIfPresent(ContestSources.self, forKey: .sources) ?? .none,
@@ -279,9 +289,12 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
     /// log do not matter"; owner, 2026-12-06).
     /// A row that lacks one earns no credit and is left out of the Cabrillo
     /// file; the ADIF keeps it (Tom's decision (b), 2026-12-06).
-    func missingRequiredReceived(in rcvd: [String: String], workedSide: String) -> [String] {
-        exchange.filter { e in
-            e.required && e.kind != .rst && e.kind != .callEcho && e.kind != .serial
+    /// In a mode that sends a grid square, the square is the location.
+    func missingRequiredReceived(in rcvd: [String: String], workedSide: String, rawMode: String = "") -> [String] {
+        let hasGrid = gridExchange?.reading(rcvd, rawMode: rawMode)?[ExchangeElementID.grid] != nil
+        return exchange.filter { e in
+            if hasGrid, e.id == ExchangeElementID.location { return false }
+            return e.required && e.kind != .rst && e.kind != .callEcho && e.kind != .serial
                 && e.sentBy[workedSide] != nil
                 && (rcvd[e.id]?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
         }.map(\.id)
@@ -368,7 +381,8 @@ struct ContestDefinition: Codable, Identifiable, Equatable, Sendable {
             for side in (m.caps ?? [:]).keys where !sideIDs.contains(side) { throw ContestValidationError.unknownSide(side) }
             for r in m.resolvers {
                 if let set = r.set, !isKnownSet(set, bundle: bundle) { throw ContestValidationError.unknownTokenSet(set) }
-                if let element = r.element, !exchange.contains(where: { $0.id == element }) {
+                if let element = r.element, !exchange.contains(where: { $0.id == element }),
+                   !(element == ExchangeElementID.grid && gridExchange != nil) {
                     throw ContestValidationError.unknownElement(element)
                 }
                 for side in r.sides ?? [] where !sideIDs.contains(side) { throw ContestValidationError.unknownSide(side) }

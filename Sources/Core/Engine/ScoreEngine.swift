@@ -115,11 +115,44 @@ enum ScoreEngine {
         /// holds the product up, neither changing what counts as worked,
         /// which is the sponsors' own distinction.
         var multiplierCount: Int {
-            max(min(multiplierKeys.count, multiplierCap ?? .max), multiplierFloor)
+            var count = multiplierKeys.count
+            if !classShares.isEmpty {
+                for (classID, share) in classShares {
+                    let worked = multiplierKeys.count { $0.classID == classID }
+                    count += share.multipliers(for: worked) - worked
+                }
+            }
+            return max(min(count, multiplierCap ?? .max), multiplierFloor)
+        }
+
+        /// Class id → how many of its values make a multiplier, for this
+        /// entrant's side (`MultiplierClass.shares`). Empty for all but two
+        /// parties' grid squares.
+        var classShares: [String: MultiplierShare] = [:]
+
+        /// QSO points × multipliers, before any category factor or bonus.
+        var product: Int { qsoPoints * (multiplierCount + multiplierAddend) }
+
+        /// Each place operated from → its own QSO points × multipliers, where
+        /// the entry's score is their sum (`ContestDefinition.scoresEachLocation`).
+        /// Empty for every other entry.
+        var productByLocation: [String: Int] = [:]
+        /// …and each place's own multipliers.
+        var keysByLocation: [String: Set<MultKey>] = [:]
+
+        /// The multipliers a contact from `locations` cannot add: all the log
+        /// has, or, where each place is scored by itself, those it already
+        /// has from every place it is being made from.
+        func heldKeys(from locations: [String]) -> Set<MultKey> {
+            guard !keysByLocation.isEmpty, let first = locations.first else { return multiplierKeys }
+            return locations.dropFirst().reduce(keysByLocation[first.uppercased()] ?? []) {
+                $0.intersection(keysByLocation[$1.uppercased()] ?? [])
+            }
         }
 
         var total: Int {
-            categoryFactor.applied(to: qsoPoints * (multiplierCount + multiplierAddend)) + bonusPoints
+            let earned = productByLocation.isEmpty ? product : productByLocation.values.reduce(0, +)
+            return categoryFactor.applied(to: earned) + bonusPoints
         }
 
         /// Unique values worked for a class, regardless of scope — for the

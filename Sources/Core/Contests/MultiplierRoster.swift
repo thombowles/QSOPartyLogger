@@ -168,6 +168,18 @@ enum MultiplierRoster {
             }
         }
 
+        if rule.classes.contains(.club) {
+            add(.club, entries(Set(party.multiplierStations), .club, rule))
+        }
+        // The home region's own squares, for the side that works nobody else.
+        // One mode sends them, so there is one slot to fill.
+        if rule.classes.contains(.grid), rule == party.multipliers.outState, let grids = party.gridExchange,
+           let mode = grids.rawModes.first, let band = party.validBands.first, !grids.homeGrids.isEmpty {
+            let scope = rule.countScope.component(band: band, mode: party.modeGroups.modeID(.digital, rawMode: mode))
+            out.append(ClassRoster(multClass: .grid, entries: entries(Set(grids.homeGrids), .grid, rule),
+                                   slots: [Slot(scope: scope, label: "", group: "")], isMultClass: true))
+        }
+
         // `.dx` is deliberately absent: under prefix style any plausible prefix
         // is a multiplier, so there is no finite list to draw. The sidebar
         // keeps showing worked DX tokens as text.

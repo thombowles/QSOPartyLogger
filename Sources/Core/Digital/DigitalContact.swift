@@ -57,7 +57,7 @@ enum DigitalContact {
             freqKHz: Band.wholeKHz(Double(qso.txFrequencyHz) / 1000),
             reportSent: trimmed(qso.reportSent), reportReceived: trimmed(qso.reportReceived),
             notes: exchangeNote(sent: qso.exchangeSent, received: qso.exchangeReceived),
-            time: qso.timeOff, theirPark: theirPark, log: log))
+            time: qso.timeOff, theirPark: theirPark, log: log, grids: contest.gridExchange))
     }
 
     /// The one builder for a logged row and for a decode's probe row, so the
@@ -70,7 +70,7 @@ enum DigitalContact {
     /// log's sent name or member element, for the same reason.
     private static func build(call: String, grid: String?, band: Band, rawMode: String, freqKHz: Int?,
                               reportSent: String, reportReceived: String, notes: String?,
-                              time: Date, theirPark: String?, log: ContestLog) -> [QSO] {
+                              time: Date, theirPark: String?, log: ContestLog, grids: GridExchange?) -> [QSO] {
         let modeClass = ModeClass.classify(rawMode: rawMode)
         let myParks = log.myPotaRefs.isEmpty ? nil : log.myPotaRefs
         let myLocs = (log.sentExchange[ExchangeElementID.location] ?? []).filter { !$0.isEmpty }
@@ -93,6 +93,8 @@ enum DigitalContact {
         return rows.map { row in
             var row = row
             if let grid { row.rcvd[ExchangeElementID.grid] = grid }
+            // Where the grid is the exchange, it is the location as well.
+            if let grids, grids.covers(rawMode), let square = grid.flatMap(GridExchange.square) { row.theirLoc = square }
             row.theirPotaRefs = theirPark.map { [$0] }
             row.notes = notes
             return row
@@ -152,7 +154,7 @@ enum DigitalContact {
         guard !call.isEmpty, !mode.isEmpty else { return .unworked }
         let rows = build(call: call, grid: grid.flatMap(normalizedGrid), band: band, rawMode: mode,
                          freqKHz: nil, reportSent: "", reportReceived: "", notes: nil,
-                         time: now, theirPark: theirPark, log: log)
+                         time: now, theirPark: theirPark, log: log, grids: contest.gridExchange)
         guard let probe = rows.first else { return .unworked }
         if worked(probe) { return Verdict(status: .worked) }
         // A valid row, by the engine's own classification: an allowed mode, a
@@ -195,6 +197,12 @@ enum DigitalContact {
             return "\(contestName): \(mode) contacts need a park to earn credit: filled in when pota.app spotted them in the last 30 minutes, else add it to the row"
         }
         let side = contest.resolvedSideID(log.sideID)
+        // The grid is the exchange: nothing is missing, unless this entrant
+        // needs a home station and no list of squares says which are.
+        if let grids = contest.gridExchange, grids.covers(mode) {
+            let homeOnly = contest.workableSides(for: side) == contest.sides.first.map { [$0.id] }
+            if !homeOnly || !grids.homeGrids.isEmpty { return nil }
+        }
         let credited = contest.workableSides(for: side).contains {
             contest.missingRequiredReceived(in: probe.rcvd, workedSide: $0).isEmpty
         }

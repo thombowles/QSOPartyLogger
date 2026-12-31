@@ -348,6 +348,31 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
     var declaredBonuses: [ScoreFactors.DeclaredBonus] { declaredBonusesRaw ?? [] }
     private let declaredBonusesRaw: [ScoreFactors.DeclaredBonus]?
 
+    /// The modes in which stations send a grid square in the location's
+    /// place, and the home region's own squares (`GridExchange`): the entry
+    /// row then takes a grid in those modes, and the `grid` multiplier class
+    /// counts them. Contacts in those modes count for no county, state,
+    /// province or country. Absent = every mode sends the location.
+    let gridExchange: GridExchange?
+
+    /// Stations that are multipliers by their callsign, for the `club` class
+    /// — VTQP's "approved Vermont club stations". Absent = none.
+    var multiplierStations: [String] { multiplierStationsRaw ?? [] }
+    private let multiplierStationsRaw: [String]?
+
+    /// Bands open to some modes only: band → the raw modes that earn credit
+    /// there. VTQP: "Use of 30, 17 and 12 meters are prohibited except when
+    /// operating FT8/FT4". A band not named is open to every mode.
+    var bandRawModes: [String: [String]] { bandRawModesRaw ?? [:] }
+    private let bandRawModesRaw: [String: [String]]?
+
+    /// The station categories whose score is worked out for each county they
+    /// operated from and then added up — MSQP: "Portable/Mobile: Final score
+    /// will be the sum of the scores from each County operated." In-state
+    /// entrants only. Absent = one score for the log.
+    var scoresEachCounty: [StationProfile.CategoryStation] { scoresEachCountyRaw ?? [] }
+    private let scoresEachCountyRaw: [StationProfile.CategoryStation]?
+
     /// The member-number-or-power exchange element, for QRP sprints whose
     /// third exchange token is a club number (members) or an output power
     /// (everyone else), and whose QSO points are decided by it — the NJQRP
@@ -596,6 +621,10 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         var dxCountsEntities: Bool { dxCountsEntitiesRaw ?? false }
         private let dxCountsEntitiesRaw: Bool?
 
+        /// How many worked grid squares make one multiplier for this side.
+        /// Nil = each square is one.
+        let gridShare: MultiplierShare?
+
         init(
             classes: [MultClass],
             homeStateCountsViaCounty: Bool,
@@ -605,7 +634,8 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
             multiplierFloor: Int? = nil,
             granted: [GrantedMultiplier]? = nil,
             activatedCountyMultiplier: ActivatedCountyMultiplier? = nil,
-            dxCountsEntities: Bool? = nil
+            dxCountsEntities: Bool? = nil,
+            gridShare: MultiplierShare? = nil
         ) {
             self.classes = classes
             self.homeStateCountsViaCounty = homeStateCountsViaCounty
@@ -616,10 +646,11 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
             self.grantedRaw = granted
             self.activatedCountyMultiplier = activatedCountyMultiplier
             self.dxCountsEntitiesRaw = dxCountsEntities
+            self.gridShare = gridShare
         }
 
         private enum CodingKeys: String, CodingKey {
-            case classes, homeStateCountsViaCounty, countScope, activatedCountyMultiplier
+            case classes, homeStateCountsViaCounty, countScope, activatedCountyMultiplier, gridShare
             case dxMultCapRaw = "dxMultCap"
             case maxScoredMultipliersRaw = "maxScoredMultipliers"
             case multiplierFloorRaw = "multiplierFloor"
@@ -1111,7 +1142,10 @@ struct PartyDefinition: Codable, Identifiable, Equatable, Sendable {
         case schemaVersion, id, name, cabrilloContest, homeState, countyAbbrLength
         case validBands, points, dupeScope, multipliers, bonuses, oneByOne
         case schedule, counties, notes, scoreMultipliers, homeStationPoints
-        case countyPointFactor, memberExchange
+        case countyPointFactor, memberExchange, gridExchange
+        case multiplierStationsRaw = "multiplierStations"
+        case bandRawModesRaw = "bandRawModes"
+        case scoresEachCountyRaw = "scoresEachCounty"
         case hubSpots, callHistory, operatingTime
         case weeklySessionsRaw = "weeklySessions"
         case cqLabelRaw = "cqLabel"

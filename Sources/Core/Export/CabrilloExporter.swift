@@ -61,10 +61,21 @@ enum CabrilloExporter {
 
         let myCall = s.callsign.uppercased()
         for q in rows {
-            lines.append(qsoLine(q, myCall: myCall, contest: contest, side: side))
+            lines.append(qsoLine(withGrids(q, station: s, contest: contest), myCall: myCall, contest: contest, side: side))
         }
         lines.append(contest.cabrillo.endOfLogSpace ? "END-OF-LOG: " : "END-OF-LOG:")
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The row with the grid squares that were its exchange in the location
+    /// columns, where the mode sends one (`GridExchange`). My own is the
+    /// station profile's; without one my location stands.
+    private static func withGrids(_ q: QSO, station: StationProfile, contest: ContestDefinition) -> QSO {
+        guard let rcvd = contest.gridExchange?.reading(q.rcvd, rawMode: q.rawMode) else { return q }
+        var q = q
+        if let mine = GridExchange.square(station.gridLocator) { q.sent[ExchangeElementID.location] = mine }
+        if let theirs = rcvd[ExchangeElementID.grid] { q.rcvd[ExchangeElementID.location] = theirs }
+        return q
     }
 
     /// The rows the file lists, in time order: every row, or, where
@@ -84,7 +95,7 @@ enum CabrilloExporter {
         }
         return rows.filter { row in
             guard let worked = ScoreEngine.workedSideID(of: row, contest: contest) else { return true }
-            return contest.missingRequiredReceived(in: row.rcvd, workedSide: worked).isEmpty
+            return contest.missingRequiredReceived(in: row.rcvd, workedSide: worked, rawMode: row.rawMode).isEmpty
         }
     }
 
