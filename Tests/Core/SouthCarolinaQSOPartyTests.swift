@@ -484,25 +484,24 @@ final class SouthCarolinaQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.outOfScopeCount, 2, "non-SC stations and DX alike")
     }
 
-    // MARK: Schedule — eleven hours, and the only window that crosses a month
+    // MARK: Schedule — eleven hours on the 4th Saturday in February
 
-    func testScheduleIsOneElevenHourWindowCrossingIntoMarch() throws {
+    func testScheduleIsOneElevenHourWindow() throws {
         let windows = try XCTUnwrap(scqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-02-28T15:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-03-01T02:00:00Z"),
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-02-27T15:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-02-28T02:00:00Z"),
                        "printed as 0159Z; the stated '11 hours total' settles it")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 11 * 3600)
 
-        // "the 4th Saturday in February": 28 February 2026.
+        // "the 4th Saturday in February", and the home page: "will be held on
+        // February 27, 2027".
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 28)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 27)
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 2)
-        XCTAssertEqual(utc.component(.month, from: windows[0].end), 3,
-                       "the only bundled party whose window ends in another month")
     }
 
     func testNotesRecordBothOpenQuestions() throws {

@@ -942,7 +942,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   region that has no counties. Cabrillo, the format the sponsor requires, is
   unaffected.
 - SCQP: rules from the SCQP Team's official 2026 PDF, header `SOUTH CAROLINA QSO
-  PARTY RULES (rev. 2.2.26)`, read verbatim 2026-07-26. The cleanest source of
+  PARTY RULES (rev. 2.2.26)`, read verbatim 2026-07-26 and still the current one
+  on 2026-12-30, when the home page
+  ([`scqp_page_2027.txt`](research/scqp_page_2027.txt)) announces February 27,
+  2027. The cleanest source of
   the run: one current-year document carries the rules, the 46 counties, the
   states, the provinces **and** the sponsor's own Cabrillo `CONTEST:` value, so
   nothing rests on an archive, a secondary page or a registry. **The filename

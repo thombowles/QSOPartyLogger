@@ -352,3 +352,16 @@ Everything else maps cleanly:
 9.5: *"Stations outside of South Carolina may not count contacts with
 non-South Carolina stations or DX stations for contest credit or multipliers."*
 The eleventh party to state it rather than imply it.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`scqp_page_2027.txt`](scqp_page_2027.txt)) says "2027 South
+Carolina QSO Party will be held on February 27, 2027". The rules it links are
+still rev. 2.2.26, unchanged, and their formula agrees: "Begins at 1500Z on the
+4th Saturday in February and ends on the following Sunday at 0159Z. (11 hours
+total)".
+
+- **Window: 2027-02-27 15:00Z to 2027-02-28 02:00Z.** It no longer crosses into
+  March, which it did in 2026.
+- The rules are 2026's. The home page still lists W4CAE 350, WW4SF 250 and K4YTZ
+  250 as bonus stations. Read the PDF again in February for a 2027 revision.

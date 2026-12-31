@@ -8,7 +8,8 @@ Sources (committed alongside this script, so the run is reproducible):
                         THE AUTHORITY, and self-contained: rules, the 46 counties,
                         the states, the provinces, and the sponsor's own Cabrillo
                         CONTEST value are all in this one document.
-  scqp_page.txt       — scqso.com home page, whose banner confirms the date
+  scqp_page.txt       — scqso.com home page in July 2026
+  scqp_page_2027.txt  — the same page 2026-12-30, which prints the 2027 date
   scqp_rules.md       — full rules research; all fetched 2026-07-26
 
 Sponsor: the SCQP Team, scqso.com.
@@ -160,6 +161,13 @@ assert "At least one (1) QSO must be made from a county" in rules, \
 assert "will receive a multiplier (ONCE PER MODE PER BAND) for each county activated" in rules, \
     "the activation scope changed - countScope is no longer perBandMode"
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# The rules PDF it links is still rev. 2.2.26, whose formula (1500Z on the 4th
+# Saturday in February, 11 hours) lands on the same day and gives the hours. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "scqp_page_2027.txt"), encoding="utf-8").read())
+assert '2027 South Carolina QSO Party will be held on February 27, 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 scqp = {
     "schemaVersion": 1,
     "id": "scqp",
@@ -251,10 +259,9 @@ scqp = {
     # 9.5 Invalid Contacts, stated as its own numbered rule.
     "outStateWorksHomeStationsOnly": True,
     # "1500Z on the 4th Saturday in February ... the following Sunday at 0159Z.
-    # (11 hours total)" - the stated length puts the end at 0200Z. 28 February
-    # 2026 is that Saturday, and the home page's banner says so. The only
-    # bundled party whose window crosses a month boundary.
-    "schedule": [{"start": "2026-02-28T15:00:00Z", "end": "2026-03-01T02:00:00Z"}],
+    # (11 hours total)" - the stated length puts the end at 0200Z. 27 February
+    # 2027 is that Saturday, and the home page says so.
+    "schedule": [{"start": "2027-02-27T15:00:00Z", "end": "2027-02-28T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/scqp-table.php",
@@ -262,8 +269,10 @@ scqp = {
     },
     "notes": (
         "verified: partial - rules from the SCQP Team's official 2026 PDF, header 'SOUTH CAROLINA "
-        "QSO PARTY RULES (rev. 2.2.26)', read verbatim 2026-07-26, with the scqso.com home page "
-        "confirming the date. The cleanest source of this run: ONE current-year document carries "
+        "QSO PARTY RULES (rev. 2.2.26)', read verbatim 2026-07-26, which the "
+        "scqso.com home page still links on 2026-12-30 beside '2027 South Carolina QSO Party will "
+        "be held on February 27, 2027'. A 2027 revision of the rules is not out yet, so the bonus "
+        "stations and everything else here are 2026's; check them in February. The cleanest source of this run: ONE current-year document carries "
         "the rules, the 46 counties, the states, the provinces AND the sponsor's own Cabrillo "
         "CONTEST value, so nothing here rests on an archive, a secondary page or a registry. "
         "PROVENANCE NOTE: THE FILENAME LIES. The PDF is served as SCQPRULES2024_0126.pdf, which "
@@ -272,9 +281,10 @@ scqp = {
         "the mirror image of MNQP, whose filename was honestly 2027 while the trap was that the "
         "sponsor no longer published the year being built. Between them: never take a year from a "
         "URL. "
-        "Eleven hours in one window, 1500Z Saturday 28 February to 0200Z Sunday 1 March 2026 - "
-        "the sponsor prints the end as 0159Z but states '11 hours total', which settles it, and "
-        "this is the ONLY bundled party whose window crosses a month boundary. "
+        "Eleven hours in one window, 1500Z Saturday 27 February to 0200Z Sunday 28 February 2027: "
+        "the date is the home page's and the hours are the rules' 1500Z on the 4th Saturday in "
+        "February. The sponsor prints the end as 0159Z but states '11 hours total', which settles "
+        "it. "
         "POINTS ARE PAID BY WHO WAS WORKED, NOT BY MODE, and getting this backwards is the "
         "easiest mistake here: a contact with a South Carolina station is worth TWO points and a "
         "contact with a station outside South Carolina is worth FOUR, with phone, CW and digital "
@@ -345,4 +355,4 @@ print(f"  multipliers: perBandMode both sides; in-state 46+51+13 = 110 per band/
 print(f"  homeStateCountsViaCounty: True - stated outright, the repo's clearest case")
 print(f"  bands: {len(BANDS)} - stated with the word 'only'")
 print(f"  bonuses: W4CAE 350 + WW4SF 250 + K4YTZ 250 = 850 per band/mode slot")
-print(f"  schedule: 1 window, 11 h (1500Z 28 Feb -> 0200Z 1 Mar 2026), crosses a month")
+print(f"  schedule: 1 window, 11 h (1500Z 27 Feb -> 0200Z 28 Feb 2027)")

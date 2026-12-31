@@ -79,8 +79,7 @@ Entries are in contest-date order.
   category — and each would have been a scoring error if only the rules page were
   read. `verified: partial` on one question: three sponsor documents list BC
   among the countable provinces, yet no BC station can ever send the token `BC`.
-- **South Carolina QSO Party** (Feb 28 – Mar 1, 2026) — eleven hours, and the
-  only bundled party whose window crosses a month boundary. **Points are paid by
+- **South Carolina QSO Party** (Feb 27, 2027) — eleven hours. **Points are paid by
   who was worked, not by mode**: 2 for a contact with an SC station, 4 for one
   outside, phone and CW and digital alike. Multipliers count **once per band and
   mode**; **three bonus stations** — `W4CAE` 350, `WW4SF` 250, `K4YTZ` 250 — each
