@@ -213,15 +213,13 @@ Entries are in contest-date order.
   (`excludedModes`), so they are not offered, a row in either scores nothing,
   and the Cabrillo file leaves it out (`cabrilloOmitsExcludedModes`; the ADIF
   keeps it).
-- **New Mexico QSO Party** (Apr 11, 2026) — 12 hours, sharing Missouri's day,
-  and **the first bundled party whose power multiplier fit a whole number**: QRP
+- **New Mexico QSO Party** (Apr 10, 2027) — 12 hours, and **the first bundled party whose power multiplier fit a whole number**: QRP
   ×5, Low ×2, High ×1, where Vermont's and Wisconsin's are the same shape with a
   ×1.5 low-power factor and had to wait for exact fractions. 33 counties, where
   **`SAN` is Sandoval** — not San Juan (`SJU`), San
   Miguel (`SMI`) or Santa Fe (`SFE`). The largest activation bonus in the app,
-  **5,000 points per county with 15+ QSOs**, plus a 2026-only 250 for W1AW/5 —
-  250 because the packet's own change log records it being cut from 500 on 9
-  April. One limitation: the sponsor counts DX entities individually but its log
+  **5,000 points per county with 15+ QSOs**. The 2026-only 250 for W1AW/5 is gone.
+  One limitation: the sponsor counts DX entities individually but its log
   format carries the literal `DX`, so all DX collapses to one multiplier for
   in-state entrants. `verified: partial`.
 - **Georgia QSO Party** (Apr 11–12, 2026) — 20 hours in two 10-hour legs, and

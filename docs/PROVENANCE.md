@@ -1107,10 +1107,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   to its own site, `moqp.org`, whose "2026 MOQP Rules" link 404s; no 2027
   edition is posted.
 - NMQP: rules from the New Mexico QSO Party's own "2026 New Mexico QSO Party
-  Form Packet" (last modified 09 April 2026), read verbatim 2026-07-26. **The
-  packet keeps its own change log**, and it matters: the W1AW/5 bonus was
-  "Reduced… from 500 to 250" on 9 April, so any copy captured in the preceding
-  fortnight is wrong. The `DX` decision comes from the packet's log
+  Form Packet" (last modified 09 April 2026), read verbatim 2026-07-26. It is
+  still the packet the site links on 2026-12-30; the 2027 date is on the home page
+  ([`nmqp_page_2027.txt`](research/nmqp_page_2027.txt)). The W1AW/5 bonus is out,
+  because the packet marks it "new, for 2026 only". The `DX` decision comes from the packet's log
   specification and sample log (`LY2ZZ 599 DX`) rather than the prose rule that
   says "DXCC entity" — the field on the wire is what this app parses, and the
   sponsor's own scorer reads the same field.

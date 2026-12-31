@@ -6,6 +6,7 @@ Source (committed alongside this script, so the run is reproducible):
                         QSO Party Form Packet", last modified 09 April 2026.
                         THE AUTHORITY: one document carries the rules, the county
                         check sheet and the Cabrillo specification.
+  nmqp_page_2027.txt  — the home page, fetched 2026-12-30, with the 2027 date
   nmqp_rules.md       — full rules research; fetched 2026-07-26
 
 THE FIRST PARTY THIS RUN WHOSE POWER MULTIPLIER ACTUALLY FITS. QRP x5, Low x2,
@@ -13,9 +14,9 @@ High x1 - all whole numbers - so scoreMultipliers ships. The shape is identical
 to VTQP's and WIQP's except that their low-power factor is 1.5; NMQP's is 2, and
 that single difference is why this one fits and those two wait on a schema change.
 
-THE PACKET KEEPS ITS OWN CHANGE LOG, which matters: the W1AW/5 bonus was CUT FROM
-500 TO 250 on 09 April 2026. A copy captured between 24 March and 9 April would
-have the wrong number. The 250 is asserted below.
+THE W1AW/5 BONUS IS NOT HERE, on the packet's own words: "W1AW/5 Bonus (new, for
+2026 only)". It paid 250 points in 2026, for the ARRL's celebration. The rest of
+the packet stands until the sponsor posts 2027's.
 
 Usage:  python3 gen_nmqp.py        (run from docs/research/)
 """
@@ -116,17 +117,20 @@ for quote in [
 assert "2026 New Mexico QSO Party Form Packet" in rules, \
     "this is not the 2026 packet - re-verify every rule before shipping it"
 
-# THE CHANGE LOG. The W1AW/5 bonus was cut from 500 to 250 on 09 April; assert
-# both the cut and the 2026-only marker, so a later edition is noticed.
-assert "Reduced number of bonus points for working W1AW/5 from 500 to 250" in rules, \
-    "the packet's change log no longer records the 500->250 cut - re-read it"
+# The W1AW/5 bonus is 2026's by the packet's own words, so 2027 does not carry it.
 assert "W1AW/5 Bonus (new, for 2026 only)" in rules, \
-    "the W1AW/5 bonus is no longer marked 2026-only - it may need removing for 2027"
+    "the packet no longer says the W1AW/5 bonus is for 2026 only - re-read the bonuses"
 
 # The Cabrillo sample logs DX as a LITERAL TOKEN, which is what decides dxStyle
 # even though the multiplier rule speaks of "DX entities" individually.
 assert "599 DX" in rules, \
     "the sample log no longer shows DX as a literal token - re-check dxStyle"
+
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# 8 am to 8 pm MDT is 1400Z to 0200Z. The packet it links is still 2026's. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "nmqp_page_2027.txt"), encoding="utf-8").read())
+assert 'April 10, 2027 (8:00am-8:00pm MDT)' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
 
 nmqp = {
     "schemaVersion": 1,
@@ -165,9 +169,6 @@ nmqp = {
         },
     },
     "bonuses": [
-        # "for a valid contact with W1AW/5 ... valid for one (1) W1AW/5 QSO only".
-        # 2026 ONLY - delete when the 2027 packet is read.
-        {"type": "workStation", "call": "W1AW/5", "points": 250, "scope": "once"},
         # "5,000 points ... for every county from which at least 15 valid QSOs
         # were made" - by far the largest activation bonus in this app.
         {"type": "activatedCountyCount", "minQSOs": 15, "points": 5000},
@@ -188,8 +189,9 @@ nmqp = {
     # multiplier, and the largest QRP factor in the app.
     "scoreMultipliers": {"power": {"QRP": 5, "LOW": 2, "HIGH": 1}},
     # "Second Saturday of April, 8:00 MDT (1400 UTC) to 20:00 MDT (0200 UTC).
-    # Duration: 12 hours." 11 April 2026 is that Saturday.
-    "schedule": [{"start": "2026-04-11T14:00:00Z", "end": "2026-04-12T02:00:00Z"}],
+    # Duration: 12 hours." 10 April 2027 is that Saturday,
+    # and the home page prints it.
+    "schedule": [{"start": "2027-04-10T14:00:00Z", "end": "2027-04-11T02:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/nmqp-table.php",
@@ -199,19 +201,18 @@ nmqp = {
         "verified: partial - rules from the sponsor's own '2026 New Mexico QSO Party Form Packet' "
         "(NMQP_Forms.pdf, last modified 09 April 2026), read verbatim 2026-07-26. One document "
         "carries the rules, the county check sheet and the Cabrillo specification. "
-        "THE PACKET KEEPS ITS OWN CHANGE LOG, which no other sponsor here does, and it earns its "
-        "place: the W1AW/5 bonus was REDUCED FROM 500 TO 250 POINTS on 09 April, so a copy "
-        "captured between 24 March and 9 April carries the wrong number. The 250 ships and the "
-        "generator asserts it. The sponsor asks readers to re-check the page before the contest. "
+        "On 2026-12-30 it is still the packet the site links; the 2027 date is on the home page, "
+        "'April 10, 2027 (8:00am-8:00pm MDT)'. The sponsor asks readers to re-check the page "
+        "before the contest. "
         "THIS PARTY'S POWER MULTIPLIER WAS THE FIRST TO FIT A WHOLE NUMBER, which is worth "
         "saying because two others' did not. QRP is x5, low power x2 and high power x1 - all "
         "whole numbers - where Vermont's and Wisconsin's low-power factor is x1.5 and had to "
         "wait for exact fractions, which arrived 2026-07-28. All three are applied in full now. "
         "QRP at x5 is the largest score multiplier in this app. "
-        "Twelve hours, 1400Z to 0200Z on Saturday 11 April 2026 - the second Saturday of April, "
+        "Twelve hours, 1400Z to 0200Z on Saturday 10 April 2027 - the second Saturday of April, "
         "and the sponsor states the formula, both UTC instants, both local instants and the "
         "duration in a single sentence, which is the most self-checking date statement of the "
-        "run. It overlaps Missouri for its whole twelve hours. "
+        "run. "
         "Phone 1 point, CW 2, digital 2. Multipliers count ONLY ONCE, regardless of mode or band. "
         "New Mexico stations count the 33 counties, all 50 states INCLUDING NEW MEXICO - the "
         "sponsor's 'up to 50' is what settles that, and NM is reachable only through a county - "
@@ -220,13 +221,9 @@ nmqp = {
         "WARC bands, which is the correct distinction and one several sponsors blur. County lines "
         "pay two counties and no more: the sponsor rules out the three-county case explicitly, "
         "and defines county lines by MARAC's county-hunter rules with a 50-metre tolerance. "
-        "TWO BONUSES, BOTH MODELLED. New Mexico mobiles earn 5,000 points for every county from "
+        "ONE BONUS. New Mexico mobiles earn 5,000 points for every county from "
         "which they make at least 15 valid QSOs - by far the largest activation bonus in this app. "
-        "And W1AW/5 pays 250 points ONCE, however many times it is worked; note this is a 2026-ONLY "
-        "RULE, for the same ARRL celebration as Vermont's W1AW/1, and it must be deleted when the "
-        "2027 packet is read. The sponsor also allows W1AW/5 to be worked again on the same band "
-        "and mode from a different county, which this app already handles, since a county change "
-        "makes a new QSO. "
+        "The 250 points for W1AW/5 are gone: the packet marks that bonus 'new, for 2026 only'. "
         "FT8 AND FT4 ARE PERMITTED BUT CANNOT BE LOGGED NATIVELY. The sponsor requires the normal "
         "exchange, not grid squares: 'QSOs that contain grid squares or signal reports instead of "
         "the required exchange cannot be scored', and participants must either use a mode that "
@@ -251,9 +248,9 @@ nmqp = {
         "TRAP IS THE SAN/SANTA CLUSTER: SAN is SANDOVAL, not San Juan (SJU), not San Miguel (SMI) "
         "and not Santa Fe (SFE). Watch also COL Colfax against CIB Cibola. The sponsor prints "
         "'Dona Ana' without the tilde of the official Dona Ana County; it ships as printed. "
-        "OPEN QUESTION (why this is partial): the W1AW/5 bonus is explicitly 2026-only and must "
-        "be removed for 2027; the generator asserts the marker is still present so its "
-        "disappearance is noticed."
+        "OPEN QUESTION (why this is partial): the 2027 rules are not published. "
+        "These are the 2026 packet's, less the bonus it says was for 2026 only. Read the packet "
+        "again before the contest."
     ),
 }
 
@@ -266,7 +263,7 @@ print(f"  SAN is SANDOVAL - not San Juan (SJU), San Miguel (SMI) or Santa Fe (SF
 print(f"  POWER MULTIPLIER SHIPS: QRP x5, LOW x2, HIGH x1 - whole numbers, unlike VTQP/WIQP")
 print(f"  points: phone 1, CW/digital 2; multipliers ONCE overall")
 print(f"  bands: {len(BANDS)}; county lines capped at TWO, three ruled out explicitly")
-print(f"  bonuses: W1AW/5 250 once (2026 ONLY) + 5,000 per county with 15+ QSOs")
+print(f"  bonuses: 5,000 per county with 15+ QSOs")
 print(f"  schedule: 1 window, 12 h - formula, UTC, local AND duration all stated")
 print(f"  SHIPS: individual DX entity multipliers - the log carries only 'DX', so")
 print(f"         the entity is resolved from the worked callsign (ARRL DXCC List)")

@@ -250,3 +250,14 @@ Everything else maps cleanly, and unusually much of it:
 **`outStateWorksHomeStationsOnly` is stated in the Object** — *"Non-NM stations:
 Work NM stations for NM counties only"* — the fifteenth party to state rather
 than imply it.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The home page ([`nmqp_page_2027.txt`](nmqp_page_2027.txt)): "April 10, 2027
+(8:00am-8:00pm MDT)". The rules page still links "2026's Rules and Document packet
+(Updated: 09 April)".
+
+- **Window: 2027-04-10 14:00Z to 2027-04-11 02:00Z.**
+- **The W1AW/5 bonus is removed**, on the packet's own words: "W1AW/5 Bonus (new,
+  for 2026 only)".
+- Everything else is the 2026 packet's until 2027's is posted.

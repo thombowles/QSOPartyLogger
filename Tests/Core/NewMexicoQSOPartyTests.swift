@@ -214,28 +214,22 @@ final class NewMexicoQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.workedValues(.dx), ["DL"])
     }
 
-    // MARK: Bonuses — both fit
+    // MARK: Bonuses
 
-    /// "Add an additional **250** points… for a valid contact with W1AW/5. Bonus
-    /// points are valid for **one (1)** W1AW/5 QSO only, regardless of band,
-    /// mode, or W1AW/5's county." Note 250, **not** the 500 the packet's own
-    /// change log records being cut on 09 April.
-    func testW1AW5PaysTwoHundredFiftyOnce() {
-        XCTAssertEqual(nmqp.bonuses.first,
-                       .workStation(call: "W1AW/5", points: 250, scope: .once))
+    /// The 2026 packet paid 250 points for W1AW/5 and marked it "new, for 2026
+    /// only", so 2027 has none.
+    func testW1AW5PaysNothingAfter2026() {
         let s = ScoreEngine.score(log: outLog([
             qso(call: "W1AW/5", band: .m20, mode: .cw, their: "BER"),
-            qso(call: "W1AW/5", band: .m40, mode: .cw, their: "SAN"),
-            qso(call: "W1AW/5", band: .m20, mode: .phone, their: "SFE"),
         ]), party: nmqp)
-        XCTAssertEqual(s.validQSOs, 3, "each county activation is a new station for QSO credit")
-        XCTAssertEqual(s.bonusPoints, 250, "…but the bonus is claimed only once")
+        XCTAssertEqual(s.validQSOs, 1)
+        XCTAssertEqual(s.bonusPoints, 0)
     }
 
     /// "Add an additional **5,000 points**… for every county from which at least
     /// **15 valid QSOs** were made" — by far the largest activation bonus here.
     func testFiveThousandPerCountyWithFifteenQSOs() throws {
-        XCTAssertEqual(nmqp.bonuses.last, .activatedCountyCount(minQSOs: 15, points: 5000))
+        XCTAssertEqual(nmqp.bonuses, [.activatedCountyCount(minQSOs: 15, points: 5000)])
         func rows(_ county: String, _ n: Int) -> [QSO] {
             (0..<n).map { i in qso(call: "W\(county)\(i)", my: county, their: "TX") }
         }
@@ -318,14 +312,14 @@ final class NewMexicoQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(nmqp.schedule)
         XCTAssertEqual(windows.count, 1)
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-04-11T14:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-04-12T02:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-04-10T14:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-04-11T02:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 12 * 3600)
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 11)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 10)
         XCTAssertTrue((8...14).contains(utc.component(.day, from: windows[0].start)),
                       "the second Saturday of April")
 
@@ -336,15 +330,12 @@ final class NewMexicoQSOPartyTests: XCTestCase {
         XCTAssertEqual(mountain.component(.hour, from: windows[0].end), 20)
     }
 
-    func testNotesRecordThe2026OnlyBonusAndTheDXGap() throws {
+    func testNotesRecordThatThe2027RulesAreNotOut() throws {
         let notes = try XCTUnwrap(nmqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        XCTAssertTrue(notes.contains("REDUCED FROM 500 TO 250 POINTS"),
-                      "the change log's cut must stay recorded")
-        XCTAssertTrue(notes.contains("2026-ONLY RULE"),
-                      "so a 2027 session deletes the W1AW/5 bonus")
+        XCTAssertTrue(notes.contains("the packet marks that bonus 'new, for 2026 only'"))
         XCTAssertFalse(notes.contains("KNOWN LIMITATION"),
                        "the DX collapse was the only one, and it is closed")
-        XCTAssertEqual(nmqp.caveats.count, 1, "only the 2026-only bonus remains")
+        XCTAssertEqual(nmqp.caveats.count, 1, "only the unpublished 2027 rules remain")
     }
 }

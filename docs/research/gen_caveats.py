@@ -192,7 +192,7 @@ KINDS = {
         (0, "ruleInference", "The sponsor’s table has no DC row, so DC cannot be logged at all here."),
     ],
     "nmqp": [
-        (0, "provenance", "The W1AW/5 bonus is 2026-only and must be removed when the 2027 rules are read."),
+        (0, "provenance", "The 2027 rules are not published yet; these are 2026’s, without the W1AW/5 bonus that was for 2026 only."),
     ],
     # 2026-12-02: 33 cm and 23 cm joined, so of the sample log's microwave only
     # 10 GHz is left unloggable. The 2026 edition, banked the same day, changes
