@@ -1599,7 +1599,8 @@ and `voice_transports.md` says where they were consulted.
   (macOS SDK, read 2026-12-29). Tried 2026-12-29 on macOS with throwaway
   programs: a sandboxed app ran such a script, the program it opened received
   `--rig-name=SliceB`, the same argument given through `NSWorkspace` did not
-  arrive, and writing to the folder was refused. Not tried with WSJT-X.
+  arrive, and writing to the folder was refused. Used with WSJT-X
+  3.0.2 on 2026-12-30: the operator reported that Connect started both slices'.
 
 ## Radio protocols — Flex RTTY mode
 

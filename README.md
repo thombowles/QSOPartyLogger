@@ -1300,8 +1300,8 @@ On 2026-12-29 two were linked at once on a FlexRadio through AetherSDR, decoding
   With some open, the missing ones follow after about 20 seconds, once every open
   one has been heard. One you quit stays quit until you connect again. A slice
   added while connected has a **Start** button in Setup. Disconnect closes the
-  ones the app started and leaves the others open. Starting two this way is not
-  yet tried with WSJT-X itself.
+  ones the app started and leaves the others open. Used on
+  2026-12-30 to start two, one for each slice of a FLEX-6400.
 - **Without the script,** ⇧⌘F starts only the plain WSJT-X. Setup gives the
   command that starts each other one from Terminal:
   `open -n /Applications/wsjtx.app --args --rig-name=SliceB`.
