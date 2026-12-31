@@ -76,7 +76,7 @@ separate runnings of that length.
 | North American QSO Party, CW | Jan 9 + Aug 7, 2027 | 12 h each | 46 NA entities |
 | North American QSO Party, SSB | Jan 16 + Aug 21, 2027 | 12 h each | 46 NA entities |
 | North American QSO Party, RTTY | Feb 27 + Jul 17, 2027 | 12 h each | 46 NA entities |
-| Vermont QSO Party | Feb 7 | 48 h | 14 counties |
+| Vermont QSO Party | Feb 6, 2027 | 48 h | 14 counties |
 | Minnesota QSO Party | Feb 7 | 10 h | 87 counties |
 | British Columbia QSO Party | Feb 7 | 20 h | 43 districts |
 | South Carolina QSO Party | Feb 28 | 11 h | 46 counties |

@@ -527,3 +527,26 @@ and the page: *"Remember that stations outside of Vermont can only work Vermont
 stations for credit."* That makes VTQP the **eighth** party to state the
 restriction rather than imply it, and it needs no open question, unlike NJQP,
 IAQP, NHQP and ILQP.
+
+## Re-verified 2026-12-30: the 2027 edition
+
+Everything above was read from the 2026 rules. The party is now built from the
+2027 `.doc` ([`vtqp_rules_2027.txt`](vtqp_rules_2027.txt), footer `30-OCT-2026`)
+and page ([`vtqp_page_2027.txt`](vtqp_page_2027.txt), dated October 30 2026).
+
+- **Window: 2027-02-06 00:00Z to 2027-02-08 00:00Z.** Rule 2 prints the end as
+  "2400 UTC on February 8, 2027" and "Sunday, February 8, 2027". February 8 is a
+  Monday in 2027, and the same rule says "This is a 48 hour period" and "7:00 PM
+  EST on Sunday". The page prints "2400 UTC Sunday February 7". The misprint is
+  last year's date left in.
+- **Section 1A is gone**, and with it the W1AW/1 bonus. `bonuses` is empty.
+  Limitations 1 and 5 above, both about that bonus, are closed.
+- **Rule 7(B)(f) adds:** "An FT8 or FT4 contact cannot count for county
+  multiplier credit." This app counts the county, so the grid-square limitation
+  now says to subtract it.
+- Rule 3(B) adds: "A single operator station transmitting on 2 or more
+  frequencies simultaneously will be considered a Multi-operator station."
+- Club stations register two weeks ahead, not one. The approved club is W1NVT.
+- FT8 and FT4 logs go up separately, as ADIF. Logs are due February 21, 2027.
+  The upload address is `b4h.net/vtqp/vtqpsubmitlog.php`.
+- Points, exchange, dupes, bands, counties and the power multiplier are unchanged.

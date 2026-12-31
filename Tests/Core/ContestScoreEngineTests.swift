@@ -340,12 +340,14 @@ final class ContestScoreEngineTests: XCTestCase {
     }
 
     func testWorkStationAndSweepBonuses() throws {
-        let vt = try lowered("vtqp"), c = try XCTUnwrap(PartyCatalog.party(id: "vtqp")).counties.map(\.abbr)
-        var log = ContestLog(partyID: vt.id, myLocation: .outOfState(location: "TX"))
+        let tn = try lowered("tnqp"), tnp = try XCTUnwrap(PartyCatalog.party(id: "tnqp")), c = tnp.counties.map(\.abbr)
+        guard case .workStation(let call, let points, .perQSO)? = tnp.bonuses.first(where: { if case .workStation = $0 { return true } else { return false } })
+        else { return XCTFail("TnQP pays a station per contact") }
+        var log = ContestLog(partyID: tn.id, myLocation: .outOfState(location: "TX"))
         log.station.callsign = "KE5CW"
-        log.qsos = [row("W1AW/1", rcvd: ["rst": "599", "location": c[0]], sent: ["rst": "599", "location": "TX"]),
-                    row("W1AW/1", band: .m40, rcvd: ["rst": "599", "location": c[0]], sent: ["rst": "599", "location": "TX"])]
-        XCTAssertEqual(ScoreEngine.score(log: log, contest: vt).bonusPoints, 4, "2 per QSO")
+        log.qsos = [row(call, rcvd: ["rst": "599", "location": c[0]], sent: ["rst": "599", "location": "TX"]),
+                    row(call, band: .m40, rcvd: ["rst": "599", "location": c[0]], sent: ["rst": "599", "location": "TX"])]
+        XCTAssertEqual(ScoreEngine.score(log: log, contest: tn).bonusPoints, 2 * points, "once per QSO")
         let md = try lowered("mdc"), mdp = try XCTUnwrap(PartyCatalog.party(id: "mdc")), mc = mdp.counties.map(\.abbr)
         guard case .sweepTiers(let tiers)? = mdp.bonuses.first(where: { if case .sweepTiers = $0 { return true } else { return false } }),
               let lowest = tiers.min(by: { $0.count < $1.count }) else { return XCTFail("MDC has sweep tiers") }

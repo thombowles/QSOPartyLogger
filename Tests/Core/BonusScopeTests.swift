@@ -124,7 +124,7 @@ final class BonusScopeTests: XCTestCase {
             "warun": [.perMode],
             "tnqp": [.perQSO],
             "ilqp": [.once, .once],
-            "vtqp": [.perQSO],
+            "vtqp": [],
             "bcqp": [.perQSO],
         ]
         for (id, scopes) in expected {

@@ -2,11 +2,10 @@ import XCTest
 @testable import QSOPartyLogger
 
 /// Vermont QSO Party — Radio Amateurs of Northern Vermont. Built from the
-/// sponsor's OFFICIAL 2026 rules document (ranv.org/vtqso.doc, footer
-/// 13-JAN-2026), with the summary page for county names. Read verbatim
-/// 2026-07-26. See docs/research/vtqp_rules.md.
+/// sponsor's OFFICIAL 2027 rules document (ranv.org/vtqso.doc, footer
+/// 30-OCT-2026), with the summary page for county names. Read 2026-12-30. See docs/research/vtqp_rules.md.
 ///
-/// The opening party of the 2026 season, and a party of extremes: the longest
+/// The first state party of the season, and a party of extremes: the longest
 /// window (48 hours), the smallest county list (14), the highest CW value (3),
 /// and the first fractional power multiplier in the repo — which is exactly why
 /// it ships without one.
@@ -162,23 +161,6 @@ final class VermontQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.total, 4, "3 × 1 × 1.5 = 4.5 → 4, never 5")
     }
 
-    /// KNOWN LIMITATION 1, pinned — and the reason it is an *inference* rather
-    /// than a gap. Rule 1A(F) calls the W1AW/1 credit "an additional 2 point
-    /// bonus", which reads as QSO points, but rule 7(D)'s formula names only
-    /// "Total Points X Total Multipliers X Power Multiplier" and the bonus lives
-    /// in section 1A rather than section 7. This app adds it last, so it is
-    /// scaled by neither the multipliers nor the power factor.
-    func testTheW1AWBonusIsAddedAfterThePowerFactorRatherThanInsideIt() throws {
-        let rows = [qso(call: "W1AW/1", their: "CHI")]
-        let low = ScoreEngine.score(log: outLog(rows, power: .low), party: vtqp)
-
-        XCTAssertEqual(low.bonusPoints, 2, "rule 1A(F): 2 points per W1AW/1 QSO")
-        XCTAssertEqual(low.qsoPoints, 3)
-        XCTAssertEqual(low.multiplierCount, 1)
-        XCTAssertEqual(low.total, 6, "⌊3 × 1 × 1.5⌋ = 4, + 2 unscaled — not (3 + 2) × 1.5 = 7")
-        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("KNOWN LIMITATION 1"))
-    }
-
     /// No band list is published — rule 8 gives one prohibition and one blanket
     /// permission. 30/17/12 are IN because the sponsor explicitly allows FT8/FT4
     /// there and `validBands` is not mode-scoped; 60 m is OUT as an open question.
@@ -191,7 +173,7 @@ final class VermontQSOPartyTests: XCTestCase {
                         .m6, .m2, .cm125, .cm70, .cm33, .cm23])
         for warc in [Band.m30, .m17, .m12] {
             XCTAssertTrue(vtqp.validBands.contains(warc),
-                          "\(warc.rawValue) is allowed for FT8/FT4 — KNOWN LIMITATION 4")
+                          "\(warc.rawValue) is allowed for FT8/FT4 — KNOWN LIMITATION 2")
         }
         for vhf in [Band.m6, .m2, .cm125, .cm70, .cm33, .cm23] {
             XCTAssertTrue(vtqp.validBands.contains(vhf), "'VHF and UHF frequencies are allowed'")
@@ -328,36 +310,26 @@ final class VermontQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 1)
     }
 
-    // MARK: The W1AW/1 bonus — 2 points per QSO, and 2026 only
+    // MARK: No bonus — W1AW/1's was 2026 only
 
-    /// "Stations OUTSIDE of Vermont will get an additional 2 point bonus for each
-    /// W1AW/1 station they work", and 1A(E) allows it "in each Vermont County on
-    /// each band/mode" — hence per QSO, not once.
-    func testW1AWSlashOnePaysTwoPointsPerQSO() {
-        XCTAssertEqual(vtqp.bonuses, [.workStation(call: "W1AW/1", points: 2, scope: .perQSO)])
-
-        let one = ScoreEngine.score(log: outLog([qso(call: "W1AW/1", their: "CHI")]), party: vtqp)
-        XCTAssertEqual(one.bonusPoints, 2)
-
-        let many = ScoreEngine.score(log: outLog([
-            qso(call: "W1AW/1", band: .m40, mode: .cw, their: "CHI"),
-            qso(call: "W1AW/1", band: .m20, mode: .cw, their: "CHI"),
-            qso(call: "W1AW/1", band: .m40, mode: .phone, their: "WNS"),
-        ]), party: vtqp)
-        XCTAssertEqual(many.bonusPoints, 6, "every distinct QSO pays, unlike ILQP's once-each")
-        XCTAssertEqual(many.total, many.qsoPoints * many.multiplierCount + 6)
+    /// The 2026 rules paid 2 points a contact for W1AW/1 (America250). Its whole
+    /// section is gone from the 2027 edition, so the station is worth what any
+    /// other Vermont station is.
+    func testW1AWSlashOneEarnsNoBonusIn2027() {
+        XCTAssertTrue(vtqp.bonuses.isEmpty)
+        let s = ScoreEngine.score(log: outLog([qso(call: "W1AW/1", their: "CHI")]), party: vtqp)
+        XCTAssertEqual(s.bonusPoints, 0)
+        XCTAssertEqual(s.total, 3)
     }
 
-    /// KNOWN LIMITATION 2, pinned. Rule 1A(F) ends "Vermont stations will not get
-    /// this bonus" and `bonusPoints` has no in/out-of-state condition, so a
-    /// Vermont entrant is over-credited. Deliberate: for the out-of-state
-    /// operator this app is used by, the bonus is exactly right.
-    func testKnownGapVermontEntrantsAlsoReceiveTheBonusTheyShouldNot() throws {
-        let s = ScoreEngine.score(log: inLog([
-            qso(call: "W1AW/1", my: "CHI", their: "WNS"),
-        ]), party: vtqp)
-        XCTAssertEqual(s.bonusPoints, 2, "current behaviour — the sponsor would pay 0")
-        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("KNOWN LIMITATION 2"))
+    /// KNOWN LIMITATION 3, pinned. "An FT8 or FT4 contact cannot count for county
+    /// multiplier credit": the sponsor counts grid squares there instead.
+    func testKnownGapAnFT8CountyIsStillCounted() throws {
+        var ft8 = qso(call: "W1M", band: .m20, mode: .digital, their: "RUT")
+        ft8.rawMode = "FT8"
+        let s = ScoreEngine.score(log: outLog([ft8]), party: vtqp)
+        XCTAssertEqual(s.multiplierCount, 1, "current behaviour — the sponsor would count none")
+        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("subtract any county that only FT8 or FT4"))
     }
 
     // MARK: County lines — two counties, two QSOs, two multipliers
@@ -430,7 +402,7 @@ final class VermontQSOPartyTests: XCTestCase {
         XCTAssertEqual(s.multiplierCount, 2)
     }
 
-    /// KNOWN LIMITATION 3, pinned. "RTTY is considered a legacy mode and is not
+    /// KNOWN LIMITATION 1, pinned. "RTTY is considered a legacy mode and is not
     /// part of this digital group" — the sponsor has four modes where this app
     /// has three mode classes, and since multipliers count once per mode, a
     /// Vermont entrant loses one per state worked on both RTTY and FT8.
@@ -441,7 +413,7 @@ final class VermontQSOPartyTests: XCTestCase {
         ft8.rawMode = "FT8"
         let s = ScoreEngine.score(log: inLog([rtty, ft8]), party: vtqp)
         XCTAssertEqual(s.multiplierCount, 1, "current behaviour — the sponsor would count two")
-        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("KNOWN LIMITATION 3"))
+        XCTAssertTrue(try XCTUnwrap(vtqp.notes).contains("KNOWN LIMITATION 1"))
     }
 
     // MARK: Exchange parsing and the scope of credit
@@ -481,19 +453,19 @@ final class VermontQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(vtqp.schedule)
         XCTAssertEqual(windows.count, 1, "one continuous period, not a split weekend")
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-02-07T00:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-02-09T00:00:00Z"),
-                       "'2400 UTC on February 8' is midnight ending the 8th")
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-02-06T00:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-02-08T00:00:00Z"),
+                       "'2400 UTC Sunday February 7' is midnight ending the 7th")
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 48 * 3600,
                        "'This is a 48 hour period' — the longest of any bundled party")
 
-        // "the first full weekend of February": Saturday 7 February 2026.
+        // "the first full weekend of February": Saturday 6 February 2027.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 7)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 6)
         XCTAssertEqual(utc.component(.month, from: windows[0].start), 2)
-        XCTAssertEqual(utc.component(.year, from: windows[0].start), 2026)
+        XCTAssertEqual(utc.component(.year, from: windows[0].start), 2027)
     }
 
     // MARK: Notes
@@ -501,11 +473,10 @@ final class VermontQSOPartyTests: XCTestCase {
     func testNotesRecordEveryLimitationAndBothOpenQuestions() throws {
         let notes = try XCTUnwrap(vtqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
-        for n in 1...5 {
+        for n in 1...3 {
             XCTAssertTrue(notes.contains("KNOWN LIMITATION \(n)"), "limitation \(n) must be stated")
         }
-        XCTAssertTrue(notes.contains("W1AW/1 IS A 2026-ONLY RULE"),
-                      "so a 2027 session deletes the bonus rather than inheriting it")
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION 4"), "the two W1AW/1 items left with the bonus")
         let questions = try XCTUnwrap(vtqp.openQuestions)
         XCTAssertTrue(questions.contains("state multiplier for Vermont entrants"))
         XCTAssertTrue(questions.contains("60 m"))

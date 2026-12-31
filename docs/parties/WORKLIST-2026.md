@@ -421,9 +421,8 @@ its own commit (Article 4).
   bonus."* `ScoreEngine.bonusPoints` applies `workStation` regardless of
   `log.myLocation`, so a Vermont entrant is over-credited 2 points per W1AW/1
   QSO. Sketch: an optional `appliesTo: "inState" | "outState"` on `BonusRule`,
-  defaulting to both. **One user so far** — the repo's bar is a second. Pinned by
-  `testKnownGapVermontEntrantsAlsoReceiveTheBonusTheyShouldNot`. Note the rule
-  itself is 2026-only (America250/YOTC), so it may simply disappear.
+  defaulting to both. **No user left**: the rule was 2026-only (America250/YOTC)
+  and Vermont's 2027 edition dropped it (2026-12-30).
 - **Mode-class grouping — now TWO users, wanting OPPOSITE things.** ILQP's mode
   split is **two-way** — "Stations
   may be worked once per band and mode (**phone and CW/digital**)" — while

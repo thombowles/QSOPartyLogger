@@ -44,17 +44,17 @@ Entries are in contest-date order.
   station logged on one band with two different locations counts twice; correct
   the first row instead. The N1MM listing's `NAQPRTTY` file prefills the name and
   the place; the 2027 rules want both copied on the air, so log what you hear.
-- **Vermont QSO Party** (Feb 7–8, 2026) — the season's opener, and a party of
+- **Vermont QSO Party** (Feb 6–7, 2027) — the season's opener, and a party of
   extremes: the **longest window (48 hours)**, the **smallest county list (14)**,
   and the **highest CW value (3 points)** of any bundled party. Built from the
-  sponsor's own 2026 rules document (RANV, footer `13-JAN-2026`) with the summary
+  sponsor's own 2027 rules document (RANV, footer `30-OCT-2026`) with the summary
   page cross-checking the county names. Mults **once per mode** on both sides,
-  DC→MD, county lines paying "2 QSO's and 2 multipliers", and `W1AW/1` worth +2
-  per QSO — a 2026-only America250 rule. The sponsor names its own worst trap and
+  DC→MD, county lines paying "2 QSO's and 2 multipliers". The 2026-only W1AW/1
+  bonus is gone, and an FT8 or FT4 contact no longer earns its county. The sponsor names its own worst trap and
   it became the spot check: `WNH` Windham vs `WNS` Windsor, neither of them
   `WIN`. Its power multiplier — **×2 QRP, ×1.5 low power, ×1 high** — is the
   first fraction in the catalogue and **is applied in full**, rounded down once
-  on the points × multipliers product. `verified: partial`, with five
+  on the points × multipliers product. `verified: partial`, with three
   limitations recorded.
 - **Minnesota QSO Party** (Feb 7, 2026) — ten hours, one Saturday. 87 counties,
   and the sponsor prints them **twice** — alphabetically by county and again by

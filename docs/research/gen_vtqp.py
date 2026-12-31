@@ -2,15 +2,16 @@
 """Generate vtqp.json from the Vermont QSO Party sponsor's own two documents.
 
 Sources (committed alongside this script, so the run is reproducible):
-  vtqp_rules_2026.txt — textutil -convert txt of https://www.ranv.org/vtqso.doc,
-                        "VERMONT QSO Party Rules", created 2026-01-13, footer
-                        "13-JAN-2026". THIS IS THE AUTHORITY.
-  vtqp_page.txt       — text of https://www.ranv.org/vtqso.html, page-dated
-                        January 31 2026. The sponsor calls it a summary and
+  vtqp_rules_2027.txt — textutil -convert txt of https://www.ranv.org/vtqso.doc,
+                        "VERMONT QSO PARTY RULES", footer "30-OCT-2026".
+                        THIS IS THE AUTHORITY.
+  vtqp_page_2027.txt  — text of https://www.ranv.org/vtqso.html, page-dated
+                        October 30 2026. The sponsor calls it a summary and
                         points at the .doc; it is used here only for the county
-                        NAMES (the .doc prints abbreviations only) and the
-                        approved-club list.
-  vtqp_rules.md       — full rules research; all fetched 2026-07-26
+                        NAMES (the .doc prints abbreviations only), the end of
+                        the period (the .doc misprints it) and the approved club.
+  vtqp_rules.md       — full rules research, 2026 edition, with the 2027 changes
+                        at its end; both files above fetched 2026-12-30
 
 Sponsor: Radio Amateurs of Northern Vermont (RANV). Manager: W1SJ, w1sj@arrl.net.
 
@@ -26,7 +27,7 @@ exact fraction and this was the first party to want it.
 
 WHAT STILL DELIBERATELY DOES NOT SHIP, both verified and both unrepresentable —
 see vtqp_rules.md section 14 and the notes field:
-  * approved Vermont CLUB STATION multipliers (W1NVT for 2026) — a multiplier
+  * approved Vermont CLUB STATION multipliers (W1NVT for 2027) — a multiplier
     keyed on callsign, which MultClass has no case for.
   * GRID SQUARE multipliers on WSJT-X modes (in-state: grids/3 rounded down;
     out-of-state: VT grids worked, max 5).
@@ -37,11 +38,12 @@ import json
 import os
 import re
 import sys
+from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "Resources", "Parties", "vtqp.json")
-RULES = os.path.join(HERE, "vtqp_rules_2026.txt")
-PAGE = os.path.join(HERE, "vtqp_page.txt")
+RULES = os.path.join(HERE, "vtqp_rules_2027.txt")
+PAGE = os.path.join(HERE, "vtqp_page_2027.txt")
 
 
 def read(path):
@@ -53,14 +55,14 @@ rules = re.sub(r"\s+", " ", read(RULES))
 page_raw = read(PAGE)
 page = re.sub(r"\s+", " ", page_raw)
 
-# --- Counties: the page's "ABBR<TAB>NAME" table, bounded so the VERMONT CLUBS
-# table that follows (also CALL<TAB>NAME pairs) cannot leak in. ---
-block = re.search(r"VERMONT COUNTIES(.*?)VERMONT CLUBS", page_raw, re.S)
+# --- Counties: the page's ABBR / NAME table, one cell per line in the text,
+# bounded by the sponsor's own note under it. ---
+block = re.search(r"VERMONT COUNTIES(.*?)1\. Take care", page_raw, re.S)
 if not block:
     sys.exit("VTQP: the county table is gone from the sponsor's page — re-read it")
 
 counties = {}
-for abbr, name in re.findall(r"^([A-Z]{3})\s*\t\s*([A-Z][A-Z ]+?)\s*$", block.group(1), re.M):
+for abbr, name in re.findall(r"^([A-Z]{3})\n([A-Z][A-Z ]+?)$", block.group(1), re.M):
     name = " ".join(w.capitalize() for w in name.split())
     if abbr in counties and counties[abbr] != name:
         sys.exit(f"VTQP conflicting names for {abbr}: {counties[abbr]!r} vs {name!r}")
@@ -75,7 +77,7 @@ assert {len(a) for a in counties} == {3}, "VT abbreviations are uniformly 3 lett
 DOC_SENTENCE = ("14 Vermont Counties: ADD, BEN, CAL, CHI, ESS, FRA, GRA, LAM, "
                 "ORA, ORL, RUT, WAS, WNH, WNS.")
 assert DOC_SENTENCE in rules, \
-    "the official rules' own county sentence changed — re-read vtqp_rules_2026.txt"
+    "the official rules' own county sentence changed — re-read vtqp_rules_2027.txt"
 doc_abbrs = set(DOC_SENTENCE.split(":")[1].replace(".", "").replace(" ", "").split(","))
 assert doc_abbrs == set(counties), \
     f"page table and rules sentence disagree: {doc_abbrs ^ set(counties)}"
@@ -114,7 +116,8 @@ assert "60 meter" not in _freq_section and "60m" not in _freq_section, \
 # --- The rule sentences this file encodes, quoted from the official .doc. ---
 for quote in [
     # 2 Date/Time
-    "will start at 0000 UTC on February 7, 2026 and end 2400 UTC on February 8, 2026",
+    "will start at 0000 UTC on February 6, 2027",
+    "Friday, February 5 and an end time of 7:00 PM EST on Sunday",
     "This is a 48 hour period",
     "The Vermont QSO Party will be held on the first full weekend of February",
     # 6 Exchange
@@ -139,9 +142,11 @@ for quote in [
     "Stations may be worked once per mode, per band",
     # 1 objective / out-of-state scope
     "Stations outside Vermont work Vermont stations. Stations within Vermont work everyone",
-    # 1A(F) bonus
-    "Stations OUTSIDE of Vermont will get an additional 2 point bonus for each W1AW/1 station they work",
-    "Vermont stations will not get this bonus",
+    # 7(B)(f), new in the 2027 edition
+    "An FT8 or FT4 contact cannot count for county multiplier credit",
+    # 10(A)
+    "(February 21, 2027 at 7PM EST)",
+    "Contest logs with FT8 or FT4 contacts must be in ADIF format and are uploaded separately",
 ]:
     assert quote in rules, f"official rules no longer contain: {quote!r}"
 
@@ -152,12 +157,18 @@ assert "multiply your score by 1.5" in rules, \
     "the x1.5 low-power multiplier changed — update scoreMultipliers"
 assert "If all QSO's were made using 5W or less, multiply your score by 2" in rules
 
-# W1AW/1 is a 2026-only America250/YOTC rule and must not survive into 2027.
-assert "Special rules for W1AW/1 operation in 2026" in rules, \
-    "the W1AW/1 rule is gone — REMOVE the bonus from vtqp.json (see notes)"
+# The end of the period. The .doc prints "2400 UTC on February 8, 2027" and
+# "Sunday, February 8, 2027", but February 8 2027 is a Monday, and it also says
+# "This is a 48 hour period" and "7:00 PM EST on Sunday". The page has it right.
+assert "0000 UTC Saturday February 6 and will end" in page.replace(",", ""), "the page's start changed"
+assert "2400 UTC Sunday February 7" in page.replace(",", ""), "the page's end changed"
+assert date(2027, 2, 6).weekday() == 5 and date(2027, 2, 7).weekday() == 6
 
-# The 2026 approved club multiplier, which this app cannot model (see notes).
-assert "Club multiplier for 2026: W1NVT" in page, "the approved club call changed"
+# W1AW/1 paid a bonus in 2026 only (America250/YOTC). It left with the 2027 rules.
+assert "W1AW" not in rules and "W1AW" not in page, "W1AW/1 is back - read what it pays"
+
+# The approved club multiplier, which this app cannot model (see notes).
+assert "Club multiplier for 2027: W1NVT" in page, "the approved club call changed"
 
 vtqp = {
     "schemaVersion": 1,
@@ -202,13 +213,8 @@ vtqp = {
             "countScope": "perMode",
         },
     },
-    # 1A(F): +2 points for each W1AW/1 QSO, and 1A(E) says W1AW/1 may be worked
-    # "in each Vermont County on each band/mode" — hence perQSO, not once.
-    # NOTE the sponsor limits this to stations OUTSIDE Vermont; the engine has no
-    # such condition. See notes, KNOWN LIMITATION 2. 2026-ONLY RULE.
-    "bonuses": [
-        {"type": "workStation", "call": "W1AW/1", "points": 2, "scope": "perQSO"},
-    ],
+    # None in the 2027 rules. W1AW/1's +2 per QSO was a 2026-only rule.
+    "bonuses": [],
     # DX sends only a report, but the sponsor has the software supply the country
     # and rule 10(C) requires the logged exchange to carry the DXCC prefix, which
     # is what makes each entity a separate multiplier for VT entrants.
@@ -230,28 +236,29 @@ vtqp = {
     # unmarked log high power. The sponsor states no rounding rule for the
     # resulting fraction; the app rounds down, once, per rules_md §8.
     "scoreMultipliers": {"power": {"QRP": 2, "LOW": 1.5, "HIGH": 1}},
-    # "0000 UTC on February 7, 2026 ... 2400 UTC on February 8, 2026 ... a 48
-    # hour period". 2400Z Feb 8 is 0000Z Feb 9. Longest window of any bundled
-    # party.
-    "schedule": [{"start": "2026-02-07T00:00:00Z", "end": "2026-02-09T00:00:00Z"}],
+    # "0000 UTC Saturday February 6 and will end 2400 UTC Sunday February 7",
+    # "a 48 hour period". 2400Z Feb 7 is 0000Z Feb 8. Longest window of any
+    # bundled party.
+    "schedule": [{"start": "2027-02-06T00:00:00Z", "end": "2027-02-08T00:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "hubSpots": {
         "tableURL": "http://qsopartyhub.com/vtqp-table.php",
         "postURL": "http://qsopartyhub.com/vtqp-spots.php",
     },
     "notes": (
-        "verified: partial - rules from the sponsor's OFFICIAL 2026 document, "
-        "https://www.ranv.org/vtqso.doc ('VERMONT QSO Party Rules', created 2026-01-13, footer "
-        "13-JAN-2026), read verbatim 2026-07-26, plus the RANV summary page "
-        "https://www.ranv.org/vtqso.html (page-dated January 31, 2026) for the county NAMES and "
-        "the approved-club list. The page says outright that it is a summary and that the .doc "
+        "verified: partial - rules from the sponsor's OFFICIAL 2027 document, "
+        "https://www.ranv.org/vtqso.doc ('VERMONT QSO PARTY RULES', footer 30-OCT-2026), "
+        "read 2026-12-30, plus the RANV summary page "
+        "https://www.ranv.org/vtqso.html (page-dated October 30, 2026) for the county NAMES and "
+        "the approved club. The page says outright that it is a summary and that the .doc "
         "carries the specific rules, so the .doc is the authority throughout. Sponsor: Radio "
-        "Amateurs of Northern Vermont; Contest Manager W1SJ, w1sj@arrl.net. UNUSUALLY FOR THIS "
-        "REPO THE RULES ARE THE CURRENT YEAR'S - nothing here rests on a stale edition. 48 hours "
-        "in one window, 0000Z Sat 7 Feb to 2400Z Sun 8 Feb 2026, the longest window of any "
-        "bundled party; the sponsor states the length ('This is a 48 hour period') and both "
-        "local anchors (7PM EST Fri to 7PM EST Sun) agree, which settles the one-minute "
-        "discrepancy in sub-rule 1A(H), where the same window is restated as ending 2359Z. Phone "
+        "Amateurs of Northern Vermont; Contest Manager W1SJ, w1sj@arrl.net. 48 hours "
+        "in one window, 0000Z Sat 6 Feb to 2400Z Sun 7 Feb 2027, the longest window of any "
+        "bundled party. The .doc misprints the end as February 8, a Monday in 2027; its own "
+        "'This is a 48 hour period' and '7:00 PM EST on Sunday', and the page's '2400 UTC Sunday "
+        "February 7', settle it. NEW FOR 2027: the W1AW/1 bonus is gone, a single operator "
+        "transmitting on two frequencies at once is a multi-operator entry, and FT8 and FT4 "
+        "contacts earn no county multiplier. Phone "
         "1 point, CW 3 - the highest CW value of any bundled party - RTTY 2 and digital 2. "
         "Multipliers count ONCE PER MODE on both sides. Vermont stations count US states, "
         "Canadian provinces, DXCC countries, the 14 VT counties and approved VT club stations; "
@@ -273,53 +280,39 @@ vtqp = {
         "multiplier count, 'dividing by 3, and rounding down' - so this app rounds DOWN, once, "
         "on the whole points x multipliers product, which is the sponsor's own idiom and the "
         "direction that cannot overstate a claimed score. Rule 4: 'Logs not showing power output "
-        "category will be listed as high power.' KNOWN LIMITATION 1 - the W1AW/1 bonus is "
-        "credited to everyone. Rule 1A(F) gives 'an additional 2 point bonus for each W1AW/1 "
-        "station they work' to stations OUTSIDE Vermont only, and says 'Vermont stations will "
-        "not get this bonus'; this app applies station bonuses without regard to the entrant's "
-        "own location, so a VERMONT entrant is over-credited 2 points per W1AW/1 QSO and should "
-        "subtract them. Note also that W1AW/1 IS A 2026-ONLY RULE, for the America250 WAS and "
-        "ARRL Year of the Club celebration - it must be deleted when the 2027 rules are read. "
-        "W1AW active from other states (AL, IN, KS) earns no VTQP credit, which this app already "
-        "flags because those contacts are not Vermont stations. KNOWN LIMITATION 2 - RTTY AND "
+        "category will be listed as high power.' KNOWN LIMITATION 1 - RTTY AND "
         "FT8 ARE ONE MODE HERE AND TWO FOR THE SPONSOR. The page says 'RTTY is considered a "
         "legacy mode and is not part of this digital group', and the two families do not even "
         "share a multiplier kind: RTTY counts states and countries, WSJT-X counts grid squares. "
         "Since multipliers count once per mode, a Vermont entrant working one state on both RTTY "
-        "and FT8 earns two multipliers from the sponsor and one here. KNOWN LIMITATION 3 - 30, "
+        "and FT8 earns two multipliers from the sponsor and one here. KNOWN LIMITATION 2 - 30, "
         "17 and 12 m are shipped as fully valid bands although the sponsor allows them for "
         "FT8/FT4 only, on 10.136/10.140, 18.110/18.104 and 24.915/24.919 MHz USB. Including them "
         "lets a legal digital QSO be logged; the cost is that a phone or CW QSO there is not "
-        "flagged. KNOWN LIMITATION 4 - TWO MULTIPLIER KINDS ARE MISSING ENTIRELY. Approved "
-        "Vermont CLUB STATIONS count as multipliers on each mode and the 2026 approved club is "
+        "flagged. KNOWN LIMITATION 3 - TWO MULTIPLIER KINDS ARE MISSING, AND AN FT8 COUNTY IS "
+        "COUNTED THAT SHOULD NOT BE. Approved "
+        "Vermont CLUB STATIONS count as multipliers on each mode and the 2027 approved club is "
         "W1NVT; a multiplier keyed on a callsign has no class in this app. And on WSJT-X modes, "
         "Vermont entrants count grid squares worked divided by 3 rounded down, while entrants "
         "outside Vermont count Vermont grid squares worked to a maximum of 5 (FN34, FN33, FN32, "
-        "FN44, FN35). Add both by hand on the summary sheet if you work them. Cabrillo CONTEST "
+        "FN44, FN35). Add both by hand on the summary sheet if you work them. 'An FT8 or FT4 "
+        "contact cannot count for county multiplier credit', so subtract any "
+        "county that only FT8 or FT4 contacts gave you. Cabrillo CONTEST "
         "value VT-QSO-PARTY per the WA7BNM registry, entry 236 - the rules require Cabrillo but "
         "print no header token. Digital contacts are submitted separately as ADIF, not Cabrillo. "
-        "Logs go to https://vtqp.contesting.com/vtqpsubmitlog.php by 2026-02-22 2359Z. Counties "
+        "Logs go to https://www.b4h.net/vtqp/vtqpsubmitlog.php by 2027-02-21 7PM EST; the page says "
+        "2359Z that day, the earlier of the two. Counties "
         "are 14 with uniform 3-letter codes, the smallest county list of any bundled party. The "
         "sponsor names its own worst trap and the generator asserts it: 'Take care to not mix up "
         "WiNdHam (WNH) and WiNdSor (WNS)!!' - neither is the naive WIN. GRA is Grand Isle, not "
-        "'Grand Island', which appears only in an operating-schedule note. KNOWN LIMITATION 5 - "
-        "THE W1AW/1 BONUS IS ADDED AFTER THE POWER MULTIPLIER, NOT INSIDE IT. Rule 1A(F) calls "
-        "it 'an additional 2 point bonus', which reads as QSO points, but it lives in section 1A "
-        "rather than in the scoring section, and rule 7(D)'s formula names only 'Total Points X "
-        "Total Multipliers X Power Multiplier' with no bonus term - so where the 2 points enter "
-        "is not stated. This app adds them last, scaled by neither the multipliers nor the power "
-        "factor. A low-power station outside Vermont who works W1AW/1 may therefore be "
-        "under-credited by half a point per such QSO if the sponsor counts the bonus as QSO "
-        "points; add it by hand if you want the other reading. Moot from 2027, when W1AW/1 goes "
-        "away. OPEN QUESTIONS (why this is partial): (1) Whether Vermont itself counts as a "
+        "'Grand Island', which appears only in an operating-schedule note. OPEN QUESTIONS (why this is partial): (1) Whether Vermont itself counts as a "
         "state multiplier for Vermont entrants is not stated, and there is no stated multiplier "
         "total to settle it by arithmetic; shipped as NOT counting, the same call as NHQP, MEQP, "
         "SDQP and ILQP. (2) Whether 60 m is legal here. The rules prohibit only 30, 17 and 12 m "
         "and otherwise permit 'any frequency allowed by their license', which would admit 60 m, "
         "but the sponsor never lists it, suggests no frequency for it, and US 60 m is five fixed "
-        "channels. Excluded rather than silently included. (3) The five KNOWN LIMITATIONS above "
-        "are rules this app cannot express or, in limitation 5, cannot place with certainty - "
-        "not rules in doubt. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net "
+        "channels. Excluded rather than silently included. The three numbered limitations above "
+        "are rules this app cannot express, not rules in doubt. Confirm (1) and (2) with the Contest Manager at w1sj@arrl.net "
         "before submitting a log."
     ),
 }
@@ -333,7 +326,7 @@ print(f"  cross-check: page table == rules sentence ({len(doc_abbrs)} abbreviati
 print(f"  points: phone 1, CW 3 (highest in repo), RTTY/digital 2")
 print(f"  multipliers: perMode both sides; in-state county+state+province+dx, out-of-state county")
 print(f"  bands: {len(BANDS)} - no published list; 30/17/12 in for FT8/FT4, 60 m out (open question)")
-print(f"  bonus: W1AW/1 +2 per QSO (2026 only)")
-print(f"  schedule: 1 window, 48 h (0000Z 7 Feb -> 0000Z 9 Feb 2026) - longest in repo")
+print(f"  bonus: none (W1AW/1 was 2026 only)")
+print(f"  schedule: 1 window, 48 h (0000Z 6 Feb -> 0000Z 8 Feb 2027) - longest in repo")
 print(f"  power mult: QRP x2 / LOW x1.5 / HIGH x1 - rule 7(D)(1), applied in full")
 print(f"  NOT shipped: club-station mults, grid-square mults")

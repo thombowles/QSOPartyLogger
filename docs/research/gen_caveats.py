@@ -289,15 +289,13 @@ KINDS = {
         (1, "scoreAffecting", "The bonus stations are not shipped; confirm the list before submitting."),
     ],
     # The power multiplier's caveat is gone as of 2026-07-28: x1.5 is applied,
-    # so the score is no longer a floor. What replaces it is narrower and
-    # inferred -- where the W1AW/1 bonus points enter the formula.
+    # so the score is no longer a floor. Both W1AW/1 items left on 2026-12-30,
+    # with the bonus itself: the 2027 rules have none.
     "vtqp": [
-        (0, "scoreAffecting", "The W1AW/1 bonus is credited to Vermont entrants, who the sponsor says get nothing."),
-        (1, "scoreAffecting", "RTTY and FT8 are one mode here and two for the sponsor."),
-        (2, "cosmetic", "30, 17 and 12 m ship as fully valid although the sponsor allows them for FT8/FT4 only."),
-        (3, "scoreAffecting", "Club-station and grid-square multipliers are missing entirely; add both by hand."),
-        (4, "ruleInference", "The W1AW/1 bonus is added after the power multiplier; the sponsor never says where it belongs."),
-        (5, "ruleInference", "Whether Vermont counts itself, and whether 60 m is legal, are both inferred."),
+        (0, "scoreAffecting", "RTTY and FT8 are one mode here and two for the sponsor."),
+        (1, "cosmetic", "30, 17 and 12 m ship as fully valid although the sponsor allows them for FT8/FT4 only."),
+        (2, "scoreAffecting", "Club-station and grid-square multipliers are missing; add them by hand. A county worked only on FT8/FT4 is counted here and should not be."),
+        (3, "ruleInference", "Whether Vermont counts itself, and whether 60 m is legal, are both inferred."),
     ],
     # The colliding-prefix caveat left 2026-08-01, when the DXCC entity table
     # landed: a prefix that equals a state or province code is decided by the

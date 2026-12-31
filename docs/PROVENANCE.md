@@ -875,8 +875,12 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   [`ilqp_rules_2026.txt`](research/ilqp_rules_2026.txt), with its URL and sha256:
   it prints the date the formula had given and changes no encoded rule
   ([`ilqp_rules.md`](research/ilqp_rules.md) §1 lists the differences).
-- VTQP: rules from the Radio Amateurs of Northern Vermont's **official 2026 rules
-  document** (`ranv.org/vtqso.doc`, titled "VERMONT QSO Party Rules", created
+- VTQP: **the 2027 edition since 2026-12-30** (same two addresses, footer
+  `30-OCT-2026`, page dated October 30 2026, banked as
+  [`vtqp_rules_2027.txt`](research/vtqp_rules_2027.txt) and
+  [`vtqp_page_2027.txt`](research/vtqp_page_2027.txt)): the W1AW/1 bonus is gone and
+  FT8/FT4 contacts earn no county. First built from the Radio Amateurs of
+  Northern Vermont's **official 2026 rules document** (`ranv.org/vtqso.doc`, titled "VERMONT QSO Party Rules", created
   2026-01-13, footer `13-JAN-2026`) with the RANV summary page
   (`ranv.org/vtqso.html`, page-dated January 31 2026) alongside it, both read
   verbatim 2026-07-26, and re-read 2026-07-28 for the rounding question below.
@@ -899,14 +903,10 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   down"* — so this app rounds **down**, once, on the points × multipliers
   product, following the sponsor's own idiom and taking the direction that
   cannot overstate a claimed score. `verified: partial` all the same, because
-  four verified rules cannot be expressed — the W1AW/1 bonus being out-of-state
-  only, RTTY and FT8 sharing one mode class where the sponsor counts two,
-  30/17/12 m shipping as fully valid when the sponsor allows them for FT8/FT4
-  only, and two absent multiplier kinds (approved club stations `W1NVT`, and
-  grid squares) — and one placement cannot be settled: rule 1A(F) calls the
-  W1AW/1 credit "an additional 2 point bonus" while rule 7(D)'s formula has no
-  bonus term, so this app adds it after the power multiplier rather than inside
-  it. Two genuine unknowns are open: whether Vermont is a state multiplier for
+  three verified rules cannot be expressed — RTTY and FT8 sharing one mode class
+  where the sponsor counts two, 30/17/12 m shipping as fully valid when the
+  sponsor allows them for FT8/FT4 only, and two absent multiplier kinds
+  (approved club stations `W1NVT`, and grid squares). Two genuine unknowns are open: whether Vermont is a state multiplier for
   Vermont entrants, and whether 60 m is legal. **Bands re-read 2026-12-02** in
   the 2027 edition of the same `.doc` (footer `30-OCT-2026`): rule 8's "VHF and
   UHF frequencies are allowed" is unchanged and names no upper bound, so 33 cm
