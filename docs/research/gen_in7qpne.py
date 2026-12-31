@@ -28,15 +28,12 @@ THE COUNTY LIST IS THE UNION OF THE FOUR, built from the bundled definitions
 rather than re-fetched, so it cannot drift from them. Every county carries its
 own state via County.state, which is what lets one log span sixteen states.
 
-WHAT THIS PARTY CANNOT DO, and it is the headline limitation: PRODUCE A SCORE.
-The four sponsors score differently - 7QP pays 2/3/4 by mode and counts
-multipliers once, Indiana pays a flat 2 and counts per mode, New England pays
-1/2 and counts once, Delaware pays 10/20/20 to out-of-state entrants and counts
-per band. No single set of numbers is right for all four. N1MM has the same
-problem and says so ("there may be minor scoring anomalies"); the real per-
-contest scores come from the 4QP parsing tool at stateqsoparty.com, which
-splits the combined Cabrillo. This definition therefore exists to LOG and to
-EXPORT correctly, and its score is indicative only.
+FOUR SCORES, NOT ONE. The four sponsors score differently - 7QP pays 2/3/4 by
+mode and counts multipliers once, Indiana pays a flat 2 and counts per mode, New
+England pays 1/2 and counts once, Delaware pays 10/20/20 to out-of-state
+entrants and counts per band. The app scores each sponsor's contacts by that
+sponsor's own definition (CombinedLogSplit, 2026-12-31) and shows no total. The
+4QP parsing tool at stateqsoparty.com splits the combined Cabrillo.
 
 Run:  python3 docs/research/gen_in7qpne.py
 """
@@ -127,17 +124,17 @@ NOTES = (
     "NEWE or DE). If you are out-of-state for all four contests this weekend, select the "
     "IN7QPNE option.' An Indiana station is in-state for Indiana and out-of-state for the "
     "other three, so its exchange and multipliers differ and it must still choose Indiana - "
-    "which is why all four member parties remain selectable here. KNOWN LIMITATION 1: THIS "
-    "ENTRY CANNOT GIVE YOU A SCORE. The four sponsors score differently - the 7th Call Area "
+    "which is why all four member parties remain selectable here. THE "
+    "FOUR SPONSORS SCORE DIFFERENTLY - the 7th Call Area "
     "pays 2, 3 and 4 points by mode and counts multipliers once; Indiana pays a flat 2 and "
     "counts per mode; New England pays 1 and 2 and counts once; Delaware pays 10, 20 and 20 "
-    "to out-of-state entrants and counts per band - so no single set of numbers is right for "
-    "all four at once. N1MM has the same problem and says so. The score shown here is "
-    "INDICATIVE ONLY; submit the same Cabrillo file to all four sponsors and use the 4QP "
-    "parsing tool at stateqsoparty.com to split it and get each contest's real claimed "
-    "score. What this entry does do correctly is LOG and EXPORT: its county list is the "
-    "union of all four, built from the bundled definitions so it cannot drift from them, "
-    "and every county carries its own state so one log spans sixteen. KNOWN LIMITATION 2: "
+    "to out-of-state entrants and counts per band - so the app shows FOUR SCORES, each by "
+    "that sponsor's own definition over its own contacts, and no total. The points and "
+    "multipliers written here are placeholders that reach no screen and no file. Submit the "
+    "same Cabrillo file to all four sponsors; the 4QP parsing tool at stateqsoparty.com "
+    "splits it. The county list is the union of all four, built from the bundled "
+    "definitions so it cannot drift from them, and every county carries its own state so "
+    "one log spans sixteen. KNOWN LIMITATION 1: "
     "the band and mode lists are unions too, so a QSO can be logged that one member contest "
     "would not count - a digital QSO counts for the 7th Call Area and Delaware but not for "
     "Indiana or New England, and 160 m counts for the 7th Call Area but for none of the "
@@ -197,6 +194,4 @@ for pid in MEMBERS:
 print("  ALL FOUR MEMBER PARTIES REMAIN SELECTABLE - N1MM keeps them and so do we:")
 print("    in-state operators need their own party's exchange and multipliers")
 print(f"  bands are the union: {' '.join(bands)}")
-print("  KNOWN LIMITATION 1: this entry cannot give a score - the four sponsors")
-print("    score differently; the 4QP parsing tool does that from the same file")
 print(f"  wrote {os.path.normpath(OUT)}")

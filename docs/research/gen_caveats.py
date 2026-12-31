@@ -85,8 +85,7 @@ KINDS = {
         (0, "ruleInference", "Whether Illinois counts itself, and whether outside stations may work only Illinois, are both inferred."),
     ],
     "in7qpne": [
-        (0, "scoreAffecting", "This score is only a guide, because the four parties score differently. Your log and exports are correct."),
-        (1, "cosmetic", "Bands and modes are the union of four contests, so a QSO one member would ignore can still be logged."),
+        (0, "cosmetic", "Bands and modes are the union of four contests, so a QSO one member would ignore can still be logged."),
     ],
     "inqp": [],
     # Its FT4/8 Single-Op category joined 2026-12-02 as NEQP's FT8/FT4

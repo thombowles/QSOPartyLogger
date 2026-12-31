@@ -171,16 +171,12 @@ final class CombinedPartyTests: XCTestCase {
             on: instant("2027-06-15T12:00:00Z"), operatorState: "TX"))
     }
 
-    // MARK: What it cannot do
+    // MARK: Its scores
 
-    /// **The headline limitation.** The four sponsors score differently, so no
-    /// single set of numbers is right for all of them. The entry exists to log
-    /// and export; the real per-contest scores come from the 4QP parsing tool.
-    func testItSaysPlainlyThatItCannotScore() throws {
-        let alerts = combined.operatorAlerts
-        XCTAssertTrue(alerts.contains { $0.lowercased().contains("cannot give you a score") },
-                      "got: \(alerts)")
-        XCTAssertTrue(try XCTUnwrap(combined.notes).contains("stateqsoparty.com"),
-                      "the tool that does give a score must be named")
+    /// The four sponsors score differently, so the log shows four scores
+    /// (`CombinedLogSplit`) and Contest Setup has nothing to warn about.
+    func testItWarnsOfNothing() throws {
+        XCTAssertEqual(combined.caveats.map(\.kind), [.cosmetic])
+        XCTAssertTrue(try XCTUnwrap(combined.notes).contains("stateqsoparty.com"), "the sponsors' own tool is still named")
     }
 }

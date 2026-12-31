@@ -360,12 +360,12 @@ Entries are in contest-date order.
   all four regions** — an Indiana station is in-state for Indiana and
   out-of-state for the other three, so it picks Indiana, which is why all four
   members stay selectable and the party picker nests them under this entry.
-  **It cannot give you a score**: the four sponsors pay different points and
-  count multipliers on different scopes, so no single set of numbers is right
-  for all of them — submit the same Cabrillo to all four and use the 4QP
-  parsing tool at stateqsoparty.com. What it does do correctly is log, export,
-  and — see Features — **tell you what each of the four would count**, which is
-  what the State QSO Party Challenge needs. `verified: partial`.
+  **It shows four scores, not one**: the four sponsors pay different points and
+  count multipliers on different scopes, so each one's contacts are scored by
+  its own rules (since 2026-12-31) and there is no total, on screen or in the
+  Cabrillo file. Submit that same file to all four; the 4QP parsing tool at
+  stateqsoparty.com splits it. The per-sponsor counts are also what the State
+  QSO Party Challenge needs. `verified: partial`.
 - **Arkansas QSO Party** (May 16, 2026) — 75 counties whose codes are **not
   truncations**: Clark is `CLK` because Clay took `CLA`, and there is an
   Arkansas County coded `ARK`. Its "**mobile stations claim 2 points per QSO**"
