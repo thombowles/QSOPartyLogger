@@ -329,17 +329,15 @@ final class MaineQSOPartyTests: XCTestCase {
         let windows = try XCTUnwrap(meqp.schedule)
         XCTAssertEqual(windows.count, 1, "MEQP runs straight through, unlike NHQP or KSQP")
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(windows[0].start, f.date(from: "2026-09-26T12:00:00Z"))
-        XCTAssertEqual(windows[0].end, f.date(from: "2026-09-27T12:00:00Z"))
+        XCTAssertEqual(windows[0].start, f.date(from: "2027-09-25T12:00:00Z"))
+        XCTAssertEqual(windows[0].end, f.date(from: "2027-09-26T12:00:00Z"))
         XCTAssertEqual(windows[0].end.timeIntervalSince(windows[0].start), 24 * 3600)
 
-        // The rules' formula is "the last full weekend in September"; 26 Sep 2026
-        // is a Saturday. The PDF's contest-period line misprints the year as 2025
-        // (26 Sep 2025 was a Friday) — see meqp_rules.md §2.
+        // "The Maine QSO Party always takes place the last full weekend in September".
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         XCTAssertEqual(utc.component(.weekday, from: windows[0].start), 7, "Saturday")
-        XCTAssertEqual(utc.component(.day, from: windows[0].start), 26)
+        XCTAssertEqual(utc.component(.day, from: windows[0].start), 25)
     }
 
     func testNotesRecordTheDXCCFixAndTheOpenQuestion() throws {

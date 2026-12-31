@@ -10,6 +10,7 @@ Sources (committed alongside this script, so the run is reproducible):
                         "Maine QSO Party / 2026 Official Rules"
                         http://www.ws1sm.com/Images/Maine_QSO_Party_Rules.pdf
   meqp_page.txt       — text of http://www.ws1sm.com/MEQP.html
+  meqp_page_2027.txt  — the same page on 2026-12-30, for its table of future dates
   meqp_rules.md       — full rules research; both sources fetched 2026-07-24
 
 The two sources are not redundant. The province list and the DC/MD note appear
@@ -114,6 +115,12 @@ for quote in [
 assert "DC and MD will be counted as a single multiplier" in page
 assert "all QSOs made during the contest period that meet MEQP criteria are eligible for points" in page
 
+# --- The 2027 date, from the sponsor's own page, fetched 2026-12-30.
+# Both rules texts are still 2026's, unchanged that day. ---
+date_page = re.sub(r"\s+", " ", open(os.path.join(HERE, "meqp_page_2027.txt"), encoding="utf-8").read())
+assert '1200 UTC Saturday 25 September to 1200 UTC Sunday 26 September 2027' in date_page, \
+    "the sponsor's 2027 date moved - re-derive the schedule"
+
 meqp = {
     "schemaVersion": 1,
     "id": "meqp",
@@ -174,12 +181,9 @@ meqp = {
     # "all QSOs made during the contest period that meet MEQP criteria are
     # eligible for points—not just contacts with Maine stations."
     "outStateWorksHomeStationsOnly": False,
-    # "1200 UTC Saturday, September 26 to 1200 UTC Sunday, September 27, 2026"
-    # (rules page). The PDF's contest-period line misprints the year as 2025;
-    # see meqp_rules.md §2 — its own title block, its October 12 2026 deadline,
-    # the "last full weekend in September" formula and the fact that 2025-09-26
-    # was a Friday all settle it on 2026.
-    "schedule": [{"start": "2026-09-26T12:00:00Z", "end": "2026-09-27T12:00:00Z"}],
+    # "The Maine QSO Party always takes place the last full weekend in September:
+    # 1200 UTC Saturday 25 September to 1200 UTC Sunday 26 September 2027"
+    "schedule": [{"start": "2027-09-25T12:00:00Z", "end": "2027-09-26T12:00:00Z"}],
     "counties": [{"abbr": a, "name": n} for a, n in sorted(counties.items(), key=lambda kv: kv[1])],
     "notes": (
         "verified: partial — rules from the Wireless Society of Southern Maine's official PDF "
@@ -223,10 +227,9 @@ meqp = {
         "logged as two separate QSO's', so a county-line entry is refused; a mobile changing "
         "county is a new station for both multiplier and point credit. No bonus stations, no "
         "bonus points, no final-score multiplier. Cabrillo CONTEST value ME-QSO-PARTY per WA7BNM; "
-        "the sponsor requires Cabrillo but prints no header token. The PDF's contest-period "
-        "sentence misprints the year as 2025 - its own title block says 2026, its deadline says "
-        "October 12 2026, the rules' formula is 'the last full weekend in September', and "
-        "2025-09-26 was a Friday, so the 2026-09-26 date is not in doubt. "
+        "the sponsor requires Cabrillo but prints no header token. THE 2027 DATE is from the rules page's own table of future dates: '1200 UTC "
+        "Saturday 25 September to 1200 UTC Sunday 26 September 2027', the last full weekend in "
+        "September. Both rules texts are still 2026's, unchanged on 2026-12-30. "
         "OPEN QUESTION (why this is partial): whether Maine itself counts as a state multiplier "
         "for Maine entrants. The rules list 'States (50)' as a class but never say a Maine county "
         "also yields the ME state multiplier, Maine stations always send a county so the token ME "

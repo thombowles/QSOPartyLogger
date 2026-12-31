@@ -329,3 +329,12 @@ No spelling anomalies in the sponsor's county names (contrast NHQP's
    entrant with no cap, so it is the most consequential appearance of that gap so
    far. Recorded as a KNOWN SCORING LIMITATION in `notes`, not as a rule
    uncertainty.
+
+## Re-verified 2026-12-30: the 2027 date
+
+The rules page ([`meqp_page_2027.txt`](meqp_page_2027.txt)) lists its future dates: "The
+Maine QSO Party always takes place the last full weekend in September: 1200 UTC Saturday
+25 September to 1200 UTC Sunday 26 September 2027". The rules on it, and the PDF, are
+word for word the 2026 ones read in July.
+
+- **Window: 2027-09-25 12:00Z to 2027-09-26 12:00Z.**

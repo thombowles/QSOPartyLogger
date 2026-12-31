@@ -752,9 +752,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   2024 winner's 494,834 points on 1,212 QSOs factors only as 1,234 × 401, and
   401 multipliers is unreachable from a pool counted once or per mode. Those
   same numbers confirm the points rule (1,234 points on 1,212 QSOs = exactly 22
-  two-point Maine contacts). The PDF's contest-period line misprints the year as
-  2025; its own title block, its Oct 12 2026 deadline, the "last full weekend in
-  September" formula, and the fact that 2025-09-26 was a Friday all settle it.
+  two-point Maine contacts). The 2027 date is from the rules page's
+  table of future dates ([`meqp_page_2027.txt`](research/meqp_page_2027.txt),
+  2026-12-30); both rules texts were still 2026's that day, unchanged.
   DXCC entities are multipliers for every entrant, uncapped, counted once per
   band *and* per mode — and all of them used to collapse into one, which made
   this the largest single scoring gap in the catalogue. The entity now comes

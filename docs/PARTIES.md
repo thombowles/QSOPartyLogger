@@ -514,7 +514,7 @@ Entries are in contest-date order.
   where a prefix that equals a state code (`PA`, `ON`, `OK`, `LA`) is **decided
   by the worked callsign**, so `PA0AAA` is the Netherlands and `W3XYZ` is
   Pennsylvania.
-- **Maine QSO Party** (Sep 26–27, 2026) — the party that breaks the most
+- **Maine QSO Party** (Sep 25–26, 2027) — the party that breaks the most
   patterns. Points go by **who you worked, not how**: a Maine station is 2
   points and everyone else 1, CW and phone alike. Multipliers are the **same for
   everyone** — no in-state/out-of-state split — and count **once per band *and*

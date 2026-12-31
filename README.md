@@ -117,7 +117,7 @@ separate runnings of that length.
 | Texas QSO Party | Sep 19 | 18 h | 254 counties |
 | New Hampshire QSO Party | Sep 19 | 22 h | 10 counties |
 | Washington Salmon Run | Sep 19 | 23 h | 39 counties |
-| Maine QSO Party | Sep 26 | 24 h | 16 counties |
+| Maine QSO Party | Sep 25, 2027 | 24 h | 16 counties |
 | California QSO Party | Oct 3 | 30 h | 58 counties |
 | Arizona QSO Party | Oct 10 | 14 h | 15 counties |
 | Pennsylvania QSO Party | Oct 10 | 21 h | 67 counties |
