@@ -156,35 +156,45 @@ final class IdahoQSOPartyTests: XCTestCase {
         XCTAssertTrue(AdifExporter.export(log: log, party: idqp).contains("K7A"), "the ADIF keeps every row")
     }
 
-    /// **KNOWN LIMITATION 1, pinned.** "ALL QRP QSO's count 5 points. voice, CW,
-    /// digital." `PointsTable` is keyed by mode and knows nothing of the
-    /// entrant's power class at scoring time, so a QRP entrant is understated by
-    /// between 2.5× and 5× per QSO. Everyone else is exact.
-    func testKnownGapQRPQSOsDoNotPayFivePoints() throws {
+    /// "ALL QRP QSO's count 5 points. voice, CW, digital" — a QRP entrant's,
+    /// since a worked station's power is in no exchange.
+    func testEveryQRPContactPaysFivePoints() {
         var log = outLog([
             qso(band: .m20, mode: .phone, their: "ADA"),
             qso(band: .m20, mode: .cw, their: "BNR"),
+            qso(band: .m20, mode: .digital, their: "BUT"),
         ])
-        log.station.categoryPower = .qrp
-        let s = ScoreEngine.score(log: log, party: idqp)
-        XCTAssertEqual(s.qsoPoints, 3, "current behaviour — the sponsor pays 5 + 5 = 10")
-
-        var high = log
-        high.station.categoryPower = .high
-        XCTAssertEqual(ScoreEngine.score(log: high, party: idqp).qsoPoints, 3,
-                       "power does not affect points here today, for anyone")
-
-        let notes = try XCTUnwrap(idqp.notes)
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(notes.contains("TO CORRECT BY HAND"))
+        for (power, points) in [(StationProfile.CategoryPower.qrp, 15), (.low, 5), (.high, 5)] {
+            log.station.categoryPower = power
+            XCTAssertEqual(ScoreEngine.score(log: log, party: idqp).qsoPoints, points, power.rawValue)
+        }
     }
 
-    /// **KNOWN LIMITATION 2, pinned.** The dormant-county bonus pays 500, 1000 or
-    /// 1500 *depending which county*, from a separately published list that
-    /// changes yearly. `activatedCountyCount` carries one value, so none ships.
-    func testKnownGapTheDormantCountyBonusIsNotPaid() throws {
-        XCTAssertEqual(idqp.bonuses, [], "no single points value can express 500/1000/1500")
-        XCTAssertTrue(try XCTUnwrap(idqp.notes).contains("KNOWN LIMITATION 2"))
+    /// "Any Expedition or Rover or a home station… will get 500 bonus points
+    /// (or 1000) (or 1500) (see list) if they make MORE THAN 10 contacts", and
+    /// the list's page says 10. Eleven satisfies both. The 2027 list is 25
+    /// counties, none of them at 1500.
+    func testActivatingADormantCountyPaysItsListedValue() {
+        func rows(_ county: String, _ n: Int) -> [QSO] {
+            (0..<n).map { qso(call: "W\($0)AA", mode: .phone, my: county, their: "TX") }
+        }
+        func bonus(_ rows: [QSO], _ category: StationProfile.CategoryStation) -> Int {
+            var log = inLog(rows)
+            log.station.categoryStation = category
+            return ScoreEngine.score(log: log, party: idqp).bonusPoints
+        }
+        for category in [StationProfile.CategoryStation.fixed, .rover, .expedition, .mobile, .portable] {
+            XCTAssertEqual(bonus(rows("BUT", 11), category), 1000, category.rawValue)
+        }
+        XCTAssertEqual(bonus(rows("ADM", 11) + rows("VAL", 11), .rover), 1500)
+        XCTAssertEqual(bonus(rows("ADM", 10), .rover), 0, "more than ten")
+        XCTAssertEqual(bonus(rows("ADA", 11), .fixed), 0, "Ada is on the air every year")
+        let listed = idqp.bonuses.flatMap { rule -> [String] in
+            if case .activatedCountyCount(_, _, _, _, _, let counties) = rule { return counties ?? [] }
+            return []
+        }
+        XCTAssertEqual(Set(listed).count, 25)
+        XCTAssertTrue(Set(listed).isSubset(of: Set(idqp.counties.map(\.abbr))))
     }
 
     // MARK: Multipliers — once per mode
@@ -365,8 +375,8 @@ final class IdahoQSOPartyTests: XCTestCase {
         let notes = try XCTUnwrap(idqp.notes)
         XCTAssertTrue(notes.contains("verified: partial"))
         XCTAssertTrue(notes.contains("THE SATURDAY START IS WORKED OUT, NOT PRINTED"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 1"))
-        XCTAssertTrue(notes.contains("KNOWN LIMITATION 2"))
+        XCTAssertFalse(notes.contains("KNOWN LIMITATION"), "both closed 2026-12-31")
+        XCTAssertTrue(idqp.blockingCaveats.isEmpty)
         XCTAssertTrue(notes.contains("FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM"))
         XCTAssertTrue(notes.contains("the Cabrillo export leaves it out"),
                       "a barred row stays out of the Cabrillo file since 2026-12-02")

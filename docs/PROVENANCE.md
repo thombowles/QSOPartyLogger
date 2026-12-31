@@ -1023,6 +1023,9 @@ Per-party behaviour and known limitations are in [PARTIES.md](PARTIES.md).
   incompatible with our exchange, so No FT-8 type modes", which the generator
   asserts whole, and the Cabrillo file leaves such a row out
   (`cabrilloOmitsExcludedModes`, the same day).
+  The dormant-county bonus is the sponsor's own 2027 list, read in a browser on
+  2026-12-31 ([`idqp_dormant_2027.txt`](research/idqp_dormant_2027.txt)); it is
+  a new list every year.
 - WIQP: rules from the West Allis Radio Amateur Club's 2026 page, with the
   sponsor's official Multiplier List and its Cabrillo guide, read verbatim
   2026-07-26. The 2027 date is from the contest's home page, fetched 2026-12-30

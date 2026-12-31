@@ -18,6 +18,18 @@
     "cw": 2,
     "digital": 2
   },
+  "pointRules": [
+    {
+      "when": [
+        {
+          "entrantPower": [
+            "QRP"
+          ]
+        }
+      ],
+      "points": 5
+    }
+  ],
   "dupeScope": "bandMode",
   "multipliers": {
     "inState": {
@@ -39,7 +51,61 @@
       "countScope": "perMode"
     }
   },
-  "bonuses": [],
+  "bonuses": [
+    {
+      "type": "activatedCountyCount",
+      "minQSOs": 11,
+      "points": 500,
+      "counties": [
+        "ADM",
+        "BEA",
+        "BEN",
+        "BIN",
+        "BOU",
+        "CAR",
+        "CAS",
+        "FRE",
+        "GEM",
+        "GOO",
+        "IDA",
+        "JER",
+        "LAT",
+        "LEW",
+        "MIN",
+        "NEZ",
+        "POW",
+        "SHO",
+        "TET",
+        "WAS"
+      ],
+      "categories": [
+        "FIXED",
+        "MOBILE",
+        "PORTABLE",
+        "ROVER",
+        "EXPEDITION"
+      ]
+    },
+    {
+      "type": "activatedCountyCount",
+      "minQSOs": 11,
+      "points": 1000,
+      "counties": [
+        "BUT",
+        "CLA",
+        "CUS",
+        "JEF",
+        "VAL"
+      ],
+      "categories": [
+        "FIXED",
+        "MOBILE",
+        "PORTABLE",
+        "ROVER",
+        "EXPEDITION"
+      ]
+    }
+  ],
   "dxStyle": "prefix",
   "allowedModes": [
     "phone",
@@ -246,22 +312,12 @@
     "tableURL": "http://qsopartyhub.com/idqp-table.php",
     "postURL": "http://qsopartyhub.com/idqp-spots.php"
   },
-  "notes": "verified: partial - rules from the Idaho QSO Party's own pages, https://idahoqsoparty.org/rules.htm and its 'MAP & LIST of the 44 Idaho Counties', the rules read 2026-12-30 with their March 2027 dates. The scoring is the 2026 party's, unchanged. Sponsor contact idahoqso@gmail.com; logs to https://idqp.contesting.com/idqpsubmitlog.php, Cabrillo required. Known as THE SPUD RUN. Idaho is also one of the seven states of the 7th Call Area QSO Party, so this county list is reusable when 7QP is built. THE SATURDAY START IS WORKED OUT, NOT PRINTED. The sponsor's date block has a literal 'xxxxZ' where it should be. The other three times are printed: Saturday ends at 03:59Z on 14 March 2027, Sunday runs from 1400Z to 01:59Z. 'ON THE AIR 12 Hours' under each day puts the Saturday start at 1600Z. THE EXCHANGE CARRIES NO SIGNAL REPORT - 'the RST is no longer part of the contest ... you are not scored on RST reports' - the fourth party after MDC, MNQP and NCQP to drop it. Idaho stations send a county code and nothing else; W/VE stations send a state or province, with ALASKA AND HAWAII COUNTING AS W/VE; DX stations send a DXCC prefix, with GUAM AND PUERTO RICO COUNTING AS DX. Phone 1 point, CW and digital 2. Multipliers count ONCE PER MODE on both sides - not per band. Idaho stations count all 50 states INCLUDING IDAHO, the provinces and DXCC countries individually with no cap; everyone else counts the 44 Idaho counties. Idaho itself is reachable only through a county, which the sponsor states outright. County lines pay '2 QSO's and 2 multipliers', logged as separate lines, which is what this app writes; county lines are defined by County Hunter rules, by reference. Six bands, 160 m through 10 m, stated twice. FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM. The sponsor's digital modes are those 'that require operator input', and it gives the reason for the ban - 'FT-8 is incompatible with our exchange, so No FT-8 type modes' - since the exchange is a county abbreviation; FT4 is the same type. The mode pickers leave the two out, typing FT8 or FT4 is refused, and the radio bar warns while the next contact would be logged in one of them. A contact logged in either anyway earns no points and no multiplier, and the Cabrillo export leaves it out, while the ADIF export keeps it. KNOWN LIMITATION 1 - QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S SCORE IS UNDERSTATED BY BETWEEN 2.5 AND 5 TIMES PER QSO. TO CORRECT BY HAND: score every QSO at 5 points instead of 1 or 2. Everyone at low or high power is exact. Note the rule is also ambiguous as written - 'ALL QRP QSO's' could mean QSOs made BY a QRP station or QSOs WITH one, and only the former scores consistently, since a worked station's power is not part of the exchange. KNOWN LIMITATION 2 - THE DORMANT-COUNTY BONUS IS NOT APPLIED. An Idaho expedition, rover or home station activating a county that was dormant in previous years earns 500, 1000 or 1500 bonus points - the amount depending which county - for more than 10 contacts from it. This app's activation bonus carries a single points value, and the tier list is published separately and changes every year, so nothing ships. IDAHO ROVERS AND EXPEDITIONS ONLY; every out-of-state entrant is unaffected. Cabrillo CONTEST value ID-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo but print no header token. Counties are 44 with uniform 3-letter codes, and THE B CLUSTER IS THE WORST IN THIS APP: ten counties begin with B and BON IS NOT A CODE AT ALL, because Bonner (BNR) and Bonneville (BNV) would both claim it. Watch also BAN Bannock, BEA Bear Lake, BEN Benewah, BIN Bingham, BLA Blaine, BOI Boise, BOU Boundary and BUT Butte; the four Ca counties CAM Camas, CAN Canyon, CAR Caribou and CAS Cassia; CLA Clark against CLE Clearwater; and the four L counties LAT Latah, LEM Lemhi, LEW Lewis and LIN Lincoln. IDA is Idaho COUNTY, distinct from the ID state token, which is never sent. OPEN QUESTIONS (why this is partial): (1) THE SATURDAY START. US daylight time begins on Sunday 14 March 2027, so the page's Saturday local times, noon to 11:59 pm Eastern, are 1700Z to 0459Z, an hour later than its own printed 03:59Z. The Z time is used here. One email to idahoqso@gmail.com would settle it. (2) Whether stations outside Idaho may work only Idaho stations. The objective and the multiplier rules both point that way but no sentence forbids other contacts outright, unlike MNQP and NCQP; the restriction ships ON, as for six other parties, so a stray non-Idaho contact is visibly flagged NO CREDIT rather than silently scored. (3) Whether an Idaho station counts a received Idaho county as a multiplier in its own right, on top of the Idaho state multiplier it yields; the county classes ship on for in-state entrants, which is the reading that makes the received token meaningful. (4) 'Multiply QSO x Mode multiplier x Mults' in the final-score rule uses a term defined nowhere else; read as a restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) The two KNOWN LIMITATIONS above are missing app features, not rules in doubt.",
+  "notes": "verified: partial - rules from the Idaho QSO Party's own pages, https://idahoqsoparty.org/rules.htm and its 'MAP & LIST of the 44 Idaho Counties', the rules read 2026-12-30 with their March 2027 dates. The scoring is the 2026 party's, unchanged. Sponsor contact idahoqso@gmail.com; logs to https://idqp.contesting.com/idqpsubmitlog.php, Cabrillo required. Known as THE SPUD RUN. Idaho is also one of the seven states of the 7th Call Area QSO Party, so this county list is reusable when 7QP is built. THE SATURDAY START IS WORKED OUT, NOT PRINTED. The sponsor's date block has a literal 'xxxxZ' where it should be. The other three times are printed: Saturday ends at 03:59Z on 14 March 2027, Sunday runs from 1400Z to 01:59Z. 'ON THE AIR 12 Hours' under each day puts the Saturday start at 1600Z. THE EXCHANGE CARRIES NO SIGNAL REPORT - 'the RST is no longer part of the contest ... you are not scored on RST reports' - the fourth party after MDC, MNQP and NCQP to drop it. Idaho stations send a county code and nothing else; W/VE stations send a state or province, with ALASKA AND HAWAII COUNTING AS W/VE; DX stations send a DXCC prefix, with GUAM AND PUERTO RICO COUNTING AS DX. Phone 1 point, CW and digital 2. Multipliers count ONCE PER MODE on both sides - not per band. Idaho stations count all 50 states INCLUDING IDAHO, the provinces and DXCC countries individually with no cap; everyone else counts the 44 Idaho counties. Idaho itself is reachable only through a county, which the sponsor states outright. County lines pay '2 QSO's and 2 multipliers', logged as separate lines, which is what this app writes; county lines are defined by County Hunter rules, by reference. Six bands, 160 m through 10 m, stated twice. FT8 AND FT4 ARE BARRED, AND THIS APP BARS THEM. The sponsor's digital modes are those 'that require operator input', and it gives the reason for the ban - 'FT-8 is incompatible with our exchange, so No FT-8 type modes' - since the exchange is a county abbreviation; FT4 is the same type. The mode pickers leave the two out, typing FT8 or FT4 is refused, and the radio bar warns while the next contact would be logged in one of them. A contact logged in either anyway earns no points and no multiplier, and the Cabrillo export leaves it out, while the ADIF export keeps it. QRP QSOs PAY 5 POINTS IN EVERY MODE (pointRules, 2026-12-31): 'ALL QRP QSO's count 5 points. voice, CW, digital.' That is read as QSOs made BY a QRP station, since a worked station's power is in no exchange. THE DORMANT-COUNTY BONUS IS PAID FROM THE SPONSOR'S 2027 LIST: 'Any Expedition or Rover or a home station' that activates a county no one activated in the previous year or years earns its listed 500 or 1000 points; 1500 is possible and on no county this year. The rules want MORE THAN 10 contacts and the list's own page says '10 valid QSO's', so eleven are asked for, which satisfies both. The list changes every year: idqp_dormant_2027.txt. Cabrillo CONTEST value ID-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo but print no header token. Counties are 44 with uniform 3-letter codes, and THE B CLUSTER IS THE WORST IN THIS APP: ten counties begin with B and BON IS NOT A CODE AT ALL, because Bonner (BNR) and Bonneville (BNV) would both claim it. Watch also BAN Bannock, BEA Bear Lake, BEN Benewah, BIN Bingham, BLA Blaine, BOI Boise, BOU Boundary and BUT Butte; the four Ca counties CAM Camas, CAN Canyon, CAR Caribou and CAS Cassia; CLA Clark against CLE Clearwater; and the four L counties LAT Latah, LEM Lemhi, LEW Lewis and LIN Lincoln. IDA is Idaho COUNTY, distinct from the ID state token, which is never sent. OPEN QUESTIONS (why this is partial): (1) THE SATURDAY START. US daylight time begins on Sunday 14 March 2027, so the page's Saturday local times, noon to 11:59 pm Eastern, are 1700Z to 0459Z, an hour later than its own printed 03:59Z. The Z time is used here. One email to idahoqso@gmail.com would settle it. (2) Whether stations outside Idaho may work only Idaho stations. The objective and the multiplier rules both point that way but no sentence forbids other contacts outright, unlike MNQP and NCQP; the restriction ships ON, as for six other parties, so a stray non-Idaho contact is visibly flagged NO CREDIT rather than silently scored. (3) Whether an Idaho station counts a received Idaho county as a multiplier in its own right, on top of the Idaho state multiplier it yields; the county classes ship on for in-state entrants, which is the reading that makes the received token meaningful. (4) 'Multiply QSO x Mode multiplier x Mults' in the final-score rule uses a term defined nowhere else; read as a restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) Whether ten contacts or eleven earn the dormant-county bonus.",
   "caveats": [
-    {
-      "kind": "scoreAffecting",
-      "summary": "QRP contacts score at the normal rate, not 5 points.",
-      "detail": "QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S SCORE IS UNDERSTATED BY BETWEEN 2.5 AND 5 TIMES PER QSO. TO CORRECT BY HAND: score every QSO at 5 points instead of 1 or 2. Everyone at low or high power is exact. Note the rule is also ambiguous as written - 'ALL QRP QSO's' could mean QSOs made BY a QRP station or QSOs WITH one, and only the former scores consistently, since a worked station's power is not part of the exchange."
-    },
-    {
-      "kind": "scoreAffecting",
-      "summary": "The dormant-county bonus isn't included.",
-      "detail": "THE DORMANT-COUNTY BONUS IS NOT APPLIED. An Idaho expedition, rover or home station activating a county that was dormant in previous years earns 500, 1000 or 1500 bonus points - the amount depending which county - for more than 10 contacts from it. This app's activation bonus carries a single points value, and the tier list is published separately and changes every year, so nothing ships. IDAHO ROVERS AND EXPEDITIONS ONLY; every out-of-state entrant is unaffected. Cabrillo CONTEST value ID-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo but print no header token. Counties are 44 with uniform 3-letter codes, and THE B CLUSTER IS THE WORST IN THIS APP: ten counties begin with B and BON IS NOT A CODE AT ALL, because Bonner (BNR) and Bonneville (BNV) would both claim it. Watch also BAN Bannock, BEA Bear Lake, BEN Benewah, BIN Bingham, BLA Blaine, BOI Boise, BOU Boundary and BUT Butte; the four Ca counties CAM Camas, CAN Canyon, CAR Caribou and CAS Cassia; CLA Clark against CLE Clearwater; and the four L counties LAT Latah, LEM Lemhi, LEW Lewis and LIN Lincoln. IDA is Idaho COUNTY, distinct from the ID state token, which is never sent."
-    },
     {
       "kind": "ruleInference",
       "summary": "The sponsor prints Saturday’s start as “xxxxZ”; 1600Z is 12 hours before the printed end. Its local times read an hour later.",
-      "detail": "(why this is partial): (1) THE SATURDAY START. US daylight time begins on Sunday 14 March 2027, so the page's Saturday local times, noon to 11:59 pm Eastern, are 1700Z to 0459Z, an hour later than its own printed 03:59Z. The Z time is used here. One email to idahoqso@gmail.com would settle it. (2) Whether stations outside Idaho may work only Idaho stations. The objective and the multiplier rules both point that way but no sentence forbids other contacts outright, unlike MNQP and NCQP; the restriction ships ON, as for six other parties, so a stray non-Idaho contact is visibly flagged NO CREDIT rather than silently scored. (3) Whether an Idaho station counts a received Idaho county as a multiplier in its own right, on top of the Idaho state multiplier it yields; the county classes ship on for in-state entrants, which is the reading that makes the received token meaningful. (4) 'Multiply QSO x Mode multiplier x Mults' in the final-score rule uses a term defined nowhere else; read as a restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) The two"
+      "detail": "(why this is partial): (1) THE SATURDAY START. US daylight time begins on Sunday 14 March 2027, so the page's Saturday local times, noon to 11:59 pm Eastern, are 1700Z to 0459Z, an hour later than its own printed 03:59Z. The Z time is used here. One email to idahoqso@gmail.com would settle it. (2) Whether stations outside Idaho may work only Idaho stations. The objective and the multiplier rules both point that way but no sentence forbids other contacts outright, unlike MNQP and NCQP; the restriction ships ON, as for six other parties, so a stray non-Idaho contact is visibly flagged NO CREDIT rather than silently scored. (3) Whether an Idaho station counts a received Idaho county as a multiplier in its own right, on top of the Idaho state multiplier it yields; the county classes ship on for in-state entrants, which is the reading that makes the received token meaningful. (4) 'Multiply QSO x Mode multiplier x Mults' in the final-score rule uses a term defined nowhere else; read as a restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) Whether ten contacts or eleven earn the dormant-county bonus."
     }
   ],
   "callHistory": {

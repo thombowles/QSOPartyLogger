@@ -99,10 +99,8 @@ The KH6/KL7-vs-KH2/KP4 split is worded identically to OKQP's, one party earlier.
 | CW | 2 | **5** |
 | Digital | 2 | **5** |
 
-**`PointsTable` is keyed by mode alone, with no notion of the entrant's power
-class**, so the QRP rule cannot be expressed. Shipped at the non-QRP values, with
-the limitation recorded — a QRP entrant's score is understated by a factor of
-between 2.5 and 5 per QSO. See §14, limitation 1.
+The QRP rate ships since 2026-12-31 (`pointRules` by `entrantPower`). Until then
+a QRP entrant's score was understated by a factor of between 2.5 and 5 per QSO.
 
 *(The rule is also ambiguous as written — "ALL QRP QSO's" could mean QSOs **made
 by** a QRP station or QSOs **with** one. The former is the only reading that
@@ -198,7 +196,7 @@ community's rules.
 
 `BonusRule.activatedCountyCount(minQSOs:points:)` carries **one** points value;
 this pays 500, 1000 or 1500 **depending which county**, from a list published
-separately and refreshed each year. Not shipped — see §14, limitation 2. It
+separately and refreshed each year. Shipped since 2026-12-31 from the 2027 list. It
 affects Idaho rovers and expeditions only.
 
 ## 8. Final-score multipliers
@@ -268,6 +266,13 @@ Ten counties beginning with `B`, of which **`BON` is not a code at all**. Also:
   sent — the same shape as OKQP's `OKL`.
 
 ## 13. Engine shapes to watch
+
+**Both closed 2026-12-31**: `pointRules` by the entrant's power, and
+`activatedCountyCount` held to `counties`, one rule for each value on the
+sponsor's 2027 list ([`idqp_dormant_2027.txt`](idqp_dormant_2027.txt), 25
+counties, **re-read it every year**). The list's page says "makes 10 valid
+QSO's" where the rules say "MORE THAN 10 contacts"; eleven ships, which
+satisfies both. They stand here as they were written.
 
 Two gaps, both affecting a minority of entrants, and neither in doubt as a rule:
 

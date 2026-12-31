@@ -1,0 +1,41 @@
+# Source: https://idahoqsoparty.org/idaho_rovers.htm ("See List HERE" in the rules)
+# Fetched: 2026-12-31 in a browser (the site refuses a plain fetch); text of the page as served that day
+
+Bonus Point County Page ,   IDQP
+
+Rovers  -  Home Stations (fixed) - Expedition
+
+IDQP rules will award 500 or 1000 or 1500 bonus points to any  station that activates any Idaho County  that was NOT activated in the previous year or years..
+
+Here's a map of needed counties.  The counties listed in RED were NOT activated last year or possibly many years, they are
+eligible for the 500 or 1000 or 1500 bonus points.  This list is provided so Expedition/Rover stations can  plan your route.  County line operations are allowed !
+
+The bonus points will be given to stations in bonus county that makes 10 valid QSO's.
+Only counties listed in RED are eligible for a bonus.  If the county is not red they are NOT bonus counties.
+
+County	2027 Bonus
+ADM	500
+BEA	500
+BEN	500
+BIN	500
+BOU	500
+BUT	1000
+CAR	500
+CAS	500
+CLA	1000
+CUS	1000
+FRE	500
+GEM	500
+GOO	500
+IDA	500
+JEF	1000
+JER	500
+LAT	500
+LEW	500
+MIN	500
+NEZ	500
+POW	500
+SHO	500
+TET	500
+VAL	1000
+WAS	500

@@ -130,13 +130,21 @@ for quote in [
 ]:
     assert quote in rules, f"the rules no longer contain: {quote!r}"
 
-# The two rules that deliberately do not ship. Assert they are still there, so a
-# future edition dropping them leaves no stale limitation in the notes.
+# The QRP rate and the dormant-county bonus, whose counties are on their own page.
 assert "ALL QRP QSO's count 5 points" in rules, \
-    "the QRP points rule changed - revisit KNOWN LIMITATION 1"
+    "the QRP points rule changed - revisit pointRules"
 assert "Bonus Points for activating dormant counties" in rules and \
     "500 bonus points (or 1000) (or 1500)" in rules, \
-    "the dormant-county bonus changed - revisit KNOWN LIMITATION 2"
+    "the dormant-county bonus changed - revisit the bonuses"
+assert "MORE THAN 10 contacts" in rules
+dormant_page = open(os.path.join(HERE, "idqp_dormant_2027.txt"), encoding="utf-8").read()
+assert "County\t2027 Bonus" in dormant_page, "the list is not 2027's"
+assert "makes 10 valid QSO's" in dormant_page
+DORMANT = {}
+for code, value in re.findall(r"^([A-Z]{3})\t(\d+)$", dormant_page, re.M):
+    DORMANT.setdefault(int(value), []).append(code)
+assert {v: len(c) for v, c in DORMANT.items()} == {500: 20, 1000: 5}, DORMANT
+assert all(c in counties for codes in DORMANT.values() for c in codes)
 
 # --- Modes: FT8 and FT4 barred by name (excludedModes). ---
 #
@@ -176,9 +184,9 @@ idqp = {
     # "only 160 - 80 - 40 - 20 - 15 - 10 meters" - HF only, no WARC, no VHF.
     "validBands": BANDS,
     # "Each phone QSO counts as one point. Each CW and Digital QSO counts as two."
-    # NOTE the QRP rule ("ALL QRP QSO's count 5 points") cannot be expressed; see
-    # notes, KNOWN LIMITATION 1.
+    # "ALL QRP QSO's count 5 points. voice, CW, digital."
     "points": {"phone": 1, "cw": 2, "digital": 2},
+    "pointRules": [{"when": [{"entrantPower": ["QRP"]}], "points": 5}],
     # "Stations may be worked once per mode, per band."
     "dupeScope": "bandMode",
     "multipliers": {
@@ -205,10 +213,14 @@ idqp = {
             "countScope": "perMode",
         },
     },
-    # The dormant-county bonus pays 500 OR 1000 OR 1500 depending which county,
-    # from a separately published list. activatedCountyCount carries one value,
-    # so nothing ships. See notes, KNOWN LIMITATION 2.
-    "bonuses": [],
+    # "Any Expedition or Rover or a home station residing in a county ... will get
+    # 500 bonus points (or 1000) (or 1500) (see list) if they make MORE THAN 10
+    # contacts": one rule for each value on the 2027 list.
+    "bonuses": [
+        {"type": "activatedCountyCount", "minQSOs": 11, "points": value, "counties": sorted(codes),
+         "categories": ["FIXED", "MOBILE", "PORTABLE", "ROVER", "EXPEDITION"]}
+        for value, codes in sorted(DORMANT.items())
+    ],
     # "DX stations send your DXCC prefix/country", and Idaho stations count DXCC
     # countries individually.
     "dxStyle": "prefix",
@@ -268,19 +280,14 @@ idqp = {
         "FT4 is refused, and the radio bar warns while the next contact would be logged in one "
         "of them. A contact logged in either anyway earns no points and no multiplier, and the "
         "Cabrillo export leaves it out, while the ADIF export keeps it. "
-        "KNOWN LIMITATION 1 - QRP QSOs ARE WORTH 5 POINTS AND THIS APP PAYS THE NORMAL RATE. The "
-        "rules say 'ALL QRP QSO's count 5 points. voice, CW, digital.' This app pays points by "
-        "MODE only and knows nothing of the entrant's power class when scoring, so A QRP ENTRANT'S "
-        "SCORE IS UNDERSTATED BY BETWEEN 2.5 AND 5 TIMES PER QSO. TO CORRECT BY HAND: score every "
-        "QSO at 5 points instead of 1 or 2. Everyone at low or high power is exact. Note the rule "
-        "is also ambiguous as written - 'ALL QRP QSO's' could mean QSOs made BY a QRP station or "
-        "QSOs WITH one, and only the former scores consistently, since a worked station's power is "
-        "not part of the exchange. KNOWN LIMITATION 2 - THE DORMANT-COUNTY BONUS IS NOT APPLIED. "
-        "An Idaho expedition, rover or home station activating a county that was dormant in "
-        "previous years earns 500, 1000 or 1500 bonus points - the amount depending which county - "
-        "for more than 10 contacts from it. This app's activation bonus carries a single points "
-        "value, and the tier list is published separately and changes every year, so nothing "
-        "ships. IDAHO ROVERS AND EXPEDITIONS ONLY; every out-of-state entrant is unaffected. "
+        "QRP QSOs PAY 5 POINTS IN EVERY MODE (pointRules, 2026-12-31): 'ALL QRP QSO's count 5 "
+        "points. voice, CW, digital.' That is read as QSOs made BY a QRP station, since a "
+        "worked station's power is in no exchange. THE DORMANT-COUNTY BONUS IS PAID FROM THE "
+        "SPONSOR'S 2027 LIST: 'Any Expedition or Rover or a home station' that activates a "
+        "county no one activated in the previous year or years earns its listed 500 or 1000 "
+        "points; 1500 is possible and on no county this year. The rules want MORE THAN 10 "
+        "contacts and the list's own page says '10 valid QSO's', so eleven are asked for, "
+        "which satisfies both. The list changes every year: idqp_dormant_2027.txt. "
         "Cabrillo CONTEST value ID-QSO-PARTY per the WA7BNM registry - the rules require Cabrillo "
         "but print no header token. Counties are 44 with uniform 3-letter codes, and THE B CLUSTER "
         "IS THE WORST IN THIS APP: ten counties begin with B and BON IS NOT A CODE AT ALL, because "
@@ -301,8 +308,8 @@ idqp = {
         "Idaho state multiplier it yields; the county classes ship on for in-state entrants, which "
         "is the reading that makes the received token meaningful. (4) 'Multiply QSO x Mode "
         "multiplier x Mults' in the final-score rule uses a term defined nowhere else; read as a "
-        "restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) The "
-        "two KNOWN LIMITATIONS above are missing app features, not rules in doubt."
+        "restatement of the once-per-mode multiplier scope, which is how this app behaves. (5) "
+        "Whether ten contacts or eleven earn the dormant-county bonus."
     ),
 }
 

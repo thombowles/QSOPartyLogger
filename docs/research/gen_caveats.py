@@ -75,9 +75,7 @@ KINDS = {
         (0, "ruleInference", "Whether stations outside Iowa may work only Iowa stations is inferred; no rule says either way."),
     ],
     "idqp": [
-        (0, "scoreAffecting", "QRP contacts score at the normal rate, not 5 points."),
-        (1, "scoreAffecting", "The dormant-county bonus isn't included."),
-        (2, "ruleInference", "The sponsor prints Saturday’s start as “xxxxZ”; 1600Z is 12 hours before the printed end. Its local times read an hour later."),
+        (0, "ruleInference", "The sponsor prints Saturday’s start as “xxxxZ”; 1600Z is 12 hours before the printed end. Its local times read an hour later."),
     ],
     # ILQP's FT4/FT8 bar is enforced since 2026-12-02 (excludedModes), which
     # closed its second scoreAffecting caveat; the open questions moved up to 1.

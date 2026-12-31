@@ -142,9 +142,11 @@ Entries are in contest-date order.
   Bonneville (`BNV`) would both claim it. "No FT-8 type modes": since 2026-12-02
   the app bars FT8 and FT4 by name (`excludedModes`), so they are not offered,
   a row in either scores nothing, and the Cabrillo file leaves it out
-  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). `verified: partial`: QRP
-  QSOs are worth 5 points and this app pays the normal rate, and the tiered
-  dormant-county bonus can't be expressed. Also one of 7QP's seven states.
+  (`cabrilloOmitsExcludedModes`; the ADIF keeps it). A QRP
+  entrant's contacts pay 5 points in every mode, and activating one of the 25
+  counties on the sponsor's 2027 dormant list pays its 500 or 1000 for more than
+  ten contacts (both since 2026-12-31; **the list changes every year**).
+  `verified: partial`. Also one of 7QP's seven states.
 - **Wisconsin QSO Party** (Mar 14, 2027) — seven hours, the **shortest total
   operating time** of any bundled party. 72 counties with three dense clusters:
   three `Mar-` counties of which only Marathon is `MAR`, three `Gr-` counties
