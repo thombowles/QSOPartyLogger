@@ -656,12 +656,10 @@ in the history**, because the sponsors take a score per session.
   sponsor's `CQ SST`. **No log is submitted** — scores go to
   3830scores.com within two days, as QSOs and multipliers per band, which
   the sidebar shows; the Cabrillo header `K1USNSST` is the WA7BNM
-  registry's and the export is for your own records. One caveat raises a
-  warning: the rules class **Alaska and Hawaii** as DX, but those stations
-  send `AK` and `HI` (the N1MM call history file records them that way), so
-  the app accepts what was sent — one multiplier per band either way,
-  unless one Alaskan is logged `AK` and another `DX` on the same band, which
-  counts the place twice. **Not modelled, deliberately:** the speed limit
+  registry's and the export is for your own records. The rules class **Alaska
+  and Hawaii** as DX, and those stations mostly send `AK` and `HI`: either is
+  accepted and both count as the one country (`statesCountedAsDX`, since
+  2026-12-31). **Not modelled, deliberately:** the speed limit
   (the keyer speed is yours), the Academy class, and sessions the sponsor
   moves or replaces — it announces those on its page only. Fully verified.
 - **ICWC Medium Speed Test (MST)** (every Monday 1300–1400Z and 1900–2000Z,

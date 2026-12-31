@@ -238,9 +238,8 @@ KINDS = {
     # Written by gen_sst.py too, from the same constants - these entries
     # must match it exactly, so running either leaves the file identical.
     "sst": [
-        (0, "scoreAffecting", "Log Alaska and Hawaii the same way every time. Mixing AK or HI with DX counts one place twice."),
-        (1, "cosmetic", "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently."),
-        (2, "cosmetic", "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep."),
+        (0, "cosmetic", "Newfoundland is NF and Labrador is LB, from the sponsor's own table; NL is refused so the multiplier is not lost silently."),
+        (1, "cosmetic", "Only the standing Monday and Friday sessions are known - the sponsor announces moved sessions on its page. The 20 WPM limit is yours to keep."),
     ],
     # Written by gen_wrt.py too, from the same constants - these entries
     # must match it exactly, so running either leaves the file identical.

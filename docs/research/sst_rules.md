@@ -193,3 +193,7 @@ None. `counties: []`.
 6. **Not modelled, deliberately:** the 20 WPM ceiling (the keyer speed is the
    operator's), the Academy class, and session moves the sponsor announces on
    its page.
+
+**Closed 2026-12-31:** Alaska and Hawaii count as the DXCC countries the rules
+call them, whether the station sends its state or DX (`statesCountedAsDX`), so
+one Alaskan logged `AK` and another `DX` on a band are one multiplier.

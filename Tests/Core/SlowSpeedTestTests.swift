@@ -250,28 +250,22 @@ final class SlowSpeedTestTests: XCTestCase {
         XCTAssertEqual(s.total, 1)
     }
 
-    /// Alaska and Hawaii, as sent. The rules class them as DX; the stations
-    /// send AK and HI. Either way it is one multiplier on the band — the
-    /// score is a sum, so the column does not matter.
-    func testAlaskaCountsOnceHoweverItIsSent() {
-        let asState = ScoreEngine.score(log: log([qso(call: "KL7RA", their: "AK")]), party: sst)
-        XCTAssertEqual(asState.multiplierCount, 1)
-        XCTAssertEqual(asState.workedValues(.state), ["AK"])
-        let asDX = ScoreEngine.score(log: log([qso(call: "KL7RA", their: "DX")]), party: sst)
-        XCTAssertEqual(asDX.multiplierCount, 1)
-        XCTAssertEqual(asDX.workedValues(.dx).count, 1)
-    }
-
-    /// **The caveat, pinned.** One Alaskan logged AK and another DX on the
-    /// same band is two multipliers here and one for the sponsor.
-    func testKnownGapMixingAKAndDXOnOneBandCountsAlaskaTwice() {
+    /// "KH6 Hawaii and KL7 Alaska are DX". The stations send AK and HI, or DX;
+    /// it is the same country, and one multiplier on the band.
+    func testAlaskaAndHawaiiAreCountriesHoweverTheySignTheirPlace() {
         let s = ScoreEngine.score(log: log([
             qso(call: "KL7RA", their: "AK"),
             qso(call: "KL2R", their: "DX"),
+            qso(call: "KH6LC", their: "HI"),
+            qso(call: "KH7XS", their: "DX"),
         ]), party: sst)
-        XCTAssertEqual(s.multiplierCount, 2, "the sponsor counts 1 — see the caveat")
-        XCTAssertEqual(sst.caveats.first?.kind, .scoreAffecting)
+        XCTAssertEqual(s.validQSOs, 4)
+        XCTAssertEqual(s.workedValues(.dx).count, 2)
+        XCTAssertEqual(s.workedValues(.state), [])
+        XCTAssertEqual(s.multiplierCount, 2)
+        XCTAssertEqual(s.total, 8)
     }
+
 
     // MARK: Modes and dupes
 
@@ -363,8 +357,8 @@ final class SlowSpeedTestTests: XCTestCase {
         XCTAssertEqual(sst.callHistory?.token, "K1USNSST")
     }
 
-    func testCaveatsAreTheThreeMarkedItems() {
-        XCTAssertEqual(sst.caveats.map(\.kind), [.scoreAffecting, .cosmetic, .cosmetic])
+    func testCaveatsAreTheTwoMarkedItems() {
+        XCTAssertEqual(sst.caveats.map(\.kind), [.cosmetic, .cosmetic])
         for caveat in sst.caveats {
             let detail = caveat.detail ?? ""
             XCTAssertFalse(detail.isEmpty)

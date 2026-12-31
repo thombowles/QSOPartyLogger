@@ -186,17 +186,6 @@ assert set(provinces) == (STANDARD_13 - {"NL"}) | {"NF", "LB"}
 assert "NL" not in provinces, "the FAQ says NL is not in the table"
 
 # ------------------------------------------------------------------ assembly
-CAVEAT_AK_HI = (
-    "LOG ALASKA AND HAWAII THE SAME WAY EVERY TIME - MIXING AK OR HI WITH DX ON ONE BAND "
-    "COUNTS THE SAME PLACE TWICE. The rules class them as DX ('KH6 Hawaii and KL7 Alaska "
-    "are DX'), counted as DXCC countries; on the air those stations send their state, and "
-    "the N1MM call history file for this contest records AK for 20 calls and HI for 24, "
-    "DX for none. This app accepts what was sent: AK or HI lands with the states, DX "
-    "lands with the countries (named from the callsign). The score is the sum of the two "
-    "columns, so the total is the sponsor's either way - one multiplier per band - unless "
-    "one Alaskan is logged AK and another DX on the same band, which is two multipliers "
-    "here and one for the sponsor."
-)
 CAVEAT_NF = (
     "NEWFOUNDLAND IS NF AND LABRADOR IS LB; NL IS REFUSED. The sponsor's own province "
     "table has 14 rows - the usual thirteen with NL replaced by NF, plus LB - and its FAQ "
@@ -233,7 +222,10 @@ NOTES = (
     "shown, not stated: the sponsor's sample log credits Massachusetts on 80, 40 and 20 m "
     "and Germany on 80 and 20 m, and reaches 12 contacts x (7 + 3) = 120; gen_sst.py "
     "replays its twelve rows. A DX multiplier is the DXCC country of the callsign behind "
-    "the literal DX. DC counts with the states - the rules say only 'States', and the "
+    "the literal DX. ALASKA AND HAWAII ARE COUNTRIES, NOT STATES: 'KH6 Hawaii and KL7 "
+    "Alaska are DX'. Those stations mostly send AK and HI on the air (the N1MM call history "
+    "file has AK for 20 calls and HI for 24, DX for none), so either is accepted, and AK "
+    "and DX from Alaska are the same one multiplier. DC counts with the states - the rules say only 'States', and the "
     "sponsor's own N1MM contest file notes \"'DC' mult added\". PROVINCES ARE THE SPONSOR'S "
     "14-TOKEN TABLE (AB BC LB MB NB NF NS NT NU ON PE QC SK YT). NO bonus stations, NO "
     "final-score multipliers; QRP (5 W), Low (100 W) and High are entry classes. Bands "
@@ -244,8 +236,8 @@ NOTES = (
     "is for your own records. Nothing may follow the last marked item below: the caveats "
     "pass (gen_caveats.py) copies each item's body from the notes, and a trailing "
     "paragraph would ride along into the last caveat's detail. "
-    f"KNOWN LIMITATION 1: {CAVEAT_AK_HI} KNOWN LIMITATION 2: {CAVEAT_NF} "
-    f"KNOWN LIMITATION 3: {CAVEAT_SESSIONS}"
+    f"KNOWN LIMITATION 1: {CAVEAT_NF} "
+    f"KNOWN LIMITATION 2: {CAVEAT_SESSIONS}"
 )
 
 RULE = {
@@ -271,6 +263,8 @@ party = {
     "multipliers": {"inState": dict(RULE), "outState": dict(RULE)},
     "bonuses": [],
     "dxStyle": "token",
+    # "KH6 Hawaii and KL7 Alaska are DX"
+    "statesCountedAsDX": ["AK", "HI"],
     "allowedModes": ["cw"],
     "maxSimultaneousCounties": 1,
     "hasHomeRegion": False,
@@ -285,11 +279,6 @@ party = {
     "counties": [],
     "notes": NOTES,
     "caveats": [
-        {
-            "kind": "scoreAffecting",
-            "summary": "Log Alaska and Hawaii the same way every time. Mixing AK or HI with DX counts one place twice.",
-            "detail": CAVEAT_AK_HI,
-        },
         {
             "kind": "cosmetic",
             "summary": "Newfoundland is NF and Labrador is LB, from the sponsor's own "
@@ -308,7 +297,7 @@ party = {
 
 for caveat in party["caveats"]:
     assert caveat["detail"] in party["notes"], "caveat detail not in notes"
-assert party["notes"].count("KNOWN LIMITATION") == 3
+assert party["notes"].count("KNOWN LIMITATION") == 2
 assert "OPEN QUESTION" not in party["notes"]
 assert "verified: partial" not in party["notes"].lower(), \
     "SST is fully verified - the marker must not appear"
