@@ -122,6 +122,17 @@ final class N1MMLinkTests: XCTestCase {
             beacon()
             mac.transport.onEvent?(.linked(host: host))
             say("CONTESTNAME", [name, contest, subtype])
+            status()
+        }
+        /// Another log of its own.
+        func opens(_ contest: String, _ subtype: String) {
+            say("CONTESTNAME", [name, contest, subtype])
+            status()
+        }
+        /// What it says of itself next, and every few seconds.
+        func status(_ entrant: String = "SINGLE-OP", _ transmitters: String = "ONE") {
+            say("STATUS", ["703000", "703000", "0", "W1AW", "0", "0", "CW", entrant, transmitters, "VK9W", "1.0.11545.0",
+                           "0", "0", "0", "0", "0", "0"])
         }
         /// What the Mac asks is answered: that its copy is right or, with
         /// `sum`, what the station's own contacts come to. A log under another
@@ -185,28 +196,80 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertTrue(mac.link.n1mm.isContestUnknown)
     }
 
-    /// Its two categories are all it says of its setup.
+    /// "I don't want the connection to be allowed if the validation doesn't pass"
+    /// (Tom, 2027-01-01). Its two categories are all it always says of its setup.
     @MainActor
-    func testAnotherCategoryInN1MMIsPointedOut() {
-        let mac = Mac()
+    func testAStationInAnotherCategoryIsKeptOutUntilItIsPutRight() {
+        let mac = Mac(), run = N1MM(mac)
+        mac.log("W7STU")
         mac.share()
-        let run = N1MM(mac)
-        run.join()
-        func status(_ entrant: String, _ transmitters: String) {
-            run.say("STATUS", ["703000", "703000", "0", "W1AW", "0", "0", "CW", entrant, transmitters, "VK9W",
-                               "1.0.11545.0", "0", "0", "0", "0", "0", "0"])
-            mac.link.beat()
-        }
-        status("SINGLE-OP", "ONE")
-        XCTAssertNil(mac.link.stations.first?.difference)
-        status("MULTI-OP", "ONE")
-        XCTAssertEqual(mac.link.stations.first?.difference,
-                       "has Operator MULTI-OP, not SINGLE-OP — make them the same, here or in N1MM")
-        XCTAssertEqual(mac.link.stations.first?.needsLook, true)
-        XCTAssertNil(mac.link.stations.first?.problem)
+        run.beacon()
+        mac.transport.onEvent?(.linked(host: run.host))
+        run.say("CHECKSUM", ["2026-09-21 14:00:00", "2026-09-21 15:00:00", "0", "WFD", "W5XYZ", "60", "False", "False"])
+        run.say("CONTESTNAME", ["RUN-1", "WFD", ""])
+        run.status("MULTI-OP", "ONE")
+        mac.link.beat()
+        let peer = mac.link.stations.first
+        XCTAssertEqual(peer?.problem, "has Operator MULTI-OP, not SINGLE-OP — make them the same, here or in N1MM")
+        XCTAssertEqual([peer?.isKeptOut, peer?.needsLook, peer?.isInStep], [true, true, false])
+        // N1MM says so of this Mac too, by what it is told.
+        XCTAssertEqual(mac.said("STATUS").last.map { Array($0.fields[7...9]) }, ["SINGLE-OP", "ONE", "VK9W"])
+
+        let theirs = run.contact("K1ABC")
+        run.logs(theirs)
+        mac.log("W8VWX")
+        mac.link.beat()
+        XCTAssertEqual(mac.calls, ["W7STU", "W8VWX"])
+        XCTAssertEqual(mac.transport.sent.map(\.frame.command).filter { !["ECHOREQ", "ECHO", "CONTESTNAME", "STATUS", "LASTQAT"].contains($0) }, [])
+
         mac.document.log.station.categoryOperator = .multiOp
         mac.link.beat()
-        XCTAssertNil(mac.link.stations.first?.difference)
+        XCTAssertNil(mac.link.stations.first?.problem)
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
+        XCTAssertEqual(mac.said("RESYNCQSO").map { $0[2] }, ["W7STU", "W8VWX"], "what it asked before it could be told")
+        run.say("RESYNCQSO", [N1MMTime.none] + theirs.values)
+        run.answer()
+        XCTAssertEqual(mac.calls, ["W7STU", "W8VWX", "K1ABC"])
+        XCTAssertEqual(mac.link.stations.first?.isInStep, true)
+    }
+
+    /// One that had joined: each has the other's from before, and is given what
+    /// it missed, a correction and a deletion too.
+    @MainActor
+    func testAStationThatChangesItsCategoryIsOutUntilItChangesBack() {
+        let mac = Mac(), run = N1MM(mac)
+        mac.share()
+        mac.log("W7STU"); mac.log("W8VWX")
+        run.join()
+        run.logs(run.contact("K1ABC"))
+        run.status("SINGLE-OP", "UNLIMITED")
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, true)
+        mac.transport.sent = []
+        mac.document.remove(ids: [mac.row("W7STU")!.id], undoManager: nil)
+        mac.log("W9YZA")
+        run.say("QSODELETE", ["K1ABC", "2026-09-21 14:00:00"])
+        run.say("RESERVENR", ["7", "0"])
+        XCTAssertEqual(mac.transport.sent.map(\.frame.command), [])
+        XCTAssertEqual(mac.calls, ["W8VWX", "W9YZA", "K1ABC"])
+        XCTAssertEqual(mac.link.n1mm.heldSerials, [])
+        run.status()
+        run.answer()
+        XCTAssertEqual(mac.said("QSODELETE").map { $0[0] }, ["W7STU"])
+        XCTAssertEqual(mac.said("RESYNCQSO").map { $0[2] }, ["W9YZA"], "not what it has had")
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
+    }
+
+    /// N1MM takes two computers of one name for one that has moved.
+    @MainActor
+    func testAnN1MMComputerWithThisMacsNameIsPointedOut() {
+        let mac = Mac()
+        mac.share()
+        N1MM(mac, name: "SHACK-MAC").beacon()
+        XCTAssertEqual(mac.link.n1mm.trouble?.hasPrefix("An N1MM computer is also called SHACK-MAC"), true)
+        XCTAssertTrue(mac.link.stations.isEmpty)
+        mac.now += 61
+        mac.link.beat()
+        XCTAssertNil(mac.link.n1mm.trouble)
     }
 
     /// Out of state here and in state there, and the list showed a plain check
@@ -218,8 +281,6 @@ final class N1MMLinkTests: XCTestCase {
         mac.share()
         let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
         run.join()
-        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
-                           "0", "0", "0", "0", "0", "0"])
         func logs(_ call: String, _ place: String, points: String) {
             mac.now += 1
             var contact = run.contact(call, time: N1MMTime.text(mac.now))
@@ -242,54 +303,68 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertNil(mac.link.stations.first?.difference)
     }
 
-    /// KIN in N1MM's own contact, as one came on 2027-01-01: shown, and kept as
-    /// what was sent.
+    /// KIN in N1MM's own contact, as one came on 2027-01-01. It is not taken until
+    /// the two agree, and then it is, and kept as what was sent.
     @MainActor
-    func testTheCountyInAContactIsComparedAndKept() {
+    func testAStationInAnotherCountyIsKeptOut() {
         let mac = Mac(contest: "ksqp")
         mac.document.log.myLocation = .inState(counties: ["GOV"])
         mac.share()
         let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
         run.join()
-        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
-                           "0", "0", "0", "0", "0", "0"])
-        func contact(_ call: String, from place: String, id: UUID = UUID()) -> N1MMContact {
+        func contact(_ call: String, from place: String) -> N1MMContact {
             mac.now += 1
-            var contact = run.contact(call, id: id, time: N1MMTime.text(mac.now))
+            var contact = run.contact(call, time: N1MMTime.text(mac.now))
             contact[.contest] = "QSOPARTY"
             contact[.exchange1] = "TX"
             contact[.section] = "TX"
             contact[.roverLocation] = place
             return contact
         }
+        let before = [contact("K5AAA", from: " "), contact("K5CCC", from: "NOWHERE")]
+        before.forEach(run.logs)
+        XCTAssertEqual(mac.row("K5AAA")?.sent["location"], "GOV", "it does not say, so this Mac's")
+        XCTAssertEqual(mac.row("K5CCC")?.sent["location"], "GOV")
+        XCTAssertNil(mac.link.stations.first?.problem)
+
         let first = contact("KD2KW", from: "KIN")
         run.logs(first)
         mac.link.beat()
-        XCTAssertEqual(mac.row("KD2KW")?.sent["location"], "KIN")
-        XCTAssertEqual(mac.link.stations.first?.difference, "sends KIN, not GOV — make them the same, here or in N1MM")
+        XCTAssertNil(mac.row("KD2KW"))
+        XCTAssertEqual(mac.link.stations.first?.problem, "sends KIN, not GOV — make them the same, here or in N1MM")
         XCTAssertEqual(mac.link.stations.first?.unsaid, "Assisted NON-ASSISTED; Power LOW; Station FIXED")
-        run.logs(contact("K5AAA", from: " "))
+        mac.document.log.myLocation = .inState(counties: ["KIN"])
         mac.link.beat()
-        XCTAssertEqual(mac.row("K5AAA")?.sent["location"], "GOV", "it does not say, so as before")
-        run.logs(contact("K5BBB", from: "GOV"))
-        run.logs(contact("K5CCC", from: "NOWHERE"))
-        XCTAssertEqual(mac.row("K5CCC")?.sent["location"], "GOV")
-        run.logs(contact("K5DDD", from: "GOV"))
-        mac.link.beat()
-        XCTAssertNil(mac.link.stations.first?.difference)
+        XCTAssertNil(mac.link.stations.first?.problem)
+        for contact in before + [first] { run.say("RESYNCQSO", [N1MMTime.none] + contact.values) }
+        run.answer()
+        XCTAssertEqual(mac.row("KD2KW")?.sent["location"], "KIN")
 
         // Corrected here, and then another field in N1MM: the correction stands.
         var row = mac.row("KD2KW")!
-        let old = row
         row.sent["location"] = "SHA"
         mac.document.update(qso: row, undoManager: nil)
-        XCTAssertNotEqual(old, row)
         var edited = first
         edited[.section] = "OK"
         edited[.exchange1] = "OK"
         run.say("REEDITQSO", [first[.timestamp], first[.call]] + edited.values)
         XCTAssertEqual(mac.row("KD2KW")?.rcvd["location"], "OK")
         XCTAssertEqual(mac.row("KD2KW")?.sent["location"], "SHA")
+
+        // A mobile moves on: what N1MM sent from the last county says nothing of
+        // this one. Its next contact does.
+        mac.document.log.myLocation = .inState(counties: ["SHA"])
+        mac.link.beat()
+        XCTAssertNil(mac.link.stations.first?.problem)
+        run.say("RESYNCQSO", [N1MMTime.none] + first.values)
+        XCTAssertNil(mac.link.stations.first?.problem, "where it was")
+        run.logs(contact("K5DDD", from: "KIN"))
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, true)
+        mac.document.log.myLocation = .inState(counties: ["GOV"])
+        mac.link.beat()
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, true, "a slip is not cured by another")
+        run.logs(contact("K5EEE", from: "GOV"))
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
     }
 
     /// What it broadcasts of its setup settles it, whichever the side.
@@ -300,8 +375,6 @@ final class N1MMLinkTests: XCTestCase {
         mac.share()
         let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
         run.join()
-        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
-                           "0", "0", "0", "0", "0", "0"])
         func broadcast(_ text: String) {
             mac.transport.onEvent?(.heard(Data(text.utf8), host: N1MM.host))
             mac.link.beat()
@@ -310,13 +383,13 @@ final class N1MMLinkTests: XCTestCase {
             "<?xml version=\"1.0\"?><contactinfo><mycall>\(call)</mycall><SentExchange>\(sent)</SentExchange></contactinfo>"
         }
         broadcast(contact("KIN", call: "W0BH"))
-        XCTAssertNil(mac.link.stations.first?.difference, "another station's")
+        XCTAssertNil(mac.link.stations.first?.problem, "another station's")
         broadcast(contact("KIN"))
-        XCTAssertEqual(mac.link.stations.first?.difference?.hasPrefix("sends KIN, not GOV"), true)
+        XCTAssertEqual(mac.link.stations.first?.problem?.hasPrefix("sends KIN, not GOV"), true)
         XCTAssertEqual(mac.link.stations.first?.unsaid.isEmpty, false)
         broadcast(contact("GOV"))
         broadcast("<dynamicresults><call>W5XYZ</call><class power=\"HIGH\" assisted=\"NON-ASSISTED\" bands=\"ALL\"></class></dynamicresults>")
-        XCTAssertEqual(mac.link.stations.first?.difference, "has Power HIGH, not LOW — make them the same, here or in N1MM")
+        XCTAssertEqual(mac.link.stations.first?.problem, "has Power HIGH, not LOW — make them the same, here or in N1MM")
         XCTAssertEqual(mac.link.stations.first?.unsaid, "")
     }
 
@@ -457,8 +530,9 @@ final class N1MMLinkTests: XCTestCase {
         let start = N1MMTime.text(mac.now.addingTimeInterval(-60)), end = N1MMTime.text(mac.now)
         station.say("CHECKSUM", [start, end, "0", "WFD", "K1XYZ", "18", "False", "False"])
         station.say("CHECKSUM", [start, end, "0", "ARRL-10", "W5XYZ", "18", "False", "False"])
-        XCTAssertTrue(mac.said("CONFIRMED").isEmpty)
         station.say("CHECKSUM", [start, end, "0", "WFD", "W5XYZ", "18", "False", "False"])
+        XCTAssertTrue(mac.said("RESYNCQSO").isEmpty, "not before it has said how it is set up")
+        station.opens("WFD", "")
         let rows = mac.said("RESYNCQSO").compactMap { N1MMContact(fields: Array($0.fields.dropFirst())) }
         XCTAssertEqual(rows.map { $0[.call] }, ["W7STU"])
         XCTAssertEqual(mac.said("DELETEQS").map { Array($0.fields.prefix(3)) }, [[start, "SHACK-MAC", "18"]])
@@ -501,7 +575,7 @@ final class N1MMLinkTests: XCTestCase {
         mac.transport.sent = []
         mac.transport.onEvent?(.linked(host: station.host))
         XCTAssertTrue(mac.said("CHECKSUM").isEmpty)
-        station.say("CONTESTNAME", ["RUN-1", "WFD", ""])
+        station.opens("WFD", "")
         XCTAssertEqual(mac.said("CHECKSUM").count, 1)
         for _ in 0..<5 {
             mac.now += 5
@@ -813,7 +887,7 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertEqual(mac.said("CHECKSUM"), [], "the station is still in the other contest")
         XCTAssertNotNil(mac.link.stations.first?.problem)
 
-        station.say("CONTESTNAME", ["RUN-1", "QSOPARTY", "VA"])
+        station.opens("QSOPARTY", "VA")
         XCTAssertEqual(mac.said("CHECKSUM").first?[3], "QSOPARTY")
         XCTAssertNil(mac.link.stations.first?.problem)
         XCTAssertEqual(mac.transport.stops, stops)
@@ -859,12 +933,12 @@ final class N1MMLinkTests: XCTestCase {
         mac.share()
         mac.log("W7STU")
         station.join()
-        station.say("CONTESTNAME", ["RUN-1", "ARRLRTTY", ""])
+        station.opens("ARRLRTTY", "")
         mac.transport.sent = []
         mac.document.remove(ids: [try XCTUnwrap(mac.row("W7STU")).id], undoManager: nil)
         mac.log("W8VWX")
         XCTAssertEqual(mac.transport.sent.count, 0)
-        station.say("CONTESTNAME", ["RUN-1", "WFD", ""])
+        station.opens("WFD", "")
         station.answer()
         XCTAssertEqual(mac.transport.sent.map(\.frame.command), ["CHECKSUM", "QSODELETE", "RESYNCQSO", "CONFIRMED", "CHECKSUM"])
     }
@@ -880,9 +954,9 @@ final class N1MMLinkTests: XCTestCase {
         station.join()
         mac.log("W8VWX")
         mac.transport.sent = []
-        station.say("CONTESTNAME", ["RUN-1", "DX", ""])
+        station.opens("DX", "")
         mac.log("W9YZA")
-        station.say("CONTESTNAME", ["RUN-1", "WFD", ""])
+        station.opens("WFD", "")
         station.answer()
         mac.link.beat()
         XCTAssertEqual(mac.said("RESYNCQSO").map { $0[2] }, ["W9YZA"])
@@ -899,11 +973,11 @@ final class N1MMLinkTests: XCTestCase {
         mac.share()
         mac.log("W7STU")
         station.join()
-        station.say("CONTESTNAME", ["RUN-1", "DX", ""])
+        station.opens("DX", "")
         mac.transport.sent = []
         mac.log("W8VWX")
         station.call = "K1XYZ"
-        station.say("CONTESTNAME", ["RUN-1", "WFD", ""])
+        station.opens("WFD", "")
         station.answer()
         mac.log("W9YZA")
         XCTAssertEqual(mac.link.stations.first?.problem, "is logging as K1XYZ, not W5XYZ")
@@ -971,6 +1045,9 @@ final class N1MMLinkTests: XCTestCase {
     /// Both sides of a recording, played to the Mac as if it had been the
     /// third station. Returns when everything has been said.
     @MainActor private func play(_ name: String, to mac: Mac) throws {
+        // The stations recorded were.
+        mac.document.log.station.categoryOperator = .multiOp
+        mac.document.log.station.categoryTransmitter = .unlimited
         let file = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../Fixtures/N1MM/\(name).txt").standardizedFileURL
         var connections: [String: UUID] = [:]

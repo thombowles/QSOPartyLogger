@@ -218,8 +218,8 @@ and neither was pointed out.
 
 - **`STATUS`: two categories**, in every contest: its eighth and ninth fields, the
   operator and transmitter categories the manual asks stations to match (below).
-  The Mac compares both with its own and still sends N1MM's own back, so N1MM
-  itself shows no warning about the Mac. Values seen: `MULTI-OP`, `SINGLE-OP` and
+  The Mac compares both with its own. It used to send N1MM's own back, so that N1MM
+  itself showed no warning about the Mac; now it sends its own. Values seen: `MULTI-OP`, `SINGLE-OP` and
   `UNLIMITED`, `ONE`; one that is not a Cabrillo value this app has is left alone.
 - **Its county, in a contact's 36th field**, N1MM's `RoverLocation`, only in rover mode.
   N1MM's *Setup QSO Parties* page
@@ -230,6 +230,9 @@ and neither was pointed out.
   left the field empty. Nothing else on the station network gives a fixed station's county.
   Where the field is filled in, the Mac compares it and keeps the contact as sent from
   there; where not, the row takes the Mac's own.
+- **Its own park, class and section: never.** The Texas State Parks, POTA, Field Day and
+  Winter Field Day contacts recorded have only the worked station's. The row takes the
+  Mac's own for each.
 - **Its points.** N1MM gave 3 for a contact with a Texas station, made from
   inside. Kansas's rules give an outside station nothing for that, so points there are
   a sign that N1MM is inside. What N1MM gives one that does not count for its side is not

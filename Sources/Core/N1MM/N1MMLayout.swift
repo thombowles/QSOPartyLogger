@@ -326,11 +326,14 @@ enum N1MMTranslation {
             callbook = callbook ?? .init(source: "N1MM")
             callbook?.name = text(field).isEmpty ? nil : text(field)
         }
+        // N1MM does not say which park it is at, so a new contact is from this
+        // log's, like the rest of what it sends. Not over what is here already.
+        let myParks = previous == nil ? context.log.myPotaRefs : previous?.myPotaRefs
         var row = QSO(
             id: id, groupID: previous?.groupID ?? id, timestampUTC: time, call: call, band: band,
             modeClass: ModeClass.classify(rawMode: raw), rawMode: raw,
             freqKHz: Band.wholeKHz(kHz).flatMap { $0 > 0 ? $0 : nil }, sent: sent, rcvd: rcvd,
-            myPotaRefs: previous?.myPotaRefs, theirPotaRefs: parks,
+            myPotaRefs: myParks, theirPotaRefs: parks,
             posture: isTrue(contact[.isRunContact]) ? .run : .searchPounce,
             callbook: callbook, notes: previous?.notes)
         let comment = contact[.comment].trimmingCharacters(in: .whitespaces)
@@ -359,8 +362,10 @@ enum N1MMTranslation {
         let text = contact[.roverLocation].trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, let contest = ContestCatalog.contest(id: log.partyID),
               let element = contest.exchange.first(where: { $0.id == ExchangeElementID.location }) else { return nil }
+        let own = N1MMLayout.known[log.partyID]?.places?.ours(
+            text.uppercased(), call: log.station.callsign.uppercased(), accepted: accepted(ExchangeElementID.location, in: contest)) ?? text
         for side in contest.sides where element.sentBy[side.id] != nil {
-            if case .success(let place) = ContestEntryForm.validateSent(text, element: element, contest: contest, side: side.id) {
+            if case .success(let place) = ContestEntryForm.validateSent(own, element: element, contest: contest, side: side.id) {
                 return place
             }
         }

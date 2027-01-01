@@ -520,16 +520,18 @@ callsign can wait until you log a contact.
   and frequency, Run or S&P, and whether its log is in step with yours. One on
   your band and mode is pointed out. One that drops off stays listed, with the
   time it was last heard.
-- **Contest Setup is compared, in every contest.** When another Mac differs, both
-  say so in orange ("sends KIN, not GOV; has Power HIGH, not LOW"). Compared are
-  everything the entry sends (county, state, section, class, check, precedence,
-  member number), which side of the contest it is on, every category, the entry
-  class and the parks. The Macs stay joined, so a mobile crossing a line can change
-  one and then the other, and contacts already logged keep what was sent. A name is
-  compared only in the contests whose rules ask for one name throughout (the NAQPs
-  and Minnesota). Not compared: the operators, and the bonuses and objectives
-  claimed. In a special event log, whose stations are in many places, only the event
-  has to match.
+- **A Mac set up differently is not connected**, in every contest. No contact crosses
+  until the two agree, and both say why ("is not connected: it sends KIN, not GOV; has
+  Power HIGH, not LOW"). They connect by themselves once one is changed, and each is
+  then given what it missed. What must match is everything the entry sends (county,
+  state, section, class, check, precedence, member number), which side of the contest
+  it is on, every category, the entry class and the parks. A name must match only in
+  the contests whose rules ask for one name throughout (the NAQPs and Minnesota). Free
+  to differ: the operators, and the bonuses and objectives claimed. In a special event
+  log, whose stations are in many places, only the event has to match.
+- **A mobile crossing a county line, or a station changing parks, changes every Mac.** Until
+  the last one is changed the Macs are apart, and then they catch up. Contacts already
+  logged keep what was sent.
 - **Losing the network loses nothing.** Each Mac keeps logging, and they catch up
   when it returns, edits and deletions included. If two people changed the same
   contact, the later change stands.
@@ -537,7 +539,9 @@ callsign can wait until you log a contact.
   stations do not send the same one. While the network is down they can, and both
   numbers stand, because both went out on the air.
 - Stations join only in the same contest with the same station callsign, and never
-  with a log from another time. The pane says what differs.
+  with a log from another time. The pane says which it is.
+- Clocks more than two seconds apart are pointed out and keep nobody out: a clock that
+  drifts in the middle of a contest must not cut a station off.
 - **Nothing else keeps anybody out.** While a log is on the network, anyone who can
   reach this Mac and has this app can join by setting the same contest and callsign,
   and can then read, change and delete its contacts. Your name, email and address are
@@ -575,24 +579,35 @@ stations find each other on the local network and are listed with the Macs.
   Parks, and the state in a special event log, stay on the Macs.
 - In N1MM pick the same party in its QSO party setup, and check that it has you
   inside or outside the state as you are.
-- **Compare the rest of an N1MM station's setup by eye, or have N1MM send it.** Nothing has
-  to change in N1MM: contacts are kept in step, and the Mac compares the contest, the
-  callsign, and the Operator and Transmitter categories. In a QSO party it also
-  compares the county of a station whose Station category is Rover, Mobile or
-  Expedition, because N1MM sends it with each contact. A Fixed station's county, and
-  everyone's power and assisted category, N1MM keeps to itself. Such a station has a
-  hollow check and "compare setup by eye", and the network pane (⌥⌘N) lists what to
-  compare.
-- **Optional: N1MM can send its whole setup to the Mac.** In N1MM open *Config › Configure
+- **A station set up differently is not connected.** No contact crosses either way until
+  the two agree, and its row says what to change. Each side keeps what it logs meanwhile
+  and is then given what it missed. The two still tell each other how they are set up, so
+  that it is seen when they agree. N1MM does not keep anyone out for a category; it shows
+  a warning about the Mac.
+- **With N1MM as it comes, the Mac checks** the contest, the callsign, and the Operator and
+  Transmitter categories. In a QSO party it also checks the county of a station whose
+  Station category is Rover, Mobile or Expedition, because N1MM sends it with each
+  contact. After a county is put right in N1MM, that station's next contact shows it.
+- **Compare the rest by eye.** N1MM keeps to itself what a Fixed station sends (class and
+  section, or county), its park, and its power, assisted and Station categories. Nobody is
+  kept out for what N1MM does not say. Such a station has a hollow check and "compare
+  setup by eye", and the network pane (⌥⌘N) lists what to compare.
+- **Optional: have N1MM send its whole setup to the Mac.** In N1MM open *Config › Configure
   Ports › Broadcast Data*, tick *Contacts* and *Score*, leave *All Computers* off, and send
   both to the address the Mac's network pane shows (this Mac's, with `:12070`). The Mac
-  then compares its categories within seconds, and what it sends (county, state,
-  section, class) after N1MM's next contact, and says in orange what differs. With
-  several Macs, give N1MM each one's address, with a space between.
+  then checks its categories within seconds, and what it sends after N1MM's next
+  contact. With several Macs, give N1MM each one's address, with a space between.
 - **Points give a station on the other side of the contest away**, with no setting: N1MM
   counts a contact that earns none from this Mac's side, such as a Texas station worked
-  in the Kansas QSO Party while this Mac is set up in Texas. It cannot show the
+  in the Kansas QSO Party while this Mac is set up in Texas. The row says so in orange and
+  the station stays connected, because that is a sign and not proof. It cannot show the
   reverse, a Mac in the state and N1MM outside it.
+- **At a park, compare the park by eye, with or without the broadcast.** N1MM does not
+  say which park it is at, so the Mac keeps a new N1MM contact as made from the
+  Mac's own (*My POTA park* in Contest Setup). Set it before the first contact. A
+  station at another park needs its park corrected in the Mac's log.
+- Give every computer a name of its own. The pane says so when an N1MM computer has
+  this Mac's.
 - A contact from N1MM is kept as sent from the county N1MM gives with it. Where N1MM
   gives none, it is kept as sent from the Mac's own, and the Mac's Cabrillo and ADIF say
   so.
@@ -3383,7 +3398,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5979 unit tests**, none of which need hardware, a network or a microphone —
+**5986 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

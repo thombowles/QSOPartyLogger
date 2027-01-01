@@ -171,10 +171,26 @@ needs to be a code for any", and, with GOV on the Mac and KIN in N1MM, "There sh
 be a conflict there." So the team code above is gone: the same contest and station
 callsign are all it takes, as with N1MM, and anybody who can reach a Mac on the
 network can join it. The connection keeps its TLS under one key every copy has,
-which hides nothing but lets versions 1.15 to 1.17 in when they are given it. Two
-Macs that send different fixed exchanges say so and stay joined. N1MM says
-only some of its own unless it is told to broadcast the rest (see the research note),
-and a station that has not is marked as one to compare by eye.
+which hides nothing but lets versions 1.15 to 1.17 in when they are given it. N1MM
+says only some of its own setup unless it is told to broadcast the rest (see the
+research note), and a station that has not is marked as one to compare by eye.
+
+**Setups that differ (2027-01-01).** At first two stations that sent different things said
+so and stayed joined. Tom: "i want the same strict validation for networked computers
+that N1MM has" and "I don't want the connection to be allowed if the validation
+doesn't pass." So a station known to be set up otherwise is given nothing and nothing
+is taken from it, Mac or N1MM, until they agree. Then both catch up, as after a lost
+connection.
+
+- The link itself stays open for what each says of itself. Closed, neither would learn
+  that the other had been put right, and N1MM would connect again every few seconds.
+- What N1MM does not say keeps nobody out, or no station at N1MM's normal settings
+  could join.
+- What an N1MM station sends is known only from its contacts, so it is checked with each
+  new one. When this Mac moves on from a place both had agreed on, the last contact
+  stops counting: a mobile would otherwise be cut off until N1MM's next one.
+- N1MM's points for a contact that earns none here are a sign, not proof, and only warn.
+- A clock that is off only warns, as its drift would cut a station off in mid-contest.
 
 ## Part 2 — N1MM stations on the same team
 

@@ -162,6 +162,23 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertEqual(mine.unsaidByN1MM(in: kansas), "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED")
     }
 
+    /// The club's three (Tom, 2027-01-01), with N1MM as it comes.
+    func testWhatToCompareByEyeInTheClubsContests() throws {
+        func unsaid(_ id: String, _ setup: N1MMSetup = .init(), _ change: (inout ContestLog) -> Void) throws -> String {
+            var log = ContestLog(partyID: id)
+            change(&log)
+            return TeamSetup(log).unsaidByN1MM(setup, in: try XCTUnwrap(ContestCatalog.contest(id: id)))
+        }
+        XCTAssertEqual(try unsaid("arrlfd") { $0.sentExchange = ["class": ["3A"], "section": ["NTX"]] },
+                       "sends 3A; sends NTX; Assisted NON-ASSISTED; Power LOW; Station FIXED")
+        XCTAssertEqual(try unsaid("wfd") { $0.sentExchange = ["class": ["3O"], "section": ["NTX"]] },
+                       "sends 3O; sends NTX; Assisted NON-ASSISTED; Power LOW; Station FIXED")
+        XCTAssertEqual(try unsaid("tspota") { $0.myPotaRefs = ["US-3051"] },
+                       "Assisted NON-ASSISTED; Power LOW; Station FIXED; Park US-3051")
+        let whole = N1MMSetup(sentExchange: "US3051", categories: ["power": "LOW"])
+        XCTAssertEqual(try unsaid("tspota", whole) { $0.myPotaRefs = ["US-3051"] }, "Park US-3051")
+    }
+
     /// And the rest, once it broadcasts it here.
     func testWhatAnN1MMStationBroadcastsIsCompared() throws {
         let kansas = try XCTUnwrap(ContestCatalog.contest(id: "ksqp"))
@@ -184,6 +201,29 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertNil(TeamSetup(log).difference(n1mmOperator: "", transmitters: "", setup: .init(sentExchange: "3A NTX"), in: fieldDay))
         XCTAssertEqual(TeamSetup(log).difference(n1mmOperator: "", transmitters: "", setup: .init(sentExchange: "2A NTX"), in: fieldDay)?
             .hasPrefix("sends 2A NTX, not 3A NTX"), true)
+    }
+
+    /// A place N1MM spells its own way keeps nobody out.
+    func testAPlaceN1MMSpellsItsOwnWayIsTheSame() throws {
+        func said(_ id: String, _ here: MyLocation, _ setup: N1MMSetup) throws -> String? {
+            TeamSetup(ContestLog(partyID: id, myLocation: here))
+                .difference(n1mmOperator: "", transmitters: "", setup: setup, in: try XCTUnwrap(ContestCatalog.contest(id: id)))
+        }
+        XCTAssertNil(try said("hqp", .inState(counties: ["LNI"]), .init(sentExchange: "LAN")))
+        XCTAssertNotNil(try said("hqp", .inState(counties: ["LNI"]), .init(sentExchange: "HIL")))
+        XCTAssertNil(try said("iaqp", .outOfState(location: "DC"), .init(sentExchange: "MD")))
+        XCTAssertNil(try said("iaqp", .outOfState(location: "DC"), .init(place: "MD")))
+        XCTAssertNil(try said("ksqp", .outOfState(location: "DX"), .init(sentExchange: "DL")))
+        let layout = try XCTUnwrap(N1MMLayout.known["hqp"])
+        XCTAssertEqual(layout.places?.theirs("LNI", call: "W5XYZ"), "LAN")
+        var contact = N1MMContact()
+        contact[.roverLocation] = "LAN"
+        XCTAssertEqual(N1MMTranslation.ownPlace(of: contact, in: ContestLog(partyID: "hqp")), "LNI")
+
+        let fieldDay = try XCTUnwrap(ContestCatalog.contest(id: "arrlfd"))
+        var log = ContestLog(partyID: "arrlfd")
+        log.sentExchange = ["class": ["3A"], "section": ["NTX"]]
+        XCTAssertNil(TeamSetup(log).difference(n1mmOperator: "", transmitters: "", setup: .init(sentExchange: "3ANTX"), in: fieldDay))
     }
 
     /// From N1MM Logger+ 1.0.11437, recorded 2027-01-01, with the callsign, club

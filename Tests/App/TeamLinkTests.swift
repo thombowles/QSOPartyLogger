@@ -220,25 +220,33 @@ final class TeamLinkTests: XCTestCase {
         XCTAssertNotNil(b.link.peers.first?.problem)
     }
 
-    /// Pointed out at both, and no reason to keep their contacts apart.
+    /// Kept apart at both, with the reason, and nothing lost by it.
     @MainActor
-    func testAnotherCountyIsPointedOutUntilItIsPutRight() {
+    func testAnotherCountyKeepsTwoMacsApartUntilItIsPutRight() {
         let hub = Hub(), clock = Clock()
         let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock)
         a.document.log.myLocation = .inState(counties: ["GOV"])
         b.document.log.myLocation = .inState(counties: ["KIN"])
         a.share(); b.share()
-        a.log("K1AA")
-        XCTAssertEqual(b.calls, ["K1AA"])
-        XCTAssertNil(a.link.peers.first?.problem)
-        XCTAssertEqual(a.link.peers.first?.difference?.hasPrefix("sends KIN, not GOV"), true)
-        XCTAssertEqual(b.link.peers.first?.difference?.hasPrefix("sends GOV, not KIN"), true)
-        XCTAssertEqual(a.link.peers.first?.needsLook, true)
+        a.log("K1AA"); b.log("K2BB")
+        beat([a, b], hub: hub)
+        XCTAssertEqual([a.calls, b.calls], [["K1AA"], ["K2BB"]])
+        XCTAssertEqual(a.link.peers.first?.problem?.hasPrefix("sends KIN, not GOV"), true)
+        XCTAssertEqual(b.link.peers.first?.problem?.hasPrefix("sends GOV, not KIN"), true)
+        XCTAssertEqual([a.link.peers.first?.isKeptOut, a.link.peers.first?.needsLook], [true, true])
         b.document.log.myLocation = .inState(counties: ["GOV"])
         b.link.identityChanged()
         hub.flush()
-        XCTAssertNil(a.link.peers.first?.difference)
-        XCTAssertNil(b.link.peers.first?.difference)
+        XCTAssertEqual([a.link.peers.first?.isKeptOut, b.link.peers.first?.isKeptOut], [false, false])
+        XCTAssertEqual(a.calls, ["K1AA", "K2BB"])
+        XCTAssertEqual(b.calls, ["K1AA", "K2BB"])
+        // And apart again if one is changed in the middle of it.
+        a.document.log.station.categoryPower = .high
+        a.link.identityChanged()
+        hub.flush()
+        b.log("K3CC")
+        XCTAssertEqual(a.calls, ["K1AA", "K2BB"])
+        XCTAssertEqual(b.link.peers.first?.isKeptOut, true)
     }
 
     /// An empty log takes the teammate's Contest Setup and is in.

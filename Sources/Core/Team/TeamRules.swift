@@ -28,6 +28,9 @@ enum TeamCompatibility {
                 return "holds contacts from another time (\(day(theirFirst)) to \(day(theirLast))) — a different log"
             }
         }
+        if let setup = mine.setup, let other = theirs.setup {
+            return TeamSetup.difference(mine: setup, theirs: other, in: ContestCatalog.contest(id: mine.contestID))
+        }
         return nil
     }
 

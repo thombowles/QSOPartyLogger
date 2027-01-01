@@ -160,6 +160,23 @@ final class N1MMLayoutTests: XCTestCase {
         XCTAssertEqual(try N1MMTranslation.row(moved, previous: mine, in: context("tspota")).theirPotaRefs, ["US-2983"])
     }
 
+    /// Without it a contact N1MM made from the park with a station at none earned
+    /// nothing here, and went to the sponsor with no `MY_SIG_INFO`.
+    func testAContactMadeInN1MMIsFromThisLogsPark() throws {
+        let base = try context("tspota"), was = try XCTUnwrap(Self.recorded["tspota"]?.first)
+        var log = base.log
+        log.myPotaRefs = ["US-3051"]
+        let here = N1MMTranslation.Context(layout: base.layout, log: log, stationName: base.stationName)
+        var row = try N1MMTranslation.row(was, previous: nil, in: here)
+        XCTAssertEqual(row.myPotaRefs, ["US-3051"])
+        let tspota = try XCTUnwrap(ContestCatalog.contest(id: "tspota"))
+        let parks = try XCTUnwrap(ScoreEngine.listedParks(tspota))
+        XCTAssertTrue(ScoreEngine.touches(row, parks: parks))
+        XCTAssertFalse(ScoreEngine.touches(try N1MMTranslation.row(was, previous: nil, in: base), parks: parks))
+        row.myPotaRefs = nil
+        XCTAssertNil(try N1MMTranslation.row(was, previous: row, in: here).myPotaRefs, "taken off here, and it stays off")
+    }
+
     /// N1MM's park box takes no hyphen or comma.
     func testSeveralParks() throws {
         let rows = try rows("pota")

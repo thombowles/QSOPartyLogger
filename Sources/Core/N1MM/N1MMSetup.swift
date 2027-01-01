@@ -15,6 +15,10 @@ struct N1MMSetup: Equatable, Sendable {
     /// The Cabrillo categories of a Score message, by its attribute names.
     var categories: [String: String] = [:]
 
+    /// Both as this Mac last had its own, and it has moved on: where the station
+    /// is now it says with its next contact.
+    mutating func forgetExchange() { (sentExchange, place) = (nil, nil) }
+
     var saysExchange: Bool { sentExchange != nil || place != nil }
     /// Both have come: all it can say.
     var isWhole: Bool { saysExchange && !categories.isEmpty }

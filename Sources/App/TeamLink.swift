@@ -60,7 +60,9 @@ final class TeamLink {
         var status: TeamStatus?
         /// Why its log and this one are not being kept in step.
         var problem: String?
-        /// What it sends that this Mac does not, though the logs are one.
+        /// `problem` is the reason no contact crosses either way.
+        var isKeptOut = false
+        /// A sign that an N1MM station is set up otherwise, short of proof.
         var difference: String?
         /// What an N1MM station has not said of its setup.
         var unsaid = ""
@@ -99,7 +101,6 @@ final class TeamLink {
         var framer = TeamFramer()
         var hello: TeamHello?
         var refusal: String?
-        var difference: String?
         var isJoined = false
         var status: TeamStatus?
         var clockOffset: TimeInterval?
@@ -560,9 +561,6 @@ final class TeamLink {
         guard let hello = connections[id]?.hello, let mine = myHello() else { return }
         let refusal = TeamCompatibility.refusal(mine: mine, theirs: hello)
         connections[id]?.refusal = refusal
-        connections[id]?.difference = if refusal == nil, let mine = mine.setup, let theirs = hello.setup {
-            TeamSetup.difference(mine: mine, theirs: theirs, in: ContestCatalog.contest(id: mine.contestID))
-        } else { nil }
         let wasJoined = connections[id]?.isJoined ?? false
         connections[id]?.isJoined = refusal == nil
         if refusal != nil {
@@ -789,7 +787,7 @@ final class TeamLink {
                 ?? (connection.unreadable ? "sent something this version cannot read — use one version on every Mac" : nil)
             byStation[hello.stationID] = (connection.order, Peer(
                 id: hello.stationID, name: connection.status?.stationName ?? hello.stationName,
-                status: connection.status, problem: problem, difference: connection.difference,
+                status: connection.status, problem: problem, isKeptOut: connection.refusal != nil,
                 isInStep: connection.isInStep, clockOffset: connection.clockOffset, setup: hello.setup))
             lost[hello.stationID] = nil
         }
@@ -809,7 +807,7 @@ extension TeamLink.Peer {
                 mode: station.mode, frequencyKHz: station.frequencyKHz, isRunning: station.isRunning,
                 contactCount: station.contactCount, fingerprint: "", heldSerial: station.heldSerial,
                 isSerialInUse: station.heldSerial != nil, clock: 0),
-            problem: station.problem, difference: station.difference, unsaid: station.unsaid, isInStep: station.isInStep, clockOffset: station.clockOffset,
+            problem: station.problem, isKeptOut: station.isKeptOut, difference: station.difference, unsaid: station.unsaid, isInStep: station.isInStep, clockOffset: station.clockOffset,
             lostAt: station.lostAt, isN1MM: true)
     }
 }

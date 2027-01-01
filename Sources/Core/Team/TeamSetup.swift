@@ -118,8 +118,10 @@ struct TeamSetup: Codable, Equatable, Sendable {
     }
 
     /// Everything in which another Mac's Contest Setup is not this one's, in the
-    /// operator's words; nil when they agree. Not a reason to keep the logs
-    /// apart: a mobile crossing a line changes one Mac before the other.
+    /// operator's words; nil when they agree. Until they do, no contact crosses
+    /// (Tom, 2027-01-01: "I don't want the connection to be allowed if the
+    /// validation doesn't pass"). A mobile crossing a line is apart for as long
+    /// as one Mac has been changed and the other has not.
     static func difference(mine: TeamSetup, theirs: TeamSetup, in contest: ContestDefinition?) -> String? {
         guard mine.contestID == theirs.contestID else { return nil }
         let ours = mine.facts(in: contest), others = theirs.facts(in: contest)
@@ -166,13 +168,22 @@ struct TeamSetup: Codable, Equatable, Sendable {
         }
         // A mobile's place moves on and the box does not, so the place first. The
         // box holds the whole exchange, and a serial number's place.
-        let here = values(ExchangeElementID.location)
-        if let place = setup.place, !here.isEmpty, !here.contains(place) {
+        let here = values(ExchangeElementID.location), places = N1MMLayout.known[contestID]?.places
+        // Some places N1MM spells its own way, and a DX station's is the prefix
+        // in some parties and `DX` in others.
+        func isSaid(_ own: String, in words: [String]) -> Bool {
+            own == MultClass.dxToken || words.contains(own)
+                || places.map { words.contains($0.theirs(own, call: station.callsign.uppercased())) } == true
+        }
+        if let place = setup.place, !here.isEmpty, !here.contains(where: { isSaid($0, in: [place]) }) {
             said.insert("sends \(place), not \(here.joined(separator: "/"))", at: 0)
         } else if setup.place == nil, let sent = setup.sentExchange {
-            let words = Set(sent.split { $0.isWhitespace || $0 == "," || $0 == "/" }.map(String.init))
+            let words = sent.split { $0.isWhitespace || $0 == "," || $0 == "/" }.map(String.init)
             let own = exchange(in: contest)
-            if !words.isEmpty, !own.allSatisfy({ $0.split(separator: "/").allSatisfy { words.contains(String($0)) } }) {
+            // "3ANTX" is how somebody may have typed it.
+            let isSame = own.allSatisfy { $0.split(separator: "/").allSatisfy { isSaid(String($0), in: words) } }
+                || words.joined() == own.joined()
+            if !words.isEmpty, !isSame {
                 said.insert("sends \(sent), not \(own.joined(separator: " "))", at: 0)
             }
         }
@@ -180,7 +191,7 @@ struct TeamSetup: Codable, Equatable, Sendable {
     }
 
     /// What goes out in a contact, without the section a header alone needs.
-    private func exchange(in contest: ContestDefinition?) -> [String] {
+    func exchange(in contest: ContestDefinition?) -> [String] {
         guard let contest else { return [] }
         let asked = Set(ContestEntryForm.setupElements(contest: contest, side: sideID).map(\.id))
         return facts(in: contest).filter { $0.kind == .sent && asked.contains($0.id) && !$0.value.isEmpty }.map(\.value)
@@ -207,6 +218,8 @@ struct TeamSetup: Codable, Equatable, Sendable {
         facts(in: contest).compactMap { fact in
             switch fact.kind {
             case .sent where setup.saysExchange: nil
+            case .park where !fact.value.isEmpty: "Park \(fact.value)"
+            case .category where setup.isWhole: nil
             case .category where Self.broadcastAxes.contains { $0.0 == fact.label && setup.categories[$0.1] != nil }: nil
             case .sent where !fact.value.isEmpty: "sends \(fact.value)"
             case .category where !Self.n1mmAxes.contains(fact.label) && fact.label != "Entry class"

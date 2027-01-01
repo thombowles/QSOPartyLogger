@@ -39,6 +39,8 @@ struct TeamSection: View {
         if trouble != nil || link.n1mm.isContestUnknown { return "network trouble — ⌥⌘N" }
         if link.stations.isEmpty { return "looking for stations…" }
         if missing > 0 { return missing == 1 ? "1 station missing" : "\(missing) stations missing" }
+        let keptOut = link.stations.count(where: \.isKeptOut)
+        if keptOut > 0 { return (keptOut == 1 ? "1 station" : "\(keptOut) stations") + " not connected — ⌥⌘N" }
         if link.stations.contains(where: { $0.problem != nil || $0.difference != nil }) { return "needs a look — ⌥⌘N" }
         guard link.stations.allSatisfy(\.isInStep) else { return "catching up" }
         return "all in step"
@@ -101,6 +103,7 @@ struct TeamPeerRow: View {
 
     private var icon: String {
         if peer.lostAt != nil { return "wifi.slash" }
+        if peer.isKeptOut { return "nosign" }
         if peer.problem != nil || peer.difference != nil { return "exclamationmark.triangle.fill" }
         guard peer.isInStep else { return "arrow.triangle.2.circlepath" }
         // Hollow: its contacts are all here, and its setup is for people to compare.
@@ -133,6 +136,7 @@ struct TeamPeerRow: View {
         if let lost = peer.lostAt {
             return "Not heard since \(UTCTime.zulu(lost)). Its contacts arrive when it is back."
         }
+        if peer.isKeptOut, let problem = peer.problem { return "\(peer.name) is not connected: it \(problem)." }
         if let problem = peer.problem ?? peer.difference { return "\(peer.name) \(problem)." }
         guard peer.isClockOff, let offset = peer.clockOffset else { return nil }
         let size = abs(offset) < 120 ? "\(Int(abs(offset).rounded())) seconds"

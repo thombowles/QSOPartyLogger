@@ -52,7 +52,10 @@ final class N1MMLink {
         var heldSerial: Int?
         /// Why its log and this one are not being kept in step.
         var problem: String?
-        /// What it says of its entry that is not what Contest Setup says here.
+        /// `problem` keeps its contacts out, and this Mac's from it.
+        var isKeptOut = false
+        /// What its contacts suggest of its entry that is not what Contest Setup
+        /// says here. Not proof, so nothing is kept apart for it.
         var difference: String?
         /// What it has not said of its setup, as this Mac has it: for somebody to
         /// look at there. Empty once it has broadcast its exchange and categories.
@@ -75,8 +78,16 @@ final class N1MMLink {
         var contest: String?
         var subtype = ""
         var status: N1MMFrame?
-        /// What it has broadcast of its contest setup.
+        /// It has said its categories since the link came up.
+        var hasStatus = false
+        /// What its contacts and its broadcasts have said of its contest setup.
         var setup = N1MMSetup()
+        /// In what its setup is not this Mac's, as far as it has said.
+        var difference: String?
+        /// What this Mac sent when it was last seen to send the same.
+        var agreedOn: [String]?
+        /// What it asked before it could be told (`answer`).
+        var questions: [N1MMFrame] = []
         var frequency: Int?
         var heldSerial: Int?
         /// The callsign its log is under, when that is not this log's. It says
@@ -113,6 +124,7 @@ final class N1MMLink {
             var peer = Peer(name: name, version: version, isLinked: isLinked, lastHeard: lastHeard)
             (peer.contest, peer.subtype, peer.status, peer.frequency) = (contest, subtype, status, frequency)
             (peer.lastAnswer, peer.clockOffset, peer.askedFrom) = (lastAnswer, clockOffset, askedFrom)
+            (peer.hasStatus, peer.setup, peer.difference) = (hasStatus, setup, difference)
             return peer
         }
     }
@@ -122,7 +134,14 @@ final class N1MMLink {
 
     private(set) var isOn = false
     private(set) var stations: [Station] = []
-    private(set) var trouble: String?
+    var trouble: String? {
+        transportTrouble ?? (isNameTaken ? "An N1MM computer is also called \(name), so neither can tell the other "
+            + "apart. Give one of them another name." : nil)
+    }
+    private var transportTrouble: String?
+    /// An N1MM station goes by this Mac's name, as of the last minute.
+    private var isNameTaken = false
+    @ObservationIgnored private var namesakeAt: Date?
 
     @ObservationIgnored private var host: Host?
     @ObservationIgnored private var transport: (any N1MMTransport)?
@@ -190,7 +209,8 @@ final class N1MMLink {
         transport = nil
         host = nil
         isOn = false
-        trouble = nil
+        transportTrouble = nil
+        namesakeAt = nil
         peers = [:]
         framers = [:]
         forgetLog()
@@ -259,10 +279,14 @@ final class N1MMLink {
                   let host = peers[host] != nil ? host : peers.first(where: { $0.value.name.uppercased() == message.station })?.key
             else { return }
             peers[host]?.setup.take(message.setup)
+            review(host)
         case .heard(let data, let host):
-            guard let beacon = N1MMBeacon(data), beacon.station.uppercased() != name,
-                  !beacon.vpn.hasPrefix(Self.mark), !teammates.contains(beacon.station) else { return }
-            hear(beacon, at: host)
+            guard let beacon = N1MMBeacon(data), !beacon.vpn.hasPrefix(Self.mark) else { return }
+            if beacon.station.uppercased() == name {
+                namesakeAt = now()
+            } else if !teammates.contains(beacon.station) {
+                hear(beacon, at: host)
+            }
         case .received(let data, let host, let connection):
             let frames = framers[connection, default: N1MMFramer()].receive(data)
             for frame in frames { handle(frame, from: host) }
@@ -280,7 +304,7 @@ final class N1MMLink {
         case .listening:
             break
         case .trouble(let text):
-            trouble = text
+            transportTrouble = text
         }
         refresh()
     }
@@ -323,6 +347,8 @@ final class N1MMLink {
         // then it does not answer (seen 2026-12-31). It says its contest soon
         // after, and joins by that.
         peer.contest = nil
+        peer.hasStatus = false
+        peer.questions = []
         peer.extra = []
         peer.isGreeted = false
         peers[host] = peer
@@ -341,7 +367,9 @@ final class N1MMLink {
     private var linked: [String] { peers.filter(\.value.isLinked).map(\.key) }
 
     /// Stations in the same contest, as far as is known with the same log.
-    private var alike: [String] { linked.filter { problem(peers[$0]!) == nil && peers[$0]!.contest != nil } }
+    private var alike: [String] {
+        linked.filter { problem(peers[$0]!) == nil && peers[$0]!.contest != nil && peers[$0]!.hasStatus }
+    }
 
     /// Those that have said it is called the same too, and have been brought
     /// up to date: they are told what happens from then on.
@@ -359,7 +387,34 @@ final class N1MMLink {
         }
         if let call = peer.loggingAs ?? peer.otherCall { return "is logging as \(call), not \(host.log().station.callsign.uppercased())" }
         if peer.isFromAnotherTime { return "holds contacts from another time — a different log" }
-        return nil
+        return peer.difference
+    }
+
+    /// Whether the station is set up as this Mac is, as far as it has said. While
+    /// it is not, neither is told of the other's contacts: the link stays open
+    /// for what they say of themselves, so that it is seen when they agree, and
+    /// then each is given what it missed. Closing it would have N1MM connect
+    /// again every few seconds.
+    private func review(_ host: String) {
+        guard let log = self.host?.log(), let peer = peers[host] else { return }
+        let setup = TeamSetup(log), contest = ContestCatalog.contest(id: log.partyID), own = setup.exchange(in: contest)
+        // A mobile that has moved on, not a slip that is still there.
+        if let agreed = peer.agreedOn, agreed != own {
+            peers[host]?.setup.forgetExchange()
+            peers[host]?.agreedOn = nil
+        }
+        let said = peers[host]!.setup, status = peer.hasStatus ? peer.status : nil
+        let difference = setup.difference(n1mmOperator: status?[7] ?? "", transmitters: status?[8] ?? "", setup: said, in: contest)
+        if said.saysExchange { peers[host]?.agreedOn = difference == nil ? own : nil }
+        peers[host]?.difference = difference
+        if difference != nil, peer.difference == nil {
+            Self.log.notice("\(peer.name, privacy: .public) is kept out: \(difference!, privacy: .public)")
+            (peers[host]!.isAgreed, peers[host]!.isGiven, peers[host]!.isAsked, peers[host]!.isTaken) = (false, false, false, false)
+            peers[host]?.extra = []
+        } else if difference == nil, peer.difference != nil {
+            sendStatus(to: host)
+            join(host)
+        }
     }
 
     private func handle(_ frame: N1MMFrame, from host: String) {
@@ -387,12 +442,17 @@ final class N1MMLink {
                 // Not LASTQAT again: a new, empty log would ask for all the
                 // contacts this Mac has, and take them out of the old one.
                 peers[host]?.isGreeted = peer.isGreeted
+                // And it says its categories next, which may be others.
+                (peers[host]!.hasStatus, peers[host]!.setup, peers[host]!.difference) = (false, N1MMSetup(), nil)
             }
             peers[host]?.contest = frame[1]
             peers[host]?.subtype = frame[2]
             join(host)
         case "STATUS":
             peers[host]?.status = frame
+            peers[host]?.hasStatus = true
+            review(host)
+            join(host)
             if let hundredths = Int(frame[1]), hundredths > 0 { peers[host]?.frequency = hundredths / 100 }
         case "FREQ":
             if let hundredths = Int(frame[0]), hundredths > 0 { peers[host]?.frequency = hundredths / 100 }
@@ -403,6 +463,12 @@ final class N1MMLink {
                let contact = N1MMContact(fields: Array(frame.fields.dropFirst())), !contact[.stationPrefix].isEmpty,
                contact[.stationPrefix].uppercased() != call, contact[.contest].uppercased() == layout?.contest.uppercased() {
                 return isElsewhere(host, as: contact[.stationPrefix])
+            }
+            // Only one it has just made: those it hands over are from where it was.
+            if frame.command == "QSO", let log = self.host?.log(), let contact = N1MMContact(fields: Array(frame.fields.dropFirst())),
+               contact[.station].uppercased() == peer.name.uppercased(), contact[.contest].uppercased() == layout?.contest.uppercased() {
+                peers[host]?.setup.place = N1MMTranslation.ownPlace(of: contact, in: log)
+                review(host)
             }
             take(Array(frame.fields.dropFirst()), replacing: nil, from: host)
         case "REEDITQSO":
@@ -455,13 +521,18 @@ final class N1MMLink {
         send("CONTESTNAME", [name, layout.contest, layout.subtype], to: host)
         let activity = source.activity()
         let frequency = String((activity.frequencyKHz ?? 0) * 100)
-        // The last three are what a station warns about when they differ from
-        // its own. The entry's class is set on the N1MM side and this Mac has
-        // no country file of N1MM's, so it gives back what it was told.
-        // Until it has been told, it says nothing: N1MM warns in red.
+        // What a station warns about when they differ from its own. This Mac
+        // has no country file of N1MM's, so it gives back what it was told, as
+        // it does a category it has no such value for. Until it has been told, it
+        // says nothing: N1MM warns in red.
         guard let theirs = peer.status else { return }
+        let mine = source.log().station
+        let entrant = theirs[7].isEmpty || StationProfile.CategoryOperator(rawValue: theirs[7].uppercased()) != nil
+            ? mine.categoryOperator.rawValue : theirs[7]
+        let transmitters = theirs[8].isEmpty || StationProfile.CategoryTransmitter(rawValue: theirs[8].uppercased()) != nil
+            ? mine.categoryTransmitter.rawValue : theirs[8]
         send("STATUS", [frequency, frequency, activity.isRunning ? "-1" : "0", source.operatorCall(), "0", "0",
-                        ["SSB": "SB", "CW": "CW", "": ""][activity.mode.uppercased()] ?? "DG", theirs[7], theirs[8], theirs[9], peer.version,
+                        ["SSB": "SB", "CW": "CW", "": ""][activity.mode.uppercased()] ?? "DG", entrant, transmitters, theirs[9], peer.version,
                         "0", "0", "0", "0", "0", "0"], to: host)
     }
 
@@ -474,6 +545,10 @@ final class N1MMLink {
     /// none, and one that comes back only what it has never had.
     private func join(_ host: String) {
         guard alike.contains(host), let peer = peers[host] else { return }
+        if !peer.questions.isEmpty {
+            peers[host]?.questions = []
+            for question in peer.questions { answer(question, to: host) }
+        }
         if peer.isAgreed, !peer.isGiven {
             let isBack = !known.insert(peer.name).inserted
             Self.log.notice("joined \(peer.name, privacy: .public)")
@@ -559,9 +634,14 @@ final class N1MMLink {
 
     /// The station asks whether its copy of this Mac's contacts is right, one
     /// stretch of time after another. It asks as soon as it knows of a contact
-    /// it lacks, before it has said what contest it is in; the question does.
+    /// it lacks, before it has said how it is set up, and is answered when it has.
     private func answer(_ frame: N1MMFrame, to host: String) {
-        guard let source = self.host, let layout, let peer = peers[host], peer.isLinked, problem(peer) == nil,
+        guard alike.contains(host) else {
+            peers[host]?.questions.removeAll { $0[0] == frame[0] }
+            if let count = peers[host]?.questions.count, count < 500 { peers[host]?.questions.append(frame) }
+            return
+        }
+        guard let source = self.host, let layout,
               frame[3].uppercased() == layout.contest.uppercased(),
               frame[4].uppercased() == source.log().station.callsign.uppercased(),
               let start = N1MMTime.date(frame[0]), let minutes = Double(frame[5]) else { return }
@@ -604,7 +684,7 @@ final class N1MMLink {
 
     /// `old`: the time and call of the contact it takes the place of.
     private func take(_ fields: [String], replacing old: (time: String, call: String)?, from host: String) {
-        guard let source = self.host, let context, alike.contains(host) || peers[host]?.contest == nil,
+        guard let source = self.host, let context, alike.contains(host),
               var contact = N1MMContact(fields: fields),
               contact[.contest].uppercased() == context.layout.contest.uppercased() else { return }
         // A station tells of its own contacts. Anyone may correct any.
@@ -657,6 +737,7 @@ final class N1MMLink {
     }
 
     private func remove(call: String, time: String, from host: String) {
+        guard alike.contains(host) else { return }
         let gone = rows(call: call, time: time).filter { keeper(of: $0) == peers[host]?.name }
         guard !gone.isEmpty else { return }
         for row in gone { held[row.id] = nil }
@@ -810,6 +891,7 @@ final class N1MMLink {
             transport?.link(to: host)
         }
         for host in linked {
+            review(host)
             if let peer = peers[host], peer.isAsked, !peer.isTaken, now().timeIntervalSince(peer.askedAt) > Self.silenceLimit {
                 peers[host]?.isAsked = false
             }
@@ -851,24 +933,23 @@ final class N1MMLink {
         let setup = log.map { TeamSetup($0) }, contest = log.flatMap { ContestCatalog.contest(id: $0.partyID) }
         let list = peers.map { host, peer in
             let isQuiet = now().timeIntervalSince(max(peer.lastHeard, peer.lastAnswer)) > Self.silenceLimit || !peer.isLinked
-            var told = peer.setup
-            told.place = log?.qsos.filter { $0.loggedBy == peer.name }.max { $0.timestampUTC < $1.timestampUTC }
-                .flatMap { row in held[row.id] }.flatMap { N1MMTranslation.ownPlace(of: $0, in: log!) }
+            let reason = problem(peer)
             return Station(
                 id: host, name: peer.name, version: peer.version,
                 operatorCall: peer.status?[3] ?? "",
                 band: peer.frequency.flatMap(Band.from(freqKHz:))?.rawValue ?? "",
                 mode: peer.status.map { ["SB": "SSB", "DG": "Digital"][$0[6]] ?? $0[6] } ?? "", frequencyKHz: peer.frequency,
                 isRunning: N1MMTranslation.isTrue(peer.status?[2] ?? ""), heldSerial: peer.heldSerial,
-                problem: problem(peer) ?? (peer.unreadable > 0 ? "sent a contact that could not be read" : nil)
+                problem: reason ?? (peer.unreadable > 0 ? "sent a contact that could not be read" : nil)
                     ?? (!peer.extra.isEmpty ? "no longer has \(peer.extra.count) of its contacts that are in this log" : nil),
-                difference: peer.contest == nil ? nil : peer.status.flatMap {
-                    setup?.difference(n1mmOperator: $0[7], transmitters: $0[8], setup: told, in: contest)
-                } ?? (!told.saysExchange ? log.flatMap { otherSide(peer.name, $0, contest) } : nil),
-                unsaid: told.isWhole ? "" : setup?.unsaidByN1MM(told, in: contest) ?? "",
+                isKeptOut: reason != nil,
+                difference: reason == nil && !peer.setup.saysExchange ? log.flatMap { otherSide(peer.name, $0, contest) } : nil,
+                unsaid: setup?.unsaidByN1MM(peer.setup, in: contest) ?? "",
                 isInStep: peer.isTaken && peer.extra.isEmpty && !isQuiet, contactCount: counts[peer.name] ?? 0, clockOffset: peer.clockOffset,
                 lostAt: isQuiet ? peer.lastHeard : nil)
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         if list != stations { stations = list }
+        let isTaken = namesakeAt.map { now().timeIntervalSince($0) < 60 } ?? false
+        if isTaken != isNameTaken { isNameTaken = isTaken }
     }
 }
