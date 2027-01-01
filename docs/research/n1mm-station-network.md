@@ -221,12 +221,15 @@ and neither was pointed out.
   The Mac compares both with its own and still sends N1MM's own back, so N1MM
   itself shows no warning about the Mac. Values seen: `MULTI-OP`, `SINGLE-OP` and
   `UNLIMITED`, `ONE`; one that is not a Cabrillo value this app has is left alone.
-- **Its county, in a contact's 36th field**, N1MM's `RoverLocation`, but not always.
-  Tom's station (1.0.11437, Station category `EXPEDITION`) sent `KIN` there. In
-  `ksqp-inside.txt` two stations (1.0.11545, both sending JOH) left it empty, and it is
-  empty in every other recording. Whether the category or the version decides is not
-  known. Where it is filled in, the Mac compares it and keeps the contact as sent
-  from there; where not, the row takes the Mac's own.
+- **Its county, in a contact's 36th field**, N1MM's `RoverLocation`, only in rover mode.
+  N1MM's *Setup QSO Parties* page
+  (`n1mmwp.hamdocs.com/manual-supported/contests-setup/setup-qsop-contests/`, read
+  2027-01-01) says rover mode is on with Station Category Rover, Mobile, Rover-Limited or
+  Rover-Unlimited, and in a QSO party also with Expedition. That fits the recordings:
+  Tom's station (1.0.11437, `EXPEDITION`) sent `KIN`, and every station recorded before it
+  left the field empty. Nothing else on the station network gives a fixed station's county.
+  Where the field is filled in, the Mac compares it and keeps the contact as sent from
+  there; where not, the row takes the Mac's own.
 - **Its points.** N1MM gave 3 for a contact with a Texas station, made from
   inside. Kansas's rules give an outside station nothing for that, so points there are
   a sign that N1MM is inside. What N1MM gives one that does not count for its side is not

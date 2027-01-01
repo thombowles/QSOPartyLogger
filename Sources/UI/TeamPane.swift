@@ -194,12 +194,15 @@ struct TeamPane: View {
                                 + "The Macs still share it with each other.")
                     }
                     if let trouble = link.n1mm.trouble { warning(trouble) }
-                    ForEach(link.n1mm.stations.filter { !$0.unsaid.isEmpty }) { station in
-                        note("\(station.name) has not told this Mac the rest of its setup. In N1MM open Config › "
-                             + "Configure Ports › Broadcast Data, tick Contacts and Score, and send both to "
-                             + "\(LocalAddresses.onLocalNetwork() ?? "this Mac’s address"):\(String(N1MMBeacon.port)). The "
-                             + "categories come within seconds, and what it sends with its next contact. Until then, "
-                             + "check there: \(station.unsaid).")
+                    let silent = Dictionary(grouping: link.n1mm.stations.filter { !$0.unsaid.isEmpty }, by: \.unsaid)
+                    ForEach(silent.keys.sorted(), id: \.self) { unsaid in
+                        note("Compare by eye with \(silent[unsaid, default: []].map(\.name).formatted()), because N1MM "
+                             + "does not share it: \(unsaid).")
+                    }
+                    if !silent.isEmpty {
+                        note("Optional: this Mac compares it for you if N1MM sends it. There, in Config › Configure "
+                             + "Ports › Broadcast Data, tick Contacts and Score, each to "
+                             + "\(LocalAddresses.onLocalNetwork() ?? "this Mac’s address"):\(String(N1MMBeacon.port)).")
                     }
                 }
             }

@@ -352,8 +352,8 @@ enum N1MMTranslation {
             ? comment : nil
     }
 
-    /// The county or state the station sent: N1MM's rover location, which not
-    /// every setup fills in (`docs/research/n1mm-station-network.md`). Nil where it
+    /// The county or state the station sent: N1MM's rover location, which it
+    /// fills in only for a rover, a mobile or an expedition (`docs/research/n1mm-station-network.md`). Nil where it
     /// is empty, or is not something an entrant in this contest sends.
     static func ownPlace(of contact: N1MMContact, in log: ContestLog) -> String? {
         let text = contact[.roverLocation].trimmingCharacters(in: .whitespaces)

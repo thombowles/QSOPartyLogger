@@ -575,19 +575,24 @@ stations find each other on the local network and are listed with the Macs.
   Parks, and the state in a special event log, stay on the Macs.
 - In N1MM pick the same party in its QSO party setup, and check that it has you
   inside or outside the state as you are.
-- **Have each N1MM station tell the Mac its setup, so that the Mac can check it.** On
-  its station network N1MM gives only its Operator and Transmitter categories and, in
-  some setups, its county with each contact. In N1MM open *Config › Configure Ports ›
-  Broadcast Data*, tick *Contacts* and *Score*, leave *All Computers* off, and send both to
-  the address the Mac's network pane shows (this Mac's, with `:12070`). The Mac then
-  compares its categories within seconds, and what it sends (county, state, section,
-  class) after N1MM's next contact, and says in orange what differs. With several
-  Macs, give N1MM each one's address, with a space between.
-- **Until it has, the station has a yellow question mark and "setup not checked"**, not
-  a green check. One thing shows even so: points for a contact that earns none from
-  this Mac's side, such as a Texas station worked in the Kansas QSO Party while this Mac
-  is set up in Texas. That is a station on the other side of the contest. It cannot
-  show the reverse, a Mac in the state and N1MM outside it.
+- **Compare the rest of an N1MM station's setup by eye, or have N1MM send it.** Nothing has
+  to change in N1MM: contacts are kept in step, and the Mac compares the contest, the
+  callsign, and the Operator and Transmitter categories. In a QSO party it also
+  compares the county of a station whose Station category is Rover, Mobile or
+  Expedition, because N1MM sends it with each contact. A Fixed station's county, and
+  everyone's power and assisted category, N1MM keeps to itself. Such a station has a
+  hollow check and "compare setup by eye", and the network pane (⌥⌘N) lists what to
+  compare.
+- **Optional: N1MM can send its whole setup to the Mac.** In N1MM open *Config › Configure
+  Ports › Broadcast Data*, tick *Contacts* and *Score*, leave *All Computers* off, and send
+  both to the address the Mac's network pane shows (this Mac's, with `:12070`). The Mac
+  then compares its categories within seconds, and what it sends (county, state,
+  section, class) after N1MM's next contact, and says in orange what differs. With
+  several Macs, give N1MM each one's address, with a space between.
+- **Points give a station on the other side of the contest away**, with no setting: N1MM
+  counts a contact that earns none from this Mac's side, such as a Texas station worked
+  in the Kansas QSO Party while this Mac is set up in Texas. It cannot show the
+  reverse, a Mac in the state and N1MM outside it.
 - A contact from N1MM is kept as sent from the county N1MM gives with it. Where N1MM
   gives none, it is kept as sent from the Mac's own, and the Mac's Cabrillo and ADIF say
   so.

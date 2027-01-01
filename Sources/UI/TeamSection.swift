@@ -41,7 +41,7 @@ struct TeamSection: View {
         if missing > 0 { return missing == 1 ? "1 station missing" : "\(missing) stations missing" }
         if link.stations.contains(where: { $0.problem != nil || $0.difference != nil }) { return "needs a look — ⌥⌘N" }
         guard link.stations.allSatisfy(\.isInStep) else { return "catching up" }
-        return link.stations.contains { !$0.unsaid.isEmpty } ? "in step, setup not checked" : "all in step"
+        return "all in step"
     }
 
     /// Two transmitters on one band and mode is either a mistake or a dupe
@@ -103,12 +103,13 @@ struct TeamPeerRow: View {
         if peer.lostAt != nil { return "wifi.slash" }
         if peer.problem != nil || peer.difference != nil { return "exclamationmark.triangle.fill" }
         guard peer.isInStep else { return "arrow.triangle.2.circlepath" }
-        return peer.unsaid.isEmpty ? "checkmark.circle.fill" : "questionmark.circle.fill"
+        // Hollow: its contacts are all here, and its setup is for people to compare.
+        return peer.unsaid.isEmpty ? "checkmark.circle.fill" : "checkmark.circle"
     }
 
     private var tint: Color {
         peer.lostAt != nil || peer.problem != nil || peer.difference != nil ? .orange
-            : !peer.isInStep ? .secondary : peer.unsaid.isEmpty ? .green : .yellow
+            : !peer.isInStep ? .secondary : peer.unsaid.isEmpty ? .green : .secondary
     }
 
     private var isOneLine: Bool { isCompact && isPlain }
@@ -117,7 +118,7 @@ struct TeamPeerRow: View {
 
     private var detail: String {
         Self.warning(peer) ?? (Self.doing(peer.status) + (isOnMyBand ? " — same band and mode as you" : "")
-            + (peer.unsaid.isEmpty ? "" : " — setup not checked"))
+            + (peer.unsaid.isEmpty ? "" : " — compare setup by eye"))
     }
 
     /// "40m CW 7034 Run"
