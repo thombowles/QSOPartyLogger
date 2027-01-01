@@ -26,6 +26,8 @@ final class TeamLink {
         var teamCode: String
         var transmitter: Int
         var otherAddress: String
+        /// Keep the log in step with N1MM Logger+ stations too.
+        var reachesN1MM = false
     }
 
     /// What this station's radio is doing, for the others' lists.
@@ -43,6 +45,8 @@ final class TeamLink {
         /// The log changed under the entry row: look at its call again.
         let changed: @MainActor () -> Void
         let activity: @MainActor () -> Activity
+        /// What a contact is worth, which N1MM stations are told.
+        var scoring: @MainActor (QSO) -> N1MMContactBroadcast.RowScoring = { _ in .none }
         /// Where this log's file is synced (`TeamFile.syncedPath`), if it is.
         var syncedPath: @MainActor () -> String? = { nil }
         /// The station named has the same file open: go on in a file of this
@@ -65,6 +69,9 @@ final class TeamLink {
         var lostAt: Date?
         /// Its Contest Setup, offered to a log with no contacts.
         var setup: TeamSetup?
+        /// An N1MM Logger+ station: its count is of its own contacts here, for
+        /// it does not say how many it holds in all.
+        var isN1MM = false
         var isClockOff: Bool { clockOffset.map { abs($0) > TeamLink.clockTolerance } ?? false }
     }
 
@@ -113,6 +120,10 @@ final class TeamLink {
     private(set) var stationAt: [String: String] = [:]
     /// Where this Mac listens, once it does.
     private(set) var port: UInt16?
+    /// The N1MM Logger+ stations on the network, when they are wanted.
+    let n1mm: N1MMLink
+    /// Everyone this log is kept with, Macs first.
+    var stations: [Peer] { peers + n1mm.stations.map(Peer.init) }
 
     @ObservationIgnored private weak var document: LogDocument?
     @ObservationIgnored private var host: Host?
@@ -148,12 +159,13 @@ final class TeamLink {
          identity: @escaping () -> Identity = { AppSettings.shared.teamIdentity },
          localAddresses: @escaping () -> [String] = LocalAddresses.current,
          now: @escaping () -> Date = Date.init,
-         beatsByItself: Bool = true) {
+         beatsByItself: Bool = true, n1mm: N1MMLink? = nil) {
         self.makeTransport = makeTransport
         self.identity = identity
         self.localAddresses = localAddresses
         self.now = now
         self.beatsByItself = beatsByItself
+        self.n1mm = n1mm ?? N1MMLink()
     }
 
     // MARK: Sharing
@@ -178,7 +190,10 @@ final class TeamLink {
             return "This log has no callsign yet. Set it in Contest Setup."
         }
         if isSharing {
+            // N1MM stations stay connected: the link moves on with the log.
+            isMoving = true
             if let other = self.document, other !== document { unshare(other) } else { stop() }
+            isMoving = false
         }
         var ledger = document.teamLedger ?? TeamLedger()
         let wasShared = ledger.isShared
@@ -194,6 +209,7 @@ final class TeamLink {
         leftFile = nil
         heldSerial = nil
         startTransport()
+        syncN1MM()
         if beatsByItself {
             heartbeatTask = Task { [weak self] in
                 while !Task.isCancelled {
@@ -236,6 +252,8 @@ final class TeamLink {
             host?.keep()
         }
         for id in connections.keys { send(.goodbye, to: id) }
+        if !isMoving { n1mm.stop() }
+        n1mmSetup = []
         document?.teamAttribution = nil
         transport?.stop()
         transport?.onEvent = nil
@@ -267,6 +285,7 @@ final class TeamLink {
     /// may join.
     func identityChanged() {
         guard isSharing else { return }
+        syncN1MM()
         if started != configuration() {
             startTransport()
             return
@@ -342,6 +361,52 @@ final class TeamLink {
         return row
     }
 
+    // MARK: N1MM stations
+
+    @ObservationIgnored private var n1mmSetup: [String] = []
+    /// Another log takes this one's place on the network.
+    @ObservationIgnored private var isMoving = false
+
+    /// Start, stop or restart the link to N1MM stations, as the settings and
+    /// this log's Contest Setup now have it.
+    private func syncN1MM() {
+        let me = identity()
+        guard me.reachesN1MM, let document, let host else {
+            n1mmSetup = []
+            return n1mm.stop()
+        }
+        let setup = [me.stationName, document.log.partyID, document.log.station.callsign]
+        guard !n1mm.isOn || setup != n1mmSetup else { return }
+        n1mmSetup = setup
+        n1mm.start(N1MMLink.Host(
+            log: { [weak document] in document?.log ?? ContestLog(partyID: "") },
+            stationID: me.stationID, stationName: { [weak self] in self?.identity().stationName ?? "" },
+            teammates: { [weak self] in self?.peers.map(\.name) ?? [] },
+            operatorCall: { [weak document] in document?.operatorOnDuty ?? "" },
+            activity: host.activity, scoring: host.scoring,
+            take: { [weak self] in self?.takeFromN1MM($0) }))
+        // One that may have been sent stays; any other is chosen afresh.
+        if isSerialInUse, let heldSerial { n1mm.hold(heldSerial) } else { heldSerial = nil }
+    }
+
+    /// A change an N1MM station made: into the log, and on to the other Macs,
+    /// which may not have heard it. One that did reaches the same contact
+    /// under the same id, so the two agree.
+    private func takeFromN1MM(_ change: QSOChange) {
+        guard let document, document.teamLedger != nil else { return }
+        let merge = switch change {
+        case .added(let rows): TeamMerge(added: rows)
+        case .replaced(let pairs): TeamMerge(updated: pairs.map(\.new))
+        case .removed(let rows): TeamMerge(removed: Set(rows.map(\.id)))
+        }
+        document.apply(merge)
+        let operations = document.teamLedger?.record(change, now: now(), station: identity().stationID) ?? []
+        for id in joined { send(operations, to: id) }
+        host?.changed()
+        keepSoon()
+        sendStatusSoon()
+    }
+
     // MARK: Changes made here
 
     /// Every row change of every open log, from `LogDocument.qsoObserver`.
@@ -355,7 +420,13 @@ final class TeamLink {
             self.heldSerial = nil
         }
         for id in joined { send(operations, to: id) }
+        n1mm.note(change, isLocal: true)
         sendStatusSoon()
+    }
+
+    /// The N1MM station that alone can delete this contact, if one keeps it.
+    func keeperElsewhere(of row: QSO, in document: LogDocument) -> String? {
+        isSharing(document) ? n1mm.keeperElsewhere(of: row) : nil
     }
 
     private var joined: [TeamConnectionID] { connections.filter(\.value.isJoined).map(\.key) }
@@ -373,12 +444,13 @@ final class TeamLink {
             // number; one that was idle had not.
             if peer.lostAt != nil, peer.status?.isSerialInUse != true { return nil }
             return .init(number: number, station: peer.id, isInUse: peer.status?.isSerialInUse ?? false)
-        }
+        } + n1mm.heldSerials
         let number = TeamSerials.number(logNext: logNext, held: heldSerial, isInUse: isInUse,
                                         station: identity().stationID, others: others)
         if number != heldSerial || isInUse != isSerialInUse {
             heldSerial = number
             isSerialInUse = isInUse
+            n1mm.hold(number)
             sendStatusSoon()
         }
         return number
@@ -589,7 +661,11 @@ final class TeamLink {
         let merge = ledger.merge(operations)
         document.teamLedger = ledger
         guard !merge.isEmpty else { return }
+        let before = Dictionary(document.log.qsos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         document.apply(merge)
+        n1mm.note(.added(merge.added), isLocal: false)
+        n1mm.note(.replaced(merge.updated.compactMap { new in before[new.id].map { .init(old: $0, new: new) } }), isLocal: false)
+        n1mm.note(.removed(merge.removed.compactMap { before[$0] }), isLocal: false)
         host?.changed()
         keepSoon()
     }
@@ -683,6 +759,7 @@ final class TeamLink {
 
     /// The operator knows a missing station is not coming back.
     func forget(_ peer: Peer) {
+        if peer.isN1MM { return n1mm.forget(peer.name) }
         lost[peer.id] = nil
         refreshPeers()
     }
@@ -701,6 +778,7 @@ final class TeamLink {
         connections.keys.forEach(sendStatus(to:))
         otherCodes = otherCodes.filter { now().timeIntervalSince($0.value) < 30 }
         unanswered = unanswered.filter { now().timeIntervalSince($0.value) < 30 }
+        n1mm.beat()
         refreshPeers()
     }
 
@@ -724,6 +802,20 @@ final class TeamLink {
     }
 }
 
+extension TeamLink.Peer {
+    init(_ station: N1MMLink.Station) {
+        self.init(
+            id: "n1mm:" + station.id, name: station.name,
+            status: TeamStatus(
+                stationName: station.name, operatorCall: station.operatorCall, band: station.band,
+                mode: station.mode, frequencyKHz: station.frequencyKHz, isRunning: station.isRunning,
+                contactCount: station.contactCount, fingerprint: "", heldSerial: station.heldSerial,
+                isSerialInUse: station.heldSerial != nil, clock: 0),
+            problem: station.problem, isInStep: station.isInStep, clockOffset: station.clockOffset,
+            lostAt: station.lostAt, isN1MM: true)
+    }
+}
+
 extension AppSettings {
     /// This station as the link takes it, in one place.
     var teamIdentity: TeamLink.Identity {
@@ -731,6 +823,7 @@ extension AppSettings {
             stationID: teamStationID,
             stationName: teamStationName.trimmingCharacters(in: .whitespaces).isEmpty
                 ? "Mac" : teamStationName.trimmingCharacters(in: .whitespaces),
-            teamCode: teamCode, transmitter: teamTransmitter, otherAddress: teamOtherAddress)
+            teamCode: teamCode, transmitter: teamTransmitter, otherAddress: teamOtherAddress,
+            reachesN1MM: teamReachesN1MM)
     }
 }

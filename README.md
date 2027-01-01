@@ -278,6 +278,7 @@ button and shows the last key the app received. Press ⌘/ again to hide them.
 | `⌥⌘L` | Copy contacts from out-of-state logs into the open in-state log — on or off (also *Help › Copy Contacts to In-State Logs*); the line under the entry row says which way it went |
 | `⌃O`, or `OPON` in the call field | Sign on as the operator — who is at the key, apart from the callsign on the air ([below](#who-is-operating)) |
 | `⇧⌘O` | The logs folder: see, change or open it, or move this log into it ([below](#files-and-export)) |
+| `⌥⌘K` | In the Multi-Op Network pane: include [N1MM Logger+ stations](#n1mm-logger-stations), or stop |
 | `⌥⌘N` | The Multi-Op Network pane: keep one log with the other stations ([below](#a-multi-op-network)). In a new log's Contest Setup, *Join a Multi-Op Network…* |
 | `⌥⌘B` | In Contest Setup: add a bonus station, where the contest has them |
 | `⇧⌘M` | Expand / collapse every multiplier list in the score sidebar |
@@ -542,7 +543,50 @@ callsign can wait until you log a contact.
   copy.
 - macOS asks once whether the app may find devices on the local network.
 
-This links Macs running this app. N1MM Logger+ stations cannot join yet.
+#### N1MM Logger+ stations
+
+Windows stations running N1MM Logger+ can be on the same log. In the Multi-Op
+Network pane tick **Include N1MM Logger+ stations** (⌥⌘K), on every Mac. In N1MM
+open *Window › Network Status* and turn on its networked-computer mode. The
+stations find each other on the local network and are listed with the Macs.
+
+- Use the same contest and station callsign on both sides, and set the PCs'
+  clocks. Contacts, edits and deletions go both ways, and whoever was away is
+  brought up to date on return, which can take half a minute.
+- **Every contest that comes with this app works.** One you add from a file of your
+  own stays between Macs, and the pane says so.
+- N1MM and this app spell some places differently: Newfoundland, the Northwest
+  Territories, DC in the parties that count it as Maryland, a DX station, Lanai in
+  Hawaii. Each side shows its own spelling. A second park on one contact in Texas State
+  Parks, and the state in a special event log, stay on the Macs.
+- In N1MM pick the same party in its QSO party setup, and check that it has you
+  inside or outside the state as you are.
+- N1MM keeps the points and multiplier marks it is sent, and stations can come to
+  differ in the marks after a correction: in N1MM use *Tools › Rescore Current
+  Contest* before you read a final score there. In POTA, Texas State Parks and a special event log the
+  Mac's contacts carry no points.
+- **A contact logged on an N1MM station can be deleted only there.** That is N1MM's
+  rule: it ignores a deletion from anyone else. The Mac says which station to
+  ask. Anyone can correct any contact.
+- **An N1MM station hands over only what was logged on it.** A Mac that joins late,
+  or with a new log, does not get the contacts of an N1MM station that has left,
+  nor does N1MM say that any are missing: bring that station back on for a
+  moment. Contacts logged on Macs come from any Mac.
+- **One N1MM log for each contest and callsign.** N1MM tells the others its contest and
+  callsign, not which log it has open, and it keeps a contact in one log only. A new,
+  empty log under the same callsign can ask for the contacts logged on Macs, and they
+  then leave the old one. A log under another callsign gets nothing.
+- A contact deleted in N1MM while a Mac was off the network stays on the Mac,
+  whose station list says that the station *no longer has* it. You can then
+  delete it on the Mac too.
+- Stay on the network while correcting contacts N1MM already has: what you
+  change after switching the network off, or in an app since restarted, may
+  reach N1MM as a second contact.
+- N1MM's network is neither encrypted nor protected by a code, and it does not
+  cross a VPN. It is off until you tick it.
+- What is known of N1MM's format was recorded from two real stations running
+  N1MM 1.0.11545 ([what was seen](docs/research/n1mm-station-network.md)). The Mac
+  announces whatever version it hears, so another version may differ.
 
 ### Modes and bands
 
@@ -3301,7 +3345,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5904 unit tests**, none of which need hardware, a network or a microphone —
+**5965 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
@@ -3321,8 +3365,9 @@ survives Run ⇄ S&P), spot parsing and filtering and navigation, the
 spotting policy, outgoing spots — which networks are on offer and why not,
 the cluster `DX` command byte for byte, pota.app's own form rules and JSON
 body, the fan-out dispatcher and its receipt — the N1MM contact packets
-RUMlogNG receives, byte for byte, and the paced sender behind them — the
-band map scale and column
+RUMlogNG receives, byte for byte, and the paced sender behind them — the log
+shared with N1MM stations, against what two real ones were recorded saying
+(`Tests/Fixtures/N1MM`) — the band map scale and column
 stacking, the bolt that fastens the map to its window, the band plan, typed
 QSY commands, what the radio keys at every step of the entry flow, keyer
 timing, the logs folder read as history (each log's saved score, duplicate

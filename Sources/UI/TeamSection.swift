@@ -13,7 +13,7 @@ struct TeamSection: View {
     /// so a big team does not push the score off the screen.
     private static let roomy = 4
 
-    private var missing: Int { link.peers.count { $0.lostAt != nil } }
+    private var missing: Int { link.stations.count { $0.lostAt != nil } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -22,23 +22,25 @@ struct TeamSection: View {
                 Spacer()
                 Text(summary).font(.caption).foregroundStyle(needsLook ? .orange : .secondary)
             }
-            ForEach(link.peers) { peer in
+            ForEach(link.stations) { peer in
                 TeamPeerRow(peer: peer, isOnMyBand: isOnMyBand(peer),
-                            isCompact: link.peers.count > Self.roomy, forget: { link.forget(peer) })
+                            isCompact: link.stations.count > Self.roomy, forget: { link.forget(peer) })
             }
         }
     }
 
     private var needsLook: Bool {
-        link.trouble != nil || link.peers.contains { $0.needsLook }
+        trouble != nil || link.stations.contains { $0.needsLook }
     }
 
+    private var trouble: String? { link.trouble ?? link.n1mm.trouble }
+
     private var summary: String {
-        if link.trouble != nil { return "network trouble — ⌥⌘N" }
-        if link.peers.isEmpty { return "looking for stations…" }
+        if trouble != nil || link.n1mm.isContestUnknown { return "network trouble — ⌥⌘N" }
+        if link.stations.isEmpty { return "looking for stations…" }
         if missing > 0 { return missing == 1 ? "1 station missing" : "\(missing) stations missing" }
-        if link.peers.contains(where: { $0.problem != nil }) { return "needs a look — ⌥⌘N" }
-        return link.peers.allSatisfy(\.isInStep) ? "all in step" : "catching up"
+        if link.stations.contains(where: { $0.problem != nil }) { return "needs a look — ⌥⌘N" }
+        return link.stations.allSatisfy(\.isInStep) ? "all in step" : "catching up"
     }
 
     /// Two transmitters on one band and mode is either a mistake or a dupe
@@ -79,7 +81,8 @@ struct TeamPeerRow: View {
                         .help("Take \(peer.name) off the list — it comes back by itself if it rejoins")
                 } else if peer.problem == nil, let status = peer.status {
                     Text("\(status.contactCount)").monospacedDigit().foregroundStyle(.secondary)
-                        .help(peer.isInStep ? "Contacts in its log — the same as this one"
+                        .help(peer.isN1MM ? "Contacts logged there that are in this log — an N1MM Logger+ station"
+                              : peer.isInStep ? "Contacts in its log — the same as this one"
                                             : "Contacts in its log — still catching up")
                 }
             }

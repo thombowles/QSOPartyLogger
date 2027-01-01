@@ -48,6 +48,8 @@ struct MainView: View {
     @State private var showMessagesEditor = false
     @State private var editingQSO: QSO?
     @State private var bulkEditing: BulkEditSheet.Request?
+    /// Why contacts chosen for deletion are still there.
+    @State private var undeletedContacts: String?
     @State private var exportDoc: TextExportDocument?
     @State private var exportType: UTType = .plainText
     @State private var exportName = ""
@@ -752,14 +754,26 @@ struct MainView: View {
         .onChange(of: settings.superCheckEnabled) { activateSuperCheck() }
     }
 
+    /// All but those an N1MM station keeps: they can be deleted only there.
+    private func deleteContacts(where isChosen: (QSO) -> Bool) {
+        let chosen = document.log.qsos.filter(isChosen)
+        let kept = chosen.filter { teamLink.keeperElsewhere(of: $0, in: document) != nil }
+        document.remove(ids: Set(chosen.map(\.id)).subtracting(kept.map(\.id)), undoManager: undoManager)
+        guard !kept.isEmpty else { return }
+        let stations = Set(kept.compactMap { teamLink.keeperElsewhere(of: $0, in: document) }).sorted().formatted()
+        undeletedContacts = kept.count == 1
+            ? "\(kept[0].call) was logged at \(stations). N1MM lets only the station that logged a contact delete it, so ask its operator to."
+            : "\(kept.count) of these contacts were logged at \(stations). N1MM lets only the station that logged a contact delete it, so ask its operator to."
+    }
+
     private var logTable: some View {
         LogTable(
             rows: liveScore.displayRows,
             groupSizes: liveScore.groupSizes,
             score: score,
             party: party,
-            onDeleteRows: { document.remove(ids: $0, undoManager: undoManager) },
-            onDeleteGroup: { document.removeGroup(groupID: $0.groupID, undoManager: undoManager) },
+            onDeleteRows: { ids in deleteContacts { ids.contains($0.id) } },
+            onDeleteGroup: { group in deleteContacts { $0.groupID == group.groupID } },
             onEdit: { editingQSO = $0 },
             showsPotaColumns: flow.standaloneContest.map { $0.rowShowsState || $0.rowShowsNotes } ?? false,
             showsOperator: document.log.qsos.contains { $0.operatorCall != nil },
@@ -779,6 +793,11 @@ struct MainView: View {
         // Whatever the history table takes, the log table gives back, so the
         // pane's minimum content height — and the window — never moves.
         .frame(minHeight: WorkedBeforeTable.logTableMin(tableHeight: workedBeforeHeight))
+        .alert("Not Deleted", isPresented: Binding(
+            get: { undeletedContacts != nil }, set: { if !$0 { undeletedContacts = nil } })) {
+        } message: {
+            Text(undeletedContacts ?? "")
+        }
     }
 
     private func onDisappear() {
@@ -2326,7 +2345,7 @@ struct MainView: View {
                 fallback: unsignedOperator,
                 tallies: OperatorSignOn.tallies(document.log.qsos),
                 roster: OperatorSignOn.listed(document.log.station.operators)
-                    + teamLink.peers.compactMap(\.status?.operatorCall).filter { !$0.isEmpty },
+                    + teamLink.stations.compactMap(\.status?.operatorCall).filter { !$0.isEmpty },
                 signOn: signOn,
                 isRequired: teamLink.isSharing(document),
                 waiting: waitingCall,
@@ -2364,8 +2383,9 @@ struct MainView: View {
     private var teamTint: Color {
         guard teamLink.isSharing(document) else { return .primary }
         let needsLook = teamLink.trouble != nil || !teamLink.otherCodes.isEmpty
-            || (teamLink.peers.isEmpty && !teamLink.unanswered.isEmpty)
-            || teamLink.peers.contains(where: \.needsLook)
+            || teamLink.n1mm.trouble != nil || teamLink.n1mm.isContestUnknown
+            || (teamLink.stations.isEmpty && !teamLink.unanswered.isEmpty)
+            || teamLink.stations.contains(where: \.needsLook)
         return needsLook ? .orange : .green
     }
 
@@ -2406,6 +2426,7 @@ struct MainView: View {
                     frequencyKHz: radio.radioState?.frequencyKHz,
                     isRunning: document.log.operatingMode == .run)
             },
+            scoring: { [weak liveScore] in Self.rowScoring($0, liveScore: liveScore) },
             syncedPath: { nsDocument?.fileURL.flatMap(CloudMirror.syncedPath) },
             takeOwnFile: { takeOwnFile(from: $0) })
     }

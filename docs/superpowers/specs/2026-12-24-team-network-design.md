@@ -1,7 +1,7 @@
 # Team logs over the network — design
 
 2026-12-24. Status: Part 1 being built for Tom to try; not yet approved by him.
-Part 2 waits for a trace from real N1MM stations.
+Part 2 was built on 2026-12-31 from recordings of two real N1MM stations.
 
 **Intent.** Tom asked: "build in networking mode where multiple instances ont he
 same network can sync their logs as a team, just like N1MM does. Then build in
@@ -167,24 +167,22 @@ transmit lockouts, sharing over the internet.
 
 ## Part 2 — N1MM stations on the same team
 
-**What is known.** N1MM's manual gives port 12070 and the behaviour above. One
-third-party write-up describes the messages:
-[s53zo/n1mm-network-protocol](https://github.com/s53zo/n1mm-network-protocol)
-(MIT, read 2026-12-24). It was made by decompiling two N1MM builds and says of
-itself: "Runtime interoperability remains untested." Notes are in
-[`docs/research/n1mm-station-network.md`](../../research/n1mm-station-network.md).
-It is a map to check against, not authority (Article 1).
+**What it rests on.** Two N1MM 1.0.11545 stations, recorded for this on
+2026-12-31, and this app's code run beside them. What they said is in
+[`docs/research/n1mm-station-network.md`](../../research/n1mm-station-network.md),
+and the recordings are replayed by the tests. The third-party write-up it
+started from is a map, not authority (Article 1).
 
-**What must be observed.** N1MM can record its own traffic: *Trace Networked
-Computer messages* writes `MultiUserMessages.txt`. From two N1MM PCs on one
-network, with a throwaway database: log three contacts on each, edit one, delete
-one, unplug one PC, log two on each, reconnect. Once for each contest the team
-will use, because which field carries a county, section or name differs by
-contest.
+**Shape.** `N1MMLink` belongs to `TeamLink` and is off until ticked. Each Mac
+joins as an ordinary N1MM station beside its Mac link, and tells N1MM only of
+contacts it keeps. A contact from an N1MM station is a row whose id is N1MM's own
+contact id, so one that reaches a Mac twice, or by way of another Mac, is one
+row. The Mac announces the version it hears, because N1MM wants its own.
 
-**Shape it will take.** Each Mac joins as an ordinary N1MM station, next to its
-Mac link, and announces only contacts made on that Mac. Contacts from Windows
-stations become rows whose id is N1MM's own contact id, so a contact that reaches
-a Mac twice is one row. N1MM accepts only its exact version, so the Mac must
-announce the version it hears. Reading comes first and writing second, with
-writing off until a test against a throwaway N1MM database passes.
+**One contest at a time.** `N1MMLayout.known` lists the contests whose fields have
+been recorded. In any other nothing is opened and the pane says why. A guess would
+put a county where a section belongs, in everybody's log.
+
+**Where the two differ, N1MM's rule holds.** Only the station that logged a
+contact can delete it, so the Mac refuses and names the station. A contact N1MM
+no longer has is kept and reported, never removed unasked.

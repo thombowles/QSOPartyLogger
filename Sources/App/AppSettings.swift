@@ -215,6 +215,11 @@ final class AppSettings {
         didSet { defaults.set(teamOtherAddress, forKey: "teamOtherAddress") }
     }
 
+    /// Whether a log on the network is kept with N1MM Logger+ stations too.
+    var teamReachesN1MM: Bool {
+        didSet { defaults.set(teamReachesN1MM, forKey: "teamReachesN1MM") }
+    }
+
     /// From any thread, for a save's file name.
     nonisolated static func savedTeamStationName(in defaults: UserDefaults = Preferences.store) -> String {
         let saved = defaults.string(forKey: "teamStationName")?.trimmingCharacters(in: .whitespaces) ?? ""
@@ -738,6 +743,7 @@ final class AppSettings {
         teamCode = defaults.string(forKey: "teamCode") ?? ""
         teamTransmitter = defaults.integer(forKey: "teamTransmitter") == 1 ? 1 : 0
         teamOtherAddress = defaults.string(forKey: "teamOtherAddress") ?? ""
+        teamReachesN1MM = defaults.bool(forKey: "teamReachesN1MM")
         // Out-of-range ports fall back the same way: the link must always
         // have a port it can try to listen on.
         digitalLinkUDPPort = (defaults.object(forKey: "digitalLinkUDPPort") as? Int)

@@ -36,6 +36,7 @@ struct TeamPane: View {
             if let line = refusal ?? pausedLine { warning(line) }
             form
             address
+            n1mm
             if isSharing {
                 Divider()
                 stations
@@ -207,6 +208,30 @@ struct TeamPane: View {
         .font(.callout)
     }
 
+    /// Off unless somebody asks for it: N1MM's network is open to the whole
+    /// local network, and most teams have no Windows station.
+    private var n1mm: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Include N1MM Logger+ stations", isOn: $settings.teamReachesN1MM)
+                .toggleStyle(.checkbox)
+                .keyboardShortcut("k", modifiers: [.command, .option])
+                .help("Windows stations running N1MM Logger+ on this local network (⌥⌘K)")
+            if settings.teamReachesN1MM {
+                note("They must be on the same local network, in the same contest and with the same station "
+                     + "callsign. N1MM has no network code: any N1MM station here can join. This Mac is "
+                     + "\(N1MMStationName.make(settings.teamIdentity.stationName)) to them.")
+                if isSharing {
+                    if link.n1mm.isContestUnknown {
+                        warning("This contest cannot be kept with N1MM stations: how N1MM sends it is not known. "
+                                + "The Macs still share it with each other.")
+                    }
+                    if let trouble = link.n1mm.trouble { warning(trouble) }
+                }
+            }
+        }
+        .font(.callout)
+    }
+
     /// Whether anything answers there.
     private func reach(_ address: String) -> some View {
         let (text, isPlain): (String, Bool) = switch link.reach(address) {
@@ -275,14 +300,14 @@ struct TeamPane: View {
             warning(name.isEmpty ? "A station tried to join with a different network code."
                     : "\(name) could not be joined. Check that its network code is the same.")
         }
-        if link.peers.isEmpty {
+        if link.stations.isEmpty {
             ForEach(link.unanswered.keys.sorted(), id: \.self) { address in
                 warning("Nothing answers at \(address). Check the address, and that the Mac there has joined.")
             }
             note("Looking for other stations… \(document.log.qsos.count) contacts here.")
         }
         // A big station's list scrolls, so that the pane fits the screen.
-        if link.peers.count > 6 {
+        if link.stations.count > 6 {
             ScrollView { VStack(alignment: .leading, spacing: 8) { peerRows } }.frame(height: 260)
         } else {
             peerRows
@@ -290,7 +315,7 @@ struct TeamPane: View {
     }
 
     private var peerRows: some View {
-        ForEach(link.peers) { peer in
+        ForEach(link.stations) { peer in
             TeamPeerRow(peer: peer, forget: { link.forget(peer) })
             if peer.problem != nil, document.log.qsos.isEmpty, let setup = peer.setup {
                 if ContestCatalog.contest(id: setup.contestID) != nil {

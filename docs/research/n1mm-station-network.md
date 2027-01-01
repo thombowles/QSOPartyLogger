@@ -1,8 +1,215 @@
 # N1MM Logger+ station-to-station network — what is known, and from where
 
-Read 2026-12-24. **Nothing here has been checked against a running N1MM.** No
-code may rely on a line marked *third-party* until a trace from real stations
-confirms it (Constitution, Article 1).
+N1MM publishes no description of this format. What the app relies on is what
+two real stations were recorded saying; a line marked *third-party* is a hint
+until a recording shows it (Constitution, Article 1).
+
+## Recorded — two N1MM 1.0.11545 stations
+
+Made for this project on 2026-12-31: two Windows 10 virtual PCs, N1MM-A and
+N1MM-B, no radio, made-up contacts, packets captured at both. Extracts are
+`Tests/Fixtures/N1MM/*.txt`, and the tests play them to a Mac log.
+
+### Winter Field Day (`wfd.txt`)
+
+- **Being found**: UDP to 255.255.255.255:12070 every 20 s, and when another
+  station is first heard: `N1MM-A%?%12070%1.0.11545.0%KE5CW%%`. The address is
+  `?`, so a receiver goes by where it came from. The operator may be empty.
+- **Connections**: each station opens one to the other's TCP 12070 and speaks
+  only on the one it opened. `ECHO` answers `ECHOREQ` on the answerer's own.
+- **Messages**: `DATA__00%N1MM-B%FREQ%1420000%~__DATA`. Commands come in
+  mixed case (`ReEditQSO`, `ReserveNr`).
+- **On joining**: `FREQ` and `LASTQAT`; then every 10 s `ECHOREQ`,
+  `CONTESTNAME`, `STATUS`, and every 20 s `QSONRS`. `LASTQAT` of an empty log
+  is three days before now.
+- `ECHOREQ` carries the sender's **local** date and time. Contacts are UTC.
+- `CONTESTNAME%N1MM-B%WFD%%`: sender, contest, subtype (empty).
+- `STATUS%1403000%1403000%0%KE5CW%60%60%CW%MULTI-OP%UNLIMITED%VK9W%1.0.11545.0%0%0%0%0%0%0%`:
+  two frequencies in tens of hertz (either may be 0), running, operator, two
+  rates, mode (`SB` for USB and LSB), operator and transmitter category,
+  country file, version, seven flags.
+- **A contact**: `ReserveNr%1%1403000%` when the exchange is typed, then `QSO`
+  with `1900-01-01 00:00:00` and 43 fields, then `ADDSPOT`.
+- **An edit**: `ReEditQSO`, the old time and call, then the 43 fields. The id
+  stays. When B edits A's contact it sends the station as N1MM-A and *original*
+  as 0, and N1MM-A then stores 0 for its own contact.
+- **Fields used**: class in *Exchange1*, section in *Sect*. *SentNr* counts
+  contacts though the contest sends no number. *Band* is `14.00` or `7.00`,
+  frequencies `14030.00`, mode `CW`, `USB`, `LSB`. After an edit, empty text
+  fields come back as one space.
+- **A deletion**: `QSODELETE%K3GHI%2026-12-31 05:02:09%`, call and time only.
+- **Catching up**, after an outage: each says `LASTQAT`. One that hears of a
+  later contact than its last from that station asks for the rest:
+  `CHECKSUM%start%end%checksum%WFD%KE5CW%minutes%False%False%`, where `start` is
+  the last contact it has. The answer is `DELETEQS%start%station%minutes%`, one
+  `ReSyncQSO` for each of the answerer's own contacts from `start`, and
+  `CONFIRMED%start%end%checksum%minutes%`. The next question starts past `end`,
+  is answered by `CONFIRMED` with 0, and N1MM reports "Resync complete".
+  Equal checksums: `CONFIRMED` alone.
+- **The checksum** is CRC-32, signed, of the contacts by time and call: each
+  field in the order of the wire, nothing between, without the station's own
+  *CountryPrefix*, *Points*, the three multipliers, *WPXPrefix*, *Continent*,
+  *IsOriginal* and *ContestNR*; numbers as `14030` and `14`; a space for an empty
+  grid, misc text, contact type or rover location. All four recorded match.
+- **An edit made while unplugged is lost**: B's change of N5MNO never reached A,
+  and both said the catch-up was complete.
+- **N1MM's database** keys contacts by time and call together, so no two
+  contacts with one call can have the same second.
+
+### Kansas QSO Party (`ksqp.txt`)
+
+Both stations outside Kansas, sending TX, unless noted.
+
+- `CONTESTNAME%N1MM-A%QSOPARTY%KS%`: every QSO party is `QSOPARTY`, and the
+  subtype says which. The subtype is not cleared when the contest changes: after
+  this N1MM-A said `WFD%KS`, so it means nothing in another contest.
+- **Fields used**: the county in *Exchange1*, `KS` in *Sect* on every contact.
+  Points 3 for CW, 2 for SSB.
+- **A county line** (`JOH/WYA` typed) is two `QSO` messages two seconds apart,
+  06:21:07 and 06:21:09, each with its own id. Both have the same *SentNr* and
+  `JOH/WYA` as the comment. Catching up may bring only one of them.
+- **Inside Kansas** (`ksqp-inside.txt`, both sending JOH) a state, province or
+  `DX` is in *Exchange1* and *Sect* alike; a DX contact's country is only in the
+  prefix and zone. Correcting the exchange changes *Exchange1* and leaves
+  *Sect* (W5TTT, TX to OK), so *Exchange1* is what the app reads. No message says
+  whether a station is inside the state or outside.
+- A deleted contact stays in N1MM's database with *ContestNR* -1.
+- All the checksums in it match the recipe above.
+
+### ARRL RTTY Roundup (`arrlrtty.txt`)
+
+Both stations in the W/VE entry.
+
+- `CONTESTNAME%N1MM-A%ARRLRTTY%%`, no subtype. Mode `RTTY` in a contact and `DG` in
+  `STATUS`. 1 point each.
+- **Fields used**: a state or province in *Sect* and *Exchange1*, *NR* 0. A DX
+  station's number in *NR* and *Exchange1*, *Sect* empty, and it counts the second
+  multiplier instead of the first. Correcting the exchange changes both fields.
+- *SentNr* again counts contacts nobody was sent a number in. After an outage
+  two contacts had number 6, and N1MM did not renumber or say so.
+- All the checksums in it match the recipe above.
+
+### The other contests (`contacts.txt`)
+
+The same two stations, 2026-12-31, a log for each contest and made-up contacts.
+`contacts.txt` holds every contact and correction as N1MM sent it, and the tests
+play each both ways. The contest names are its `=` lines.
+
+**QSO parties.** All are `QSOPARTY` with a subtype, the county or place in
+*Exchange1* and the state in *Sect*. Recorded from inside each state, except
+IN7QPNE, from Texas, which takes only that weekend's counties.
+
+- *Newfoundland*: `NF`, `NL` and `LB` are all saved as `NL`. Idaho, Maine, New
+  England, Ontario and Quebec instead refuse `NL` and save `NF` and `LB`. Missouri
+  refuses `NF` and `LB` and takes `NL`.
+- `NT`, `PE` and `YT` are saved as typed, but Ohio, Ontario and Quebec refuse `NT` and
+  take `NWT`, and Ohio saves `YT` and `NU` as `NWT` too. North Dakota takes `NU`, which
+  its sponsor's list has not.
+- *Pennsylvania*: *Sect* is the ARRL section, `EPA` for 34 counties and `WPA` for
+  33, all recorded.
+- *DC*: taken in Florida, Georgia, Illinois, Kentucky, Michigan, Minnesota, North
+  Carolina, North Dakota, Ohio, Ontario, Quebec, South Carolina, Virginia and Hawaii; Pennsylvania takes
+  the section `MDC`. Every other party tried refuses it and logs `MD`, and the Mac
+  sends `MD` there.
+- *DX stations*: some take `DX`, with it or nothing in *Sect*. The others refuse
+  it and save the country's prefix, *Sect* empty. North Dakota, Ohio, Quebec and Hawaii refuse
+  a prefix. Where this app's operator logs one and N1MM's the other (New Mexico,
+  North Dakota, Ontario, Texas) the Mac translates.
+- *Hawaii*: Lanai is `LAN` in N1MM, which refuses the `LNI` of the sponsor's list. A
+  station is inside Hawaii to N1MM only with a KH6 call and section `PAC`.
+- What N1MM fills in can come from the last QSO party log in its database.
+- Also sent: *NR* in California, Virginia and Pennsylvania; *Name* in Minnesota.
+- *MiscText* keeps what was typed in 7QP, IN7QPNE, Delaware, Indiana and New England.
+- Indiana saves another state's county as its state.
+- A county line is one contact for each county, the pair in *Comment*.
+- In Alabama and Pennsylvania N1MM also flags a second multiplier for some
+  counties. The app sends one flag. N1MM stores the flag it was sent.
+
+**Contests.**
+
+| N1MM name | Where the exchange is |
+| --- | --- |
+| `ARRL10M` | State or number as in the RTTY Roundup; a ship's region is `R1`, `R2`, `R3` |
+| `ARRL160` | Section in *Sect* and *Exchange1*, DX empty; a ship's region is `R2` in *Exchange1* alone |
+| `ARRLDXCW`, `ARRLDXSSB` | State or province in *Sect*, power in *Power*; *Exchange1* empty |
+| `FD` | Class in *Exchange1*, section in *Sect* |
+| `SSCW`, `SSSSB` | *NR*, *Precedence*, *CK*, *Sect*, and the whole of it in *Exchange1* (`101A 71 EMA`). A corrected section changes *Sect* and leaves *Exchange1* |
+| `CQWPXRTTY` | *NR* |
+| `NAQP…` | *Name*, place in *Sect*; *Exchange1* empty; `NF` and `LB` saved as `NL`; our `4U1` is `4U1U` and `HK0` is `HK0/A`; `HI` is Hawaii or the Dominican Republic, by the call |
+| `CWOPS` | *Name*; number or place in *Exchange1* only, as typed |
+| `K1USNSST`, `WRT`, `FLTOTBBS`, `SKEETER` | Place in *Exchange1* and *Sect*. FOBB: bee number in *Comment*, power in *MiscText*. Skeeter: the other way round |
+| `ICWC-MST`, `WRT` | The station's own call again in *MiscText* |
+| POTA | *Name*; place in *Exchange1* and *Sect*; park in *MiscText* without its hyphen, several run together. A correction changes both place fields |
+| `TX-PARKS` | Park as `US3051` in *Exchange1* and *Sect* |
+| `DX` (our special event log) | *Name* and *Comment*. The state stays on the Macs |
+
+**What does not cross**: the state in a special event log; a second park in
+Texas State Parks on the Air.
+
+### A Mac beside them (2026-12-31)
+
+The same two stations and this app's own code on a third machine, made-up logs.
+
+- N1MM accepts a Mac that announces the version it hears, and is not put off by
+  the mark in the beacon's last field.
+- It stores what it is sent as it is sent: points, zone, prefix and multipliers
+  are the sender's. 0 in an edit costs the contact its points.
+- **Only the station that logged a contact can delete it.** N1MM's own window
+  refuses ("Ask the operator of MAC-TEST to delete it"), and a `QSODELETE` from
+  another station is ignored without a word. Edits are taken from anyone.
+- `ReSyncQSO` is stored whenever it comes, but N1MM's log window does not show
+  it until `CONFIRMED` follows. A `CONFIRMED` nobody asked for is taken.
+- It asks `CHECKSUM` within 0.1 s of a connection, before it has said its contest.
+- After losing its network it is reached before it reaches back, and does not
+  answer until its own connection is up. It can drop one end and leave the
+  other open, answering no `ECHOREQ`.
+- **Leaving**: N1MM, quitting, closes its own connection and then the other's, 1.4 ms
+  apart, and says nothing (*wfd*, 05:15:29). The other shows it in red and tries to
+  connect every 20 s. The Mac does the same. It used to say `DISCONNECT_ME` first,
+  which is in no recording and only in the third-party notes. N1MM then closes the
+  connections itself, and once in 73 times (20:00:07 UTC, 2026-12-31) it began to
+  read from one it had just closed: an unhandled `ObjectDisposedException` in
+  `MultiStation.ReadCallback`, and N1MM ended. Tried again on purpose, it did not
+  happen in 120 times after a burst of messages nor in 200 on a quiet connection,
+  and then at the 10th (21:26:11 UTC) when said 0.3 s after N1MM changed contest.
+  Left by only closing the connections, 0.2 to 0.5 s after such a change, 153
+  times at each of two stations: no error and no exit (22:18 to 23:32 UTC). N1MM
+  closes its side seconds later, and a Mac back at once was connected both ways
+  again after 3 to 33 s. Until then it is told and asked in vain.
+- **Changing contest**: N1MM stays connected and says the new `CONTESTNAME`. So does
+  the Mac, also when another log takes the place of the one on the network.
+- **Another log of the same contest**: N1MM says only the contest. Which log it has
+  open shows in the callsign, when that differs: to a `CHECKSUM` naming another it
+  says `TALK%[N1MM-A] My callsign KH6ZZZ, yours: KE5CW`, and then answers all the
+  same. It also stores what it is sent, and a contact it has in another log leaves
+  that one: 16 of the Mac's went from a Hawaii log under KE5CW to one under KH6ZZZ
+  (23:51:55 UTC). So the Mac hands over nothing before it has been answered without
+  that objection, and to a station that comes back only what it has never had.
+- A station gives a newcomer only the contacts it logged itself. Those of one that
+  has left were given by nobody, and no message said so: `QSONRS` holds the
+  highest contact number by band, not a count.
+- A correction told to all while the contact's own station was away was undone
+  at the others by that station's catching up, from the last contact they had of
+  its own. The Mac says it to them again: in the RTTY Roundup N1MM-A went back
+  from CT to NY when N1MM-B returned, and to CT 30 seconds later.
+- In Kansas the three logs ended with the same 17 contacts, through a county
+  line each way, a repeated edit (no second contact, no error), half a line
+  deleted, and corrections to a contact whose station was unplugged. In the RTTY
+  Roundup they ended with the same 16.
+- Points are the sender's too. Ours and N1MM's agreed for every contact recorded but
+  these: Flight of the Bumblebees (3 for a power, N1MM 1) and Skeeter Hunt (2 for a
+  power, N1MM 0), where the app follows the sponsor; and POTA, Texas State Parks, special
+  events and the May weekend, which have no such points here. N1MM's manual
+  (*Operating a Contest*, *The Entry Window*) has *Tools › Rescore Current Contest* put
+  points and multipliers right by its own rules.
+- Two N1MM stations that stayed connected while each changed logs did not ask each
+  other for contacts afterwards; the Mac, joining, asked both.
+- Which contact is ticked as a multiplier can differ between stations after one
+  has caught up. N1MM keeps the flag it was sent, and it is not in the checksum.
+- A Mac that joins with an empty log is asked for nothing, since its `LASTQAT` is
+  older than N1MM's own, so "Resync complete" never appears for it. What it logs
+  afterwards comes as `QSO` and is shown at once.
+- A `STATUS` with no category or country file version brings a red warning.
 
 ## Official — N1MM's manual
 
@@ -42,11 +249,19 @@ feature.
   over time windows, with a CRC-32 of database text.
 - Liveness: `ECHOREQ` / `ECHO`; a station silent for 20 seconds is not working.
 
-## Open, for the trace to answer
+**Every contest, live** (13:00 UTC on 2026-12-31 to 00:22 on 2027-01-01). N1MM-A
+opened each of its 71 logs in turn, for all 68 contests, and the Mac logged copies
+of the recorded contacts under calls of its own, corrected the first and deleted
+the last. N1MM-A's database had every contact as sent, every correction but the
+state of a special event, and no deleted contact. Kansas was left for a minute and
+returned to: the contact and the correction made meanwhile arrived once, and so did
+N1MM-A's. In Sweepstakes CW and CQ WPX RTTY the Mac told both stations of its number
+1.5 s before each contact, and no two contacts that stand have the same one.
 
-1. Does every line above hold in the version the team runs?
-2. Which of the 43 fields carries the received county, state, section, name or
-   number in each contest used? How does a county line arrive?
-3. The contest name and subtype N1MM sends for each of those contests.
-4. The exact order of messages when a station joins and when it returns.
-5. Number and date formats on the wire under US Windows settings.
+## Open
+
+1. Whether other N1MM versions say the same. Only 1.0.11545.0 was recorded.
+2. More than two N1MM stations, and a Mac whose network goes without its
+   connections being closed. Each time it left live, they were closed.
+3. An N1MM station restarted on a new, empty log under the same callsign. It
+   asks for what it lacks as it connects, and is answered as by another N1MM.
