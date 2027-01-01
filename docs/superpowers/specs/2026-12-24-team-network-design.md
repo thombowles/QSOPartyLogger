@@ -165,6 +165,16 @@ when a button is pressed. Here: the same two ways in, team or no team. Our calls
 **Not in Part 1.** Messages between operators, shared spots, passing stations,
 transmit lockouts, sharing over the internet.
 
+**After the first live use with N1MM** (Tom, 2027-01-01): "why dies there need to be a
+code to connect for other contest logger apps, but not N1MM? I don't think there
+needs to be a code for any", and, with GOV on the Mac and KIN in N1MM, "There should
+be a conflict there." So the team code above is gone: the same contest and station
+callsign are all it takes, as with N1MM, and anybody who can reach a Mac on the
+network can join it. The connection keeps its TLS under one key every copy has,
+which hides nothing but lets versions 1.15 to 1.17 in when they are given it. Two
+Macs that send different fixed exchanges say so and stay joined. N1MM never sends
+its own, so there the pane can only remind.
+
 ## Part 2 — N1MM stations on the same team
 
 **What it rests on.** Two N1MM 1.0.11545 stations, recorded for this on

@@ -4,14 +4,14 @@ import XCTest
 /// Several stations' links joined in memory. No socket is opened.
 final class TeamLinkTests: XCTestCase {
 
-    /// The network: whoever has started with the same code is connected.
+    /// The network: whoever has started is connected.
     @MainActor private final class Hub {
         var members: [FakeTeamTransport] = []
         /// Off for stations on a VPN, which reach only an address they know.
         var discovers = true
 
         func join(_ new: FakeTeamTransport) {
-            for other in members where discovers && other.configuration?.teamCode == new.configuration?.teamCode { connect(new, other) }
+            for other in members where discovers { connect(new, other) }
             members.append(new)
         }
 
@@ -88,7 +88,6 @@ final class TeamLinkTests: XCTestCase {
         let link: TeamLink
         let hub: Hub
         var transport: FakeTeamTransport?
-        var code = "ABCD2345"
         var kept = 0
         /// Where its file is synced, and who it was asked to leave it to.
         var path: String?
@@ -111,8 +110,8 @@ final class TeamLinkTests: XCTestCase {
             document.log.station.callsign = call
             document.stationID = id
             made = { [weak self] in self?.transport = $0 }
-            identity = { [weak self] in
-                .init(stationID: id, stationName: "Mac \(id)", teamCode: self?.code ?? "", transmitter: 0, otherAddress: "")
+            identity = {
+                .init(stationID: id, stationName: "Mac \(id)", transmitter: 0, otherAddress: "")
             }
             document.qsoObserver = { [weak self] change in
                 MainActor.assumeIsolated {
@@ -289,12 +288,9 @@ final class TeamLinkTests: XCTestCase {
     }
 
     @MainActor
-    func testOneLogAtATimeAndACodeIsNeeded() {
+    func testOneLogAtATimeAndNothingToTypeFirst() {
         let hub = Hub(), clock = Clock()
         let a = Station("A", hub: hub, clock: clock)
-        a.code = ""
-        XCTAssertNotNil(a.share())
-        a.code = "ABCD2345"
         XCTAssertNil(a.share())
         XCTAssertNotNil(a.link.share(LogDocument(), host: .init(keep: {}, changed: {}, activity: { .init() })))
     }
@@ -387,7 +383,7 @@ final class TeamLinkTests: XCTestCase {
             station.share()
             station.transport?.onEvent?(.listening(port: TeamAddress.defaultPort))
         }
-        XCTAssertEqual(a.link.invitation, "ABCD-2345@10.0.0.A")
+        XCTAssertEqual(a.link.ownAddresses, ["10.0.0.A"])
         let (ta, tb, tc) = (try XCTUnwrap(a.transport), try XCTUnwrap(b.transport), try XCTUnwrap(c.transport))
         hub.connect(tb, ta, at: "shack-mac")
         hub.connect(tc, ta, at: "shack-mac")

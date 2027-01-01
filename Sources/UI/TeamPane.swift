@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Multi-Op Network popover (⌥⌘N). Before joining it is one form with one
-/// button: the network code, join. After, it is the code to give the next Mac
-/// and what every station is doing. It stays open from one to the other. Who
+/// The Multi-Op Network popover (⌥⌘N). Before joining it is one button: there is
+/// no code to type (Tom, 2027-01-01). After, it is how the next Mac gets in and
+/// what every station is doing. It stays open from one to the other. Who
 /// is operating can wait: only logging a contact needs it (Tom, 2026-12-25).
 struct TeamPane: View {
     let document: LogDocument
@@ -16,23 +16,18 @@ struct TeamPane: View {
     @State private var settings = AppSettings.shared
     @State private var refusal: String?
     @State private var operatorCall = ""
-    @State private var code = ""
     @State private var showsAddress = false
-    /// The code here was made here: this Mac starts the network.
-    @State private var madeCode: String?
     @State private var justCopied = false
     /// Looked up when the pane opens: the catalogue reads files.
     @State private var hasTransmitterColumn = false
-    @FocusState private var focus: Field?
-
-    private enum Field { case call, code }
+    @FocusState private var isCallFocused: Bool
 
     private var isSharing: Bool { link.isSharing(document) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Multi-Op Network").font(.headline)
-            if isSharing { code(toGive: settings.teamCode) } else { introduction }
+            if isSharing { nextMac } else { introduction }
             if let line = refusal ?? pausedLine { warning(line) }
             form
             address
@@ -47,7 +42,7 @@ struct TeamPane: View {
                     Button("Leave Network") { refusal = setSharing(false) }
                         .help("This log stays as it is. It can rejoin, and then catches up")
                 } else {
-                    Button(code == madeCode ? "Start Network" : "Join Network", action: share)
+                    Button("Join Network", action: share)
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -56,9 +51,8 @@ struct TeamPane: View {
         .frame(width: 400)
         .onAppear {
             operatorCall = document.operatorOnDuty ?? ""
-            code = settings.teamCode
             showsAddress = !settings.teamOtherAddress.isEmpty
-            focus = isSharing ? .call : .code
+            isCallFocused = true
         }
         .onChange(of: document.log.partyID, initial: true) {
             hasTransmitterColumn = ContestCatalog.contest(id: document.log.partyID)?.cabrillo.transmitterColumn == true
@@ -70,7 +64,8 @@ struct TeamPane: View {
 
     private var introduction: some View {
         Text("Every station keeps the whole log. What is logged, edited or deleted at one appears at "
-             + "the others, and one that loses the network catches up when it returns.")
+             + "the others, and one that loses the network catches up when it returns. Any Mac here in "
+             + "the same contest, with the same station callsign, can join.")
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -84,16 +79,9 @@ struct TeamPane: View {
             : "This log was on the network before. Join again to catch up."
     }
 
-    /// Everything in the form at once: sign on, take the code, share.
+    /// Everything in the form at once: sign on, share.
     private func share() {
         guard takeOperator() else { return }
-        let invitation = TeamInvitation.parse(code)
-        settings.teamCode = invitation.code
-        if let address = invitation.address {
-            settings.teamOtherAddress = TeamAddress.list(settings.teamOtherAddress, replacing: .max, with: address)
-            showsAddress = true
-        }
-        code = invitation.code
         refusal = setSharing(true)
     }
 
@@ -106,7 +94,7 @@ struct TeamPane: View {
         let call = OperatorSignOn.call(from: typed)
         guard typed.isEmpty || call != nil else {
             refusal = "“\(typed)” does not look like a callsign."
-            focus = .call
+            isCallFocused = true
             return false
         }
         operatorCall = call ?? ""
@@ -118,26 +106,6 @@ struct TeamPane: View {
 
     private var form: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 8) {
-            if !isSharing {
-                GridRow {
-                    Text("Network code")
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            uppercasingTextField("", text: $code, prompt: Text("Code or invitation"))
-                                .textFieldStyle(.roundedBorder)
-                                .font(.body.monospaced())
-                                .focused($focus, equals: .code)
-                                .onSubmit(share)
-                            Button("New Code") {
-                                code = TeamCode.make()
-                                madeCode = code
-                            }
-                            .help("For the first Mac on the network. The others type it")
-                        }
-                        note("First Mac: make a new code. Every other Mac: type that one.")
-                    }
-                }
-            }
             GridRow {
                 Text("This Mac")
                 CommittedField(prompt: "What the others call it", text: $settings.teamStationName)
@@ -148,7 +116,7 @@ struct TeamPane: View {
                     uppercasingTextField("", text: $operatorCall, prompt: Text("Your callsign"))
                         .textFieldStyle(.roundedBorder)
                         .font(.body.monospaced())
-                        .focused($focus, equals: .call)
+                        .focused($isCallFocused)
                         .onSubmit { if isSharing { takeOperator() } else { share() } }
                         .help("Credited with what is logged on this Mac. The station's callsign stays the one on the air")
                     if document.operatorOnDuty == nil {
@@ -218,7 +186,7 @@ struct TeamPane: View {
                 .help("Windows stations running N1MM Logger+ on this local network (⌥⌘K)")
             if settings.teamReachesN1MM {
                 note("They must be on the same local network, in the same contest and with the same station "
-                     + "callsign. N1MM has no network code: any N1MM station here can join. This Mac is "
+                     + "callsign. This Mac is "
                      + "\(N1MMStationName.make(settings.teamIdentity.stationName)) to them.")
                 if isSharing {
                     if link.n1mm.isContestUnknown {
@@ -269,24 +237,22 @@ struct TeamPane: View {
 
     // MARK: While sharing
 
-    private func code(toGive code: String) -> some View {
+    private var nextMac: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(TeamCode.display(code))
-                    .font(.title2.weight(.semibold).monospaced())
-                    .textSelection(.enabled)
-                Spacer()
-                Button(justCopied ? "Copied" : "Copy Invitation", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(link.invitation, forType: .string)
-                    justCopied = true
+            note("On the next Mac press ⌥⌘N, then Return.")
+            if let address = link.ownAddresses.first {
+                HStack {
+                    note("If it cannot find this one, connect it by IP address to \(address).")
+                    Spacer()
+                    Button(justCopied ? "Copied" : "Copy Address", systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(address, forType: .string)
+                        justCopied = true
+                    }
+                    .keyboardShortcut("c", modifiers: [.command, .option])
+                    .help("This Mac’s address, to paste under Connect by IP address on the other (⌥⌘C)")
                 }
-                .keyboardShortcut("c", modifiers: [.command, .option])
-                .help("The code with this Mac's address, to send and paste as the network code (⌥⌘C)")
             }
-            note("On the next Mac press ⌥⌘N and type this code."
-                 + (link.ownAddresses.first.map { " The invitation adds this Mac's address, \($0), for one that "
-                     + "cannot find it: paste it as the code." } ?? ""))
         }
     }
 
@@ -303,8 +269,8 @@ struct TeamPane: View {
     private var stations: some View {
         if let trouble = link.trouble { warning(trouble) }
         ForEach(link.otherCodes.keys.sorted(), id: \.self) { name in
-            warning(name.isEmpty ? "A station tried to join with a different network code."
-                    : "\(name) could not be joined. Check that its network code is the same.")
+            warning("\(name.isEmpty ? "A Mac" : name) could not join. It has an older version of this app, with a "
+                    + "network code. Update it, or type \(TeamCode.display) as the code there.")
         }
         if link.stations.isEmpty {
             ForEach(link.unanswered.keys.sorted(), id: \.self) { address in

@@ -8,7 +8,7 @@ struct TeamConnectionID: Hashable, Sendable {
 
 /// What the network tells the team link.
 enum TeamTransportEvent: Sendable {
-    /// A connection is up and secured with the team code.
+    /// A connection is up and secured.
     /// `isDialed`: this Mac made it. `address`: the one it was dialed at,
     /// when it was not discovered.
     case opened(TeamConnectionID, isDialed: Bool, address: String?)
@@ -16,7 +16,7 @@ enum TeamTransportEvent: Sendable {
     case received(TeamConnectionID, Data)
     /// Gone. A dialed one is tried again by the transport.
     case closed(TeamConnectionID)
-    /// A station's team code is not this one's. `name` is nil when it was the
+    /// An older version with a code of its own (`TeamCode`). `name` is nil when it was the
     /// other station that tried: it is refused before it can say who it is.
     case codeRefused(name: String?)
     /// Nothing answers at an address typed by hand. It is tried again.
@@ -31,8 +31,6 @@ enum TeamTransportEvent: Sendable {
 struct TeamTransportConfiguration: Equatable, Sendable {
     var stationID: String
     var stationName: String
-    /// Normalized (`TeamCode.normalized`).
-    var teamCode: String
     /// Typed by hand, for stations that cannot be discovered; empty for none
     /// (`TeamAddress.list`).
     var otherAddress: String

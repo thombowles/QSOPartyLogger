@@ -199,12 +199,6 @@ final class AppSettings {
         didSet { defaults.set(teamStationName, forKey: "teamStationName") }
     }
 
-    /// The code every Mac on the team types. Kept here and not in the
-    /// keychain: it is read aloud across a tent, and guards nothing else.
-    var teamCode: String {
-        didSet { defaults.set(teamCode, forKey: "teamCode") }
-    }
-
     /// Cabrillo's transmitter column for contacts logged here: 0 or 1.
     var teamTransmitter: Int {
         didSet { defaults.set(teamTransmitter, forKey: "teamTransmitter") }
@@ -740,7 +734,6 @@ final class AppSettings {
             .flatMap { (1...65535).contains($0) ? $0 : nil } ?? Self.defaultQSOBroadcastPort
         teamStationID = Self.savedTeamStationID(in: defaults)
         teamStationName = Self.savedTeamStationName(in: defaults)
-        teamCode = defaults.string(forKey: "teamCode") ?? ""
         teamTransmitter = defaults.integer(forKey: "teamTransmitter") == 1 ? 1 : 0
         teamOtherAddress = defaults.string(forKey: "teamOtherAddress") ?? ""
         teamReachesN1MM = defaults.bool(forKey: "teamReachesN1MM")

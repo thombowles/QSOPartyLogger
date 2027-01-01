@@ -30,7 +30,7 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertFalse(TeamResume.isAutomatic(lastContact: start.addingTimeInterval(-5 * 86_400), now: start))
     }
 
-    // MARK: Addresses and invitations
+    // MARK: Addresses
 
     func testAnAddressIsAHostAndPerhapsAPort() {
         XCTAssertEqual(TeamAddress("100.101.102.103"), TeamAddress(host: "100.101.102.103"))
@@ -49,16 +49,6 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertEqual(TeamAddress.list("a b c", replacing: 1, with: " "), "a c")
         XCTAssertEqual(TeamAddress.list("a b", replacing: .max, with: "B"), "a b", "there already")
         XCTAssertEqual(TeamAddress.list("a, b", replacing: 9, with: ""), "a b")
-    }
-
-    func testAnInvitationIsPastedWhereTheCodeIsTyped() {
-        let text = TeamInvitation.text(code: "7kqmr4tx", address: "100.101.102.103")
-        XCTAssertEqual(text, "7KQM-R4TX@100.101.102.103")
-        XCTAssertEqual(TeamInvitation.parse(text + "\n").code, "7KQM-R4TX")
-        XCTAssertEqual(TeamInvitation.parse(text + "\n").address, "100.101.102.103")
-        XCTAssertEqual(TeamInvitation.parse("7kqm r4tx").code, "7KQM-R4TX")
-        XCTAssertNil(TeamInvitation.parse("7kqm r4tx@ ").address)
-        XCTAssertEqual(TeamInvitation.parse("").code, "")
     }
 
     func testAnEmptyLogTakesTheSetupOnlyWhenThereIsOneToTake() {
@@ -125,16 +115,13 @@ final class TeamRulesTests: XCTestCase {
                                           others: [.init(number: 10, station: "B", isInUse: true)]), 11)
     }
 
-    // MARK: The code
+    // MARK: The code older versions ask for
 
-    func testACodeIsTheSameHoweverItIsTyped() {
-        XCTAssertEqual(TeamCode.normalized("abcd-2345"), "ABCD2345")
-        XCTAssertEqual(TeamCode.normalized(" ABCD 2345"), "ABCD2345")
-        XCTAssertFalse(TeamCode.isUsable("ABC-2"))
-        let made = TeamCode.make()
-        XCTAssertTrue(TeamCode.isUsable(made))
-        XCTAssertEqual(made.count, 9)
-        XCTAssertTrue(TeamCode.normalized(made).allSatisfy(TeamCode.alphabet.contains))
+    /// 1.15 to 1.17 compare letters and digits only, and want six or more.
+    func testAnOlderVersionCanTypeTheCodeEveryCopyUses() {
+        XCTAssertEqual(TeamCode.display.filter { $0.isLetter || $0.isNumber }, TeamCode.everyone)
+        XCTAssertEqual(TeamCode.everyone, TeamCode.everyone.uppercased())
+        XCTAssertGreaterThanOrEqual(TeamCode.everyone.count, 6)
     }
 
     // MARK: The wire

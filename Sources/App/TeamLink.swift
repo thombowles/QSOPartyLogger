@@ -23,7 +23,6 @@ final class TeamLink {
     struct Identity: Equatable {
         var stationID: String
         var stationName: String
-        var teamCode: String
         var transmitter: Int
         var otherAddress: String
         /// Keep the log in step with N1MM Logger+ stations too.
@@ -114,7 +113,7 @@ final class TeamLink {
     private(set) var peers: [Peer] = []
     /// The network's own trouble — permission, no route — for the pane.
     private(set) var trouble: String?
-    /// Stations with another team code, by name, and when last seen.
+    /// Older versions with a code of their own, by name, and when last seen.
     private(set) var otherCodes: [String: Date] = [:]
     /// Typed addresses where nothing answers, and when last tried.
     private(set) var unanswered: [String: Date] = [:]
@@ -187,7 +186,6 @@ final class TeamLink {
     func share(_ document: LogDocument, host: Host, takingOver: Bool = false) -> String? {
         if isTaken(from: document), !takingOver { return "Another open log is on the network." }
         let me = identity()
-        guard TeamCode.isUsable(me.teamCode) else { return "Type the network code first, or make a new one." }
         // An empty log may join first and take a teammate's Setup.
         if document.log.station.callsign.trimmingCharacters(in: .whitespaces).isEmpty, !document.log.qsos.isEmpty {
             return "This log has no callsign yet. Set it in Contest Setup."
@@ -283,7 +281,7 @@ final class TeamLink {
         Self.log.notice("sharing stopped")
     }
 
-    /// The code, name or address was edited, or Contest Setup changed the
+    /// The name or an address was edited, or Contest Setup changed the
     /// contest or the callsign: say who we are again, and look again at who
     /// may join.
     func identityChanged() {
@@ -310,7 +308,6 @@ final class TeamLink {
         let me = identity()
         return TeamTransportConfiguration(
             stationID: me.stationID, stationName: me.stationName,
-            teamCode: TeamCode.normalized(me.teamCode),
             otherAddress: me.otherAddress.trimmingCharacters(in: .whitespaces))
     }
 
@@ -329,10 +326,6 @@ final class TeamLink {
         trouble = nil
         refreshPeers()
         let configuration = configuration()
-        guard TeamCode.isUsable(configuration.teamCode) else {
-            trouble = "The network code is too short."
-            return
-        }
         let transport = makeTransport()
         let handle: @MainActor (TeamTransportEvent) -> Void = { [weak self, weak transport] event in
             // An event still on its way from a transport since replaced.
@@ -632,9 +625,6 @@ final class TeamLink {
         return .station(peer.name)
     }
 
-    /// The team code with an address of this Mac, to paste on another.
-    var invitation: String { TeamInvitation.text(code: identity().teamCode, address: ownAddresses.first) }
-
     /// The stations joined here and every way known to reach each.
     private func known(besides stationID: String?) -> [String: [String]]? {
         var known: [String: [String]] = [:]
@@ -830,7 +820,7 @@ extension AppSettings {
             stationID: teamStationID,
             stationName: teamStationName.trimmingCharacters(in: .whitespaces).isEmpty
                 ? "Mac" : teamStationName.trimmingCharacters(in: .whitespaces),
-            teamCode: teamCode, transmitter: teamTransmitter, otherAddress: teamOtherAddress,
+            transmitter: teamTransmitter, otherAddress: teamOtherAddress,
             reachesN1MM: teamReachesN1MM)
     }
 }

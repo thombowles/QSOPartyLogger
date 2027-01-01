@@ -488,9 +488,8 @@ asks for its operator.
 
 ### A multi-op network
 
-Several Macs can keep one log. Press **⌥⌘N**, then *New Code*, then Return: the
-network is started. On every other Mac press ⌥⌘N, type that code, and press
-Return. The stations find each other. Every Mac holds the whole log, so dupes,
+Several Macs can keep one log. On each, press **⌥⌘N**, then Return. Those in the
+same contest with the same station callsign find each other. There is no code to type. Every Mac holds the whole log, so dupes,
 multipliers, score and the next serial number are the team's. Your operator
 callsign can wait until you log a contact.
 
@@ -507,14 +506,13 @@ callsign can wait until you log a contact.
   save, and the operator popover (⌃O) has a link to it.
 - **On Tailscale, another VPN, or Wi-Fi that keeps devices apart**, Macs cannot
   find each other: discovery is multicast, which those do not carry. *Copy
-  Invitation* (⌥⌘C) copies the code with this Mac's address, to paste as the
-  network code on the other Mac. Or type addresses or Tailscale names under
-  *Connect by IP address*, one to a row; several pasted at once become several rows. One
+  Address* (⌥⌘C) copies this Mac's address, to paste under *Connect by IP address* on
+  the other. Tailscale names work there too, one to a row; several pasted at once become several rows. One
   is enough while that station is up, because it introduces the others. Each row
   says which station answered, or that none did.
   - A Tailscale run as `tailscaled --tun=userspace-networking` gives the Mac no
-    address the app can see, and does not let it reach out. The invitation then
-    holds the local address, so type that Mac's Tailscale address on the others.
+    address the app can see, and does not let it reach out. The address shown is then
+    the local one, so type that Mac's Tailscale address on the others.
 - **Transmitter** is asked only in a contest whose Cabrillo has a column for it
   (ARRL DX, ARRL RTTY Roundup, CQ WPX RTTY): which of the entry's two
   transmitters this Mac is at. *First* writes 0, *Second* writes 1.
@@ -533,9 +531,15 @@ callsign can wait until you log a contact.
 - **Serial numbers** are held per station from the moment a call is typed, so two
   stations do not send the same one. While the network is down they can, and both
   numbers stand, because both went out on the air.
-- Stations join only with the same code, contest and station callsign, and never
-  with a log from another time. The pane says what differs. The traffic is
-  encrypted with the code.
+- Stations join only in the same contest with the same station callsign, and never
+  with a log from another time. The pane says what differs.
+- **Nothing else keeps anybody out.** While a log is on the network, anyone who can
+  reach this Mac and has this app can join by setting the same contest and callsign,
+  and can then read, change and delete its contacts. Your name, email and address are
+  not sent. Leave the network when you are on Wi-Fi you share with strangers.
+- **Beside versions 1.15 to 1.17**, which ask for a network code: type `KE5C-WLOG`
+  as the code there, or update them. With any other code they cannot join, and
+  the pane says so.
 - `⌘Z` takes back only what this Mac did. A contact goes to RUMlogNG, and to a
   linked in-state log, from the Mac that logged it.
 - A log on the network rejoins by itself when reopened within three days of its last
@@ -591,8 +595,7 @@ stations find each other on the local network and are listed with the Macs.
 - Stay on the network while correcting contacts N1MM already has: what you
   change after switching the network off, or in an app since restarted, may
   reach N1MM as a second contact.
-- N1MM's network is neither encrypted nor protected by a code, and it does not
-  cross a VPN. It is off until you tick it.
+- N1MM's network is not encrypted, and it does not cross a VPN. It is off until you tick it.
 - What is known of N1MM's format was recorded from two real stations running
   N1MM 1.0.11545 ([what was seen](docs/research/n1mm-station-network.md)). The Mac
   announces whatever version it hears, so another version may differ.
@@ -3354,7 +3357,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5967 unit tests**, none of which need hardware, a network or a microphone —
+**5966 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

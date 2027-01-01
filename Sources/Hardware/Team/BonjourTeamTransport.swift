@@ -4,8 +4,8 @@ import Network
 import os
 
 /// The real `TeamTransport`: Bonjour finds the stations, TCP under TLS joins
-/// them. The TLS key is made from the team code, so a station with another
-/// code cannot connect at all, and nothing on the network can read the log.
+/// them. The TLS key is one every copy of the app has (`TeamCode`), so anybody
+/// with the app can connect; what keeps two logs apart is `TeamCompatibility`.
 ///
 /// Every station listens and every station looks. Of two that see each other,
 /// the one with the lower id dials, so there is one connection and not two.
@@ -16,14 +16,14 @@ import os
 final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
     static let serviceType = "_qsopartylog._tcp"
     /// If the usual port is taken — a second copy on one Mac — any other will
-    /// do: Bonjour, the invitation and the introductions carry the real one.
+    /// do: Bonjour, the address shown and the introductions carry the real one.
     static let preferredPort = TeamAddress.defaultPort
     private static let retryDelay: TimeInterval = 5
     /// How long a dialed station has to finish the TLS handshake. One with
-    /// another team code drops the handshake and the dialing side is never
+    /// another key drops the handshake and the dialing side is never
     /// told: the connection stays `.preparing` for good (seen on macOS 26,
     /// 2026-12-24). TCP's own timeout, below, is shorter, so a station that
-    /// cannot be reached at all is not mistaken for one with another code.
+    /// cannot be reached at all is not mistaken for one with another key.
     private static let handshakeLimit: TimeInterval = 9
     /// A second way to a station already joined is kept in reserve: tried
     /// again this often, in case the first has gone for good.
@@ -103,12 +103,12 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
         connections = [:]
     }
 
-    // MARK: TLS from the team code
+    // MARK: TLS
 
-    private static func parameters(teamCode: String) -> NWParameters {
+    private static func parameters() -> NWParameters {
         let tls = NWProtocolTLS.Options()
         let key = HMAC<SHA256>.authenticationCode(
-            for: Data("QSOPartyLogger team 1".utf8), using: SymmetricKey(data: Data(teamCode.utf8)))
+            for: Data("QSOPartyLogger team 1".utf8), using: SymmetricKey(data: Data(TeamCode.everyone.utf8)))
         let secret = key.withUnsafeBytes { DispatchData(bytes: $0) }
         let identity = Data("QSOPartyLogger".utf8).withUnsafeBytes { DispatchData(bytes: $0) }
         let options = tls.securityProtocolOptions
@@ -118,8 +118,7 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
             options, tls_ciphersuite_t(rawValue: UInt16(TLS_PSK_WITH_AES_128_GCM_SHA256))!)
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
         sec_protocol_options_set_max_tls_protocol_version(options, .TLSv12)
-        // A resumed session skips the key: a Mac whose code was changed while
-        // running still got in to the old team (seen on macOS 26, 2026-12-24).
+        // A resumed session skips the key (seen on macOS 26, 2026-12-24).
         sec_protocol_options_set_tls_resumption_enabled(options, false)
         sec_protocol_options_set_tls_tickets_enabled(options, false)
 
@@ -137,7 +136,7 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
         guard let configuration else { return }
         let run = self.run
         do {
-            let parameters = Self.parameters(teamCode: configuration.teamCode)
+            let parameters = Self.parameters()
             let listener = try NWListener(using: parameters, on: port)
             var txt = NWTXTRecord()
             txt["name"] = configuration.stationName
@@ -247,8 +246,8 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
     // MARK: Connections
 
     private func dial(_ key: String, run: Int) {
-        guard self.run == run, let configuration, let target = targets[key], dialing[key] == nil else { return }
-        let connection = NWConnection(to: target.endpoint, using: Self.parameters(teamCode: configuration.teamCode))
+        guard self.run == run, configuration != nil, let target = targets[key], dialing[key] == nil else { return }
+        let connection = NWConnection(to: target.endpoint, using: Self.parameters())
         dialing[key] = adopt(connection, target: (key, target), run: run)
     }
 
@@ -269,8 +268,8 @@ final class BonjourTeamTransport: TeamTransport, @unchecked Sendable {
                 self.receive(id, connection)
             case .waiting(let error), .failed(let error):
                 // `.waiting` is a dialed station not answering: drop it and
-                // dial afresh. A TLS error is a wrong code — nothing else in
-                // the handshake can differ between two copies of this app.
+                // dial afresh. A TLS error is an older version's own code —
+                // nothing else in the handshake can differ.
                 if case .tls = error {
                     if target?.value.isOnce != true { self.emit(.codeRefused(name: target?.value.name)) }
                 } else if let target, !target.value.isOnce, let address = target.value.address, !self.opened.contains(id) {

@@ -50,18 +50,3 @@ struct TeamAddress: Equatable, Sendable {
         return all.filter { seen.insert($0.lowercased()).inserted }.joined(separator: " ")
     }
 }
-
-/// What one Mac sends another to bring it in: the team code and an address,
-/// `7KQM-R4TX@100.101.102.103`, pasted where the code is typed.
-enum TeamInvitation {
-    static func text(code: String, address: String?) -> String {
-        [TeamCode.display(code), address].compactMap(\.self).joined(separator: "@")
-    }
-
-    /// A code alone is an invitation without an address.
-    static func parse(_ text: String) -> (code: String, address: String?) {
-        let parts = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "@", maxSplits: 1)
-        let address = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
-        return (TeamCode.display(parts.first.map(String.init) ?? ""), address.isEmpty ? nil : address)
-    }
-}

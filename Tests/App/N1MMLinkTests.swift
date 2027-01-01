@@ -46,7 +46,7 @@ final class N1MMLinkTests: XCTestCase {
             let transport = transport
             link = TeamLink(
                 makeTransport: { SilentTeamTransport() },
-                identity: { .init(stationID: "0A", stationName: called!(), teamCode: "ABCD2345", transmitter: 0,
+                identity: { .init(stationID: "0A", stationName: called!(), transmitter: 0,
                                   otherAddress: "", reachesN1MM: reachesN1MM) },
                 localAddresses: { [] }, now: { clock!() }, beatsByItself: false,
                 n1mm: N1MMLink(makeTransport: { transport }, now: { clock!() }))
