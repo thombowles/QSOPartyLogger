@@ -606,6 +606,8 @@ stations find each other on the local network and are listed with the Macs.
   say which park it is at, so the Mac keeps a new N1MM contact as made from the
   Mac's own (*My POTA park* in Contest Setup). Set it before the first contact. A
   station at another park needs its park corrected in the Mac's log.
+- **Every N1MM station must run the same version**, as N1MM itself demands. The Mac goes by
+  the one most of them run, and a station with another is not connected.
 - Give every computer a name of its own. The pane says so when an N1MM computer has
   this Mac's.
 - A contact from N1MM is kept as sent from the county N1MM gives with it. Where N1MM
@@ -3398,7 +3400,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5986 unit tests**, none of which need hardware, a network or a microphone —
+**5987 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

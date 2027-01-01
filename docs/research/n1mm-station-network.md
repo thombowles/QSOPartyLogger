@@ -251,6 +251,16 @@ and neither was pointed out.
   <class power="LOW" assisted = "ASSISTED" transmitter="ONE" ops="SINGLE-OP" bands="ALL" mode="MIXED" overlay="N/A" station="EXPEDITION" ></class>
   ```
 
+### Two versions on one network (2027-01-01)
+
+Two 1.0.11545.0 stations and a 1.0.11437.0 one, with a Mac among them running 1.18.0.
+N1MM says in red: "KE5CW-MACBOOK-C (op: N0Z) is attempting to connect while using N1MM+
+version 1.0.11437.0.  This station is running 1.0.11545.0. Software versions must match.
+Update N1MM+." That computer was in neither station's list, and in the 13 seconds of
+packets kept, one of them heard it and did not try to connect. Whether N1MM always refuses
+is not settled: the Mac stayed connected and listed while it was warned about. 1.18.0 announced whichever
+version it had heard last, so it set off the same warning. The Mac now keeps to one.
+
 ### A Mac that heard nothing (2027-01-01)
 
 The first live use, from a packet capture and the system log on the Mac. macOS

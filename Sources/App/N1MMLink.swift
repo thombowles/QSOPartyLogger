@@ -73,6 +73,8 @@ final class N1MMLink {
         var name: String
         var version: String
         var isLinked = false
+        /// This Mac is keeping a connection to it, or trying to.
+        var isSought = false
         var lastHeard: Date
         var isGreeted = false
         var contest: String?
@@ -122,6 +124,7 @@ final class N1MMLink {
         /// said about the last one no longer holds.
         var withAnotherLog: Peer {
             var peer = Peer(name: name, version: version, isLinked: isLinked, lastHeard: lastHeard)
+            peer.isSought = isSought
             (peer.contest, peer.subtype, peer.status, peer.frequency) = (contest, subtype, status, frequency)
             (peer.lastAnswer, peer.clockOffset, peer.askedFrom) = (lastAnswer, clockOffset, askedFrom)
             (peer.hasStatus, peer.setup, peer.difference) = (hasStatus, setup, difference)
@@ -130,6 +133,8 @@ final class N1MMLink {
     }
 
     static let silenceLimit: TimeInterval = 20
+    /// Three of the broadcasts a station makes every 20 seconds.
+    private static let absenceLimit: TimeInterval = 65
     private static let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "n1mm")
 
     private(set) var isOn = false
@@ -162,6 +167,8 @@ final class N1MMLink {
     @ObservationIgnored private var repeats: [(since: Date, keeper: String, id: UUID, was: [String])] = []
     @ObservationIgnored private var known: Set<String> = []
     @ObservationIgnored private var toldSerial: Int?
+    /// The N1MM version this Mac goes by (`settleVersion`).
+    @ObservationIgnored private var version: String?
     /// The name and id the connections were opened under.
     @ObservationIgnored private var openedAs: [String] = []
 
@@ -212,6 +219,7 @@ final class N1MMLink {
         transportTrouble = nil
         namesakeAt = nil
         peers = [:]
+        version = nil
         framers = [:]
         forgetLog()
         refresh()
@@ -316,14 +324,35 @@ final class N1MMLink {
         }
         peers[host]?.name = beacon.station
         peers[host]?.version = beacon.version
-        transport?.link(to: host)
+        peers[host]?.lastHeard = now()
+        settleVersion()
         announce()
     }
 
-    /// Stations connect only with one of their own version, so this Mac says
-    /// the one it hears. Until it hears one it has nothing to say.
+    /// N1MM stations connect only with one of their own version, so this Mac
+    /// goes by theirs: the one most of them run, and of two as common the one it
+    /// has gone by. One version at a time. Saying each in turn had N1MM warn of this
+    /// Mac (2027-01-01). A station with another is not connected.
+    private func settleVersion() {
+        let here = peers.values.filter { now().timeIntervalSince($0.lastHeard) < Self.absenceLimit }
+        let counts = Dictionary(grouping: here, by: \.version).mapValues(\.count)
+        let most = counts.values.max() ?? 0
+        if counts[version ?? "", default: 0] < most || version == nil {
+            version = counts.filter { $0.value == most }.keys.max { $0.compare($1, options: .numeric) == .orderedAscending } ?? version
+        }
+        for (host, peer) in peers where peer.isSought != (peer.version == version) {
+            peers[host]?.isSought.toggle()
+            if peer.isSought {
+                transport?.unlink(from: host)
+                lose(host)
+            } else {
+                transport?.link(to: host)
+            }
+        }
+    }
+
     private func announce() {
-        guard let host, let version = peers.values.max(by: { $0.lastHeard < $1.lastHeard })?.version else { return }
+        guard let host, let version else { return }
         transport?.announce(N1MMBeacon(station: name, address: "", version: version, operatorCall: host.operatorCall(),
                                        vpn: Self.mark + host.stationID))
     }
@@ -377,6 +406,9 @@ final class N1MMLink {
 
     private func problem(_ peer: Peer) -> String? {
         guard let host, let layout else { return nil }
+        if let version, peer.version != version {
+            return "runs N1MM \(peer.version), not \(version) — put one version on every N1MM computer"
+        }
         // The subtype says which QSO party. In any other contest it is left
         // over from the last one (recorded 2026-12-31).
         if let contest = peer.contest,
@@ -883,6 +915,7 @@ final class N1MMLink {
     /// Every few seconds, with the team link's own heartbeat.
     func beat() {
         guard isOn, transport != nil else { return }
+        settleVersion()
         announce()
         for host in linked where now().timeIntervalSince(peers[host]!.lastAnswer) > Self.silenceLimit {
             Self.log.notice("\(self.peers[host]!.name, privacy: .public) does not answer: connecting again")
@@ -932,7 +965,10 @@ final class N1MMLink {
         for row in log?.qsos ?? [] { if let by = row.loggedBy { counts[by, default: 0] += 1 } }
         let setup = log.map { TeamSetup($0) }, contest = log.flatMap { ContestCatalog.contest(id: $0.partyID) }
         let list = peers.map { host, peer in
-            let isQuiet = now().timeIntervalSince(max(peer.lastHeard, peer.lastAnswer)) > Self.silenceLimit || !peer.isLinked
+            // One this Mac does not connect to is heard only by its broadcasts.
+            let isQuiet = peer.isSought
+                ? now().timeIntervalSince(max(peer.lastHeard, peer.lastAnswer)) > Self.silenceLimit || !peer.isLinked
+                : now().timeIntervalSince(peer.lastHeard) > Self.absenceLimit
             let reason = problem(peer)
             return Station(
                 id: host, name: peer.name, version: peer.version,

@@ -259,6 +259,40 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
     }
 
+    /// Seen 2027-01-01 with 1.0.11437 and 1.0.11545 on one network: the Mac said
+    /// whichever it had heard last, and N1MM warned of it each time.
+    @MainActor
+    func testTheMacGoesByOneVersionAndAStationWithAnotherIsNotConnected() {
+        let mac = Mac(), first = N1MM(mac), second = N1MM(mac, name: "RUN-2", host: "192.0.2.11")
+        func heard(_ station: N1MM, _ version: String) {
+            mac.transport.onEvent?(.heard(N1MMBeacon(
+                station: station.name, address: station.host, version: version, operatorCall: "").data, host: station.host))
+        }
+        func row(_ name: String) -> TeamLink.Peer? { mac.link.stations.first { $0.name == name } }
+        mac.share()
+        first.join()
+        mac.transport.beacons = []
+        heard(second, "1.0.11437.0")
+        heard(first, "1.0.11545.0")
+        heard(second, "1.0.11437.0")
+        mac.link.beat()
+        XCTAssertEqual(Set(mac.transport.beacons.map(\.version)), ["1.0.11545.0"])
+        XCTAssertEqual(mac.transport.linked, [first.host])
+        XCTAssertEqual(row("RUN-2")?.problem, "runs N1MM 1.0.11437.0, not 1.0.11545.0 — put one version on every N1MM computer")
+        XCTAssertEqual([row("RUN-2")?.isKeptOut, row("RUN-1")?.isKeptOut], [true, false])
+        XCTAssertNil(row("RUN-2")?.lostAt)
+        mac.log("W7STU")
+        XCTAssertEqual(mac.said("QSO", to: second.host), [])
+
+        // Two to one, and it goes by theirs. Updated, they are all connected.
+        heard(N1MM(mac, name: "RUN-3", host: "192.0.2.12"), "1.0.11437.0")
+        XCTAssertEqual(mac.transport.linked, [second.host, "192.0.2.12"])
+        XCTAssertEqual(row("RUN-1")?.isKeptOut, true)
+        heard(first, "1.0.11437.0")
+        XCTAssertEqual(mac.transport.linked, [first.host, second.host, "192.0.2.12"])
+        XCTAssertEqual(row("RUN-1")?.isKeptOut, false)
+    }
+
     /// N1MM takes two computers of one name for one that has moved.
     @MainActor
     func testAnN1MMComputerWithThisMacsNameIsPointedOut() {
