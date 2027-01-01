@@ -185,6 +185,30 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertTrue(mac.link.n1mm.isContestUnknown)
     }
 
+    /// Its two categories are all it says of its setup.
+    @MainActor
+    func testAnotherCategoryInN1MMIsPointedOut() {
+        let mac = Mac()
+        mac.share()
+        let run = N1MM(mac)
+        run.join()
+        func status(_ entrant: String, _ transmitters: String) {
+            run.say("STATUS", ["703000", "703000", "0", "W1AW", "0", "0", "CW", entrant, transmitters, "VK9W",
+                               "1.0.11545.0", "0", "0", "0", "0", "0", "0"])
+            mac.link.beat()
+        }
+        status("SINGLE-OP", "ONE")
+        XCTAssertNil(mac.link.stations.first?.difference)
+        status("MULTI-OP", "ONE")
+        XCTAssertEqual(mac.link.stations.first?.difference,
+                       "has Operator MULTI-OP, not SINGLE-OP — make them the same, here or in N1MM")
+        XCTAssertEqual(mac.link.stations.first?.needsLook, true)
+        XCTAssertNil(mac.link.stations.first?.problem)
+        mac.document.log.station.categoryOperator = .multiOp
+        mac.link.beat()
+        XCTAssertNil(mac.link.stations.first?.difference)
+    }
+
     /// N1MM stations connect only to their own version, so a Mac says theirs.
     @MainActor
     func testTheMacSaysNothingUntilItHearsAVersionThenSaysThatOne() {

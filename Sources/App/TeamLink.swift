@@ -559,8 +559,7 @@ final class TeamLink {
         let refusal = TeamCompatibility.refusal(mine: mine, theirs: hello)
         connections[id]?.refusal = refusal
         connections[id]?.difference = if refusal == nil, let mine = mine.setup, let theirs = hello.setup {
-            TeamSetup.difference(mine: mine, theirs: theirs,
-                                 isEvent: ContestCatalog.contest(id: mine.contestID)?.eventStation == true)
+            TeamSetup.difference(mine: mine, theirs: theirs, in: ContestCatalog.contest(id: mine.contestID))
         } else { nil }
         let wasJoined = connections[id]?.isJoined ?? false
         connections[id]?.isJoined = refusal == nil
@@ -808,7 +807,7 @@ extension TeamLink.Peer {
                 mode: station.mode, frequencyKHz: station.frequencyKHz, isRunning: station.isRunning,
                 contactCount: station.contactCount, fingerprint: "", heldSerial: station.heldSerial,
                 isSerialInUse: station.heldSerial != nil, clock: 0),
-            problem: station.problem, isInStep: station.isInStep, clockOffset: station.clockOffset,
+            problem: station.problem, difference: station.difference, isInStep: station.isInStep, clockOffset: station.clockOffset,
             lostAt: station.lostAt, isN1MM: true)
     }
 }

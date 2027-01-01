@@ -218,6 +218,14 @@ Tom had GOV on the Mac and KIN in N1MM, and neither objected. In
 not `CONTESTNAME`, not `STATUS`, and not one of a contact's 43 fields. So another
 station cannot know it, and the Mac's row for an N1MM contact takes the Mac's own.
 
+The same goes for the rest of its setup, in every contest: `STATUS` has one form in
+all the recordings, and its eighth and ninth fields (`MULTI-OP`, `UNLIMITED`) are
+the only ones that hold any. Those are the operator and transmitter categories the
+manual asks stations to match (below). The Mac compares both with its own and still
+sends N1MM's own back, so N1MM itself shows no warning about the Mac. Values seen:
+`MULTI-OP`, `SINGLE-OP` (live, 1.0.11437) and `UNLIMITED`; one that is not a Cabrillo
+value this app has is left alone.
+
 ### A Mac that heard nothing (2027-01-01)
 
 The first live use, from a packet capture and the system log on the Mac. macOS

@@ -52,6 +52,8 @@ final class N1MMLink {
         var heldSerial: Int?
         /// Why its log and this one are not being kept in step.
         var problem: String?
+        /// What it says of its entry that is not what Contest Setup says here.
+        var difference: String?
         /// Its contacts are all here.
         var isInStep = false
         var contactCount = 0
@@ -819,6 +821,7 @@ final class N1MMLink {
         let log = host?.log()
         var counts: [String: Int] = [:]
         for row in log?.qsos ?? [] { if let by = row.loggedBy { counts[by, default: 0] += 1 } }
+        let setup = log.map { TeamSetup($0) }, contest = log.flatMap { ContestCatalog.contest(id: $0.partyID) }
         let list = peers.map { host, peer in
             let isQuiet = now().timeIntervalSince(max(peer.lastHeard, peer.lastAnswer)) > Self.silenceLimit || !peer.isLinked
             return Station(
@@ -829,6 +832,9 @@ final class N1MMLink {
                 isRunning: N1MMTranslation.isTrue(peer.status?[2] ?? ""), heldSerial: peer.heldSerial,
                 problem: problem(peer) ?? (peer.unreadable > 0 ? "sent a contact that could not be read" : nil)
                     ?? (!peer.extra.isEmpty ? "no longer has \(peer.extra.count) of its contacts that are in this log" : nil),
+                difference: peer.contest == nil ? nil : peer.status.flatMap {
+                    setup?.difference(n1mmOperator: $0[7], transmitters: $0[8], in: contest)
+                },
                 isInStep: peer.isTaken && peer.extra.isEmpty && !isQuiet, contactCount: counts[peer.name] ?? 0, clockOffset: peer.clockOffset,
                 lostAt: isQuiet ? peer.lastHeard : nil)
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }

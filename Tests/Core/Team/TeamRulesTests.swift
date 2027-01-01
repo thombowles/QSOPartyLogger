@@ -63,25 +63,103 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertNil(TeamSetup.agreed([setup("W5XYZ"), setup("W5XYZ", "cqp")]))
     }
 
+    // MARK: One entry, two Contest Setups
+
+    /// Everything Contest Setup will not save without, and every category, in
+    /// every contest on every side (Tom, 2027-01-01).
+    func testEveryContestsSetupIsComparedWithTheOtherStations() {
+        let contests = ContestCatalog.loadBundled()
+        XCTAssertEqual(contests.count, 68)
+        for contest in contests where !contest.eventStation {
+            for side in contest.sides.map(\.id) {
+                let name = "\(contest.id) \(side)"
+                var log = ContestLog(partyID: contest.id)
+                log.sideID = side
+                let asked = ContestEntryForm.setupElements(contest: contest, side: side)
+                log.sentExchange = Dictionary(uniqueKeysWithValues: asked.map { ($0.id, ["AAA"]) })
+                let mine = TeamSetup(log)
+                XCTAssertNil(TeamSetup.difference(mine: mine, theirs: mine, in: contest), name)
+                func said(_ change: (inout ContestLog) -> Void) -> String {
+                    var other = log
+                    change(&other)
+                    return TeamSetup.difference(mine: mine, theirs: TeamSetup(other), in: contest) ?? ""
+                }
+                for element in asked {
+                    let other = said { $0.sentExchange[element.id] = ["BBB"] }
+                    let missing = said { $0.sentExchange[element.id] = nil }
+                    if element.id == "name", !["naqpcw", "naqpssb", "naqprtty", "mnqp"].contains(contest.id) {
+                        XCTAssertEqual(other + missing, "", "\(name): the operator's own name")
+                    } else {
+                        XCTAssertTrue(other.hasPrefix("sends BBB, not AAA"), "\(name) \(element.id): \(other)")
+                        XCTAssertFalse(missing.isEmpty, "\(name) \(element.id)")
+                    }
+                }
+                XCTAssertTrue(said { $0.station.categoryOperator = .multiOp }.contains("Operator MULTI-OP, not SINGLE-OP"), name)
+                XCTAssertTrue(said { $0.station.categoryAssisted = .assisted }.contains("Assisted ASSISTED, not NON-ASSISTED"), name)
+                XCTAssertTrue(said { $0.station.categoryPower = .high }.contains("Power HIGH, not LOW"), name)
+                XCTAssertTrue(said { $0.station.categoryStation = .mobile }.contains("Station MOBILE, not FIXED"), name)
+                XCTAssertTrue(said { $0.station.categoryTransmitter = .two }.contains("Transmitters TWO, not ONE"), name)
+                XCTAssertTrue(said { $0.station.categoryBand = "20M" }.contains("Band 20M, not ALL"), name)
+                XCTAssertTrue(said { $0.station.categoryOverlay = "ROOKIE" }.contains("Overlay ROOKIE, not None"), name)
+                XCTAssertTrue(said { $0.station.categoryTime = "24-HOURS" }.contains("Time 24-HOURS, not None"), name)
+                XCTAssertTrue(said { $0.myPotaRefs = ["US-1234"] }.contains("at US-1234, not no park"), name)
+                for other in contest.scoreFactors?.entryClasses.dropFirst() ?? [] {
+                    XCTAssertTrue(said { $0.entryClassID = other.id }.contains("Entry class \(other.id)"), name)
+                }
+                for other in contest.sides.map(\.id) where other != side {
+                    XCTAssertFalse(said { $0.sideID = other }.isEmpty, "\(name), \(other)")
+                }
+            }
+        }
+    }
+
     /// GOV at one station, KIN at another, and nothing said so (Tom, 2027-01-01).
-    func testTwoCountiesInOneEntryArePointedOut() {
-        func setup(_ location: MyLocation, _ change: (inout ContestLog) -> Void = { _ in }) -> TeamSetup {
-            var log = ContestLog(partyID: "ksqp", myLocation: location)
+    func testADifferenceIsSaidInFull() throws {
+        func setup(_ location: MyLocation, in party: String = "ksqp", _ change: (inout ContestLog) -> Void = { _ in }) -> TeamSetup {
+            var log = ContestLog(partyID: party, myLocation: location)
             change(&log)
             return TeamSetup(log)
         }
+        let kansas = try XCTUnwrap(ContestCatalog.contest(id: "ksqp"))
         let mine = setup(.inState(counties: ["GOV"]))
-        func said(_ theirs: TeamSetup, isEvent: Bool = false) -> String? {
-            TeamSetup.difference(mine: mine, theirs: theirs, isEvent: isEvent)
-        }
-        XCTAssertEqual(said(setup(.inState(counties: ["KIN"])))?.hasPrefix("sends KIN, not GOV"), true)
-        XCTAssertEqual(said(setup(.outOfState(location: "TX")))?.hasPrefix("sends TX, not GOV"), true)
-        XCTAssertNil(said(setup(.inState(counties: ["gov "]))))
-        XCTAssertNil(said(setup(.inState(counties: ["KIN"])), isEvent: true), "an event's stations are anywhere")
-        XCTAssertNil(said(setup(.inState(counties: ["GOV"])) { $0.exchangeName = "PAT" }), "each operator's own")
+        func said(_ theirs: TeamSetup) -> String? { TeamSetup.difference(mine: mine, theirs: theirs, in: kansas) }
+        XCTAssertEqual(said(setup(.inState(counties: ["KIN"])) { $0.station.categoryPower = .high }),
+                       "sends KIN, not GOV; has Power HIGH, not LOW — make them the same in Contest Setup")
+        XCTAssertEqual(said(setup(.outOfState(location: "TX")))?.hasPrefix("sends TX, not GOV; is on the other side"), true)
+        XCTAssertNil(said(setup(.inState(counties: ["gov "])) { $0.station.operators = "N0Z W0BH" }))
         let line = setup(.inState(counties: ["GOV", "KIN"]))
-        XCTAssertNil(TeamSetup.difference(mine: line, theirs: setup(.inState(counties: ["KIN", "GOV"]))))
-        XCTAssertEqual(line.sentText, "GOV/KIN")
+        XCTAssertNil(TeamSetup.difference(mine: line, theirs: setup(.inState(counties: ["KIN", "GOV"])), in: kansas))
+
+        let event = try XCTUnwrap(ContestCatalog.contest(id: "specialevent"))
+        func station(_ state: String, _ name: String) -> TeamSetup {
+            setup(.outOfState(location: state), in: event.id) { $0.eventName = name; $0.station.categoryPower = state == "TX" ? .low : .high }
+        }
+        XCTAssertNil(TeamSetup.difference(mine: station("TX", "WAS-250"), theirs: station("KS", "was-250"), in: event),
+                     "an event's stations are anywhere")
+        XCTAssertNotNil(TeamSetup.difference(mine: station("TX", "WAS-250"), theirs: station("TX", "OTHER"), in: event))
+    }
+
+    /// Sweepstakes' precedence comes from the category unless it is typed.
+    func testAValueFromTheCategoryIsComparedAsItIsSent() throws {
+        let contest = try XCTUnwrap(ContestCatalog.contest(id: "arrlsscw"))
+        var low = ContestLog(partyID: contest.id)
+        low.sentExchange = ["check": ["71"], "section": ["NTX"]]
+        var high = low
+        high.station.categoryPower = .high
+        XCTAssertEqual(TeamSetup.difference(mine: TeamSetup(low), theirs: TeamSetup(high), in: contest)?
+            .hasPrefix("sends B, not A; has Power HIGH, not LOW"), true)
+    }
+
+    /// N1MM says two categories. What it does not say is listed to be looked at.
+    func testWhatAnN1MMStationSaysIsCompared() throws {
+        let kansas = try XCTUnwrap(ContestCatalog.contest(id: "ksqp"))
+        let mine = TeamSetup(ContestLog(partyID: "ksqp", myLocation: .inState(counties: ["GOV"])))
+        XCTAssertNil(mine.difference(n1mmOperator: "SINGLE-OP", transmitters: "ONE", in: kansas))
+        XCTAssertEqual(mine.difference(n1mmOperator: "MULTI-OP", transmitters: "UNLIMITED", in: kansas),
+                       "has Operator MULTI-OP, not SINGLE-OP; has Transmitters UNLIMITED, not ONE"
+                       + " — make them the same, here or in N1MM")
+        XCTAssertNil(mine.difference(n1mmOperator: "", transmitters: "SWL", in: kansas), "no such value here")
+        XCTAssertEqual(mine.unsaidByN1MM(in: kansas), "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED")
     }
 
     // MARK: One file on two Macs

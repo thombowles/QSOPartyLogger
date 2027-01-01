@@ -194,11 +194,12 @@ struct TeamPane: View {
                                 + "The Macs still share it with each other.")
                     }
                     if let trouble = link.n1mm.trouble { warning(trouble) }
-                    let sent = TeamSetup(document.log).sentText
-                    if !link.n1mm.stations.isEmpty, !sent.isEmpty {
-                        note("N1MM never says which county, section or state it sends, so a different one there "
-                             + "cannot be pointed out. Its contacts are kept here as sent with \(sent): set N1MM "
-                             + "to send the same.")
+                    let unsaid = TeamSetup(document.log)
+                        .unsaidByN1MM(in: ContestCatalog.contest(id: document.log.partyID))
+                    if !link.n1mm.stations.isEmpty, !unsaid.isEmpty {
+                        note("N1MM tells other stations its Operator and Transmitter categories, and nothing else "
+                             + "of its setup. Check in N1MM that it has the rest as this Mac does: \(unsaid). Its "
+                             + "contacts are kept here as sent with this Mac’s exchange.")
                     }
                 }
             }
