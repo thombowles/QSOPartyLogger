@@ -226,6 +226,12 @@ struct TeamPane: View {
                                 + "The Macs still share it with each other.")
                     }
                     if let trouble = link.n1mm.trouble { warning(trouble) }
+                    let sent = TeamSetup(document.log).sentText
+                    if !link.n1mm.stations.isEmpty, !sent.isEmpty {
+                        note("N1MM never says which county, section or state it sends, so a different one there "
+                             + "cannot be pointed out. Its contacts are kept here as sent with \(sent): set N1MM "
+                             + "to send the same.")
+                    }
                 }
             }
         }
@@ -317,7 +323,7 @@ struct TeamPane: View {
     private var peerRows: some View {
         ForEach(link.stations) { peer in
             TeamPeerRow(peer: peer, forget: { link.forget(peer) })
-            if peer.problem != nil, document.log.qsos.isEmpty, let setup = peer.setup {
+            if peer.problem != nil || peer.difference != nil, document.log.qsos.isEmpty, let setup = peer.setup {
                 if ContestCatalog.contest(id: setup.contestID) != nil {
                     Button("Join as \(setup.station.callsign), with \(peer.name)’s Contest Setup") { adopt(setup) }
                         .padding(.leading, 22)

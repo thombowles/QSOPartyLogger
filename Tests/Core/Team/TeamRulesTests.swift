@@ -73,6 +73,27 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertNil(TeamSetup.agreed([setup("W5XYZ"), setup("W5XYZ", "cqp")]))
     }
 
+    /// GOV at one station, KIN at another, and nothing said so (Tom, 2027-01-01).
+    func testTwoCountiesInOneEntryArePointedOut() {
+        func setup(_ location: MyLocation, _ change: (inout ContestLog) -> Void = { _ in }) -> TeamSetup {
+            var log = ContestLog(partyID: "ksqp", myLocation: location)
+            change(&log)
+            return TeamSetup(log)
+        }
+        let mine = setup(.inState(counties: ["GOV"]))
+        func said(_ theirs: TeamSetup, isEvent: Bool = false) -> String? {
+            TeamSetup.difference(mine: mine, theirs: theirs, isEvent: isEvent)
+        }
+        XCTAssertEqual(said(setup(.inState(counties: ["KIN"])))?.hasPrefix("sends KIN, not GOV"), true)
+        XCTAssertEqual(said(setup(.outOfState(location: "TX")))?.hasPrefix("sends TX, not GOV"), true)
+        XCTAssertNil(said(setup(.inState(counties: ["gov "]))))
+        XCTAssertNil(said(setup(.inState(counties: ["KIN"])), isEvent: true), "an event's stations are anywhere")
+        XCTAssertNil(said(setup(.inState(counties: ["GOV"])) { $0.exchangeName = "PAT" }), "each operator's own")
+        let line = setup(.inState(counties: ["GOV", "KIN"]))
+        XCTAssertNil(TeamSetup.difference(mine: line, theirs: setup(.inState(counties: ["KIN", "GOV"]))))
+        XCTAssertEqual(line.sentText, "GOV/KIN")
+    }
+
     // MARK: One file on two Macs
 
     func testAFileIsKnownByWhereItIsSynced() {

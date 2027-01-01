@@ -211,6 +211,13 @@ The same two stations and this app's own code on a third machine, made-up logs.
   afterwards comes as `QSO` and is shown at once.
 - A `STATUS` with no category or country file version brings a red warning.
 
+### A station's own county is never sent (2027-01-01)
+
+Tom had GOV on the Mac and KIN in N1MM, and neither objected. In
+`ksqp-inside.txt` both N1MM stations send JOH, and no recorded message holds it:
+not `CONTESTNAME`, not `STATUS`, and not one of a contact's 43 fields. So another
+station cannot know it, and the Mac's row for an N1MM contact takes the Mac's own.
+
 ### A Mac that heard nothing (2027-01-01)
 
 The first live use, from a packet capture and the system log on the Mac. macOS

@@ -48,6 +48,39 @@ struct TeamSetup: Codable, Equatable, Sendable {
         return first
     }
 
+    /// What the two send that ought to be the same, in the operator's words;
+    /// nil when it is. One entry is on the air from one place, so two counties
+    /// are a slip in one Contest Setup, and each Mac's contacts keep the one it
+    /// sent (Tom, 2027-01-01). Not a reason to keep the logs apart: a mobile
+    /// crossing a line changes one Mac before the other.
+    ///
+    /// The name is the operator's own. An event log's stations are in many
+    /// places (`isEvent`).
+    static func difference(mine: TeamSetup, theirs: TeamSetup, isEvent: Bool = false) -> String? {
+        guard !isEvent, mine.contestID == theirs.contestID else { return nil }
+        for id in mine.placeIDs {
+            let ours = mine.values(id), other = theirs.values(id)
+            guard !ours.isEmpty, !other.isEmpty, Set(ours) != Set(other) else { continue }
+            return "sends \(other.joined(separator: "/")), not \(ours.joined(separator: "/")) — "
+                + "make them the same in Contest Setup"
+        }
+        return mine.sideID == theirs.sideID ? nil
+            : "is set up for the other side of the contest — make them the same in Contest Setup"
+    }
+
+    /// What this entry sends that is fixed in Contest Setup: "GOV", "2O NTX".
+    var sentText: String { placeIDs.map { values($0).joined(separator: "/") }.joined(separator: " ") }
+
+    /// The place first.
+    private var placeIDs: [String] {
+        sentExchange.keys.filter { $0 != ExchangeElementID.name && !values($0).isEmpty }
+            .sorted { ($0 == ExchangeElementID.location ? 0 : 1, $0) < ($1 == ExchangeElementID.location ? 0 : 1, $1) }
+    }
+
+    private func values(_ id: String) -> [String] {
+        (sentExchange[id] ?? []).map { $0.trimmingCharacters(in: .whitespaces).uppercased() }.filter { !$0.isEmpty }
+    }
+
     /// This entry's station over what the joining Mac already knows of its
     /// own owner.
     func station(keeping mine: StationProfile) -> StationProfile {

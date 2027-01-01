@@ -522,6 +522,11 @@ callsign can wait until you log a contact.
   and frequency, Run or S&P, and whether its log is in step with yours. One on
   your band and mode is pointed out. One that drops off stays listed, with the
   time it was last heard.
+- **Two counties in one entry are pointed out.** When another Mac sends a different
+  county, state, section or other fixed part of the exchange, both Macs say so in
+  orange ("sends KIN, not GOV"). They stay joined, so a mobile crossing a line can
+  change one and then the other. Contacts already logged keep what was sent. A name
+  may differ, and so may anything in a special event log.
 - **Losing the network loses nothing.** Each Mac keeps logging, and they catch up
   when it returns, edits and deletions included. If two people changed the same
   contact, the later change stands.
@@ -561,6 +566,10 @@ stations find each other on the local network and are listed with the Macs.
   Parks, and the state in a special event log, stay on the Macs.
 - In N1MM pick the same party in its QSO party setup, and check that it has you
   inside or outside the state as you are.
+- **Set the same county, state or section in N1MM as on the Macs.** N1MM sends it on
+  the air but never to other stations, so the Mac cannot tell when it differs. A
+  contact logged in N1MM is kept on the Mac as sent from the Mac's own county, and
+  the Mac's Cabrillo and ADIF say so.
 - N1MM keeps the points and multiplier marks it is sent, and stations can come to
   differ in the marks after a correction: in N1MM use *Tools › Rescore Current
   Contest* before you read a final score there. In POTA, Texas State Parks and a special event log the
@@ -3345,7 +3354,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5965 unit tests**, none of which need hardware, a network or a microphone —
+**5967 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

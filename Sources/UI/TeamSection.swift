@@ -39,7 +39,7 @@ struct TeamSection: View {
         if trouble != nil || link.n1mm.isContestUnknown { return "network trouble — ⌥⌘N" }
         if link.stations.isEmpty { return "looking for stations…" }
         if missing > 0 { return missing == 1 ? "1 station missing" : "\(missing) stations missing" }
-        if link.stations.contains(where: { $0.problem != nil }) { return "needs a look — ⌥⌘N" }
+        if link.stations.contains(where: { $0.problem != nil || $0.difference != nil }) { return "needs a look — ⌥⌘N" }
         return link.stations.allSatisfy(\.isInStep) ? "all in step" : "catching up"
     }
 
@@ -100,12 +100,12 @@ struct TeamPeerRow: View {
 
     private var icon: String {
         if peer.lostAt != nil { return "wifi.slash" }
-        if peer.problem != nil { return "exclamationmark.triangle.fill" }
+        if peer.problem != nil || peer.difference != nil { return "exclamationmark.triangle.fill" }
         return peer.isInStep ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath"
     }
 
     private var tint: Color {
-        peer.lostAt != nil || peer.problem != nil ? .orange : peer.isInStep ? .green : .secondary
+        peer.lostAt != nil || peer.problem != nil || peer.difference != nil ? .orange : peer.isInStep ? .green : .secondary
     }
 
     private var isOneLine: Bool { isCompact && isPlain }
@@ -128,7 +128,7 @@ struct TeamPeerRow: View {
         if let lost = peer.lostAt {
             return "Not heard since \(UTCTime.zulu(lost)). Its contacts arrive when it is back."
         }
-        if let problem = peer.problem { return "\(peer.name) \(problem)." }
+        if let problem = peer.problem ?? peer.difference { return "\(peer.name) \(problem)." }
         guard peer.isClockOff, let offset = peer.clockOffset else { return nil }
         let size = abs(offset) < 120 ? "\(Int(abs(offset).rounded())) seconds"
             : "\(Int((abs(offset) / 60).rounded())) minutes"
@@ -138,5 +138,5 @@ struct TeamPeerRow: View {
 
 extension TeamLink.Peer {
     /// Something here a person has to see to.
-    var needsLook: Bool { lostAt != nil || problem != nil || isClockOff }
+    var needsLook: Bool { lostAt != nil || problem != nil || difference != nil || isClockOff }
 }

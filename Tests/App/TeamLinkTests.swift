@@ -221,6 +221,27 @@ final class TeamLinkTests: XCTestCase {
         XCTAssertNotNil(b.link.peers.first?.problem)
     }
 
+    /// Pointed out at both, and no reason to keep their contacts apart.
+    @MainActor
+    func testAnotherCountyIsPointedOutUntilItIsPutRight() {
+        let hub = Hub(), clock = Clock()
+        let a = Station("A", hub: hub, clock: clock), b = Station("B", hub: hub, clock: clock)
+        a.document.log.myLocation = .inState(counties: ["GOV"])
+        b.document.log.myLocation = .inState(counties: ["KIN"])
+        a.share(); b.share()
+        a.log("K1AA")
+        XCTAssertEqual(b.calls, ["K1AA"])
+        XCTAssertNil(a.link.peers.first?.problem)
+        XCTAssertEqual(a.link.peers.first?.difference?.hasPrefix("sends KIN, not GOV"), true)
+        XCTAssertEqual(b.link.peers.first?.difference?.hasPrefix("sends GOV, not KIN"), true)
+        XCTAssertEqual(a.link.peers.first?.needsLook, true)
+        b.document.log.myLocation = .inState(counties: ["GOV"])
+        b.link.identityChanged()
+        hub.flush()
+        XCTAssertNil(a.link.peers.first?.difference)
+        XCTAssertNil(b.link.peers.first?.difference)
+    }
+
     /// An empty log takes the teammate's Contest Setup and is in.
     @MainActor
     func testAnEmptyLogJoinsWithATeammatesSetup() throws {
