@@ -211,6 +211,16 @@ The same two stations and this app's own code on a third machine, made-up logs.
   afterwards comes as `QSO` and is shown at once.
 - A `STATUS` with no category or country file version brings a red warning.
 
+### A Mac that heard nothing (2027-01-01)
+
+The first live use, from a packet capture and the system log on the Mac. macOS
+refused 1.17.0 the local network for about a second as it joined ("Local network
+prohibited"), though it was allowed in System Settings; the copy had just been
+updated. N1MM's next three broadcasts reached the Mac and the app heard none.
+Its ports were opened again at 14:47:10 and it heard the next one. That the old
+ports stayed deaf is inferred, not reproduced. The app now opens them again every
+30 seconds until it hears something.
+
 ## Official — N1MM's manual
 
 Pages: `https://n1mmwp.hamdocs.com/manual-operating/multiple-computer-and-multiple-op-contesting/`
@@ -260,7 +270,10 @@ N1MM-A's. In Sweepstakes CW and CQ WPX RTTY the Mac told both stations of its nu
 
 ## Open
 
-1. Whether other N1MM versions say the same. Only 1.0.11545.0 was recorded.
+1. Whether other N1MM versions say the same. Only 1.0.11545.0 was recorded. On
+   2027-01-01 a 1.0.11437.0 station and the released 1.17.0 found each other,
+   connected both ways and answered each other's `ECHOREQ`, both in KSQP. Its
+   beacon gives its real address, not `?`. No contact had crossed yet.
 2. More than two N1MM stations, and a Mac whose network goes without its
    connections being closed. Each time it left live, they were closed.
 3. An N1MM station restarted on a new, empty log under the same callsign. It

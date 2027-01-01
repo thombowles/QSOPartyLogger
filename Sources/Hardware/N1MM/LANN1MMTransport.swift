@@ -8,6 +8,8 @@ import os
 /// No unit test (Article 5): `FakeN1MMTransport` stands in for it.
 final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
     private static let retryDelay: TimeInterval = 5
+    /// Longer than the 20 seconds between an N1MM station's broadcasts.
+    private static let unheardLimit: TimeInterval = 30
     private static let log = Logger(subsystem: "org.b5n.QSOPartyLogger", category: "n1mm")
 
     /// Everything below is touched on this queue only.
@@ -18,6 +20,8 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
     /// Raised by every start and stop: work from an earlier run is stale.
     private var run = 0
     private var isRunning = false
+    /// Something has reached this Mac since `start`, so its ports work.
+    private var hasHeard = false
     private var broadcast: DispatchSourceRead?
     private var broadcastSocket: Int32 = -1
     private var listener: NWListener?
@@ -40,6 +44,7 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
             tearDown()
             isRunning = true
             open()
+            reopenUntilHeard()
         }
     }
 
@@ -50,6 +55,17 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
     private func tearDown() {
         run += 1
         isRunning = false
+        hasHeard = false
+        closePorts()
+        // This Mac's own first, the order in which N1MM closes them.
+        for connection in Array(outbound.values) + Array(inbound.values) { retire(connection) }
+        inbound = [:]
+        outbound = [:]
+        wanted = []
+        linked = []
+    }
+
+    private func closePorts() {
         broadcast?.cancel()
         broadcast = nil
         broadcastSocket = -1
@@ -57,12 +73,23 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
         listener?.newConnectionHandler = nil
         listener?.cancel()
         listener = nil
-        // This Mac's own first, the order in which N1MM closes them.
-        for connection in Array(outbound.values) + Array(inbound.values) { retire(connection) }
-        inbound = [:]
-        outbound = [:]
-        wanted = []
-        linked = []
+    }
+
+    /// A port opened while macOS was blocking the local network seems to stay
+    /// deaf once it is allowed, and nothing says so (seen 2027-01-01, just
+    /// after an update). Until something is heard, open both again.
+    private func reopenUntilHeard() {
+        let run = self.run
+        queue.asyncAfter(deadline: .now() + Self.unheardLimit) { [weak self] in
+            guard let self, self.run == run, self.isRunning, !self.hasHeard, self.inbound.isEmpty else { return }
+            self.closePorts()
+            // They close on this queue too, and not at once.
+            self.queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self, self.run == run, self.isRunning else { return }
+                self.open()
+                self.reopenUntilHeard()
+            }
+        }
     }
 
     /// Close our half first, so that what was already sent still arrives.
@@ -125,6 +152,7 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
                 }
             }
             guard count > 0 else { return }
+            hasHeard = true
             emit(.heard(Data(buffer[0..<count]), host: Self.text(from.sin_addr)))
         }
     }
