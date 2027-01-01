@@ -162,6 +162,69 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertEqual(mine.unsaidByN1MM(in: kansas), "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED")
     }
 
+    /// And the rest, once it broadcasts it here.
+    func testWhatAnN1MMStationBroadcastsIsCompared() throws {
+        let kansas = try XCTUnwrap(ContestCatalog.contest(id: "ksqp"))
+        let mine = TeamSetup(ContestLog(partyID: "ksqp", myLocation: .inState(counties: ["GOV"])))
+        func said(_ sent: String?, _ categories: [String: String] = [:]) -> String? {
+            mine.difference(n1mmOperator: "SINGLE-OP", transmitters: "ONE",
+                            setup: N1MMSetup(sentExchange: sent, categories: categories), in: kansas)
+        }
+        XCTAssertNil(said("GOV"))
+        XCTAssertNil(said("599 GOV", ["power": "LOW", "assisted": "NON-ASSISTED", "bands": "ALL", "overlay": "N/A", "station": "FIXED"]))
+        XCTAssertEqual(said("GOV", ["station": "EXPEDITION", "overlay": "ROOKIE"]),
+                       "has Station EXPEDITION, not FIXED; has Overlay ROOKIE, not None — make them the same, here or in N1MM")
+        XCTAssertEqual(said("KIN", ["power": "HIGH"]),
+                       "sends KIN, not GOV; has Power HIGH, not LOW — make them the same, here or in N1MM")
+        XCTAssertEqual(said("TX")?.hasPrefix("sends TX, not GOV"), true)
+
+        let fieldDay = try XCTUnwrap(ContestCatalog.contest(id: "arrlfd"))
+        var log = ContestLog(partyID: "arrlfd")
+        log.sentExchange = ["class": ["3A"], "section": ["NTX"]]
+        XCTAssertNil(TeamSetup(log).difference(n1mmOperator: "", transmitters: "", setup: .init(sentExchange: "3A NTX"), in: fieldDay))
+        XCTAssertEqual(TeamSetup(log).difference(n1mmOperator: "", transmitters: "", setup: .init(sentExchange: "2A NTX"), in: fieldDay)?
+            .hasPrefix("sends 2A NTX, not 3A NTX"), true)
+    }
+
+    /// From N1MM Logger+ 1.0.11437, recorded 2027-01-01, with the callsign, club
+    /// and some fields taken out.
+    func testN1MMsBroadcastIsRead() {
+        func read(_ text: String) -> N1MMSetup.Message? { N1MMSetup.message(Data(text.utf8)) }
+        let contact = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <contactinfo>
+            \t<app>N1MM</app>
+            \t<contestname>QSOPARTY-KS</contestname>
+            \t<mycall>W5XYZ</mycall>
+            \t<call>KD2KW</call>
+            \t<exchange1>TX</exchange1>
+            \t<points>3</points>
+            \t<RoverLocation>KIN</RoverLocation>
+            \t<IsOriginal>True</IsOriginal>
+            \t<StationName>RUN-1</StationName>
+            \t<SentExchange>KIN</SentExchange>
+            \t<CabrilloString>QSO:    7026 CW 2027-01-01 2212 W5XYZ           599 KIN    KD2KW           599 TX                 </CabrilloString>
+            </contactinfo>
+            """
+        XCTAssertEqual(read(contact), .init(call: "W5XYZ", station: "RUN-1", setup: .init(sentExchange: "KIN")))
+        let score = read("""
+            <?xml version="1.0"?>
+            <dynamicresults>
+            \t<contest>KS-QSO-PARTY</contest>
+            \t<call>W5XYZ</call>
+            \t<ops>N0Z</ops>
+            \t<class power="LOW" assisted = "ASSISTED" transmitter="ONE" ops="SINGLE-OP" bands="ALL" mode="MIXED" overlay="N/A" station="EXPEDITION" ></class>
+            \t<score>6</score>
+            </dynamicresults>
+            """)
+        XCTAssertEqual(score?.call, "W5XYZ")
+        XCTAssertEqual(score?.setup.categories, [
+            "power": "LOW", "assisted": "ASSISTED", "transmitter": "ONE", "ops": "SINGLE-OP", "bands": "ALL",
+            "mode": "MIXED", "overlay": "N/A", "station": "EXPEDITION"])
+        XCTAssertNil(read("<RadioInfo><mycall>W5XYZ</mycall></RadioInfo>"))
+        XCTAssertNil(read(contact.replacing("<SentExchange>KIN", with: "<SentExchange>")), "an empty box says nothing")
+    }
+
     // MARK: One file on two Macs
 
     func testAFileIsKnownByWhereItIsSynced() {

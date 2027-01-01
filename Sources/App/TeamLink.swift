@@ -62,6 +62,8 @@ final class TeamLink {
         var problem: String?
         /// What it sends that this Mac does not, though the logs are one.
         var difference: String?
+        /// What an N1MM station has not said of its setup.
+        var unsaid = ""
         var isInStep: Bool
         /// Its clock less this Mac's, in seconds.
         var clockOffset: TimeInterval?
@@ -807,7 +809,7 @@ extension TeamLink.Peer {
                 mode: station.mode, frequencyKHz: station.frequencyKHz, isRunning: station.isRunning,
                 contactCount: station.contactCount, fingerprint: "", heldSerial: station.heldSerial,
                 isSerialInUse: station.heldSerial != nil, clock: 0),
-            problem: station.problem, difference: station.difference, isInStep: station.isInStep, clockOffset: station.clockOffset,
+            problem: station.problem, difference: station.difference, unsaid: station.unsaid, isInStep: station.isInStep, clockOffset: station.clockOffset,
             lostAt: station.lostAt, isN1MM: true)
     }
 }

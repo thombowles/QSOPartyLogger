@@ -54,6 +54,9 @@ final class N1MMLink {
         var problem: String?
         /// What it says of its entry that is not what Contest Setup says here.
         var difference: String?
+        /// What it has not said of its setup, as this Mac has it: for somebody to
+        /// look at there. Empty once it has broadcast its exchange and categories.
+        var unsaid = ""
         /// Its contacts are all here.
         var isInStep = false
         var contactCount = 0
@@ -72,6 +75,8 @@ final class N1MMLink {
         var contest: String?
         var subtype = ""
         var status: N1MMFrame?
+        /// What it has broadcast of its contest setup.
+        var setup = N1MMSetup()
         var frequency: Int?
         var heldSerial: Int?
         /// The callsign its log is under, when that is not this log's. It says
@@ -248,6 +253,12 @@ final class N1MMLink {
 
     private func handle(_ event: N1MMTransportEvent) {
         switch event {
+        case .heard(let data, let host) where data.first == UInt8(ascii: "<"):
+            guard let message = N1MMSetup.message(data),
+                  message.call == self.host?.log().station.callsign.uppercased(),
+                  let host = peers[host] != nil ? host : peers.first(where: { $0.value.name.uppercased() == message.station })?.key
+            else { return }
+            peers[host]?.setup.take(message.setup)
         case .heard(let data, let host):
             guard let beacon = N1MMBeacon(data), beacon.station.uppercased() != name,
                   !beacon.vpn.hasPrefix(Self.mark), !teammates.contains(beacon.station) else { return }
@@ -817,6 +828,22 @@ final class N1MMLink {
         refresh()
     }
 
+    /// A contact a station was given points for that earns this Mac's side none:
+    /// out-of-state stations that work only the state, and ARRL DX. The one sign
+    /// of its side on the station network, and only from that side.
+    private func otherSide(_ station: String, _ log: ContestLog, _ contest: ContestDefinition?) -> String? {
+        guard let contest, contest.pairing != nil else { return nil }
+        let workable = contest.workableSides(for: contest.resolvedSideID(log.sideID))
+        guard let row = log.qsos.last(where: { row in
+            guard row.loggedBy == station, let points = held[row.id].flatMap({ Int($0[.points]) }), points > 0,
+                  let worked = ScoreEngine.workedSideID(of: row, contest: contest) else { return false }
+            return !workable.contains(worked)
+        }) else { return nil }
+        let place = row.rcvd[ExchangeElementID.location].map { " in \($0)" } ?? ""
+        return "has points for \(row.call)\(place), which earns none as this Mac is set up. It looks set up for the other "
+            + "side of the contest — make them the same, here or in N1MM"
+    }
+
     private func refresh() {
         let log = host?.log()
         var counts: [String: Int] = [:]
@@ -824,6 +851,9 @@ final class N1MMLink {
         let setup = log.map { TeamSetup($0) }, contest = log.flatMap { ContestCatalog.contest(id: $0.partyID) }
         let list = peers.map { host, peer in
             let isQuiet = now().timeIntervalSince(max(peer.lastHeard, peer.lastAnswer)) > Self.silenceLimit || !peer.isLinked
+            var told = peer.setup
+            told.place = log?.qsos.filter { $0.loggedBy == peer.name }.max { $0.timestampUTC < $1.timestampUTC }
+                .flatMap { row in held[row.id] }.flatMap { N1MMTranslation.ownPlace(of: $0, in: log!) }
             return Station(
                 id: host, name: peer.name, version: peer.version,
                 operatorCall: peer.status?[3] ?? "",
@@ -833,8 +863,9 @@ final class N1MMLink {
                 problem: problem(peer) ?? (peer.unreadable > 0 ? "sent a contact that could not be read" : nil)
                     ?? (!peer.extra.isEmpty ? "no longer has \(peer.extra.count) of its contacts that are in this log" : nil),
                 difference: peer.contest == nil ? nil : peer.status.flatMap {
-                    setup?.difference(n1mmOperator: $0[7], transmitters: $0[8], in: contest)
-                },
+                    setup?.difference(n1mmOperator: $0[7], transmitters: $0[8], setup: told, in: contest)
+                } ?? (!told.saysExchange ? log.flatMap { otherSide(peer.name, $0, contest) } : nil),
+                unsaid: told.isWhole ? "" : setup?.unsaidByN1MM(told, in: contest) ?? "",
                 isInStep: peer.isTaken && peer.extra.isEmpty && !isQuiet, contactCount: counts[peer.name] ?? 0, clockOffset: peer.clockOffset,
                 lostAt: isQuiet ? peer.lastHeard : nil)
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }

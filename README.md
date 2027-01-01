@@ -575,12 +575,22 @@ stations find each other on the local network and are listed with the Macs.
   Parks, and the state in a special event log, stay on the Macs.
 - In N1MM pick the same party in its QSO party setup, and check that it has you
   inside or outside the state as you are.
-- **Of its own setup, N1MM tells other stations the Operator and Transmitter
-  categories and nothing else**, in every contest. The Mac points out when either
-  differs. It cannot tell about the county, state, section or class, or the other
-  categories, so the pane lists what to look at in N1MM. A contact logged in N1MM
-  is kept on the Mac as sent from the Mac's own county, and the Mac's Cabrillo and
-  ADIF say so.
+- **Have each N1MM station tell the Mac its setup, so that the Mac can check it.** On
+  its station network N1MM gives only its Operator and Transmitter categories and, in
+  some setups, its county with each contact. In N1MM open *Config › Configure Ports ›
+  Broadcast Data*, tick *Contacts* and *Score*, leave *All Computers* off, and send both to
+  the address the Mac's network pane shows (this Mac's, with `:12070`). The Mac then
+  compares its categories within seconds, and what it sends (county, state, section,
+  class) after N1MM's next contact, and says in orange what differs. With several
+  Macs, give N1MM each one's address, with a space between.
+- **Until it has, the station has a yellow question mark and "setup not checked"**, not
+  a green check. One thing shows even so: points for a contact that earns none from
+  this Mac's side, such as a Texas station worked in the Kansas QSO Party while this Mac
+  is set up in Texas. That is a station on the other side of the contest. It cannot
+  show the reverse, a Mac in the state and N1MM outside it.
+- A contact from N1MM is kept as sent from the county N1MM gives with it. Where N1MM
+  gives none, it is kept as sent from the Mac's own, and the Mac's Cabrillo and ADIF say
+  so.
 - N1MM keeps the points and multiplier marks it is sent, and stations can come to
   differ in the marks after a correction: in N1MM use *Tools › Rescore Current
   Contest* before you read a final score there. In POTA, Texas State Parks and a special event log the
@@ -3368,7 +3378,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5974 unit tests**, none of which need hardware, a network or a microphone —
+**5979 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),

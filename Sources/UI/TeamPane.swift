@@ -194,12 +194,12 @@ struct TeamPane: View {
                                 + "The Macs still share it with each other.")
                     }
                     if let trouble = link.n1mm.trouble { warning(trouble) }
-                    let unsaid = TeamSetup(document.log)
-                        .unsaidByN1MM(in: ContestCatalog.contest(id: document.log.partyID))
-                    if !link.n1mm.stations.isEmpty, !unsaid.isEmpty {
-                        note("N1MM tells other stations its Operator and Transmitter categories, and nothing else "
-                             + "of its setup. Check in N1MM that it has the rest as this Mac does: \(unsaid). Its "
-                             + "contacts are kept here as sent with this Mac’s exchange.")
+                    ForEach(link.n1mm.stations.filter { !$0.unsaid.isEmpty }) { station in
+                        note("\(station.name) has not told this Mac the rest of its setup. In N1MM open Config › "
+                             + "Configure Ports › Broadcast Data, tick Contacts and Score, and send both to "
+                             + "\(LocalAddresses.onLocalNetwork() ?? "this Mac’s address"):\(String(N1MMBeacon.port)). The "
+                             + "categories come within seconds, and what it sends with its next contact. Until then, "
+                             + "check there: \(station.unsaid).")
                     }
                 }
             }

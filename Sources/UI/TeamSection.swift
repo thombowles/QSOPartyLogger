@@ -40,7 +40,8 @@ struct TeamSection: View {
         if link.stations.isEmpty { return "looking for stations…" }
         if missing > 0 { return missing == 1 ? "1 station missing" : "\(missing) stations missing" }
         if link.stations.contains(where: { $0.problem != nil || $0.difference != nil }) { return "needs a look — ⌥⌘N" }
-        return link.stations.allSatisfy(\.isInStep) ? "all in step" : "catching up"
+        guard link.stations.allSatisfy(\.isInStep) else { return "catching up" }
+        return link.stations.contains { !$0.unsaid.isEmpty } ? "in step, setup not checked" : "all in step"
     }
 
     /// Two transmitters on one band and mode is either a mistake or a dupe
@@ -101,11 +102,13 @@ struct TeamPeerRow: View {
     private var icon: String {
         if peer.lostAt != nil { return "wifi.slash" }
         if peer.problem != nil || peer.difference != nil { return "exclamationmark.triangle.fill" }
-        return peer.isInStep ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath"
+        guard peer.isInStep else { return "arrow.triangle.2.circlepath" }
+        return peer.unsaid.isEmpty ? "checkmark.circle.fill" : "questionmark.circle.fill"
     }
 
     private var tint: Color {
-        peer.lostAt != nil || peer.problem != nil || peer.difference != nil ? .orange : peer.isInStep ? .green : .secondary
+        peer.lostAt != nil || peer.problem != nil || peer.difference != nil ? .orange
+            : !peer.isInStep ? .secondary : peer.unsaid.isEmpty ? .green : .yellow
     }
 
     private var isOneLine: Bool { isCompact && isPlain }
@@ -113,7 +116,8 @@ struct TeamPeerRow: View {
     private var isPlain: Bool { !peer.needsLook && !isOnMyBand }
 
     private var detail: String {
-        Self.warning(peer) ?? (Self.doing(peer.status) + (isOnMyBand ? " — same band and mode as you" : ""))
+        Self.warning(peer) ?? (Self.doing(peer.status) + (isOnMyBand ? " — same band and mode as you" : "")
+            + (peer.unsaid.isEmpty ? "" : " — setup not checked"))
     }
 
     /// "40m CW 7034 Run"

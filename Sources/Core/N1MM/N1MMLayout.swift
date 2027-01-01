@@ -283,6 +283,11 @@ enum N1MMTranslation {
         let raw = ["USB", "LSB", "PH"].contains(mode) ? "SSB" : mode
 
         var sent = previous?.sent ?? context.log.sentExchange.compactMapValues(\.first)
+        // Where the station says it was. Not over a correction made here.
+        if previous == nil || held.map({ $0[.roverLocation] != contact[.roverLocation] }) == true,
+           let place = ownPlace(of: contact, in: context.log) {
+            sent[ExchangeElementID.location] = place
+        }
         sent[ExchangeElementID.rst] = contact[.sent]
         if let serial = Int(contact[.sentNumber]), serial > 0, sendsSerial(context) {
             sent[ExchangeElementID.serial] = String(serial)
@@ -345,6 +350,21 @@ enum N1MMTranslation {
         let parts = comment.split(separator: "/").map(String.init)
         return parts.count > 1 && parts.contains(contact[.exchange1].trimmingCharacters(in: .whitespaces).uppercased())
             ? comment : nil
+    }
+
+    /// The county or state the station sent: N1MM's rover location, which not
+    /// every setup fills in (`docs/research/n1mm-station-network.md`). Nil where it
+    /// is empty, or is not something an entrant in this contest sends.
+    static func ownPlace(of contact: N1MMContact, in log: ContestLog) -> String? {
+        let text = contact[.roverLocation].trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty, let contest = ContestCatalog.contest(id: log.partyID),
+              let element = contest.exchange.first(where: { $0.id == ExchangeElementID.location }) else { return nil }
+        for side in contest.sides where element.sentBy[side.id] != nil {
+            if case .success(let place) = ContestEntryForm.validateSent(text, element: element, contest: contest, side: side.id) {
+                return place
+            }
+        }
+        return nil
     }
 
     static func isTrue(_ text: String) -> Bool { ["1", "-1", "TRUE"].contains(text.uppercased()) }

@@ -7,8 +7,16 @@ import Foundation
 enum LocalAddresses {
     /// A VPN's first: it is the one that works from anywhere on the VPN.
     static func current() -> [String] {
+        let (vpn, local) = all()
+        return vpn + local
+    }
+
+    /// Where a station that no VPN reaches finds this Mac: N1MM's.
+    static func onLocalNetwork() -> String? { all().local.first }
+
+    private static func all() -> (vpn: [String], local: [String]) {
         var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0 else { return [] }
+        guard getifaddrs(&list) == 0 else { return ([], []) }
         defer { freeifaddrs(list) }
         var vpn: [String] = [], local: [String] = []
         for entry in sequence(first: list, next: { $0?.pointee.ifa_next }) {
@@ -24,6 +32,6 @@ enum LocalAddresses {
             guard !text.hasPrefix("169.254.") else { continue }
             if flags & IFF_POINTOPOINT != 0 { vpn.append(text) } else { local.append(text) }
         }
-        return vpn + local
+        return (vpn, local)
     }
 }

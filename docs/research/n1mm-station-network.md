@@ -211,20 +211,39 @@ The same two stations and this app's own code on a third machine, made-up logs.
   afterwards comes as `QSO` and is shown at once.
 - A `STATUS` with no category or country file version brings a red warning.
 
-### A station's own county is never sent (2027-01-01)
+### What a station says of its own setup (2027-01-01)
 
-Tom had GOV on the Mac and KIN in N1MM, and neither objected. In
-`ksqp-inside.txt` both N1MM stations send JOH, and no recorded message holds it:
-not `CONTESTNAME`, not `STATUS`, and not one of a contact's 43 fields. So another
-station cannot know it, and the Mac's row for an N1MM contact takes the Mac's own.
+Tom had GOV on the Mac and KIN in N1MM, then TX on the Mac with N1MM inside Kansas,
+and neither was pointed out.
 
-The same goes for the rest of its setup, in every contest: `STATUS` has one form in
-all the recordings, and its eighth and ninth fields (`MULTI-OP`, `UNLIMITED`) are
-the only ones that hold any. Those are the operator and transmitter categories the
-manual asks stations to match (below). The Mac compares both with its own and still
-sends N1MM's own back, so N1MM itself shows no warning about the Mac. Values seen:
-`MULTI-OP`, `SINGLE-OP` (live, 1.0.11437) and `UNLIMITED`; one that is not a Cabrillo
-value this app has is left alone.
+- **`STATUS`: two categories**, in every contest: its eighth and ninth fields, the
+  operator and transmitter categories the manual asks stations to match (below).
+  The Mac compares both with its own and still sends N1MM's own back, so N1MM
+  itself shows no warning about the Mac. Values seen: `MULTI-OP`, `SINGLE-OP` and
+  `UNLIMITED`, `ONE`; one that is not a Cabrillo value this app has is left alone.
+- **Its county, in a contact's 36th field**, N1MM's `RoverLocation`, but not always.
+  Tom's station (1.0.11437, Station category `EXPEDITION`) sent `KIN` there. In
+  `ksqp-inside.txt` two stations (1.0.11545, both sending JOH) left it empty, and it is
+  empty in every other recording. Whether the category or the version decides is not
+  known. Where it is filled in, the Mac compares it and keeps the contact as sent
+  from there; where not, the row takes the Mac's own.
+- **Its points.** N1MM gave 3 for a contact with a Texas station, made from
+  inside. Kansas's rules give an outside station nothing for that, so points there are
+  a sign that N1MM is inside. What N1MM gives one that does not count for its side is not
+  recorded; none at all is taken to say nothing. 48 of the 68 contests limit who one
+  side may work. Seen from inside, an outside station's contacts all count, so
+  nothing shows.
+- **Its external messages**, a separate one-way feed (`n1mm-udp-contactinfo.md`), off by
+  default: *Config › Configure Ports › Broadcast Data*, *Contacts* and *Score*, to addresses
+  with ports. Recorded from Tom's station, sent to this Mac's UDP 12070, which the app
+  already has open. `contactinfo` came with the contact, with
+  `<SentExchange>KIN</SentExchange>` ("the contents of the Sent Exchange box in the
+  contest setup dialog window") and `<RoverLocation>KIN</RoverLocation>`.
+  `dynamicresults` came every 10 seconds, with a `station` the page does not show:
+
+  ```
+  <class power="LOW" assisted = "ASSISTED" transmitter="ONE" ops="SINGLE-OP" bands="ALL" mode="MIXED" overlay="N/A" station="EXPEDITION" ></class>
+  ```
 
 ### A Mac that heard nothing (2027-01-01)
 

@@ -144,26 +144,70 @@ struct TeamSetup: Codable, Equatable, Sendable {
         return said.isEmpty ? nil : said.joined(separator: "; ") + " — make them the same in Contest Setup"
     }
 
-    /// The same of an N1MM station, which says two of its categories and nothing
-    /// else of its setup. A category this app has no such value for is N1MM's
-    /// own and is left alone.
-    func difference(n1mmOperator: String, transmitters: String, in contest: ContestDefinition?) -> String? {
+    /// The same of an N1MM station. Its network says two of its categories; the
+    /// rest is known once it broadcasts its setup here (`N1MMSetup`). A category
+    /// this app has no such value for is N1MM's own and is left alone.
+    func difference(n1mmOperator: String, transmitters: String, setup: N1MMSetup = .init(),
+                    in contest: ContestDefinition?) -> String? {
         let known = [StationProfile.CategoryOperator.allCases.map(\.rawValue),
                      StationProfile.CategoryTransmitter.allCases.map(\.rawValue)]
-        let said = zip(Self.n1mmAxes, zip([n1mmOperator, transmitters].map(Self.folded), known)).compactMap { axis, theirs -> String? in
+        var said = zip(Self.n1mmAxes, zip([n1mmOperator, transmitters].map(Self.folded), known)).compactMap { axis, theirs -> String? in
             guard theirs.1.contains(theirs.0),
                   let own = facts(in: contest).first(where: { $0.kind == .category && $0.label == axis })?.value,
                   own != theirs.0 else { return nil }
             return "has \(axis) \(theirs.0), not \(own)"
         }
+        for (label, key) in Self.broadcastAxes {
+            guard var theirs = setup.categories[key],
+                  let own = facts(in: contest).first(where: { $0.kind == .category && $0.label == label })?.value else { continue }
+            if theirs == "N/A" { theirs = "" }
+            guard Self.isKnown(theirs, label), own != theirs else { continue }
+            said.append("has \(label) \(theirs.isEmpty ? "None" : theirs), not \(own.isEmpty ? "None" : own)")
+        }
+        // A mobile's place moves on and the box does not, so the place first. The
+        // box holds the whole exchange, and a serial number's place.
+        let here = values(ExchangeElementID.location)
+        if let place = setup.place, !here.isEmpty, !here.contains(place) {
+            said.insert("sends \(place), not \(here.joined(separator: "/"))", at: 0)
+        } else if setup.place == nil, let sent = setup.sentExchange {
+            let words = Set(sent.split { $0.isWhitespace || $0 == "," || $0 == "/" }.map(String.init))
+            let own = exchange(in: contest)
+            if !words.isEmpty, !own.allSatisfy({ $0.split(separator: "/").allSatisfy { words.contains(String($0)) } }) {
+                said.insert("sends \(sent), not \(own.joined(separator: " "))", at: 0)
+            }
+        }
         return said.isEmpty ? nil : said.joined(separator: "; ") + " — make them the same, here or in N1MM"
+    }
+
+    /// What goes out in a contact, without the section a header alone needs.
+    private func exchange(in contest: ContestDefinition?) -> [String] {
+        guard let contest else { return [] }
+        let asked = Set(ContestEntryForm.setupElements(contest: contest, side: sideID).map(\.id))
+        return facts(in: contest).filter { $0.kind == .sent && asked.contains($0.id) && !$0.value.isEmpty }.map(\.value)
+    }
+
+    /// Contest Setup's label and N1MM's attribute for each category its Score
+    /// message has beyond the two its network says.
+    private static let broadcastAxes = [("Assisted", "assisted"), ("Power", "power"), ("Station", "station"),
+                                        ("Band", "bands"), ("Overlay", "overlay")]
+
+    private static func isKnown(_ value: String, _ label: String) -> Bool {
+        switch label {
+        case "Assisted": StationProfile.CategoryAssisted(rawValue: value) != nil
+        case "Power": StationProfile.CategoryPower(rawValue: value) != nil
+        case "Station": StationProfile.CategoryStation(rawValue: value) != nil
+        case "Overlay": true
+        default: value == ContestSetup.allBands || Band.allCases.contains { $0.rawValue.uppercased() == value }
+        }
     }
 
     /// What an N1MM station has to be looked at for, because it does not say:
     /// "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED".
-    func unsaidByN1MM(in contest: ContestDefinition?) -> String {
+    func unsaidByN1MM(_ setup: N1MMSetup = .init(), in contest: ContestDefinition?) -> String {
         facts(in: contest).compactMap { fact in
             switch fact.kind {
+            case .sent where setup.saysExchange: nil
+            case .category where Self.broadcastAxes.contains { $0.0 == fact.label && setup.categories[$0.1] != nil }: nil
             case .sent where !fact.value.isEmpty: "sends \(fact.value)"
             case .category where !Self.n1mmAxes.contains(fact.label) && fact.label != "Entry class"
                 && !["", ContestSetup.allBands].contains(fact.value): "\(fact.label) \(fact.value)"

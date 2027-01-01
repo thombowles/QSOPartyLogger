@@ -172,8 +172,9 @@ be a conflict there." So the team code above is gone: the same contest and stati
 callsign are all it takes, as with N1MM, and anybody who can reach a Mac on the
 network can join it. The connection keeps its TLS under one key every copy has,
 which hides nothing but lets versions 1.15 to 1.17 in when they are given it. Two
-Macs that send different fixed exchanges say so and stay joined. N1MM never sends
-its own, so there the pane can only remind.
+Macs that send different fixed exchanges say so and stay joined. N1MM says
+only some of its own unless it is told to broadcast the rest (see the research note),
+and a station that has not is marked as not checked.
 
 ## Part 2 — N1MM stations on the same team
 

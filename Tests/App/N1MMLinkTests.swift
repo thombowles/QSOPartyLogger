@@ -209,6 +209,117 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertNil(mac.link.stations.first?.difference)
     }
 
+    /// Out of state here and in state there, and the list showed a plain check
+    /// (Tom, 2027-01-01).
+    @MainActor
+    func testAContactThatEarnsNothingHereShowsTheOtherSide() {
+        let mac = Mac(contest: "ksqp")
+        mac.document.log.myLocation = .outOfState(location: "TX")
+        mac.share()
+        let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
+        run.join()
+        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
+                           "0", "0", "0", "0", "0", "0"])
+        func logs(_ call: String, _ place: String, points: String) {
+            mac.now += 1
+            var contact = run.contact(call, time: N1MMTime.text(mac.now))
+            contact[.contest] = "QSOPARTY"
+            contact[.exchange1] = place
+            contact[.section] = place == "JOH" ? "KS" : place
+            contact[.points] = points
+            run.logs(contact)
+            mac.link.beat()
+        }
+        logs("W0AAA", "JOH", points: "3")
+        XCTAssertNil(mac.link.stations.first?.difference, "both sides work Kansas")
+        XCTAssertEqual(mac.link.stations.first?.unsaid, "sends TX; Assisted NON-ASSISTED; Power LOW; Station FIXED")
+        logs("K5AAA", "TX", points: "0")
+        XCTAssertNil(mac.link.stations.first?.difference, "no points there either")
+        logs("K5CCW", "TX", points: "3")
+        XCTAssertEqual(mac.link.stations.first?.difference?.hasPrefix("has points for K5CCW in TX, which earns none"), true)
+        mac.document.log.myLocation = .inState(counties: ["GOV"])
+        mac.link.beat()
+        XCTAssertNil(mac.link.stations.first?.difference)
+    }
+
+    /// KIN in N1MM's own contact, as one came on 2027-01-01: shown, and kept as
+    /// what was sent.
+    @MainActor
+    func testTheCountyInAContactIsComparedAndKept() {
+        let mac = Mac(contest: "ksqp")
+        mac.document.log.myLocation = .inState(counties: ["GOV"])
+        mac.share()
+        let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
+        run.join()
+        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
+                           "0", "0", "0", "0", "0", "0"])
+        func contact(_ call: String, from place: String, id: UUID = UUID()) -> N1MMContact {
+            mac.now += 1
+            var contact = run.contact(call, id: id, time: N1MMTime.text(mac.now))
+            contact[.contest] = "QSOPARTY"
+            contact[.exchange1] = "TX"
+            contact[.section] = "TX"
+            contact[.roverLocation] = place
+            return contact
+        }
+        let first = contact("KD2KW", from: "KIN")
+        run.logs(first)
+        mac.link.beat()
+        XCTAssertEqual(mac.row("KD2KW")?.sent["location"], "KIN")
+        XCTAssertEqual(mac.link.stations.first?.difference, "sends KIN, not GOV — make them the same, here or in N1MM")
+        XCTAssertEqual(mac.link.stations.first?.unsaid, "Assisted NON-ASSISTED; Power LOW; Station FIXED")
+        run.logs(contact("K5AAA", from: " "))
+        mac.link.beat()
+        XCTAssertEqual(mac.row("K5AAA")?.sent["location"], "GOV", "it does not say, so as before")
+        run.logs(contact("K5BBB", from: "GOV"))
+        run.logs(contact("K5CCC", from: "NOWHERE"))
+        XCTAssertEqual(mac.row("K5CCC")?.sent["location"], "GOV")
+        run.logs(contact("K5DDD", from: "GOV"))
+        mac.link.beat()
+        XCTAssertNil(mac.link.stations.first?.difference)
+
+        // Corrected here, and then another field in N1MM: the correction stands.
+        var row = mac.row("KD2KW")!
+        let old = row
+        row.sent["location"] = "SHA"
+        mac.document.update(qso: row, undoManager: nil)
+        XCTAssertNotEqual(old, row)
+        var edited = first
+        edited[.section] = "OK"
+        edited[.exchange1] = "OK"
+        run.say("REEDITQSO", [first[.timestamp], first[.call]] + edited.values)
+        XCTAssertEqual(mac.row("KD2KW")?.rcvd["location"], "OK")
+        XCTAssertEqual(mac.row("KD2KW")?.sent["location"], "SHA")
+    }
+
+    /// What it broadcasts of its setup settles it, whichever the side.
+    @MainActor
+    func testWhatN1MMBroadcastsOfItsSetupIsCompared() {
+        let mac = Mac(contest: "ksqp")
+        mac.document.log.myLocation = .inState(counties: ["GOV"])
+        mac.share()
+        let run = N1MM(mac, contest: "QSOPARTY", subtype: "KS")
+        run.join()
+        run.say("STATUS", ["703000", "703000", "0", "N0Z", "0", "0", "CW", "SINGLE-OP", "ONE", "VK9X", "1.0.11437.0",
+                           "0", "0", "0", "0", "0", "0"])
+        func broadcast(_ text: String) {
+            mac.transport.onEvent?(.heard(Data(text.utf8), host: N1MM.host))
+            mac.link.beat()
+        }
+        func contact(_ sent: String, call: String = "W5XYZ") -> String {
+            "<?xml version=\"1.0\"?><contactinfo><mycall>\(call)</mycall><SentExchange>\(sent)</SentExchange></contactinfo>"
+        }
+        broadcast(contact("KIN", call: "W0BH"))
+        XCTAssertNil(mac.link.stations.first?.difference, "another station's")
+        broadcast(contact("KIN"))
+        XCTAssertEqual(mac.link.stations.first?.difference?.hasPrefix("sends KIN, not GOV"), true)
+        XCTAssertEqual(mac.link.stations.first?.unsaid.isEmpty, false)
+        broadcast(contact("GOV"))
+        broadcast("<dynamicresults><call>W5XYZ</call><class power=\"HIGH\" assisted=\"NON-ASSISTED\" bands=\"ALL\"></class></dynamicresults>")
+        XCTAssertEqual(mac.link.stations.first?.difference, "has Power HIGH, not LOW — make them the same, here or in N1MM")
+        XCTAssertEqual(mac.link.stations.first?.unsaid, "")
+    }
+
     /// N1MM stations connect only to their own version, so a Mac says theirs.
     @MainActor
     func testTheMacSaysNothingUntilItHearsAVersionThenSaysThatOne() {

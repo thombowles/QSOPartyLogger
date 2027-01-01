@@ -142,7 +142,8 @@ final class LANN1MMTransport: N1MMTransport, @unchecked Sendable {
     }
 
     private func readBroadcast(_ fd: Int32) {
-        var buffer = [UInt8](repeating: 0, count: 4096)
+        // A Score message grows with the bands and modes worked.
+        var buffer = [UInt8](repeating: 0, count: 65_535)
         while true {
             var from = sockaddr_in()
             var length = socklen_t(MemoryLayout<sockaddr_in>.size)
