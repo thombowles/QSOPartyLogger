@@ -251,6 +251,27 @@ and neither was pointed out.
   <class power="LOW" assisted = "ASSISTED" transmitter="ONE" ops="SINGLE-OP" bands="ALL" mode="MIXED" overlay="N/A" station="EXPEDITION" ></class>
   ```
 
+### What N1MM itself does about a mismatch (2027-01-01)
+
+Two 1.0.11545.0 stations in Winter Field Day, one setting changed at a time. Only another
+contest stopped contacts. Otherwise contacts, edits and deletions crossed both ways, and
+*Send* and *Receive* stayed "Ok".
+
+| Differs | N1MM says |
+| --- | --- |
+| Operator or transmitter category | Red, once per connection, at both: "The OPERATOR CATEGORY or TRANSMITTER CATEGORY for Station N1MM-B is different than this station. This must be corrected." |
+| `wl_cty.dat` | Black, about every 10 s |
+| Callsign | Nothing while logging. At a resync, red: "[N1MM-B] My callsign W1AW, yours: KE5CW". The contacts are copied all the same |
+| Contest | Red, about every 10 s: "Your contest is: WFD but station N1MM-B Is logging using FD." Each contact: "Database QSO operation from a networked computer canceled due to program version or contest name." |
+| Clock (2, 5, 10, 60 s), power, assisted, band, mode, overlay, Station category, Sent Exchange, section | Nothing |
+
+- After a correction N1MM does not say so. The lines stop.
+- The callsign is only in a `CHECKSUM` and in each contact, so the Mac asks before it gives.
+- `RoverLocation` is empty for `PORTABLE`. For `ROVER` N1MM demands a location and sends it
+  (`NTX`), in Winter Field Day too.
+- So the Mac is stricter than N1MM, on purpose (Tom, 2027-01-01), and does nothing for two
+  N1MM stations that differ from each other.
+
 ### Two versions on one network (2027-01-01)
 
 Two 1.0.11545.0 stations and a 1.0.11437.0 one, with a Mac among them running 1.18.0.

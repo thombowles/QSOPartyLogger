@@ -583,7 +583,8 @@ stations find each other on the local network and are listed with the Macs.
   the two agree, and its row says what to change. Each side keeps what it logs meanwhile
   and is then given what it missed. The two still tell each other how they are set up, so
   that it is seen when they agree. N1MM does not keep anyone out for a category; it shows
-  a warning about the Mac.
+  a warning about the Mac. **Two N1MM stations set up differently still share contacts with
+  each other**, and the Mac cannot stop that.
 - **With N1MM as it comes, the Mac checks** the contest, the callsign, and the Operator and
   Transmitter categories. In a QSO party it also checks the county of a station whose
   Station category is Rover, Mobile or Expedition, because N1MM sends it with each
