@@ -151,13 +151,12 @@ struct TeamSetup: Codable, Equatable, Sendable {
     /// this app has no such value for is N1MM's own and is left alone.
     func difference(n1mmOperator: String, transmitters: String, setup: N1MMSetup = .init(),
                     in contest: ContestDefinition?) -> String? {
-        let known = [StationProfile.CategoryOperator.allCases.map(\.rawValue),
-                     StationProfile.CategoryTransmitter.allCases.map(\.rawValue)]
-        var said = zip(Self.n1mmAxes, zip([n1mmOperator, transmitters].map(Self.folded), known)).compactMap { axis, theirs -> String? in
-            guard theirs.1.contains(theirs.0),
+        let meant = [Self.operators(n1mm: n1mmOperator)?.rawValue, self.transmitters(n1mm: transmitters)?.rawValue]
+        var said = zip(Self.n1mmAxes, zip(meant, [n1mmOperator, transmitters])).compactMap { axis, theirs -> String? in
+            guard let meant = theirs.0,
                   let own = facts(in: contest).first(where: { $0.kind == .category && $0.label == axis })?.value,
-                  own != theirs.0 else { return nil }
-            return "has \(axis) \(theirs.0), not \(own)"
+                  own != meant else { return nil }
+            return "has \(axis) \(Self.folded(theirs.1)), not \(own)"
         }
         for (label, key) in Self.broadcastAxes {
             guard var theirs = setup.categories[key],
@@ -190,6 +189,21 @@ struct TeamSetup: Codable, Equatable, Sendable {
         return said.isEmpty ? nil : said.joined(separator: "; ") + " — make them the same, here or in N1MM"
     }
 
+    /// What an N1MM operator category means here, or nil where it settles nothing.
+    /// Some contests offer no `MULTI-OP` but one for each number of transmitters.
+    /// `SINGLE-OP-ASSISTED` is what Texas State Parks has until somebody picks
+    /// another, so it is not taken for a choice (docs/research/n1mm-station-network.md).
+    static func operators(n1mm text: String) -> StationProfile.CategoryOperator? {
+        let text = folded(text)
+        let several: Set = ["MULTI-ONE", "MULTI-TWO", "MULTI-MULTI", "MULTI-LIMITED", "MULTI-UNLIMITED"]
+        return several.contains(text) ? .multiOp : .init(rawValue: text)
+    }
+
+    /// The same of its transmitter category, where N1MM asks for one.
+    func transmitters(n1mm text: String) -> StationProfile.CategoryTransmitter? {
+        N1MMLayout.known[contestID]?.asksTransmitters == false ? nil : .init(rawValue: Self.folded(text))
+    }
+
     /// What goes out in a contact, without the section a header alone needs.
     func exchange(in contest: ContestDefinition?) -> [String] {
         guard let contest else { return [] }
@@ -214,9 +228,13 @@ struct TeamSetup: Codable, Equatable, Sendable {
 
     /// What an N1MM station has to be looked at for, because it does not say:
     /// "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED".
-    func unsaidByN1MM(_ setup: N1MMSetup = .init(), in contest: ContestDefinition?) -> String {
-        facts(in: contest).compactMap { fact in
+    func unsaidByN1MM(_ setup: N1MMSetup = .init(), n1mmOperator: String = "", in contest: ContestDefinition?) -> String {
+        let entrant = Self.folded(n1mmOperator)
+        let isOperatorOpen = !entrant.isEmpty && Self.operators(n1mm: entrant) == nil
+            && !(entrant == "SINGLE-OP-ASSISTED" && station.categoryOperator == .singleOp)
+        return facts(in: contest).compactMap { fact in
             switch fact.kind {
+            case .category where fact.label == "Operator" && isOperatorOpen: "Operator \(fact.value), where N1MM has \(entrant)"
             case .sent where setup.saysExchange: nil
             case .park where !fact.value.isEmpty: "Park \(fact.value)"
             case .category where setup.isWhole: nil

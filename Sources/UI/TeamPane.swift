@@ -196,8 +196,8 @@ struct TeamPane: View {
                     if let trouble = link.n1mm.trouble { warning(trouble) }
                     let silent = Dictionary(grouping: link.n1mm.stations.filter { !$0.unsaid.isEmpty }, by: \.unsaid)
                     ForEach(silent.keys.sorted(), id: \.self) { unsaid in
-                        note("Compare by eye with \(silent[unsaid, default: []].map(\.name).formatted()), because N1MM "
-                             + "does not share it: \(unsaid).")
+                        note("Compare by eye with \(silent[unsaid, default: []].map(\.name).formatted()). N1MM does not share "
+                             + "this, or has choices of its own for it: \(unsaid).")
                     }
                     if !silent.isEmpty {
                         note("Optional: this Mac compares it for you if N1MM sends it. There, in Config › Configure "

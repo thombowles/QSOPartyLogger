@@ -259,6 +259,28 @@ final class N1MMLinkTests: XCTestCase {
         XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
     }
 
+    /// A new Texas State Parks log in N1MM, beside a club's Mac.
+    @MainActor
+    func testTexasParksConnectsWithN1MMAsItComesAndSetsOffNoWarning() {
+        let mac = Mac(contest: "tspota"), run = N1MM(mac, contest: "TX-PARKS")
+        mac.document.log.station.categoryOperator = .multiOp
+        mac.document.log.station.categoryTransmitter = .unlimited
+        mac.share()
+        run.connect()
+        for entrant in ["SINGLE-OP-ASSISTED", "MULTI-MULTI"] {
+            mac.transport.sent = []
+            run.status(entrant)
+            mac.link.beat()
+            XCTAssertEqual(mac.link.stations.first?.isKeptOut, false)
+            XCTAssertNil(mac.link.stations.first?.problem)
+            XCTAssertEqual(mac.said("STATUS").last.map { [$0[7], $0[8]] }, [entrant, "ONE"], "N1MM warns of any other word")
+        }
+        run.status("SINGLE-OP")
+        mac.link.beat()
+        XCTAssertEqual(mac.link.stations.first?.isKeptOut, true)
+        XCTAssertEqual(mac.said("STATUS").last.map { [$0[7], $0[8]] }, ["MULTI-OP", "ONE"])
+    }
+
     /// Seen 2027-01-01 with 1.0.11437 and 1.0.11545 on one network: the Mac said
     /// whichever it had heard last, and N1MM warned of it each time.
     @MainActor

@@ -162,6 +162,33 @@ final class TeamRulesTests: XCTestCase {
         XCTAssertEqual(mine.unsaidByN1MM(in: kansas), "sends GOV; Assisted NON-ASSISTED; Power LOW; Station FIXED")
     }
 
+    /// In N1MM's Texas State Parks setup there is no transmitter category and no
+    /// `MULTI-OP`, and a new log has `SINGLE-OP-ASSISTED` and sends `ONE`.
+    func testACategoryN1MMCannotBeSetToKeepsNobodyOut() throws {
+        func compare(_ id: String, _ own: StationProfile.CategoryOperator, _ theirs: String, _ transmitters: String = "ONE")
+            throws -> (difference: String?, byEye: Bool) {
+            var log = ContestLog(partyID: id)
+            log.station.categoryOperator = own
+            log.station.categoryTransmitter = .unlimited
+            let contest = try XCTUnwrap(ContestCatalog.contest(id: id)), setup = TeamSetup(log)
+            return (setup.difference(n1mmOperator: theirs, transmitters: transmitters, in: contest),
+                    setup.unsaidByN1MM(n1mmOperator: theirs, in: contest).contains("Operator MULTI-OP, where N1MM has \(theirs)"))
+        }
+        for theirs in ["MULTI-ONE", "MULTI-TWO", "MULTI-MULTI", "MULTI-LIMITED", "MULTI-UNLIMITED"] {
+            XCTAssertNil(try compare("tspota", .multiOp, theirs).difference, theirs)
+            XCTAssertEqual(try compare("tspota", .singleOp, theirs).difference,
+                           "has Operator \(theirs), not SINGLE-OP — make them the same, here or in N1MM")
+        }
+        XCTAssertNil(try compare("tspota", .multiOp, "SINGLE-OP-ASSISTED").difference, "nobody has picked it")
+        XCTAssertTrue(try compare("tspota", .multiOp, "SINGLE-OP-ASSISTED").byEye)
+        XCTAssertFalse(try compare("tspota", .singleOp, "SINGLE-OP-ASSISTED").byEye)
+        XCTAssertFalse(try compare("tspota", .multiOp, "MULTI-MULTI").byEye)
+        XCTAssertEqual(try compare("tspota", .multiOp, "SINGLE-OP").difference,
+                       "has Operator SINGLE-OP, not MULTI-OP — make them the same, here or in N1MM")
+        XCTAssertEqual(try compare("wfd", .multiOp, "MULTI-OP").difference,
+                       "has Transmitters ONE, not UNLIMITED — make them the same, here or in N1MM", "asked there")
+    }
+
     /// The club's three (Tom, 2027-01-01), with N1MM as it comes.
     func testWhatToCompareByEyeInTheClubsContests() throws {
         func unsaid(_ id: String, _ setup: N1MMSetup = .init(), _ change: (inout ContestLog) -> Void) throws -> String {

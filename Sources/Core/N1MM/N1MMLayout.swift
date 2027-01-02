@@ -35,6 +35,9 @@ struct N1MMLayout: Sendable {
     /// *Exchange1* has the exchange as N1MM's one box took it, `101A 71 EMA`.
     /// Correcting the exchange leaves it.
     var isExchangeWhole = false
+    /// N1MM's log setup asks for the transmitter category. Where it does not,
+    /// what a station says of it cannot be put right there, and settles nothing.
+    var asksTransmitters = true
 
     enum Park: Sendable {
         /// *Exchange1* and *Sect*, or its state there where it is in none.
@@ -192,7 +195,7 @@ extension N1MMLayout {
                            member: (number: .comment, power: .miscText)),
         "skeeter": N1MMLayout(contest: "SKEETER", received: [location: .exchange1], places: Places(section: .same),
                               member: (number: .miscText, power: .comment)),
-        "tspota": N1MMLayout(contest: "TX-PARKS", received: [:], park: .insteadOfState),
+        "tspota": N1MMLayout(contest: "TX-PARKS", received: [:], park: .insteadOfState, asksTransmitters: false),
         "pota": N1MMLayout(contest: "POTA", received: [:], callbookName: .name, park: .besideState),
         // Its general log.
         "specialevent": N1MMLayout(contest: "DX", received: [:], callbookName: .name),

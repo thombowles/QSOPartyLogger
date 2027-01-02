@@ -558,11 +558,13 @@ final class N1MMLink {
         // it does a category it has no such value for. Until it has been told, it
         // says nothing: N1MM warns in red.
         guard let theirs = peer.status else { return }
-        let mine = source.log().station
-        let entrant = theirs[7].isEmpty || StationProfile.CategoryOperator(rawValue: theirs[7].uppercased()) != nil
-            ? mine.categoryOperator.rawValue : theirs[7]
-        let transmitters = theirs[8].isEmpty || StationProfile.CategoryTransmitter(rawValue: theirs[8].uppercased()) != nil
-            ? mine.categoryTransmitter.rawValue : theirs[8]
+        let mine = TeamSetup(source.log())
+        // In its own word where that means the same: it compares the words.
+        func own<T: RawRepresentable<String>>(_ own: T, _ said: String, means meant: T?) -> String {
+            said.isEmpty || (meant != nil && meant?.rawValue != own.rawValue) ? own.rawValue : said
+        }
+        let entrant = own(mine.station.categoryOperator, theirs[7], means: TeamSetup.operators(n1mm: theirs[7]))
+        let transmitters = own(mine.station.categoryTransmitter, theirs[8], means: mine.transmitters(n1mm: theirs[8]))
         send("STATUS", [frequency, frequency, activity.isRunning ? "-1" : "0", source.operatorCall(), "0", "0",
                         ["SSB": "SB", "CW": "CW", "": ""][activity.mode.uppercased()] ?? "DG", entrant, transmitters, theirs[9], peer.version,
                         "0", "0", "0", "0", "0", "0"], to: host)
@@ -980,7 +982,7 @@ final class N1MMLink {
                     ?? (!peer.extra.isEmpty ? "no longer has \(peer.extra.count) of its contacts that are in this log" : nil),
                 isKeptOut: reason != nil,
                 difference: reason == nil && !peer.setup.saysExchange ? log.flatMap { otherSide(peer.name, $0, contest) } : nil,
-                unsaid: setup?.unsaidByN1MM(peer.setup, in: contest) ?? "",
+                unsaid: setup?.unsaidByN1MM(peer.setup, n1mmOperator: peer.status?[7] ?? "", in: contest) ?? "",
                 isInStep: peer.isTaken && peer.extra.isEmpty && !isQuiet, contactCount: counts[peer.name] ?? 0, clockOffset: peer.clockOffset,
                 lostAt: isQuiet ? peer.lastHeard : nil)
         }.sorted { ($0.name, $0.id) < ($1.name, $1.id) }

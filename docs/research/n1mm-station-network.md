@@ -272,6 +272,18 @@ contest stopped contacts. Otherwise contacts, edits and deletions crossed both w
 - So the Mac is stricter than N1MM, on purpose (Tom, 2027-01-01), and does nothing for two
   N1MM stations that differ from each other.
 
+Field Day is the same in all of this. There `ROVER` wants a grid square, and a location
+typed earlier for Winter Field Day was still sent.
+
+**Texas State Parks.** The log setup has no transmitter, station or assisted category, and
+its operator list is SINGLE-OP, SINGLE-OP-ASSISTED, MULTI-ONE, MULTI-TWO, MULTI-MULTI,
+SCHOOL-CLUB, CHECKLOG, SINGLE-OP-PORTABLE, ROVER, MULTI-UNLIMITED and MULTI-LIMITED: no
+MULTI-OP. A new log sends `SINGLE-OP-ASSISTED` and `ONE` in `STATUS`, whatever the log
+before it had, and `ONE` with MULTI-MULTI too. Two stations that differ get the red line
+there as well. So the Mac compares no transmitter category there, takes every MULTI- for
+its own MULTI-OP, lists the category nobody has picked to compare by eye, and answers in
+the station's own words.
+
 ### The Mac beside two stations that differ (2027-01-01)
 
 The app's own network code, with a made-up Winter Field Day log, beside N1MM-A

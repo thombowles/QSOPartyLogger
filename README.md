@@ -589,6 +589,10 @@ stations find each other on the local network and are listed with the Macs.
   Transmitter categories. In a QSO party it also checks the county of a station whose
   Station category is Rover, Mobile or Expedition, because N1MM sends it with each
   contact. After a county is put right in N1MM, that station's next contact shows it.
+- **In Texas State Parks** N1MM asks for no transmitter category and offers no MULTI-OP. Its
+  MULTI-ONE, MULTI-TWO, MULTI-MULTI, MULTI-LIMITED and MULTI-UNLIMITED all match MULTI-OP
+  here. A new log there has SINGLE-OP-ASSISTED, which keeps nobody out: it is listed to
+  compare by eye.
 - **Compare the rest by eye.** N1MM keeps to itself what a Fixed station sends (class and
   section, or county), its park, and its power, assisted and Station categories. Nobody is
   kept out for what N1MM does not say. Such a station has a hollow check and "compare
@@ -3401,7 +3405,7 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 `.xcodeproj` by hand. The app icon is drawn in code; rerun
 `swift Tools/GenerateAppIcon.swift` after editing it.
 
-**5987 unit tests**, none of which need hardware, a network or a microphone —
+**5989 unit tests**, none of which need hardware, a network or a microphone —
 no serial port, no cluster, no HTTP. They cover the scoring engine, county data,
 the score cache's one-fold-per-change discipline (typing costs microseconds of
 engine work at thousands of QSOs — measured baselines live in the suite),
