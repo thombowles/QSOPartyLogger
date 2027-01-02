@@ -278,6 +278,8 @@ final class N1MMLinkTests: XCTestCase {
         mac.link.beat()
         XCTAssertEqual(Set(mac.transport.beacons.map(\.version)), ["1.0.11545.0"])
         XCTAssertEqual(mac.transport.linked, [first.host])
+        XCTAssertEqual(Set(mac.said("STATUS").map { $0[10] }), ["1.0.11545.0"], "the one N1MM keeps contacts by")
+        XCTAssertEqual(mac.said("STATUS", to: second.host), [])
         XCTAssertEqual(row("RUN-2")?.problem, "runs N1MM 1.0.11437.0, not 1.0.11545.0 — put one version on every N1MM computer")
         XCTAssertEqual([row("RUN-2")?.isKeptOut, row("RUN-1")?.isKeptOut], [true, false])
         XCTAssertNil(row("RUN-2")?.lostAt)

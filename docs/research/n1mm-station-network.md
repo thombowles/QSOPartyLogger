@@ -277,10 +277,21 @@ contest stopped contacts. Otherwise contacts, edits and deletions crossed both w
 Two 1.0.11545.0 stations and a 1.0.11437.0 one, with a Mac among them running 1.18.0.
 N1MM says in red: "KE5CW-MACBOOK-C (op: N0Z) is attempting to connect while using N1MM+
 version 1.0.11437.0.  This station is running 1.0.11545.0. Software versions must match.
-Update N1MM+." That computer was in neither station's list, and in the 13 seconds of
-packets kept, one of them heard it and did not try to connect. Whether N1MM always refuses
-is not settled: the Mac stayed connected and listed while it was warned about. 1.18.0 announced whichever
-version it had heard last, so it set off the same warning. The Mac now keeps to one.
+Update N1MM+." Then a script stood in for
+a station of another version, beside a 1.0.11545.0 one:
+
+- *In its broadcast*, another version: N1MM does not call it, but accepts its connection
+  and connects back 0.5 s later, with that red line about every 20 s.
+- *In its `STATUS`*: N1MM drops its contacts. Red each time: "This program version:
+  1.0.11545.0, Computer: FAKE-VER program version: 1.0.11437.0. These must be the same for
+  proper program operation".
+- It never closed a connection over the version. It did over its own computer name, within
+  half a second: "169.254.174.88 tried to connect as Stn N1MM-A".
+
+1.18.0 announced whichever
+version it had heard last, so it set off the same warning. The Mac now keeps to one, in
+both places. With two about it goes by the more common, so that one computer nobody has
+updated does not cut off all the others.
 
 ### A Mac that heard nothing (2027-01-01)
 
