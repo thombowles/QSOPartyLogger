@@ -272,6 +272,22 @@ contest stopped contacts. Otherwise contacts, edits and deletions crossed both w
 - So the Mac is stricter than N1MM, on purpose (Tom, 2027-01-01), and does nothing for two
   N1MM stations that differ from each other.
 
+### The Mac beside two stations that differ (2027-01-01)
+
+The app's own network code, with a made-up Winter Field Day log, beside N1MM-A
+(`MULTI-OP`, `UNLIMITED`) and N1MM-B (`SINGLE-OP`, `ONE`), all 1.0.11545.0. The Mac's
+categories were changed from B's to A's and back, twice.
+
+- The one that differed asked for contacts at once and was given none, and what it logged
+  was dropped. 3 to 6 seconds after the change the other way, the two caught up in both
+  directions: contacts, and a deletion made while it was kept out.
+- B held A's contacts as well as its own, and offered the Mac only its own. So nothing
+  reaches the Mac from a station kept out through one that is not.
+- N1MM listed the Mac with *Send* and *Receive* "Ok" throughout, and showed the red category
+  line once per connection: nothing new when the Mac stopped matching again. Only the Mac's
+  own list says who is kept out.
+- No contact doubled, and no error at N1MM.
+
 ### Two versions on one network (2027-01-01)
 
 Two 1.0.11545.0 stations and a 1.0.11437.0 one, with a Mac among them running 1.18.0.
