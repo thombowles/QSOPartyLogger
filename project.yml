@@ -69,8 +69,8 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026 Tom Bowles, KE5CW"
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         INFOPLIST_KEY_CFBundleDisplayName: "QSOPartyLogger"
-        CURRENT_PROJECT_VERSION: 20
-        MARKETING_VERSION: 1.18.0
+        CURRENT_PROJECT_VERSION: 21
+        MARKETING_VERSION: 1.18.1
         SWIFT_EMIT_LOC_STRINGS: YES
     info:
       path: Resources/Info.plist
@@ -84,8 +84,8 @@ targets:
         CFBundleName: QSOPartyLogger
         CFBundleDisplayName: QSOPartyLogger
         LSHasLocalizedDisplayName: true
-        CFBundleShortVersionString: "1.18.0"
-        CFBundleVersion: "20"
+        CFBundleShortVersionString: "1.18.1"
+        CFBundleVersion: "21"
         LSMinimumSystemVersion: "15.0"
         NSHumanReadableCopyright: "© 2026 Tom Bowles, KE5CW"
         NSLocalNetworkUsageDescription: "Connects to your FlexRadio and DX cluster spotting nodes on your local network, sends your QSOs to RUMlogNG when you ask it to, keeps one log with the other stations when you join a multi-op network, and talks to WSJT-X on this Mac."
